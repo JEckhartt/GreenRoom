@@ -4161,7 +4161,46 @@ async function keepImage(src) {
     return await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
   } catch { return src; }
 }
-const requestImage = (prompt, api, aspect) => requestImageOnce(prompt, ['image', 'text'], api, aspect);
+// OpenRouter serves some image models (GPT Image, MiniMax…) only on its images route (POST /api/v1/images), not on chat.
+// When the chat route says so, the same picture is asked for there, and the model is remembered for next time.
+const ON_IMAGES_ROUTE = /\/api\/v1\/images|images endpoint|cannot be used with the chat\/completions|no endpoints found/i;
+async function requestImage(prompt, api, aspect) {
+  const a = api || imgApi(), known = isOpenRouter(a.url) && cfg.imgRoutes?.[a.model] === 'images';
+  if (known) return requestImagesRoute(prompt, a, aspect);
+  try { return await requestImageOnce(prompt, ['image', 'text'], a, aspect); }
+  catch (e) {
+    if (!isOpenRouter(a.url) || !ON_IMAGES_ROUTE.test(String(e.message || e))) throw e;
+    const img = await requestImagesRoute(prompt, a, aspect);
+    cfg.imgRoutes = { ...(cfg.imgRoutes || {}), [a.model]: 'images' }; saveCfg();
+    return img;
+  }
+}
+async function requestImagesRoute(prompt, a, aspect = '') {
+  const base = a.url.trim().replace(/\/+$/, '').replace(/\/chat\/completions$/, '');
+  const parts = Array.isArray(prompt) ? prompt : [{ type: 'text', text: String(prompt) }];
+  const text = parts.filter(x => x.type === 'text').map(x => x.text).join('\n\n').trim();
+  const refs = parts.filter(x => x.type === 'image_url').map(x => ({ type: 'image_url', image_url: { url: x.image_url?.url || x.image_url } }));
+  const body = { model: a.model, prompt: text, ...(refs.length ? { input_references: refs } : {}), ...(aspect ? { aspect_ratio: aspect } : {}) };
+  const route = routeBody(a); if (route) body.provider = route;
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), IMAGE_TIMEOUT);
+  const outer = abortCtl?.signal; outer?.addEventListener('abort', () => ctl.abort());
+  const gi = giCtl?.signal; gi?.addEventListener('abort', () => ctl.abort());
+  let j;
+  try {
+    const res = await pfetch(a, base + '/images', { method: 'POST', headers: authHeaders(a.key), body: JSON.stringify(body), signal: ctl.signal });
+    if (!res.ok) throw await httpError(res);
+    j = await res.json();
+  } catch (e) {
+    if (e.name === 'AbortError') { if (outer?.aborted || gi?.aborted) throw e; throw new Error(`No answer from the image generator after ${IMAGE_TIMEOUT / 60000} minutes.`); }
+    if (e instanceof TypeError) throw new Error(`Could not reach the image proxy (${e.message}).`);
+    throw e;
+  } finally { clearTimeout(timer); }
+  if (j?.error) throw new Error(errorText(j));
+  const d = j?.data?.[0];
+  if (d?.b64_json) return `data:${d.media_type || 'image/png'};base64,${d.b64_json}`;
+  if (d?.url) return keepImage(d.url);
+  throw new Error('The image model returned no image.');
+}
 const IMAGES_API = /\/images\/generations\/?$/;
 const IMAGES_API_MSG = 'This image proxy uses /images/generations, which Green Room doesn\'t support: it only takes text, so it can\'t use reference pictures. Use a chat-style image model instead (a URL ending in /v1, like OpenRouter with an image model).';
 async function requestImageOnce(prompt, modalities, a = imgApi(), aspect = '') {
@@ -7996,10 +8035,12 @@ const provCache = {};
 async function providersFor(pr) {
   const m = (pr.model || '').trim().replace(/:[^/]*$/, ''); if (!m) return [];
   if (provCache[m]) return provCache[m];
-  const res = await pfetch(pr, `https://openrouter.ai/api/v1/models/${m}/endpoints`, { headers: authHeaders((pr.key || '').trim()) });
-  if (!res.ok) throw new Error(res.status === 404 ? 'OpenRouter doesn\'t know this model' : 'HTTP ' + res.status);
-  const j = await res.json();
-  const list = (j.data?.endpoints || []).map(e => ({ name: e.provider_name || e.name, tag: String(e.tag || '').split('/')[0] || provTag(e.provider_name || e.name || '') })).filter(x => x.name)
+  const get = async path => { const res = await pfetch(pr, `https://openrouter.ai/api/v1/${path}/${m}/endpoints`, { headers: authHeaders((pr.key || '').trim()) }); return res.ok ? res.json() : { status: res.status }; };
+  // chat models first; image models served only on the images route (GPT Image, MiniMax…) have their own list
+  let j = await get('models'), eps = j.data?.endpoints || [];
+  if (!eps.length) { const k = await get('images/models'); if (k.endpoints?.length) { j = k; eps = k.endpoints; } }
+  if (!eps.length && j.status) throw new Error(j.status === 404 ? 'OpenRouter doesn\'t know this model' : 'HTTP ' + j.status);
+  const list = eps.map(e => ({ name: e.provider_name || e.name, tag: String(e.provider_tag || e.provider_slug || e.tag || '').split('/')[0] || provTag(e.provider_name || e.name || '') })).filter(x => x.name)
     .filter((x, i, a) => a.findIndex(y => y.tag === x.tag) === i);
   return (provCache[m] = list);
 }
