@@ -3345,6 +3345,7 @@ function keyHit(text, key) {
 // Entries whose keywords appear in the recent messages (or that are always on)
 // What triggered in the last request (shown in What was sent): { book, title, key, where, skipped }
 let lastLoreHits = [];
+let lastVecInfo = null; // what vector storage did in the last request (shown in What was sent)
 // Timing (sticky / cooldown / delay) counts messages: "now" is how many messages the chat has before the reply.
 // chat.loreT[entryId] = the message count when its keyword last triggered it. Regenerating doesn't move "now".
 function loreFor(c, p, chat, hist) {
@@ -3765,12 +3766,13 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
     }
   }
   // Vector storage: moments from long ago that fit the newest messages (only ones the AI no longer sees)
+  lastVecInfo = !chat || !vecOnFor(chat) ? { state: 'off' } : opts.vec === false ? { state: 'rebuilt' } : hist.length <= 4 ? { state: 'short' } : null;
   if (chat && vecOnFor(chat) && hist.length > 4 && opts.vec !== false) {
     try {
       const cutoff = limit ? hist.length - msgs.length : hist.length - 60;
       const recalled = await vecRecall(chat, c, p, hist, cutoff);
       if (recalled) T.recall = BP('chat-replies.recalled-moments')`--- Earlier moments from this chat (from long ago; recalled because they relate to what is happening now) ---\n${recalled}`;
-    } catch (e) { if (!isAbort(e)) { dbg('error', 'Vector storage: ' + e.message); toast('Vector storage failed: ' + e.message); } }
+    } catch (e) { lastVecInfo = { state: 'error', error: e.message }; if (!isAbort(e)) { dbg('error', 'Vector storage: ' + e.message); toast('Vector storage failed: ' + e.message); } }
   }
   system.content = systemText();
   // the other blocks: before the chat as their own messages, after it, or inside it at a depth
@@ -4526,7 +4528,7 @@ function logSent(target, info) { sentLog.set(target, info); while (sentLog.size 
 async function aiTurn(s, hist, messages, bubble, into) {
   const here = () => cur?.chat.id === s.chat.id;
   const pr = proxyFor('chat', s.chat);
-  const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptNameFor(s.chat), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo };
+  const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptNameFor(s.chat), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo, vec: lastVecInfo };
   const via = turnOverride ? `${pr.name || 'Proxy'} · ${promptNameFor(s.chat)}` : '';
   clearErrs(); startFollow();
   // How new messages appear: Slide up = you watch it being written; Appear / Fade in = written out of sight
@@ -10486,6 +10488,24 @@ async function openSent(i) {
     lc.innerHTML = `<div><b>Lorebook entries</b></div>` + (info.lore.length ? info.lore.map(h => `<div style="margin-top:4px">${escHtml(h.title)} <span style="color:var(--ink-soft)">· ${h.skipped ? `left out: ${escHtml(h.skipped === true ? 'lorebook budget full' : h.skipped)}` : h.sticky ? escHtml(h.where) : h.key ? `“${escHtml(h.key)}” in ${escHtml(h.where)}` : 'always on'} · ${escHtml(h.book || '')}</span></div>`).join('') : '<div class="hint" style="margin-top:4px">None triggered.</div>');
     box.append(lc);
   }
+  // Vector storage: which earlier moments were recalled for this reply
+  {
+    const v = info.vec || (rebuilt ? { state: 'rebuilt' } : null), row = (a, b) => `<div style="margin-top:4px">${a}${b ? ` <span style="color:var(--ink-soft)">· ${b}</span>` : ''}</div>`;
+    let rows = '';
+    if (!v) rows = row('Not recorded for this reply');
+    else if (v.state === 'off') rows = row('Off for this chat');
+    else if (v.state === 'rebuilt') rows = row('Not shown: this reply was rebuilt, and rebuilding leaves vector recall out');
+    else if (v.state === 'short') rows = row('Not used yet: the chat is too short');
+    else if (v.state === 'error') rows = row('Failed', escHtml(v.error || ''));
+    else {
+      rows = row(`${v.searched} earlier moment${v.searched === 1 ? '' : 's'} searched`, `${escHtml(v.model)} · only ones the AI no longer sees`);
+      if (!v.searched) rows += row('Nothing old enough to recall yet');
+      else if (!v.hits.length) rows += row('None matched closely enough', 'under 20% match');
+      for (const h of v.hits) rows += `<details class="vec-hit" style="margin-top:6px"><summary><span><span style="white-space:nowrap">Messages ${h.from + 1}–${h.to + 1}</span> <span style="color:var(--ink-soft)">· ${Math.round(h.score * 100)}% match${h.t ? ' · ' + escHtml(shortClock(h.t)) : ''}</span></span></summary><pre style="white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace;margin:6px 0 4px">${escHtml(h.text)}</pre></details>`;
+    }
+    const vc = document.createElement('div'); vc.className = 'card sent-info'; vc.style.cssText = 'padding:12px 16px;margin-top:10px';
+    vc.innerHTML = '<div><b>Vector storage</b></div>' + rows; box.append(vc);
+  }
   // Image trigger: why this reply did or didn't come with a picture
   {
     const prev = history[i - 1], ask = prev?.role === 'user' ? imgAskMatch(prev.content) : '', sends = imgSendMatch(target.content);
@@ -11171,12 +11191,15 @@ $('csVecNow').onclick = async () => {
 };
 async function vecRecall(chat, c, p, hist, cutoff) {
   const { units, idx } = await vecIndex(chat, c, p, hist);
-  const old = units.filter(u => u.to < cutoff); if (!old.length) return '';
+  const old = units.filter(u => u.to < cutoff);
+  lastVecInfo = { state: 'on', model: vecModelName(), searched: old.length, min: 0.2, hits: [] };
+  if (!old.length) return '';
   // what is happening now: the newest exchange (your message and the reply before it)
   const recent = hist.slice(-2).map(m => `${m.role === 'user' ? userName(p) : cn(c)}: ${String(m.content || '').replace(TAG, '').slice(0, 1500)}`).join('\n');
   const [q] = await vecEmbed([recent]);
   const scored = old.map(u => { const v = vecUnpack(idx.v[u.key]); let d = 0; for (let i = 0; i < v.length && i < q.length; i++) d += v[i] * q[i]; return { u, d }; })
     .filter(x => x.d > 0.2).sort((a, b) => b.d - a.d).slice(0, Math.max(1, Math.min(12, +cfg.vecCount || 4)));
+  lastVecInfo.hits = scored.map(x => ({ from: x.u.from, to: x.u.to, t: x.u.t, score: x.d, text: x.u.text }));
   return scored.map(x => x.u).sort((a, b) => a.from - b.from)
     .map(u => (u.t ? `[${shortClock(u.t)}]\n` : '') + u.text).join('\n\n');
 }
