@@ -3508,7 +3508,8 @@ function renderLayoutBox(box, scope) {
     const off = b.key === 'group' ? !chat?.group : b.on === false;
     const d = document.createElement('details'); d.className = 'lay-row' + (b.key === 'chat' ? ' chatb' : '') + (off ? ' off' : '');
     d.open = !fixed && openBlocks.has(b.id);
-    d.addEventListener('toggle', () => { d.open ? openBlocks.add(b.id) : openBlocks.delete(b.id); });
+    // opened: its text box grows to show the whole text
+    d.addEventListener('toggle', () => { d.open ? openBlocks.add(b.id) : openBlocks.delete(b.id); if (d.open) requestAnimationFrame(() => d.querySelectorAll('textarea').forEach(autosize)); });
     const sm = document.createElement('summary');
     const mv = (t, dir, aria) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'gm-b'; x.textContent = t; x.setAttribute('aria-label', aria); x.disabled = fixed || (dir < 0 ? k === 0 : k === blocks.length - 1);
       x.onclick = e => { e.preventDefault(); const j = k + dir; [blocks[k], blocks[j]] = [blocks[j], blocks[k]]; save(); rerender(); }; return x; };
@@ -3529,6 +3530,7 @@ function renderLayoutBox(box, scope) {
       ni.oninput = () => { b.name = ni.value; n.firstChild.textContent = ni.value || 'Block'; save(); };
       const ta = document.createElement('textarea'); ta.value = b.text || ''; ta.placeholder = 'The text of this block. {{char}} and {{user}} work.'; ta.style.marginTop = '8px';
       ta.oninput = () => { b.text = ta.value; autosize(ta); save(); };
+      requestAnimationFrame(() => autosize(ta)); // already open: full height straight away
       body.append(ni, ta);
     }
     if (b.key !== 'chat' && !fixed) {
