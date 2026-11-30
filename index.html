@@ -1247,7 +1247,11 @@
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .item h3 { margin: 0 0 4px; font-size: 17px; }
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .item p { font-size: 13.5px; }
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview > .group { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  :is(#chars, #personas, #lorebooks, #albums) .items.gridview .folder-head > .item { padding: 10px 2px; }
+  /* grid view: folders stay exactly as in the list (name over the count, same size) */
+  :is(#chars, #personas, #lorebooks, #albums) .items.gridview .folder-head > .item { padding: 14px 2px; gap: 14px; }
+  :is(#chars, #personas, #lorebooks, #albums) .items.gridview .folder-head .info { display: block; padding: 0; }
+  :is(#chars, #personas, #lorebooks, #albums) .items.gridview .folder-head .info p { font-size: 10.5px; line-height: 1.4; }
+  :is(#chars, #personas, #lorebooks, #albums) .items.gridview .folder-head .info h3 { margin: 2px 0 5px; font-size: 17px; }
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .folder-items { border-top: 1px solid var(--line); padding: 14px 0 6px; gap: 24px 14px; }
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .grid-chat { margin-top: 10px; }
   .lore-intro { margin: -4px 2px 16px; }
