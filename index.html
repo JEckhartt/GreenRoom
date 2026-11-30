@@ -1247,6 +1247,8 @@
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .item h3 { margin: 0 0 4px; font-size: 17px; }
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .item p { font-size: 13.5px; }
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview > .group { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  /* folders one under another, like the list: no gap and one line between them */
+  :is(#chars, #personas, #lorebooks, #albums) .items.gridview > .group + .group { margin-top: -24px; border-top: 0; }
   /* grid view: folders stay exactly as in the list (name over the count, same size) */
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .folder-head > .item { padding: 14px 2px; gap: 14px; }
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .folder-head .info { display: block; padding: 0; }
