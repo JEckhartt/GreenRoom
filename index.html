@@ -3850,7 +3850,7 @@ function addBubble(role, text, who) {
   if (role === 'err') { el.textContent = text; el.dataset.chat = cur?.chat.id || ''; console.warn(text); }
   else {
     decorate(el, role, who);
-    const t = document.createElement('span'); t.className = 'txt'; rich(t, applyRules(text, cur?.chat, role === 'me' ? 'me' : 'ai', 'screen')); el.appendChild(t);
+    const t = document.createElement('span'); t.className = 'txt'; rich(t, applyRules(String(text ?? '').replace(/^[ \t]+/, ''), cur?.chat, role === 'me' ? 'me' : 'ai', 'screen')); el.appendChild(t);
   }
   if (!rendering && role !== 'err') el.classList.add('new');
   $('log').appendChild(el);
@@ -3866,7 +3866,8 @@ function decorate(el, role, c, p = cur?.p) {
   setThumb(av, (role === 'ai' ? c : p) || { name: nm.textContent });
   el.prepend(av, nm);
 }
-const setText = (bubble, text) => rich(bubble.querySelector('.txt'), applyRules(text, cur?.chat, bubble.classList.contains('me') ? 'me' : 'ai', 'screen'));
+// leading spaces some models put before every reply aren't shown
+const setText = (bubble, text) => rich(bubble.querySelector('.txt'), applyRules(String(text ?? '').replace(/^[ \t]+/, ''), cur?.chat, bubble.classList.contains('me') ? 'me' : 'ai', 'screen'));
 
 // ---------- Markdown (safe: builds DOM nodes, never injects HTML) + coloured "quotes" ----------
 const MD_INLINE = [
@@ -4542,8 +4543,9 @@ async function aiTurn(s, hist, messages, bubble, into) {
   let reply;
   try {
     reply = await streamChat(messages, r => {
-      if (fader) return fader.set(visible(r));
-      setText(bubble, visible(r)); if (live && visible(r)) dots.remove(); follow();
+      const v = visible(r).replace(/^\s+/, ''); // no leading space or blank line before the reply
+      if (fader) return fader.set(v);
+      setText(bubble, v); if (live && v) dots.remove(); follow();
     }, { reply: true, onThink: (t, done, secs) => { setThink(bubble, t, done, secs); if (!bubble.classList.contains('hold')) dots.remove(); follow(); } });
     if (fader) await fader.end(); // let the shown text catch up and finish fading
   } finally { // stopped or failed: what was written so far shows
@@ -4552,7 +4554,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   }
   let imgPrompt = tagPrompt(reply);
   if (lastFilter && here()) addBubble('err', `Cut off by the provider's filter (${lastFilter}): what was written before that is kept. Try again, or long press → Version with… to use another model.`);
-  let msg = { role: 'assistant', content: applyRules(visible(reply, true), s.chat, 'ai', 'both'), t: Date.now() };
+  let msg = { role: 'assistant', content: applyRules(visible(reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
   if (via) msg.via = via;
   if (lastThink.text) { msg.thinking = lastThink.text; msg.thinkSecs = lastThink.secs; }
