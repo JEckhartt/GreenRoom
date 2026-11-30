@@ -10488,8 +10488,9 @@ async function openSent(i) {
   if (info.lore) {
     const lc = document.createElement('div'); lc.className = 'card sent-info'; lc.style.cssText = 'padding:12px 16px;margin-top:10px';
     // each entry that went in folds open to the exact text that was sent; left-out ones say why
-    const line = h => `${escHtml(h.title)} <span style="color:var(--ink-soft)">· ${h.skipped ? `left out: ${escHtml(h.skipped === true ? 'lorebook budget full' : h.skipped)}` : h.sticky ? escHtml(h.where) : h.key ? `“${escHtml(h.key)}” in ${escHtml(h.where)}` : 'always on'} · ${escHtml(h.book || '')}</span>`;
-    lc.innerHTML = `<div><b>Lorebook entries</b></div>` + (info.lore.length ? info.lore.map(h => h.text && !h.skipped
+    const line = h => `${escHtml(h.title)} <span style="color:var(--ink-soft)">· ${h.text && !h.skipped ? `${lib ? '' : '~'}${tok(h.text).toLocaleString()} tok · ` : ''}${h.skipped ? `left out: ${escHtml(h.skipped === true ? 'lorebook budget full' : h.skipped)}` : h.sticky ? escHtml(h.where) : h.key ? `“${escHtml(h.key)}” in ${escHtml(h.where)}` : 'always on'} · ${escHtml(h.book || '')}</span>`;
+    const usedLore = info.lore.filter(h => h.text && !h.skipped), loreTok = usedLore.reduce((n, h) => n + tok(h.text), 0);
+    lc.innerHTML = `<div><b>Lorebook entries</b>${usedLore.length ? ` <span style="color:var(--ink-soft);font-weight:400">· ${usedLore.length} sent · ${lib ? '' : '~'}${loreTok.toLocaleString()} tok</span>` : ''}</div>` + (info.lore.length ? info.lore.map(h => h.text && !h.skipped
       ? `<details class="vec-hit" style="margin-top:6px"><summary><span>${line(h)}</span></summary><pre style="white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace;margin:6px 0 4px">${escHtml(h.text)}</pre></details>`
       : `<div style="margin-top:4px">${line(h)}</div>`).join('') : '<div class="hint" style="margin-top:4px">None triggered.</div>');
     box.append(lc);
