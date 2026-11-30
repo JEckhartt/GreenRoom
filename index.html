@@ -940,10 +940,12 @@
   details.think .tbody { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--line); max-height: 320px; overflow-y: auto; line-height: 1.5; }
 
   /* ---------- Alternative replies ---------- */
-  .alts { display: flex; align-items: center; gap: 2px; margin-top: 4px; font: 12px 'Inter', system-ui, sans-serif; color: var(--ink-soft); opacity: .55;
+  .alts { display: flex; align-items: center; gap: 2px; margin-top: 4px; font: 12px 'Inter', system-ui, sans-serif; color: var(--ink-soft);
     -webkit-text-fill-color: var(--ink-soft); text-shadow: none; }
+  /* the controls are dimmed; the time in the row looks exactly like the time under your messages */
+  .alts > :not(.ts) { opacity: .55; }
   .alts button { border: 0; background: none; color: inherit; -webkit-text-fill-color: var(--ink-soft); font-size: 18px; line-height: 1; padding: 4px 8px; cursor: pointer; }
-  .alts button:disabled { opacity: .35; }
+  .alts button:disabled { opacity: .19; }
   .alts span { font-variant-numeric: tabular-nums; }
   .alts .cam { display: grid; place-items: center; margin-left: 6px; padding: 4px 8px; }
   .alts .cont { font-size: 13px; padding: 4px 10px; margin-left: 4px; }
