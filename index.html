@@ -8072,7 +8072,8 @@ function providerPicker(body, pr) {
   const save = () => { if (pr.route && !pr.route.use.length && !pr.route.never.length) delete pr.route; saveCfg(); draw(); };
   const draw = () => {
     const r = pr.route || { use: [], never: [], fallback: false };
-    const all = [...r.use, ...r.never, ...known].filter((x, i, a) => a.findIndex(y => y.tag === x.tag) === i);
+    // alphabetical, so a provider stays where it is when tapped (the order to try them in shows as 1., 2.…)
+    const all = [...r.use, ...r.never, ...known].filter((x, i, a) => a.findIndex(y => y.tag === x.tag) === i).sort((a, b) => a.name.localeCompare(b.name));
     chips.innerHTML = '';
     for (const x of all) {
       const u = r.use.findIndex(y => y.tag === x.tag), n = r.never.some(y => y.tag === x.tag);
