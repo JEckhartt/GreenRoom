@@ -11312,7 +11312,8 @@ function renderHome() {
     const sub = document.createElement('span'); sub.className = 'h-sub'; sub.textContent = [pn && 'as ' + pn, ch.updated && when(ch.updated)].filter(Boolean).join(' · ');
     if (ch.group) { const tag = document.createElement('span'); tag.className = 'h-tag2'; tag.textContent = 'Group'; t.append(tag); }
     t.append(big, sub);
-    if (pics && !ch.group) { const av = document.createElement('span'); av.className = 'av h-av'; setThumb(av, c); b.classList.add('with-pic'); b.append(av); }
+    // a group: everyone's picture in one round picture, as in the Chats list
+    if (pics) { const av = document.createElement('span'); av.className = 'av h-av'; ch.group ? groupRing(av, ch.group) : setThumb(av, c); b.classList.add('with-pic'); b.append(av); }
     b.append(t);
     b.onclick = () => openChat(ch.id);
     return b;
