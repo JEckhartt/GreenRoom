@@ -348,6 +348,9 @@
   .dx-ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
   .dx-ico.on { color: var(--accent-ink); border-color: var(--accent-ink); }
   #dxSearch { margin-top: 12px; width: 100%; box-sizing: border-box; border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 10px 12px; font: 15px 'Inter', system-ui, sans-serif; }
+  .dx-acct { display: flex; justify-content: flex-end; align-items: baseline; gap: 10px; margin-top: 10px; font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
+  .dx-acct[hidden] { display: none; }
+  .dx-acct button { border: 0; background: none; padding: 0; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--accent-ink); }
   .dx-tabs { display: flex; gap: 20px; padding: 18px 18px 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
   .dx-tabs::-webkit-scrollbar { display: none; }
   .dx-tabs button { flex: none; border: 0; background: none; padding: 0 0 11px; cursor: pointer; font: 600 11px 'Inter', system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
@@ -1510,6 +1513,7 @@
       <div class="dx-ttl"><h1>Discover</h1>
         <button type="button" class="dx-ico" id="dxFind" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg></button>
         <button type="button" class="dx-site" id="dxSite"></button></div>
+      <div class="dx-acct" id="dxAcct" hidden><span id="dxWho"></span><button type="button" id="dxLog"></button></div>
       <input type="search" id="dxSearch" placeholder="Search" autocomplete="off" enterkeyhint="search" hidden>
     </div>
     <div class="dx-tabs" id="dxSorts"></div>
@@ -1526,12 +1530,26 @@
   <div class="dx-scroll" id="dxCardBody"></div>
   <div class="dx-dl"><button type="button" id="dxGet">Download to Characters</button></div>
 </section>
+<section id="dxLogin" class="view" aria-label="Log in to Botbooru">
+  <div class="page-head"><button class="back" data-close="dxLogin" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Botbooru</h1><span></span></div>
+  <div class="page-body"><div class="page-inner" style="padding-top:12px">
+    <div class="card">
+      <label class="f" for="bbUser" style="margin-top:12px">Username</label>
+      <input type="text" id="bbUser" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label class="f" for="bbPass">Password</label>
+      <input type="password" id="bbPass" autocomplete="current-password">
+      <div class="hint" id="bbErr" style="color:var(--danger, #e5484d)"></div>
+    </div>
+    <div class="save-bar"><button class="btn primary" type="button" id="bbGo">Log in</button></div>
+    <div class="hint" style="margin:10px 4px">Your password goes only to Botbooru; the app keeps the login it gets back (about 90 days), not the password. Logged in, Show NSFW works in Filters.</div>
+  </div></div>
+</section>
 <section id="dxFilt" class="view" aria-label="Filters">
   <div class="page-head"><button class="back" data-close="dxFilt" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Filters</h1><button class="act" id="dxFiltReset" type="button">Reset</button></div>
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
     <div class="card">
       <div class="line" id="dxNsfwRow"><span>Show NSFW</span><input type="checkbox" class="tgl" id="dxNsfw"></div>
-      <div class="hint" id="dxNsfwHint" hidden>Botbooru only shows NSFW cards to signed-in accounts, so here it's SFW only.</div>
+      <div class="hint" id="dxNsfwHint" hidden>Botbooru only shows NSFW cards when you're logged in (Log in, under the Discover title).</div>
       <div class="line"><span>Minimum size</span><select id="dxMin" class="pick-sel"><option value="0">Any</option><option value="300">300 tokens</option><option value="800">800 tokens</option><option value="1500">1,500 tokens</option><option value="3000">3,000 tokens</option></select></div>
       <div class="line dx-chub"><span>Has a lorebook</span><input type="checkbox" class="tgl" id="dxLore"></div>
       <div class="line dx-chub"><span>Has more than one greeting</span><input type="checkbox" class="tgl" id="dxAlt"></div>
@@ -6631,8 +6649,19 @@ ${desc}` : ''}` },
 // ---------- Discover: browse card sites and download cards straight into Characters ----------
 // Requests go out natively in the app (the sites don't allow browser requests); cards are saved like an imported card,
 // with their lorebook, and remember where they came from (c.src = "site:id") so Discover can mark them ✓ Added.
-const dxFetch = (u, init) => NS ? nativeFetch(u, init) : fetch(u, init);
-const dxJson = async (u, init) => { const r = await dxFetch(u, init); if (!r.ok) throw new Error(`the site answered ${r.status}`); return r.json(); };
+const dxFetch = (u, init = {}) => {
+  // Botbooru requests carry the login, if there is one
+  if (bbAuth?.token && /^https:\/\/botbooru\.com\//.test(u)) init = { ...init, headers: { ...(init.headers || {}), Authorization: 'Bearer ' + bbAuth.token } };
+  return NS ? nativeFetch(u, init) : fetch(u, init);
+};
+let bbAuth = store.get('bbAuth', null); // { token, name }
+const dxJson = async (u, init) => {
+  const r = await dxFetch(u, init);
+  if (r.status === 401 && bbAuth && /botbooru\.com/.test(u)) { bbSetAuth(null); toast('Your Botbooru login ran out; log in again'); }
+  if (!r.ok) throw new Error(`the site answered ${r.status}`);
+  return r.json();
+};
+function bbSetAuth(a) { bbAuth = a; if (a) store.set('bbAuth', a); else store.del('bbAuth'); dxChrome(); }
 const fmtK = n => { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'm' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(n); };
 const DX_PAGE = 24;
 const DX = {
@@ -6668,12 +6697,13 @@ const DX = {
     },
   },
   bb: {
-    name: 'Botbooru', sfwOnly: true,
+    name: 'Botbooru', get sfwOnly() { return !bbAuth; },
     sorts: [['hotweek', 'Hot this week', { sort: 'favorites', time_window: 'week' }], ['hotday', 'Hot today', { sort: 'favorites', time_window: 'day' }], ['hotmonth', 'Hot this month', { sort: 'favorites', time_window: 'month' }],
       ['dlweek', 'Most downloaded', { sort: 'downloads', time_window: 'week' }], ['dl', 'Downloaded all time', { sort: 'downloads' }], ['views', 'Most viewed', { sort: 'views', time_window: 'week' }],
       ['curated', 'Curated', { sort: 'curated', curated_sort: 'recent' }], ['latest', 'New', { sort: 'latest' }], ['random', 'Random', { sort: 'random' }]],
     async list(q, page) {
-      const f = dxState.f, P = new URLSearchParams({ limit: DX_PAGE, offset: (page - 1) * DX_PAGE, sfw_only: 'true', hide_ai: 'true', include_lorebook_tokens: 'true' });
+      const f = dxState.f, P = new URLSearchParams({ limit: DX_PAGE, offset: (page - 1) * DX_PAGE, hide_ai: 'true', include_lorebook_tokens: 'true' });
+      if (!bbAuth || !f.nsfw) P.set('sfw_only', 'true');
       for (const [k, v] of Object.entries(q)) P.set(k, v);
       if (q.sort === 'curated') P.set('curated_include_updated', 'false');
       if (f.min) P.set('min_tokens', f.min);
@@ -6718,6 +6748,9 @@ $('tabDiscover').onclick = () => setTab('discover');
 function dxChrome() {
   const site = dxSite();
   $('dxSite').textContent = site.name + ' ▾';
+  $('dxAcct').hidden = dxState.site !== 'bb';
+  $('dxWho').textContent = bbAuth ? (bbAuth.name ? '@' + bbAuth.name : 'Logged in') : '';
+  $('dxLog').textContent = bbAuth ? 'Log out' : 'Log in';
   $('dxSorts').replaceChildren(...site.sorts.map(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.classList.toggle('on', k === dxSort()[0]);
     b.onclick = () => { dxState.sort[dxState.site] = k; dxSave(); dxChrome(); dxLoad(true); }; return b; }));
   const tags = dxState.tags.map(t => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dx-tag ' + (t.in ? 'in' : 'out'); b.textContent = t.name;
@@ -6769,6 +6802,31 @@ function dxRender() {
 }
 $('dxScroll').addEventListener('scroll', () => { const s = $('dxScroll'); if (dxMore && !dxLoading && !dxErr && s.scrollTop + s.clientHeight > s.scrollHeight - 900) dxLoad(false); }, { passive: true });
 $('dxMore').onclick = () => { if (dxErr) { dxErr = ''; dxLoad(dxItems.length === 0); } };
+$('dxLog').onclick = () => {
+  if (bbAuth) { if (confirm('Log out of Botbooru?')) { bbSetAuth(null); dxLoad(true); } return; }
+  $('bbErr').textContent = ''; $('bbPass').value = ''; openView('dxLogin'); setTimeout(() => $('bbUser').focus(), 350);
+};
+$('bbPass').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('bbGo').click(); } });
+$('bbGo').onclick = async () => {
+  const user = $('bbUser').value.trim(), pass = $('bbPass').value;
+  if (!user || !pass) return $('bbErr').textContent = 'Fill in both.';
+  const b = $('bbGo'); b.disabled = true; b.textContent = 'Logging in…'; $('bbErr').textContent = '';
+  try {
+    const r = await (NS ? nativeFetch : fetch)('https://botbooru.com/auth/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ username: user, password: pass }).toString() });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.access_token) throw new Error(d.detail || `Botbooru answered ${r.status}`);
+    bbSetAuth({ token: d.access_token, name: user });
+    try { const me = await dxJson('https://botbooru.com/auth/me'); bbSetAuth({ ...bbAuth, name: me.username || me.name || user, nsfw: !!me.show_nsfw }); } catch {}
+    $('bbPass').value = ''; closeView('dxLogin'); toast('Logged in to Botbooru'); dxLoad(true);
+  } catch (e) { $('bbErr').textContent = typeof e.message === 'string' ? e.message : 'Could not log in'; }
+  b.disabled = false; b.textContent = 'Log in';
+};
+// Botbooru hides NSFW unless the account allows it: switching Show NSFW on turns that on too
+async function bbAllowNsfw() {
+  if (!bbAuth || bbAuth.nsfw) return;
+  try { const r = await dxFetch('https://botbooru.com/auth/me', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ show_nsfw: true }) });
+    if (r.ok) bbSetAuth({ ...bbAuth, nsfw: true }); } catch {}
+}
 function dxOpenFilters() {
   const f = dxState.f, site = dxSite();
   $('dxNsfw').checked = !!f.nsfw; $('dxNsfw').disabled = !!site.sfwOnly; $('dxNsfwHint').hidden = !site.sfwOnly;
@@ -6778,7 +6836,7 @@ function dxOpenFilters() {
 }
 let dxFiltDirty = false;
 for (const [id, k, num] of [['dxNsfw', 'nsfw'], ['dxLore', 'lore'], ['dxAlt', 'alt'], ['dxHide', 'hide'], ['dxMin', 'min', true]])
-  $(id).onchange = () => { const v = num ? +$(id).value : $(id).checked; if (v) dxState.f[k] = v; else delete dxState.f[k]; dxSave(); dxFiltDirty = k !== 'hide' || dxFiltDirty; if (k === 'hide') { dxChrome(); dxRender(); } };
+  $(id).onchange = () => { const v = num ? +$(id).value : $(id).checked; if (v) dxState.f[k] = v; else delete dxState.f[k]; if (k === 'nsfw' && v && dxState.site === 'bb') bbAllowNsfw(); dxSave(); dxFiltDirty = k !== 'hide' || dxFiltDirty; if (k === 'hide') { dxChrome(); dxRender(); } };
 $('dxFiltReset').onclick = () => { dxState.f = {}; dxSave(); dxOpenFilters(); dxFiltDirty = true; };
 // leaving Filters reloads the list once if something that the site filters on changed
 new MutationObserver(() => { if (!$('dxFilt').classList.contains('open') && dxFiltDirty) { dxFiltDirty = false; dxLoad(true); } else if (!$('dxFilt').classList.contains('open')) dxChrome(); })
