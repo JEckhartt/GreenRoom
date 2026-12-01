@@ -1573,6 +1573,7 @@
       <div class="line"><span>Minimum size</span><select id="dxMin" class="pick-sel"><option value="0">Any</option><option value="300">300 tokens</option><option value="800">800 tokens</option><option value="1500">1,500 tokens</option><option value="3000">3,000 tokens</option></select></div>
       <div class="line dx-chub"><span>Has a lorebook</span><input type="checkbox" class="tgl" id="dxLore"></div>
       <div class="line dx-chub"><span>Has more than one greeting</span><input type="checkbox" class="tgl" id="dxAlt"></div>
+      <div class="line dx-bb"><span>Hide cards with AI-made pictures</span><input type="checkbox" class="tgl" id="dxNoAi"></div>
       <div class="line"><span>Hide ones I already have</span><input type="checkbox" class="tgl" id="dxHide"></div>
     </div>
     <div class="hint" style="margin:10px 4px">Tags are set on the Discover screen: tap + Tag to add one; tap a tag again to exclude it, a third time to remove it.</div>
@@ -3145,7 +3146,7 @@ var PREFIX = GR_PREFIX;
 
 function lsDump() {
   const o = {};
-  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PREFIX)) o[k.slice(PREFIX.length)] = localStorage.getItem(k); }
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PREFIX) && k !== PREFIX + 'bbAuth') o[k.slice(PREFIX.length)] = localStorage.getItem(k); } // logins stay out of backups
   return o;
 }
 
@@ -6734,10 +6735,13 @@ const DX = {
   },
   bb: {
     name: 'Botbooru', get sfwOnly() { return !bbAuth; },
-    sorts: [['trending', 'Trending', { sort: 'favorites', time_window: 'day' }], ['week', 'Popular this week', { sort: 'downloads', time_window: 'week' }], ['month', 'Popular this month', { sort: 'downloads', time_window: 'month' }],
+    sharpCover: true, // its thumbnails are 480 px: the cover (one picture) gets the full one; Chub's thumbnails are big enough
+    // Botbooru's time windows count cards uploaded in that time; "today" is often just one or two
+    sorts: [['trending', 'Trending', { sort: 'favorites', time_window: 'week' }], ['week', 'Popular this week', { sort: 'downloads', time_window: 'week' }], ['month', 'Popular this month', { sort: 'downloads', time_window: 'month' }],
       ['all', 'Popular all time', { sort: 'downloads' }], ['curated', 'Curated', { sort: 'curated', curated_sort: 'recent' }], ['new', 'New', { sort: 'latest' }], ['random', 'Random', { sort: 'random' }]],
     async list(q, page) {
-      const f = dxState.f, P = new URLSearchParams({ limit: DX_PAGE, offset: (page - 1) * DX_PAGE, hide_ai: 'true', include_lorebook_tokens: 'true' });
+      const f = dxState.f, P = new URLSearchParams({ limit: DX_PAGE, offset: (page - 1) * DX_PAGE, include_lorebook_tokens: 'true' });
+      if (f.noAi) P.set('hide_ai', 'true');
       if (!bbAuth || !f.nsfw) P.set('sfw_only', 'true');
       for (const [k, v] of Object.entries(q)) P.set(k, v);
       if (q.sort === 'curated') P.set('curated_include_updated', 'false');
@@ -6793,10 +6797,13 @@ function dxChrome() {
     b.onclick = () => { if (t.in) t.in = false; else dxState.tags.splice(dxState.tags.indexOf(t), 1); dxSave(); dxChrome(); dxLoad(true); }; return b; });
   const add = document.createElement('button'); add.type = 'button'; add.className = 'dx-tag add'; add.textContent = '+ Tag';
   add.onclick = () => { const n = prompt('Tag to look for (e.g. female, fantasy, romance)')?.trim().toLowerCase(); if (!n || dxState.tags.some(t => t.name === n)) return; dxState.tags.push({ name: n, in: true }); dxSave(); dxChrome(); dxLoad(true); };
-  const f = dxState.f, fon = !!(f.min || f.lore || f.alt || f.hide || f.nsfw);
+  // the dot only counts filters this site uses
+  const f = dxState.f, bb = dxState.site === 'bb', fon = !!(f.min || f.hide || f.nsfw || (bb ? f.noAi : f.lore || f.alt));
   const flt = document.createElement('button'); flt.type = 'button'; flt.className = 'dx-flt' + (fon ? ' on' : ''); flt.textContent = fon ? 'Filters •' : 'Filters'; flt.onclick = dxOpenFilters;
   $('dxTags').replaceChildren(...tags, add, flt);
-  const c = document.querySelector('#dxSorts .on'); if (c) c.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  const tabs = $('dxSorts'), c = tabs.querySelector('.on');
+  if (c && (c.offsetLeft < tabs.scrollLeft || c.offsetLeft + c.offsetWidth > tabs.scrollLeft + tabs.clientWidth)) tabs.scrollLeft = c.offsetLeft - 18;
+  $('dxSearch').placeholder = dxState.site === 'bb' ? 'Search Botbooru (tags, names)' : 'Search Chub';
 }
 $('dxSite').onclick = () => showSheet('', Object.entries(DX).map(([k, s]) => ({ label: s.name + (k === dxState.site ? '  ✓' : ''),
   onClick: () => { if (k === dxState.site) return; dxState.site = k; dxSave(); dxChrome(); dxLoad(true); } })));
@@ -6816,7 +6823,11 @@ async function dxLoad(fresh) {
     dxMore = r.more && fresh2.length > 0;
   } catch (e) { if (ticket !== dxLoading) return; dxErr = e.message || String(e); }
   dxLoading = 0; dxRender();
+  dxChain = fresh ? 0 : dxChain + 1;
+  const s = $('dxScroll');
+  if (dxMore && !dxErr && dxChain < 4 && document.body.classList.contains('tab-discover') && s.scrollHeight - s.scrollTop - s.clientHeight < 900) dxLoad(false);
 }
+let dxChain = 0;
 function dxTileMeta(it) { return `↓ ${fmtK(it.dl)}${it.fav ? ` · ♥ ${fmtK(it.fav)}` : ''}`; }
 // New cards are added under the ones already there; the list is only rebuilt when it starts over,
 // so pictures that are showing never reload (no flashing)
@@ -6827,15 +6838,20 @@ const dxIO = new IntersectionObserver(es => { for (const e of es) { const i = e.
 function dxRender(full = false) {
   const list = $('dxList'), shown = dxState.f.hide ? dxItems.filter(x => !dxHave(x)) : dxItems, label = dxSort()[1];
   if (full || dxDrawn > shown.length) { dxIO.disconnect(); list.replaceChildren(); dxDrawn = 0; }
-  const pic = it => { const i = document.createElement('img'); i.alt = ''; i.decoding = 'async'; i.dataset.src = it.img; i.onerror = () => { i.style.visibility = 'hidden'; }; dxIO.observe(i); return i; };
+  const pic = (it, big) => { const i = document.createElement('img'); i.alt = ''; i.decoding = 'async'; i.dataset.src = big ? it.big : it.img;
+    i.onerror = () => { if (big && i.dataset.src !== it.img) { i.dataset.src = it.img; i.src = it.img; return; } // the cover falls back to the thumbnail
+      if (!i.dataset.retried) { i.dataset.retried = '1'; const u = i.dataset.src; setTimeout(() => { if (i.getAttribute('src')) i.src = u + (u.includes('?') ? '&' : '?') + 'r=1'; }, 1500); return; }
+      i.style.visibility = 'hidden'; };
+    dxIO.observe(i); return i; };
   shown.slice(dxDrawn).forEach((it, j) => {
     const k = dxDrawn + j;
     const b = document.createElement('button'); b.type = 'button'; b.className = k ? 'dx-tile' : 'dx-hero'; b.dataset.k = `${it.site}:${it.id}`;
-    b.append(pic(it)); const sh = document.createElement('span'); sh.className = 'dx-shade'; b.append(sh);
+    b.append(pic(it, !k && DX[it.site].sharpCover)); const sh = document.createElement('span'); sh.className = 'dx-shade'; b.append(sh);
     if (dxHave(it)) { const a = document.createElement('span'); a.className = 'dx-added'; a.textContent = '✓ ADDED'; b.append(a); }
     const tx = document.createElement('span'); tx.className = 'dx-tx';
     if (!k) {
-      tx.innerHTML = `<span class="dx-rank">No. 1 · ${escHtml(label)}</span><h2>${escHtml(it.name)}</h2>${it.line ? `<p>${escHtml(htmlToText(it.line))}</p>` : ''}<span class="dx-meta" style="display:block">${escHtml([dxTileMeta(it), ...it.tags.slice(0, 2)].join(' · '))}</span>`;
+      const rank = dxSort()[0] === 'random' ? 'Random pick' : dxSort()[0] === 'new' ? 'Newest' : dxState.search || dxState.tags.length ? 'Top result' : `No. 1 · ${label}`;
+      tx.innerHTML = `<span class="dx-rank">${escHtml(rank)}</span><h2>${escHtml(it.name)}</h2>${it.line ? `<p>${escHtml(htmlToText(it.line))}</p>` : ''}<span class="dx-meta" style="display:block">${escHtml([dxTileMeta(it), ...it.tags.slice(0, 2)].join(' · '))}</span>`;
     } else {
       const n = document.createElement('span'); n.className = 'dx-n'; n.textContent = String(k + 1).padStart(2, '0'); b.append(n);
       tx.innerHTML = `<h3>${escHtml(it.name)}</h3><span class="dx-meta" style="display:block">${escHtml(dxTileMeta(it))}</span>`;
@@ -6848,14 +6864,14 @@ function dxRender(full = false) {
 }
 function dxStatus() {
   const n = dxState.f.hide ? dxItems.filter(x => !dxHave(x)).length : dxItems.length;
-  $('dxMore').textContent = dxLoading ? 'Loading…' : dxErr ? `Could not load: ${dxErr}` : !n ? 'Nothing found' : dxMore ? '' : 'That\'s all';
+  $('dxMore').textContent = dxLoading ? 'Loading…' : dxErr ? `Could not reach ${dxSite().name} (${dxErr}). Tap to try again.` : !n ? (dxItems.length ? 'You have all of these' : 'Nothing found') : dxMore ? '' : 'That\'s all';
 }
 // a card you just downloaded gets its ✓ in place
 function dxMarkAdded(it) {
   const b = document.querySelector(`#dxList [data-k="${CSS.escape(`${it.site}:${it.id}`)}"]`);
   if (b && !b.querySelector('.dx-added')) { const a = document.createElement('span'); a.className = 'dx-added'; a.textContent = '✓ ADDED'; b.append(a); }
 }
-$('dxScroll').addEventListener('scroll', () => { const s = $('dxScroll'); if (dxMore && !dxLoading && !dxErr && s.scrollTop > 0 && s.scrollTop + s.clientHeight > s.scrollHeight - 900) dxLoad(false); }, { passive: true });
+$('dxScroll').addEventListener('scroll', () => { const s = $('dxScroll'); if (dxMore && !dxLoading && !dxErr && s.scrollTop > 0 && s.scrollTop + s.clientHeight > s.scrollHeight - 900) { dxChain = 0; dxLoad(false); } }, { passive: true });
 $('dxMore').onclick = () => { if (dxErr) { dxErr = ''; dxLoad(dxItems.length === 0); } };
 $('dxLog').onclick = () => {
   if (bbAuth) { if (confirm('Log out of Botbooru?')) { bbSetAuth(null); dxLoad(true); } return; }
@@ -6886,11 +6902,13 @@ function dxOpenFilters() {
   const f = dxState.f, site = dxSite();
   $('dxNsfw').checked = !!f.nsfw; $('dxNsfw').disabled = !!site.sfwOnly; $('dxNsfwHint').hidden = !site.sfwOnly;
   $('dxMin').value = String(f.min || 0); $('dxLore').checked = !!f.lore; $('dxAlt').checked = !!f.alt; $('dxHide').checked = !!f.hide;
+  $('dxNoAi').checked = !!f.noAi;
   document.querySelectorAll('#dxFilt .dx-chub').forEach(r => { r.hidden = dxState.site !== 'chub'; });
+  document.querySelectorAll('#dxFilt .dx-bb').forEach(r => { r.hidden = dxState.site !== 'bb'; });
   dxFiltDirty = false; openView('dxFilt');
 }
 let dxFiltDirty = false;
-for (const [id, k, num] of [['dxNsfw', 'nsfw'], ['dxLore', 'lore'], ['dxAlt', 'alt'], ['dxHide', 'hide'], ['dxMin', 'min', true]])
+for (const [id, k, num] of [['dxNsfw', 'nsfw'], ['dxLore', 'lore'], ['dxAlt', 'alt'], ['dxNoAi', 'noAi'], ['dxHide', 'hide'], ['dxMin', 'min', true]])
   $(id).onchange = () => { const v = num ? +$(id).value : $(id).checked; if (v) dxState.f[k] = v; else delete dxState.f[k]; if (k === 'nsfw' && v && dxState.site === 'bb') bbAllowNsfw(); dxSave(); dxFiltDirty = k !== 'hide' || dxFiltDirty; if (k === 'hide') { dxChrome(); dxRender(true); } };
 $('dxFiltReset').onclick = () => { dxState.f = {}; dxSave(); dxOpenFilters(); dxFiltDirty = true; };
 // leaving Filters reloads the list once if something that the site filters on changed
@@ -6902,7 +6920,7 @@ async function dxOpen(it) {
   const body = $('dxCardBody');
   body.innerHTML = `<div class="dx-ph" id="dxPh"><img alt="" src="${escHtml(it.big)}" onerror="this.onerror=null;this.src='${escHtml(it.img)}'"><span class="dx-shade"></span>
     <button type="button" class="dx-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="dx-tx"><div class="dx-rank">${escHtml(dxSite().name)}${it.by ? ' · by @' + escHtml(it.by) : ''}</div><h2>${escHtml(it.name)}</h2>
+    <div class="dx-tx"><div class="dx-rank">${escHtml(DX[it.site].name)}${it.by ? ' · by @' + escHtml(it.by) : ''}</div><h2>${escHtml(it.name)}</h2>
       <p class="dx-line" id="dxLine">${escHtml(htmlToText(it.line || ''))}</p></div></div>
     <div class="dx-stats"><div><b>${fmtK(it.dl)}</b><span class="dx-cap">Downloads</span></div><div><b>${fmtK(it.fav)}</b><span class="dx-cap">Favorites</span></div>
       <div><b id="dxTok">${fmtK(it.tokens)}</b><span class="dx-cap">Tokens</span></div><div><b id="dxGreets">–</b><span class="dx-cap">Greetings</span></div></div>
@@ -6913,7 +6931,7 @@ async function dxOpen(it) {
   dxTagRow(it.tags, it.lore); dxGetBtn(); body.scrollTop = 0;
   openView('dxCard');
   try {
-    const d = await dxSite().details(it);
+    const d = await DX[it.site].details(it);
     if (dxCur !== it) return;
     it.full = d;
     if (d.img && d.img !== it.big) body.querySelector('.dx-ph img').src = d.img;
@@ -6948,13 +6966,16 @@ function dxSections(card, name) {
     if (extra) d.append(extra);
     box.append(d); return d;
   };
-  sec('About', card.creator_notes);
+  // the same names and order as the character editor, so the page shows where each part will end up
+  sec('Description', card.creator_notes);
+  sec('Personality', [card.description, card.personality].filter(x => String(x || '').trim()).join('\n\n'));
+  sec('Scenario', card.scenario);
   // greetings: the first message and the alternates, one at a time
   const greets = [card.first_mes, ...(card.alternate_greetings || [])].filter(g => String(g || '').trim());
   $('dxGreets').textContent = greets.length || '0';
   if (greets.length) {
     let gi = 0;
-    const d = sec(greets.length > 1 ? 'Greeting' : 'First message', greets[0]);
+    const d = sec(greets.length > 1 ? 'First messages' : 'First message', greets[0]);
     if (greets.length > 1) {
       const nav = document.createElement('span'); nav.className = 'dx-gnav';
       const show = () => { nav.querySelector('b').textContent = `${gi + 1} / ${greets.length}`; const b = d.querySelector('.dx-body'); rich(b, fillN(htmlToText(greets[gi]))); b.classList.add('clamp');
@@ -6965,12 +6986,9 @@ function dxSections(card, name) {
       d.querySelector('.dx-sh').append(nav); show();
     }
   }
-  sec('Description', card.description);
-  sec('Personality', card.personality);
-  sec('Scenario', card.scenario);
   sec('Example dialogue', card.mes_example);
-  sec('System prompt', card.system_prompt);
-  sec('Instructions after the chat', card.post_history_instructions);
+  sec('Main prompt for this character', card.system_prompt);
+  sec('After the chat, for this character', card.post_history_instructions);
   const entries = card.character_book?.entries || [];
   if (entries.length) {
     // big lorebooks have hundreds of entries: 40 at a time, and an entry's text is only drawn when it's opened
