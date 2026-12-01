@@ -3401,7 +3401,7 @@ function chatCost(hist) {
 function syncChatCost() {
   const el = $('csCost'); if (!el || !cur) return;
   const { cost, n } = chatCost(history);
-  el.hidden = !n; el.innerHTML = n ? `<span class="st-cap">This chat so far</span><b>${usd(cost)}</b><small>${n} repl${n === 1 ? 'y or picture' : 'ies and pictures'} with a price</small>` : '';
+  el.hidden = !n; el.innerHTML = n ? `<span class="st-cap">Total cost of this chat</span><b>${usd(cost)}</b>` : '';
 }
 let lastUsage = null; // tokens and cost of the last chat request (OpenRouter reports the cost)
 let lastImageCost = null; // cost of the last picture
@@ -8213,22 +8213,20 @@ function providerPicker(body, pr) {
   const fb = document.createElement('div'); fb.className = 'line'; fb.innerHTML = '<span>Others when these are unavailable</span>';
   const fbT = document.createElement('input'); fbT.type = 'checkbox'; fbT.className = 'tgl'; fb.append(fbT);
   const priceLine = document.createElement('div'); priceLine.className = 'hint pprice';
-  const balLine = document.createElement('div'); balLine.className = 'hint pbal';
   const add = document.createElement('input'); add.type = 'text'; add.placeholder = 'Add a provider by name'; add.setAttribute('autocapitalize', 'off'); add.setAttribute('autocorrect', 'off');
   add.hidden = true; // only when OpenRouter's list can't be had
-  wrap.append(priceLine, balLine, l, chips, fb, state, add); body.append(wrap);
-  // the model's price per million tokens (of the providers in use), and what's left on your OpenRouter credit
+  wrap.append(priceLine, l, chips, fb, state, add); body.append(wrap);
+  // the model's price per million tokens, in and out (of the providers in use)
   const money = v => v == null || isNaN(v) ? '' : '$' + (v < 0.01 && v > 0 ? v.toPrecision(2) : v.toFixed(2));
   const span = (vals) => { const v = vals.filter(x => x != null && !isNaN(x)); if (!v.length) return ''; const lo = Math.min(...v), hi = Math.max(...v); return lo === hi ? money(lo) : `${money(lo)}–${money(hi)}`; };
   const showPrice = () => {
     const r = pr.route, use = r?.use?.length ? known.filter(x => r.use.some(y => y.tag === x.tag)) : known.filter(x => !r?.never?.some(y => y.tag === x.tag));
     const ps = (use.length ? use : known).map(x => x.price).filter(Boolean), M = v => v == null ? null : v * 1e6;
     if (!ps.length) { priceLine.textContent = ''; return; }
-    const inn = span(ps.map(x => M(x.in))), out = span(ps.map(x => M(x.out))), img = span(ps.map(x => M(x.img)));
-    priceLine.textContent = 'Price per million tokens: ' + [inn && `in ${inn}`, out && `out ${out}`, img && `picture out ${img}`].filter(Boolean).join(' · ');
+    const inn = span(ps.map(x => M(x.in))), out = span(ps.map(x => M(x.out ?? x.img)));
+    priceLine.textContent = [inn && `In ${inn}`, out && `Out ${out}`].filter(Boolean).join(' · ') + (inn || out ? ' per million tokens' : '');
   };
-  if (pr.key?.trim()) pfetch(pr, 'https://openrouter.ai/api/v1/credits', { headers: authHeaders(pr.key.trim()) })
-    .then(r => r.ok ? r.json() : null).then(j => { const d = j?.data; if (d && d.total_credits != null) balLine.textContent = `OpenRouter balance: ${money(d.total_credits - d.total_usage)} left (${money(d.total_usage)} used)`; }).catch(() => {});
+
   let known = [];
   const R = () => pr.route || (pr.route = { use: [], never: [], fallback: false });
   const save = () => { if (pr.route && !pr.route.use.length && !pr.route.never.length) delete pr.route; saveCfg(); draw(); showPrice(); };
@@ -10655,7 +10653,7 @@ async function openSent(i) {
   const info1 = document.createElement('div'); info1.className = 'card sent-info'; info1.style.padding = '12px 16px';
   info1.innerHTML = `<div><b>${escHtml(info.proxy)}</b> · ${escHtml(info.model || 'model not set')}</div><div>Prompt: ${escHtml(info.prompt)}</div>`
     + `<div>${info.messages.length} messages · ${all.length.toLocaleString()} characters · ${lib ? '' : '~'}${tok(all).toLocaleString()} tokens</div>`
-    + ((u => u ? `<div><b>${u.cost != null ? 'Cost ' + usd(u.cost) : 'Cost not reported'}</b> · ${u.in.toLocaleString()} tokens in · ${u.out.toLocaleString()} out${target.img && target.imgCost != null ? ` · picture ${usd(target.imgCost)}` : ''}</div>` : target.img && target.imgCost != null ? `<div><b>Picture ${usd(target.imgCost)}</b></div>` : '')(info.usage || target.usage))
+
     + `<div class="hint" style="margin-top:6px">${rebuilt ? 'Rebuilt from the chat as it is now: this reply was written before the app was last opened, so the exact request is gone. Settings changed since then show here as they are now; vector storage recalls are left out.' : `Exactly as sent at ${new Date(info.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</div>`;
   box.append(info1);
   if (info.layout) {
