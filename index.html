@@ -6700,7 +6700,8 @@ const DX = {
       const nodes = d.nodes || d.data?.nodes || (Array.isArray(d.data) ? d.data : []) || [];
       return { items: nodes.map(n => { const fp = n.fullPath || n.full_path || ''; return {
         site: 'chub', id: fp, name: n.name || fp.split('/').pop(), line: n.tagline || n.description || '', by: fp.split('/')[0],
-        img: n.avatar_url || `https://avatars.charhub.io/avatars/${fp}/avatar.webp`, big: n.max_res_url || n.avatar_url || `https://avatars.charhub.io/avatars/${fp}/avatar.webp`,
+        // the grid gets Chub's small thumbnail; avatar_url is often the full card PNG (megabytes), only for the card page
+        img: `https://avatars.charhub.io/avatars/${fp}/avatar.webp`, big: n.max_res_url || n.avatar_url || `https://avatars.charhub.io/avatars/${fp}/avatar.webp`,
         dl: n.starCount || 0, fav: n.n_favorites || n.nFavorites || 0, tokens: n.nTokens || n.n_tokens || 0, tags: n.topics || [], lore: !!(n.has_lore || n.related_lorebooks?.length) }; }).filter(x => x.id),
         more: nodes.length >= DX_PAGE / 2 };
     },
@@ -6793,24 +6794,33 @@ $('dxFind').onclick = () => { const i = $('dxSearch'); i.hidden = !i.hidden; $('
 $('dxSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('dxSearch').blur(); } });
 $('dxSearch').addEventListener('change', () => { const v = $('dxSearch').value.trim(); if (v !== dxState.search) { dxState.search = v; dxLoad(true); } });
 async function dxLoad(fresh) {
-  if (fresh) { dxItems = []; dxPage = 1; dxMore = false; dxErr = ''; $('dxScroll').scrollTop = 0; dxChrome(); }
+  if (fresh) { dxItems = []; dxPage = 1; dxMore = false; dxErr = ''; $('dxScroll').scrollTop = 0; dxChrome(); dxRender(true); }
   const ticket = ++dxLoading, site = dxSite(), sort = dxSort();
-  dxRender();
+  dxStatus();
   try {
     const r = await site.list(sort[2], dxPage);
     if (ticket !== dxLoading) return;
-    const seen = new Set(dxItems.map(x => x.id));
-    dxItems.push(...r.items.filter(x => !seen.has(x.id))); dxMore = r.more; dxPage++;
+    const seen = new Set(dxItems.map(x => x.id)), fresh2 = r.items.filter(x => !seen.has(x.id));
+    dxItems.push(...fresh2); dxPage++;
+    // a page with nothing new (some sites repeat their last page): stop asking instead of looping
+    dxMore = r.more && fresh2.length > 0;
   } catch (e) { if (ticket !== dxLoading) return; dxErr = e.message || String(e); }
   dxLoading = 0; dxRender();
 }
 function dxTileMeta(it) { return `↓ ${fmtK(it.dl)}${it.fav ? ` · ♥ ${fmtK(it.fav)}` : ''}`; }
-function dxRender() {
+// New cards are added under the ones already there; the list is only rebuilt when it starts over,
+// so pictures that are showing never reload (no flashing)
+let dxDrawn = 0;
+const dxIO = new IntersectionObserver(es => { for (const e of es) { const i = e.target;
+  if (e.isIntersecting) { if (i.getAttribute('src') !== i.dataset.src) i.src = i.dataset.src; } else if (i.getAttribute('src')) i.removeAttribute('src'); } },
+  { root: $('dxScroll'), rootMargin: '1500px 0px' });
+function dxRender(full = false) {
   const list = $('dxList'), shown = dxState.f.hide ? dxItems.filter(x => !dxHave(x)) : dxItems, label = dxSort()[1];
-  list.replaceChildren();
-  const pic = it => { const i = document.createElement('img'); i.alt = ''; i.loading = 'lazy'; i.decoding = 'async'; i.src = it.img; i.onerror = () => { i.remove(); }; return i; };
-  shown.forEach((it, k) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = k ? 'dx-tile' : 'dx-hero';
+  if (full || dxDrawn > shown.length) { dxIO.disconnect(); list.replaceChildren(); dxDrawn = 0; }
+  const pic = it => { const i = document.createElement('img'); i.alt = ''; i.decoding = 'async'; i.dataset.src = it.img; i.onerror = () => { i.style.visibility = 'hidden'; }; dxIO.observe(i); return i; };
+  shown.slice(dxDrawn).forEach((it, j) => {
+    const k = dxDrawn + j;
+    const b = document.createElement('button'); b.type = 'button'; b.className = k ? 'dx-tile' : 'dx-hero'; b.dataset.k = `${it.site}:${it.id}`;
     b.append(pic(it)); const sh = document.createElement('span'); sh.className = 'dx-shade'; b.append(sh);
     if (dxHave(it)) { const a = document.createElement('span'); a.className = 'dx-added'; a.textContent = '✓ ADDED'; b.append(a); }
     const tx = document.createElement('span'); tx.className = 'dx-tx';
@@ -6823,9 +6833,19 @@ function dxRender() {
     b.append(tx); b.onclick = () => dxOpen(it);
     if (!k) list.append(b); else { let g = list.lastElementChild; if (!g?.classList.contains('dx-grid')) { g = document.createElement('div'); g.className = 'dx-grid'; list.append(g); } g.append(b); }
   });
-  $('dxMore').textContent = dxLoading ? 'Loading…' : dxErr ? `Could not load: ${dxErr}` : !shown.length ? 'Nothing found' : dxMore ? '' : 'That\'s all';
+  dxDrawn = shown.length;
+  dxStatus();
 }
-$('dxScroll').addEventListener('scroll', () => { const s = $('dxScroll'); if (dxMore && !dxLoading && !dxErr && s.scrollTop + s.clientHeight > s.scrollHeight - 900) dxLoad(false); }, { passive: true });
+function dxStatus() {
+  const n = dxState.f.hide ? dxItems.filter(x => !dxHave(x)).length : dxItems.length;
+  $('dxMore').textContent = dxLoading ? 'Loading…' : dxErr ? `Could not load: ${dxErr}` : !n ? 'Nothing found' : dxMore ? '' : 'That\'s all';
+}
+// a card you just downloaded gets its ✓ in place
+function dxMarkAdded(it) {
+  const b = document.querySelector(`#dxList [data-k="${CSS.escape(`${it.site}:${it.id}`)}"]`);
+  if (b && !b.querySelector('.dx-added')) { const a = document.createElement('span'); a.className = 'dx-added'; a.textContent = '✓ ADDED'; b.append(a); }
+}
+$('dxScroll').addEventListener('scroll', () => { const s = $('dxScroll'); if (dxMore && !dxLoading && !dxErr && s.scrollTop > 0 && s.scrollTop + s.clientHeight > s.scrollHeight - 900) dxLoad(false); }, { passive: true });
 $('dxMore').onclick = () => { if (dxErr) { dxErr = ''; dxLoad(dxItems.length === 0); } };
 $('dxLog').onclick = () => {
   if (bbAuth) { if (confirm('Log out of Botbooru?')) { bbSetAuth(null); dxLoad(true); } return; }
@@ -6861,7 +6881,7 @@ function dxOpenFilters() {
 }
 let dxFiltDirty = false;
 for (const [id, k, num] of [['dxNsfw', 'nsfw'], ['dxLore', 'lore'], ['dxAlt', 'alt'], ['dxHide', 'hide'], ['dxMin', 'min', true]])
-  $(id).onchange = () => { const v = num ? +$(id).value : $(id).checked; if (v) dxState.f[k] = v; else delete dxState.f[k]; if (k === 'nsfw' && v && dxState.site === 'bb') bbAllowNsfw(); dxSave(); dxFiltDirty = k !== 'hide' || dxFiltDirty; if (k === 'hide') { dxChrome(); dxRender(); } };
+  $(id).onchange = () => { const v = num ? +$(id).value : $(id).checked; if (v) dxState.f[k] = v; else delete dxState.f[k]; if (k === 'nsfw' && v && dxState.site === 'bb') bbAllowNsfw(); dxSave(); dxFiltDirty = k !== 'hide' || dxFiltDirty; if (k === 'hide') { dxChrome(); dxRender(true); } };
 $('dxFiltReset').onclick = () => { dxState.f = {}; dxSave(); dxOpenFilters(); dxFiltDirty = true; };
 // leaving Filters reloads the list once if something that the site filters on changed
 new MutationObserver(() => { if (!$('dxFilt').classList.contains('open') && dxFiltDirty) { dxFiltDirty = false; dxLoad(true); } else if (!$('dxFilt').classList.contains('open')) dxChrome(); })
@@ -6976,7 +6996,7 @@ $('dxGet').onclick = async () => {
       c = await addCardAsChar(blob, null, `${it.site}:${it.id}`, it.full?.line || it.line);
     }
     toast(`${c.name} added to Characters${c.lorebooks?.length ? ' with its lorebook' : ''}`);
-    dxRender();
+    if (dxState.f.hide) dxRender(true); else dxMarkAdded(it);
   } catch (e) { toast('Could not download it: ' + (e.message || e)); }
   if (dxCur === it) dxGetBtn();
 };
