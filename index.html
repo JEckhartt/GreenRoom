@@ -2935,6 +2935,15 @@ let albums = store.get('albums', []);     // { id, name, images: [imageId] }  im
 let lorebooks = store.get('lorebooks', []); // { id, name, global, depth, entries: [{ id, title, keys, content, always, on }] }
 const saveLore = () => store.set('lorebooks', lorebooks);
 const saveFolders = () => store.set('folders', folders);
+// + → New folder: an empty folder of that kind, open, at the top of its list
+function newFolder(kind) {
+  const name = prompt('Folder name')?.trim(); if (!name) return;
+  const f = { id: uid(), kind, name }; folders.unshift(f); saveFolders();
+  openFolders.add(f.id); store.set('openFolders', [...openFolders]);
+  if (kind === 'chat') { store.set('chatTab', 'folders'); expanded.add('f:' + f.id); renderChats(); }
+  else if (kind === 'lore') renderLoreList(); else renderList(kind);
+  toast(`Folder "${name}" made`);
+}
 const saveAlbums = () => store.set('albums', albums);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
@@ -5325,6 +5334,7 @@ $('chatAdd').onclick = () => showSheet('Chats', [
   { label: 'Start new chat', onClick: () => { const v = store.get('view', {}); v.char = 'grid'; store.set('view', v); syncViewBtn('char'); renderList('char'); openView('chars'); } }, // always as a grid of pictures
   { label: 'New group chat', onClick: openGroupNew },
   { label: 'Import chat', onClick: () => pickChar('Import a chat with…', c => pickPersona(c, pid => { importTo = { c, pid }; $('chatFile').click(); })) },
+  { label: 'New folder', onClick: () => newFolder('chat') },
 ]);
 $('chatFile').onchange = async () => {
   const f = $('chatFile').files[0]; $('chatFile').value = '';
@@ -6526,6 +6536,7 @@ $('personaSearch').addEventListener('input', () => renderList('persona'));
 $('charAdd').onclick = () => showSheet('New character', [
   { label: 'Create new character', onClick: () => openEditor('char') },
   { label: 'Generate', onClick: openGenerator },
+  { label: 'New folder', onClick: () => newFolder('char') },
 ]);
 // The character template: field headings plus [instructions]; the generator fills it in
 const GEN_TEMPLATE = "Public description:\n\n[3-4 paragraph hook covering: core premise, physical presence, backstory catalyst, current state]\n\n**Personality field:**\n\n>Basic Information\n\nFirst name: \n\nLast name: \n\nAliases: \n\nSpecies: \n\nSex/Gender: \n\nSexuality: \n\nAge: \n\nNationality: \n\nEthnicity: \n\nOccupation: \n\nWealth: \n\n>Physical Description\n\nAppearance: \n\nHair: \n\nEyes: \n\nFacial Features: \n\n[Hands: - only if relevant, delete if not]\n\n[Feet: - only if relevant , delete if not]\n\n[Chest: - only if relevant , delete if not]\n\n[Penis Descriptors: - only if relevant]\n\n[Testicle Descriptors: - only if relevant]\n\n[Anus Descriptors: - only if relevant]\n\n>Speech Patterns\n\nVoice: \n\nAccent: \n\n- [bullet point speech pattern 1]\n- [bullet point speech pattern 2]\n- [etc]\n\n>Outfits\n\n[Category 1]: \n\n[Category 2]: \n\n>Background & Reputation\n\n- [bullet point backstory element 1]\n- [bullet point backstory element 2]\n- [etc - focus on how past shapes current behavior]\n\n>Personality & Behavior\n\n- [bullet point personality trait 1 with behavioral examples]\n- [bullet point personality trait 2 with behavioral examples]\n- [etc - concrete actions, not abstract descriptions]\n\n>Interests\n\n- [bullet point interest 1 - why they do it, what it means]\n- [bullet point interest 2]\n- [etc]\n\n>Kinks\n\n[If applicable - delete entirely if not relevant]\n\n>Sexual Behavior\n\n- [bullet point sexual behavior 1]\n- [bullet point sexual behavior 2]\n- [etc - psychological approach to intimacy, what it means to them]\n\n>NPCs (if relevant, delete section if not)\n\n[NPC Name]:\n- Role: \n- Key traits: \n- Relationship to {{char}}: \n\n[NPC Name]:\n- Role: \n- Key traits: \n- Relationship to {{char}}: \n\n**Scenario field:**\n\n[setting, location details, current situation setup]\n\n**First message field:**\n\n[Opening scene - start mid-action or mid-tension, establish atmosphere through concrete details, end with hook that demands response]\n\n**Example dialogue field:**\n\n{{user}}: \"[question/statement]\"\n\n{{char}}: \"[response that demonstrates speech pattern and personality]\"\n\n{{user}}: \"[question/statement]\"\n\n{{char}}: \"[response]\"\n\n[etc - 10-20 exchanges demonstrating voice, humor, deflection patterns, core beliefs]";
@@ -6637,7 +6648,7 @@ ${BPS('characters.create-a-character.3', GEN_KEYS)}`;
     status.textContent = isAbort(e) ? 'Stopped.' : 'Something went wrong: ' + e.message;
   } finally { go.disabled = false; setBusy(false); }
 };
-$('newPersona').onclick = () => openEditor('persona');
+$('newPersona').onclick = () => showSheet('', [{ label: 'Create new persona', onClick: () => openEditor('persona') }, { label: 'New folder', onClick: () => newFolder('persona') }]);
 $('goChats').onclick = () => { deliverReach(); renderChats(); openView('chats'); };
 $('goChars').onclick = () => openView('chars');
 $('goPersonas').onclick = () => openView('personas');
@@ -7155,7 +7166,7 @@ function deleteLore(b) {
   saveChars(); store.set('chats', chats); renderLoreList(); return true;
 }
 // + at the top: a new lorebook or an imported one
-$('loreAdd').onclick = () => showSheet('', [{ label: 'Create new lorebook', onClick: newLore }, { label: 'Import', onClick: () => $('loreFile').click() }]);
+$('loreAdd').onclick = () => showSheet('', [{ label: 'Create new lorebook', onClick: newLore }, { label: 'Import', onClick: () => $('loreFile').click() }, { label: 'New folder', onClick: () => newFolder('lore') }]);
 function newLore() {
   const b = { id: uid(), name: 'New lorebook', global: false, depth: 4, entries: [newEntry()] };
   lorebooks.unshift(b); saveLore(); renderLoreList(); openLore(b.id);
