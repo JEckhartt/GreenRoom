@@ -395,7 +395,27 @@
   .dx-stats .dx-cap { font-size: 9px; letter-spacing: .16em; }
   .dx-sec { padding: 16px 18px; border-bottom: 1px solid var(--line); }
   .dx-body { margin-top: 8px; font-size: 15.5px; line-height: 1.55; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
-  .dx-body.clamp { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+  .dx-line { margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: rgba(255,255,255,.8); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .dx-line:empty { display: none; }
+  .dx-ph { cursor: zoom-in; }
+  .dx-ctags { flex-wrap: wrap; white-space: normal; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .dx-sh { display: flex; align-items: center; justify-content: space-between; min-height: 22px; }
+  .dx-gnav { display: flex; align-items: center; gap: 4px; font: 600 12px 'Inter', system-ui, sans-serif; color: var(--ink-soft); }
+  .dx-gnav button { width: 34px; height: 30px; border: 1px solid var(--line); background: none; color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; padding: 0; }
+  .dx-gnav b { min-width: 44px; text-align: center; font-weight: 600; }
+  .dx-body.md { white-space: normal; }
+  .dx-body.md p { margin: 0 0 .7em; }
+  .dx-body.md > :last-child { margin-bottom: 0; }
+  .dx-body.clamp { display: -webkit-box; -webkit-line-clamp: 9; -webkit-box-orient: vertical; overflow: hidden; }
+  .dx-moreb { margin-top: 8px; border: 0; background: none; padding: 0; cursor: pointer; font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--accent-ink); }
+  .dx-lore { border-top: 1px solid var(--line); margin-top: 8px; }
+  .dx-lore:first-child { margin-top: 10px; }
+  #dxCard .dx-lore > summary { list-style: none; cursor: pointer; padding: 10px 28px 10px 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; text-align: left; position: relative; }
+  #dxCard .dx-lore > summary::after { position: absolute; right: 4px; top: 18px; margin: 0; }
+  .dx-lore summary::-webkit-details-marker { display: none; }
+  .dx-lore summary b { font-weight: 600; font-size: 15px; color: var(--ink); }
+  .dx-lore summary small { font-size: 12.5px; color: var(--ink-soft); }
+  .dx-lore .dx-body { margin: 0 0 12px; font-size: 14.5px; }
   .dx-dl { flex: none; padding: 12px 18px max(14px, env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
   .dx-dl button { width: 100%; padding: 16px; border: 0; background: var(--accent); color: var(--on-accent); cursor: pointer; font: 700 12px 'Inter', system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; }
   .dx-dl button.have { background: none; color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-ink); }
@@ -6667,8 +6687,8 @@ const DX_PAGE = 24;
 const DX = {
   chub: {
     name: 'Chub',
-    sorts: [['trending', 'Trending', { sort: 'trending' }], ['week', 'Hot this week', { sort: 'download_count', max_days_ago: 7 }], ['month', 'Hot this month', { sort: 'download_count', max_days_ago: 30 }],
-      ['dl', 'Most downloaded', { sort: 'download_count' }], ['rated', 'Top rated', { sort: 'star_count' }], ['new', 'New', { sort: 'id', max_days_ago: 30 }], ['random', 'Random', { sort: 'random' }]],
+    sorts: [['trending', 'Trending', { sort: 'trending' }], ['week', 'Popular this week', { sort: 'download_count', max_days_ago: 7 }], ['month', 'Popular this month', { sort: 'download_count', max_days_ago: 30 }],
+      ['all', 'Popular all time', { sort: 'download_count' }], ['rated', 'Top rated', { sort: 'star_count' }], ['new', 'New', { sort: 'id', max_days_ago: 30 }], ['random', 'Random', { sort: 'random' }]],
     async list(q, page) {
       const f = dxState.f, P = new URLSearchParams({ first: DX_PAGE, page, nsfw: !!f.nsfw, nsfl: !!f.nsfw, include_forks: 'true', venus: 'false', min_tokens: Math.max(50, f.min || 0) });
       for (const [k, v] of Object.entries(q)) P.set(k, v);
@@ -6686,7 +6706,12 @@ const DX = {
     },
     async details(it) {
       const d = await dxJson(`https://api.chub.ai/api/characters/${it.id}?full=true`), n = d.node || d, def = n.definition || {};
-      return { about: def.description || n.description || it.line, first: def.first_message || '', greets: 1 + (def.alternate_greetings?.length || 0), tokens: n.nTokens || it.tokens, tags: n.topics || it.tags };
+      // Chub's names → a normal card (Chub's "personality" is the card description, its "description" the creator's notes)
+      const card = { name: def.name || n.name || it.name, description: def.personality || '', personality: def.tavern_personality || '', scenario: def.scenario || '',
+        first_mes: def.first_message || '', alternate_greetings: def.alternate_greetings || [], mes_example: def.example_dialogs || '',
+        creator_notes: def.description || n.description || '', system_prompt: def.system_prompt || '', post_history_instructions: def.post_history_instructions || '',
+        tags: n.topics || it.tags, creator: it.by, character_book: def.embedded_lorebook || def.character_book || undefined, extensions: def.extensions || {} };
+      return { card, line: n.tagline || it.line, tokens: n.nTokens || it.tokens, tags: n.topics || it.tags, img: n.max_res_url || n.avatar_url || it.big };
     },
     async card(it) {
       let r = null;
@@ -6698,9 +6723,8 @@ const DX = {
   },
   bb: {
     name: 'Botbooru', get sfwOnly() { return !bbAuth; },
-    sorts: [['hotweek', 'Hot this week', { sort: 'favorites', time_window: 'week' }], ['hotday', 'Hot today', { sort: 'favorites', time_window: 'day' }], ['hotmonth', 'Hot this month', { sort: 'favorites', time_window: 'month' }],
-      ['dlweek', 'Most downloaded', { sort: 'downloads', time_window: 'week' }], ['dl', 'Downloaded all time', { sort: 'downloads' }], ['views', 'Most viewed', { sort: 'views', time_window: 'week' }],
-      ['curated', 'Curated', { sort: 'curated', curated_sort: 'recent' }], ['latest', 'New', { sort: 'latest' }], ['random', 'Random', { sort: 'random' }]],
+    sorts: [['trending', 'Trending', { sort: 'favorites', time_window: 'day' }], ['week', 'Popular this week', { sort: 'downloads', time_window: 'week' }], ['month', 'Popular this month', { sort: 'downloads', time_window: 'month' }],
+      ['all', 'Popular all time', { sort: 'downloads' }], ['curated', 'Curated', { sort: 'curated', curated_sort: 'recent' }], ['new', 'New', { sort: 'latest' }], ['random', 'Random', { sort: 'random' }]],
     async list(q, page) {
       const f = dxState.f, P = new URLSearchParams({ limit: DX_PAGE, offset: (page - 1) * DX_PAGE, hide_ai: 'true', include_lorebook_tokens: 'true' });
       if (!bbAuth || !f.nsfw) P.set('sfw_only', 'true');
@@ -6721,8 +6745,8 @@ const DX = {
         more: posts.length >= DX_PAGE };
     },
     async details(it) {
-      const c = await dxJson(`https://botbooru.com/download/json/${it.id}`), d = c.data || c;
-      return { about: d.creator_notes || it.line, first: d.first_mes || '', greets: 1 + (d.alternate_greetings?.length || 0), tokens: it.tokens, tags: it.tags, lore: !!d.character_book?.entries?.length };
+      const c = await dxJson(`https://botbooru.com/download/json/${it.id}`), card = c.data || c;
+      return { card, line: it.line, tokens: it.tokens, tags: it.tags };
     },
     async card(it) {
       const r = await dxFetch(`https://botbooru.com/download/png/${it.id}`);
@@ -6733,10 +6757,11 @@ const DX = {
 };
 const dxState = Object.assign({ site: 'chub', sort: {}, tags: [], f: {} }, store.get('discover', {}));
 dxState.search = ''; dxState.tags = (dxState.tags || []).filter(t => t?.name);
-const dxSave = () => store.set('discover', { site: dxState.site, sort: dxState.sort, tags: dxState.tags, f: dxState.f });
+const dxSave = () => store.set('discover', { site: dxState.site, sortKey: dxState.sortKey, tags: dxState.tags, f: dxState.f });
 let dxItems = [], dxPage = 1, dxMore = false, dxLoading = 0, dxErr = '';
 const dxSite = () => DX[dxState.site] || DX.chub;
-const dxSort = () => { const S = dxSite().sorts; return S.find(x => x[0] === dxState.sort[dxState.site]) || S[0]; };
+// one choice for every site: switching sites keeps it (Top rated / Curated fall back to Trending)
+const dxSort = () => { const S = dxSite().sorts; return S.find(x => x[0] === dxState.sortKey) || S[0]; };
 const dxHave = it => chars.some(c => c.src === `${it.site}:${it.id}`);
 function setTab(t) {
   document.body.classList.toggle('tab-discover', t === 'discover');
@@ -6752,7 +6777,7 @@ function dxChrome() {
   $('dxWho').textContent = bbAuth ? (bbAuth.name ? '@' + bbAuth.name : 'Logged in') : '';
   $('dxLog').textContent = bbAuth ? 'Log out' : 'Log in';
   $('dxSorts').replaceChildren(...site.sorts.map(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.classList.toggle('on', k === dxSort()[0]);
-    b.onclick = () => { dxState.sort[dxState.site] = k; dxSave(); dxChrome(); dxLoad(true); }; return b; }));
+    b.onclick = () => { dxState.sortKey = k; dxSave(); dxChrome(); dxLoad(true); }; return b; }));
   const tags = dxState.tags.map(t => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dx-tag ' + (t.in ? 'in' : 'out'); b.textContent = t.name;
     b.onclick = () => { if (t.in) t.in = false; else dxState.tags.splice(dxState.tags.indexOf(t), 1); dxSave(); dxChrome(); dxLoad(true); }; return b; });
   const add = document.createElement('button'); add.type = 'button'; add.className = 'dx-tag add'; add.textContent = '+ Tag';
@@ -6843,30 +6868,91 @@ new MutationObserver(() => { if (!$('dxFilt').classList.contains('open') && dxFi
   .observe($('dxFilt'), { attributes: true, attributeFilter: ['class'] });
 let dxCur = null;
 async function dxOpen(it) {
-  dxCur = it;
+  dxCur = it; it.full = null;
   const body = $('dxCardBody');
-  body.innerHTML = `<div class="dx-ph"><img alt="" src="${escHtml(it.big)}" onerror="this.onerror=null;this.src='${escHtml(it.img)}'"><span class="dx-shade"></span>
+  body.innerHTML = `<div class="dx-ph" id="dxPh"><img alt="" src="${escHtml(it.big)}" onerror="this.onerror=null;this.src='${escHtml(it.img)}'"><span class="dx-shade"></span>
     <button type="button" class="dx-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="dx-tx"><div class="dx-rank">${escHtml(dxSite().name)}${it.by ? ' · by @' + escHtml(it.by) : ''}</div><h2>${escHtml(it.name)}</h2></div></div>
+    <div class="dx-tx"><div class="dx-rank">${escHtml(dxSite().name)}${it.by ? ' · by @' + escHtml(it.by) : ''}</div><h2>${escHtml(it.name)}</h2>
+      <p class="dx-line" id="dxLine">${escHtml(htmlToText(it.line || ''))}</p></div></div>
     <div class="dx-stats"><div><b>${fmtK(it.dl)}</b><span class="dx-cap">Downloads</span></div><div><b>${fmtK(it.fav)}</b><span class="dx-cap">Favorites</span></div>
       <div><b id="dxTok">${fmtK(it.tokens)}</b><span class="dx-cap">Tokens</span></div><div><b id="dxGreets">–</b><span class="dx-cap">Greetings</span></div></div>
-    <div class="dx-tags" id="dxCardTags" style="flex-wrap:wrap;white-space:normal;padding:14px 18px;border-bottom:1px solid var(--line)"></div>
-    <div class="dx-sec"><span class="dx-cap">About</span><div class="dx-body clamp" id="dxAbout">${escHtml(htmlToText(it.line || ''))}</div></div>
-    <div class="dx-sec"><span class="dx-cap">First message</span><div class="dx-body clamp" id="dxFirst" style="color:var(--ink-soft)">Loading…</div></div>`;
+    <div class="dx-tags dx-ctags" id="dxCardTags"></div>
+    <div id="dxSecs"><div class="dx-sec"><span class="dx-cap">Loading the card…</span></div></div>`;
   body.querySelector('.dx-back').onclick = () => closeView('dxCard');
-  for (const id of ['dxAbout', 'dxFirst']) $(id).onclick = () => $(id).classList.toggle('clamp');
-  const tagRow = (tags, lore) => $('dxCardTags').replaceChildren(...tags.slice(0, 12).map(t => { const s = document.createElement('span'); s.className = 'dx-tag'; s.style.cursor = 'default'; s.textContent = t; return s; }),
-    ...(lore ? [Object.assign(document.createElement('span'), { className: 'dx-tag in', textContent: '+ Lorebook' })] : []));
-  tagRow(it.tags, it.lore); dxGetBtn(); body.scrollTop = 0;
+  $('dxPh').onclick = e => { if (!e.target.closest('.dx-back')) openLightbox(body.querySelector('.dx-ph img').src); };
+  dxTagRow(it.tags, it.lore); dxGetBtn(); body.scrollTop = 0;
   openView('dxCard');
   try {
     const d = await dxSite().details(it);
     if (dxCur !== it) return;
-    if (d.about) $('dxAbout').textContent = htmlToText(d.about);
-    $('dxFirst').textContent = htmlToText(d.first || '') || '(none)';
-    $('dxGreets').textContent = d.greets || 1; if (d.tokens) $('dxTok').textContent = fmtK(d.tokens);
-    tagRow(d.tags || it.tags, it.lore || d.lore);
-  } catch (e) { if (dxCur === it) $('dxFirst').textContent = 'Could not load the details: ' + (e.message || e); }
+    it.full = d;
+    if (d.img && d.img !== it.big) body.querySelector('.dx-ph img').src = d.img;
+    if (d.line) $('dxLine').textContent = htmlToText(d.line);
+    if (d.tokens) $('dxTok').textContent = fmtK(d.tokens);
+    dxTagRow(d.tags || it.tags, it.lore || !!d.card.character_book?.entries?.length);
+    dxSections(d.card, it.name);
+  } catch (e) { if (dxCur === it) $('dxSecs').innerHTML = `<div class="dx-sec"><span class="dx-cap">Could not load the card</span><div class="dx-body">${escHtml(e.message || String(e))}</div></div>`; }
+}
+// Tags on the card page search Discover for that tag
+function dxTagRow(tags, lore) {
+  $('dxCardTags').replaceChildren(...(tags || []).slice(0, 16).map(t => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dx-tag'; b.textContent = t;
+    b.onclick = () => { dxState.tags = [{ name: String(t).toLowerCase(), in: true }]; dxState.search = ''; $('dxSearch').value = ''; $('dxSearch').hidden = true; $('dxFind').classList.remove('on');
+      dxSave(); closeView('dxCard'); setTab('discover'); dxLoad(true); }; return b; }),
+    ...(lore ? [Object.assign(document.createElement('span'), { className: 'dx-tag in', textContent: 'Lorebook' })] : []));
+}
+// Everything in the card, section by section; long ones fold open with a tap
+function dxSections(card, name) {
+  const box = $('dxSecs'); box.replaceChildren();
+  const nm = card.name || name, fillN = t => String(t || '').replace(/\{\{char\}\}|<BOT>/gi, nm).replace(/\{\{user\}\}|<USER>/gi, 'You');
+  const sec = (label, text, extra) => {
+    const t = fillN(htmlToText(text || '')).trim(); if (!t && !extra) return null;
+    const d = document.createElement('div'); d.className = 'dx-sec';
+    const h = document.createElement('div'); h.className = 'dx-sh'; h.innerHTML = `<span class="dx-cap">${escHtml(label)}</span>`; d.append(h);
+    if (t) {
+      const b = document.createElement('div'); b.className = 'dx-body md clamp'; rich(b, t); d.append(b);
+      const more = document.createElement('button'); more.type = 'button'; more.className = 'dx-moreb'; more.textContent = 'Show all';
+      const toggle = () => { const open = b.classList.toggle('clamp'); more.textContent = open ? 'Show all' : 'Show less'; };
+      more.onclick = toggle; b.onclick = toggle; d.append(more);
+      requestAnimationFrame(() => { if (b.scrollHeight <= b.clientHeight + 4) { b.classList.remove('clamp'); more.remove(); b.onclick = null; } });
+    }
+    if (extra) d.append(extra);
+    box.append(d); return d;
+  };
+  sec('About', card.creator_notes);
+  // greetings: the first message and the alternates, one at a time
+  const greets = [card.first_mes, ...(card.alternate_greetings || [])].filter(g => String(g || '').trim());
+  $('dxGreets').textContent = greets.length || '0';
+  if (greets.length) {
+    let gi = 0;
+    const d = sec(greets.length > 1 ? 'Greeting' : 'First message', greets[0]);
+    if (greets.length > 1) {
+      const nav = document.createElement('span'); nav.className = 'dx-gnav';
+      const show = () => { nav.querySelector('b').textContent = `${gi + 1} / ${greets.length}`; const b = d.querySelector('.dx-body'); rich(b, fillN(htmlToText(greets[gi]))); b.classList.add('clamp');
+        const more = d.querySelector('.dx-moreb'); if (more) more.textContent = 'Show all'; };
+      nav.innerHTML = '<button type="button" aria-label="Previous">‹</button><b></b><button type="button" aria-label="Next">›</button>';
+      const [prev, next] = nav.querySelectorAll('button');
+      prev.onclick = () => { gi = (gi + greets.length - 1) % greets.length; show(); }; next.onclick = () => { gi = (gi + 1) % greets.length; show(); };
+      d.querySelector('.dx-sh').append(nav); show();
+    }
+  }
+  sec('Description', card.description);
+  sec('Personality', card.personality);
+  sec('Scenario', card.scenario);
+  sec('Example dialogue', card.mes_example);
+  sec('System prompt', card.system_prompt);
+  sec('Instructions after the chat', card.post_history_instructions);
+  const entries = card.character_book?.entries || [];
+  if (entries.length) {
+    const list = document.createElement('div');
+    for (const e of entries) {
+      const det = document.createElement('details'); det.className = 'dx-lore';
+      const keys = (Array.isArray(e.keys) ? e.keys : String(e.keys || '').split(',')).filter(Boolean);
+      det.innerHTML = `<summary><b>${escHtml(e.comment || e.name || keys[0] || 'Entry')}</b><small>${escHtml(keys.slice(0, 6).join(', '))}</small></summary><div class="dx-body">${escHtml(fillN(htmlToText(e.content || '')))}</div>`;
+      list.append(det);
+    }
+    const d = sec(`Lorebook · ${entries.length} entr${entries.length === 1 ? 'y' : 'ies'}`, '', list);
+  }
+  if (!box.children.length) box.innerHTML = '<div class="dx-sec"><span class="dx-cap">This card is empty</span></div>';
 }
 function dxGetBtn() {
   const it = dxCur, b = $('dxGet'), have = it && chars.find(c => c.src === `${it.site}:${it.id}`);
@@ -6879,29 +6965,50 @@ $('dxGet').onclick = async () => {
   if (have) { closeView('dxCard'); openProfile(have.id); return; }
   const b = $('dxGet'); b.disabled = true; b.textContent = 'Downloading…';
   try {
-    const blob = await DX[it.site].card(it);
-    const c = await addCardAsChar(blob, `${it.site}:${it.id}`);
+    let c;
+    if (it.site === 'chub' && it.full?.card) {
+      // Chub: the card as the page shows it (its API is newer than the PNG on the image server), with the picture
+      let img = null; try { const r = await dxFetch(it.full.img || it.big); if (r.ok) img = await r.blob(); } catch {}
+      if (!img?.size) try { img = await DX.chub.card(it); } catch {} // the card PNG is the picture too
+      c = await addCardAsChar({ spec: 'chara_card_v2', spec_version: '2.0', data: it.full.card }, img, `chub:${it.id}`, it.full.line);
+    } else {
+      const blob = await DX[it.site].card(it);
+      c = await addCardAsChar(blob, null, `${it.site}:${it.id}`, it.full?.line || it.line);
+    }
     toast(`${c.name} added to Characters${c.lorebooks?.length ? ' with its lorebook' : ''}`);
     dxRender();
   } catch (e) { toast('Could not download it: ' + (e.message || e)); }
   if (dxCur === it) dxGetBtn();
 };
-// A card file (PNG or JSON) straight into Characters, with its lorebook and picture
-async function addCardAsChar(blob, src) {
-  const buf = await blob.arrayBuffer(), isPng = new Uint8Array(buf.slice(0, 8)).join() === PNG_SIG.join();
-  const card = isPng ? readCardPng(buf) : JSON.parse(new TextDecoder().decode(buf));
+// A card straight into Characters, with its lorebook and picture. src: a card object, or a PNG/JSON file.
+// About is the card's creator notes; when a card has none, the site's one-line description is used.
+async function addCardAsChar(src, imgBlob, from, about = '') {
+  let card = src;
+  if (src instanceof Blob) {
+    const buf = await src.arrayBuffer(), isPng = new Uint8Array(buf.slice(0, 8)).join() === PNG_SIG.join();
+    card = isPng ? readCardPng(buf) : JSON.parse(new TextDecoder().decode(buf));
+    if (isPng && !imgBlob) imgBlob = src;
+  }
   const f = await cardToFields(card);
   if (!f.name && !f.personality) throw new Error('no character data in the card');
+  const desc = (f.description || '').trim() || htmlToText(about || '').trim();
   const c = { id: uid(), created: Date.now(), name: f.name || 'Character', chatName: f.chatName || '', aiFirst: !!f.aiFirst,
-    description: isHtml(f.description) ? sanitizeHtml(f.description) : (f.description || '').trim(), personality: (f.personality || '').trim(), scenario: (f.scenario || '').trim(),
+    description: isHtml(desc) ? sanitizeHtml(desc) : desc, personality: (f.personality || '').trim(), scenario: (f.scenario || '').trim(),
     examples: (f.examples || '').trim(), firstMessages: f.firstMessages, note: f.note || '', noteDepth: f.noteDepth || 4,
-    sysPrompt: f.sysPrompt || '', postHistory: f.postHistory || '', lorebooks: [], ...(src ? { src } : {}) };
+    sysPrompt: f.sysPrompt || '', postHistory: f.postHistory || '', lorebooks: [], ...(from ? { src: from } : {}) };
   const book = loreFromJson(card, `${c.name} lore`);
   if (book) { lorebooks.unshift(book); saveLore(); c.lorebooks.push(book.id); }
-  if (isPng) { try { const key = 'av_' + uid(); await idb.put(key, await readImage(blob)); c.img = key; } catch {} }
+  if (imgBlob) { try { const key = 'av_' + uid(); await idb.put(key, await readImage(imgBlob)); c.img = key; } catch {} }
   chars.unshift(c); saveChars(); renderList('char'); renderChats();
   return c;
 }
+// Tap the status bar (or the Discover title): back to the top
+function dxTop() {
+  const el = $('dxCard').classList.contains('open') ? $('dxCardBody') : document.body.classList.contains('tab-discover') && !viewStack.length ? $('dxScroll') : null;
+  el?.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.addEventListener('statusTap', dxTop);
+document.querySelector('#discover .dx-ttl h1').onclick = dxTop;
 
 // Chub: a character link → the card PNG on Chub's image server (all data is embedded in it)
 function chubPath(link) {
