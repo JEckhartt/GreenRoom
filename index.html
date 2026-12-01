@@ -3530,8 +3530,15 @@ function renderLayoutBox(box, scope) {
   const blocks = L?.blocks || DEFAULT_BLOCKS(), fixed = !L;
   const where = b => b.key === 'chat' ? 'the messages' : `${b.role || 'system'} · ${b.place === 'depth' ? `in the chat, ${b.depth || 1} back` : blocks.indexOf(b) < blocks.findIndex(x => x.key === 'chat') ? 'before the chat' : 'after the chat'}`;
   const listBox = document.createElement('div'); listBox.style.marginTop = '8px';
+  // blocks that have nothing to send because their feature is off (in this chat, or in Settings for the global layout)
+  const featureOff = b => b.key === 'time' ? !!chat && !chat.realTime // real time is set per chat
+    : b.key === 'images' ? !imageEnabled(chat || {})
+    : b.key === 'recall' ? !(chat ? vecOnFor(chat) : cfg.vecOn)
+    : b.key === 'charpost' && chat ? !fill(cur?.c?.postHistory || '', cur?.c, cur?.p).trim() : false;
+  const OFF_WHY = { time: 'Real time is off', images: 'Pictures are off', recall: 'Vector storage is off', charpost: 'This character has no text for after the chat' };
   blocks.forEach((b, k) => {
-    const off = b.key === 'group' ? !chat?.group : b.on === false;
+    const fOff = featureOff(b);
+    const off = b.key === 'group' ? !chat?.group : fOff || b.on === false;
     const d = document.createElement('details'); d.className = 'lay-row' + (b.key === 'chat' ? ' chatb' : '') + (off ? ' off' : '');
     d.open = !fixed && openBlocks.has(b.id);
     // opened: its text box grows to show the whole text
@@ -3540,13 +3547,24 @@ function renderLayoutBox(box, scope) {
     const mv = (t, dir, aria) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'gm-b'; x.textContent = t; x.setAttribute('aria-label', aria); x.disabled = fixed || (dir < 0 ? k === 0 : k === blocks.length - 1);
       x.onclick = e => { e.preventDefault(); const j = k + dir; [blocks[k], blocks[j]] = [blocks[j], blocks[k]]; save(); rerender(); }; return x; };
     const n = document.createElement('div'); n.className = 'lay-n'; n.textContent = b.key ? BLOCK_INFO[b.key].name : (b.name || 'Block');
-    const sml = document.createElement('small'); sml.textContent = where(b); n.append(sml);
+    const sml = document.createElement('small'); sml.textContent = fOff ? OFF_WHY[b.key] : where(b); n.append(sml);
     sm.append(mv('↑', -1, 'Move up'), mv('↓', 1, 'Move down'), n);
     if (b.key !== 'chat') {
       const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'tgl'; on.checked = b.on !== false; on.disabled = fixed;
       if (b.key === 'group') { on.checked = !!chat?.group; on.disabled = true; } // automatic: on in a group chat, off otherwise
+      if (fOff) { on.checked = false; on.disabled = true; } // its feature is off: nothing to send
       on.onclick = e => e.stopPropagation(); on.onchange = () => { b.on = on.checked; save(); rerender(); };
       sm.append(on);
+    }
+    // a block you added: long press its row to remove it
+    if (!b.key && !fixed) {
+      let t = null, long = false, x0 = 0, y0 = 0;
+      sm.addEventListener('pointerdown', e => { if (e.target.closest('button, input')) return; long = false; x0 = e.clientX; y0 = e.clientY;
+        t = setTimeout(() => { long = true; navigator.vibrate?.(12); if (confirm(`Remove "${b.name || 'this block'}"?`)) { blocks.splice(blocks.indexOf(b), 1); save(); rerender(); } }, 480); });
+      sm.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { clearTimeout(t); t = null; } });
+      for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) sm.addEventListener(ev, () => { clearTimeout(t); t = null; });
+      sm.addEventListener('click', e => { if (long) { e.preventDefault(); long = false; } });
+      sm.addEventListener('contextmenu', e => e.preventDefault());
     }
     d.append(sm);
     const body = document.createElement('div'); body.className = 'lay-body';
