@@ -303,6 +303,9 @@
   .mgrip i { display: block; height: 2px; border-radius: 1px; background: var(--ink-soft); }
   .dragging { opacity: .85; background: color-mix(in srgb, var(--ink) 7%, var(--bg)); box-shadow: 0 6px 18px rgba(0,0,0,.35); position: relative; z-index: 3; }
   .page-head.moving > :not(.back):not(h1):not(.move-head) { display: none !important; }
+  .cs-cost { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 14px 2px 4px; }
+  .cs-cost b { font: 600 20px 'Inter', system-ui, sans-serif; color: var(--ink); }
+  .cs-cost small { color: var(--ink-soft); font-size: 12.5px; }
   .act.move-head { width: auto; padding: 0 4px; font: 600 16px 'Inter', system-ui, sans-serif; color: var(--accent-ink); }
   .h-pics { flex: none; position: relative; width: 30px; height: 18px; padding: 0; border-radius: 9px; border: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 10%, transparent); cursor: pointer; transition: background .2s, border-color .2s; }
   .h-pics::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink-soft); transition: left .2s, background .2s; }
@@ -1688,6 +1691,7 @@
     <div id="chatLookHost"></div>
   </div>
   <div class="page-inner cs-pane" data-t="2" hidden>
+    <div class="cs-cost" id="csCost" hidden></div>
     <details class="sec gsec" data-g="proxy"><summary class="group-title"><span class="gt">Proxy</span><label class="glob"><span>Global</span><input type="checkbox" class="tgl"></label></summary>
       <div class="gbody"><div class="card" id="cProxyBox"></div></div><div class="hint gnote"></div>
     </details>
@@ -3385,6 +3389,23 @@ function keyHit(text, key) {
 // Entries whose keywords appear in the recent messages (or that are always on)
 // What triggered in the last request (shown in What was sent): { book, title, key, where, skipped }
 let lastLoreHits = [];
+// money, as OpenRouter reports it (small amounts with enough digits to mean something)
+const usd = v => v == null || isNaN(v) ? '' : '$' + (v >= 0.1 ? v.toFixed(2) : v >= 0.001 ? v.toFixed(4) : v.toPrecision(2));
+// what a chat has cost: every reply's (and version's) cost plus its pictures
+function chatCost(hist) {
+  let cost = 0, n = 0;
+  for (const m of hist) for (const x of m.alts || [m]) { if (x.usage?.cost != null) { cost += x.usage.cost; n++; } if (x.imgCost != null) { cost += x.imgCost; n++; } }
+  return { cost, n };
+}
+// Chat settings → Proxy: what this chat has cost so far (OpenRouter replies and pictures)
+function syncChatCost() {
+  const el = $('csCost'); if (!el || !cur) return;
+  const { cost, n } = chatCost(history);
+  el.hidden = !n; el.innerHTML = n ? `<span class="st-cap">This chat so far</span><b>${usd(cost)}</b><small>${n} repl${n === 1 ? 'y or picture' : 'ies and pictures'} with a price</small>` : '';
+}
+let lastUsage = null; // tokens and cost of the last chat request (OpenRouter reports the cost)
+let lastImageCost = null; // cost of the last picture
+const addUsage = (a, b) => b ? { in: (a?.in || 0) + (b.in || 0), out: (a?.out || 0) + (b.out || 0), cost: (a?.cost || 0) + (b.cost || 0) } : a;
 let lastVecInfo = null; // what vector storage did in the last request (shown in What was sent)
 // Timing (sticky / cooldown / delay) counts messages: "now" is how many messages the chat has before the reply.
 // chat.loreT[entryId] = the message count when its keyword last triggered it. Regenerating doesn't move "now".
@@ -4228,6 +4249,7 @@ async function keepImage(src) {
 // When the chat route says so, the same picture is asked for there, and the model is remembered for next time.
 const ON_IMAGES_ROUTE = /\/api\/v1\/images|images endpoint|cannot be used with the chat\/completions|no endpoints found/i;
 async function requestImage(prompt, api, aspect) {
+  lastImageCost = null;
   const a = api || imgApi(), known = isOpenRouter(a.url) && cfg.imgRoutes?.[a.model] === 'images';
   if (known) return requestImagesRoute(prompt, a, aspect);
   try { return await requestImageOnce(prompt, ['image', 'text'], a, aspect); }
@@ -4259,6 +4281,7 @@ async function requestImagesRoute(prompt, a, aspect = '') {
     throw e;
   } finally { clearTimeout(timer); }
   if (j?.error) throw new Error(errorText(j));
+  if (j?.usage?.cost != null) lastImageCost = j.usage.cost;
   const d = j?.data?.[0];
   if (d?.b64_json) return `data:${d.media_type || 'image/png'};base64,${d.b64_json}`;
   if (d?.url) return keepImage(d.url);
@@ -4272,6 +4295,7 @@ async function requestImageOnce(prompt, modalities, a = imgApi(), aspect = '') {
   if (IMAGES_API.test(a.url.trim())) throw new Error(IMAGES_API_MSG);
   const body = { model: a.model, messages: [{ role: 'user', content: prompt }], modalities };
   const route = routeBody(a); if (route) body.provider = route;
+  if (isOpenRouter(a.url)) body.usage = { include: true };
   // the picture's shape as a real setting (OpenRouter: image_config.aspect_ratio), not only words in the prompt
   if (aspect) body.image_config = { aspect_ratio: aspect };
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), IMAGE_TIMEOUT);
@@ -4300,6 +4324,7 @@ async function requestImageOnce(prompt, modalities, a = imgApi(), aspect = '') {
     j = { choices: [{ message: { content: text }, finish_reason: parts.at(-1)?.choices?.[0]?.finish_reason }] };
   }
   if (j.error) throw new Error(errorText(j));
+  if (j.usage?.cost != null) lastImageCost = j.usage.cost;
 
   {
     const m = j.choices?.[0]?.message || {};
@@ -4438,6 +4463,8 @@ async function streamChat(messages, onText, opts = {}) {
   const a = api(opts.chat ?? cur?.chat), g = gen(opts.chat ?? cur?.chat);
   const body = { model: a.model, messages, stream: true, temperature: g.temperature };
   const route = routeBody(a); if (route) body.provider = route;
+  if (isOpenRouter(a.url)) body.usage = { include: true }; // OpenRouter: what this request cost
+  lastUsage = null;
   // The AI is asked to stay well under the max length; the hard limit gets room on top so a reply
   // that runs a little long ends naturally instead of being chopped off mid-sentence
   if (!opts.free && g.maxTokens) body.max_tokens = Math.round(g.maxTokens * 1.5) + 50;
@@ -4507,6 +4534,7 @@ async function streamChat(messages, onText, opts = {}) {
       try {
         const j = JSON.parse(data);
         if (j.error) throw new Error(errorText(j));
+        if (j.usage) lastUsage = { in: j.usage.prompt_tokens || 0, out: j.usage.completion_tokens || 0, cost: j.usage.cost };
         if (j.choices?.[0]?.finish_reason === 'length') cutOff = true;
         // the provider's own filter stopped it (Gemini: SAFETY, PROHIBITED_CONTENT…; others: content_filter)
         const fr = [j.choices?.[0]?.native_finish_reason, j.choices?.[0]?.finish_reason, j.promptFeedback?.blockReason, j.prompt_feedback?.block_reason].find(x => x && FILTER_RE.test(x));
@@ -4615,11 +4643,12 @@ async function aiTurn(s, hist, messages, bubble, into) {
   let imgPrompt = tagPrompt(reply);
   if (lastFilter && here()) addBubble('err', `Cut off by the provider's filter (${lastFilter}): what was written before that is kept. Try again, or long press → Version with… to use another model.`);
   let msg = { role: 'assistant', content: applyRules(visible(reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
+  if (lastUsage) { msg.usage = lastUsage; sent.usage = lastUsage; }
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
   if (via) msg.via = via;
   if (lastThink.text) { msg.thinking = lastThink.text; msg.thinkSecs = lastThink.secs; }
   setText(bubble, msg.content);
-  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
+  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...(msg.usage ? { usage: msg.usage } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
   else hist.push(msg);
   logSent(msg, sent);
   saveMsgs(s.chat, hist);
@@ -4674,7 +4703,7 @@ async function attachImage(s, hist, msg, into, bubble, imgPrompt) {
     const src = await generateImage(imgPrompt, { list: r.list }, imagePrompt(s.chat, s.c, s.p), r.about);
     const id = 'img_' + uid();
     await idb.put(id, src).catch(() => {});
-    msg.img = id; msg.imgPrompt = imgPrompt; if (lastImageSent) msg.imgSent = lastImageSent;
+    msg.img = id; msg.imgPrompt = imgPrompt; if (lastImageSent) msg.imgSent = lastImageSent; if (lastImageCost != null) msg.imgCost = lastImageCost;
     if (into) selectAlt(into, into.sel);
     saveMsgs(s.chat, hist);
     showImage(fig, src); addFold(fig, msg);
@@ -4714,6 +4743,7 @@ async function continueReply(i) {
     } finally { fader?.flush(); dots.remove(); }
     const full = applyRules(join(visible(out, true)).trimEnd(), s.chat, 'ai', 'both');
     m.content = full; if (m.alts) m.alts[m.sel || 0].content = full;
+    if (lastUsage) { m.usage = addUsage(m.usage, lastUsage); if (m.alts) m.alts[m.sel || 0].usage = m.usage; }
     saveMsgs(s.chat, hist);
   } catch (e) { if (!isAbort(e)) toast('Could not continue: ' + e.message); }
   finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
@@ -4964,11 +4994,11 @@ async function resendFrom(i, text) {
 }
 
 // ---------- Alternative replies: ‹ › under every reply of the character ----------
-function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.via ? { via: m.via } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
+function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.via ? { via: m.via } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
 function selectAlt(m, k) {
   m.sel = k; const a = m.alts[k];
   m.content = a.content;
-  for (const f of ['img', 'imgPrompt', 'imgSent', 'thinking', 'thinkSecs', 'via']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
+  for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
 }
 const imagesOf = m => [m.img, ...(m.alts || []).map(a => a.img)].filter((x, i, arr) => x && arr.indexOf(x) === i);
 function addAltNav(bubble, m, i) {
@@ -7917,7 +7947,7 @@ function syncGsecs() {
 function refreshChatSettings() {
   const ch = cur.chat;
   renderProxyBoxes(); syncChatGen(); syncGenImg();
-  renderPromptBox($('cPromptBox'), 'chat'); renderCsRules(); renderLayoutBox($('cLayoutBox'), 'chat'); renderCsVars(); $('csForbidden').value = ch.forbidden ?? '';
+  syncChatCost(); renderPromptBox($('cPromptBox'), 'chat'); renderCsRules(); renderLayoutBox($('cLayoutBox'), 'chat'); renderCsVars(); $('csForbidden').value = ch.forbidden ?? '';
   syncGsecs(); autosizeAll?.($('chatset'));
 }
 for (const d of document.querySelectorAll('#chatset details.gsec')) {
@@ -8166,7 +8196,11 @@ async function providersFor(pr) {
   let j = await get('models'), eps = j.data?.endpoints || [];
   if (!eps.length) { const k = await get('images/models'); if (k.endpoints?.length) { j = k; eps = k.endpoints; } }
   if (!eps.length && j.status) throw new Error(j.status === 404 ? 'OpenRouter doesn\'t know this model' : 'HTTP ' + j.status);
-  const list = eps.map(e => ({ name: e.provider_name || e.name, tag: String(e.provider_tag || e.provider_slug || e.tag || '').split('/')[0] || provTag(e.provider_name || e.name || '') })).filter(x => x.name)
+  const priceOf = pr => {
+    if (Array.isArray(pr)) { const f = b => pr.find(x => x.billable === b && x.unit === 'token')?.cost_usd; return { in: f('input_text'), out: f('output_text'), img: f('output_image') }; }
+    return pr ? { in: +pr.prompt || 0, out: +pr.completion || 0, img: +pr.image_output || undefined } : null;
+  };
+  const list = eps.map(e => ({ name: e.provider_name || e.name, tag: String(e.provider_tag || e.provider_slug || e.tag || '').split('/')[0] || provTag(e.provider_name || e.name || ''), price: priceOf(e.pricing) })).filter(x => x.name)
     .filter((x, i, a) => a.findIndex(y => y.tag === x.tag) === i);
   return (provCache[m] = list);
 }
@@ -8178,12 +8212,26 @@ function providerPicker(body, pr) {
   const state = document.createElement('div'); state.className = 'hint';
   const fb = document.createElement('div'); fb.className = 'line'; fb.innerHTML = '<span>Others when these are unavailable</span>';
   const fbT = document.createElement('input'); fbT.type = 'checkbox'; fbT.className = 'tgl'; fb.append(fbT);
+  const priceLine = document.createElement('div'); priceLine.className = 'hint pprice';
+  const balLine = document.createElement('div'); balLine.className = 'hint pbal';
   const add = document.createElement('input'); add.type = 'text'; add.placeholder = 'Add a provider by name'; add.setAttribute('autocapitalize', 'off'); add.setAttribute('autocorrect', 'off');
   add.hidden = true; // only when OpenRouter's list can't be had
-  wrap.append(l, chips, fb, state, add); body.append(wrap);
+  wrap.append(priceLine, balLine, l, chips, fb, state, add); body.append(wrap);
+  // the model's price per million tokens (of the providers in use), and what's left on your OpenRouter credit
+  const money = v => v == null || isNaN(v) ? '' : '$' + (v < 0.01 && v > 0 ? v.toPrecision(2) : v.toFixed(2));
+  const span = (vals) => { const v = vals.filter(x => x != null && !isNaN(x)); if (!v.length) return ''; const lo = Math.min(...v), hi = Math.max(...v); return lo === hi ? money(lo) : `${money(lo)}–${money(hi)}`; };
+  const showPrice = () => {
+    const r = pr.route, use = r?.use?.length ? known.filter(x => r.use.some(y => y.tag === x.tag)) : known.filter(x => !r?.never?.some(y => y.tag === x.tag));
+    const ps = (use.length ? use : known).map(x => x.price).filter(Boolean), M = v => v == null ? null : v * 1e6;
+    if (!ps.length) { priceLine.textContent = ''; return; }
+    const inn = span(ps.map(x => M(x.in))), out = span(ps.map(x => M(x.out))), img = span(ps.map(x => M(x.img)));
+    priceLine.textContent = 'Price per million tokens: ' + [inn && `in ${inn}`, out && `out ${out}`, img && `picture out ${img}`].filter(Boolean).join(' · ');
+  };
+  if (pr.key?.trim()) pfetch(pr, 'https://openrouter.ai/api/v1/credits', { headers: authHeaders(pr.key.trim()) })
+    .then(r => r.ok ? r.json() : null).then(j => { const d = j?.data; if (d && d.total_credits != null) balLine.textContent = `OpenRouter balance: ${money(d.total_credits - d.total_usage)} left (${money(d.total_usage)} used)`; }).catch(() => {});
   let known = [];
   const R = () => pr.route || (pr.route = { use: [], never: [], fallback: false });
-  const save = () => { if (pr.route && !pr.route.use.length && !pr.route.never.length) delete pr.route; saveCfg(); draw(); };
+  const save = () => { if (pr.route && !pr.route.use.length && !pr.route.never.length) delete pr.route; saveCfg(); draw(); showPrice(); };
   const draw = () => {
     const r = pr.route || { use: [], never: [], fallback: false };
     // alphabetical, so a provider stays where it is when tapped (the order to try them in shows as 1., 2.…)
@@ -8196,9 +8244,10 @@ function providerPicker(body, pr) {
       if (u >= 0) b.className = 'on'; else if (n) b.className = 'prov-never';
       b.onclick = () => {
         const rr = R();
-        if (u >= 0) { rr.use.splice(u, 1); rr.never.push(x); }
+        const sv = { name: x.name, tag: x.tag }; // the choice is saved without its price
+        if (u >= 0) { rr.use.splice(u, 1); rr.never.push(sv); }
         else if (n) rr.never = rr.never.filter(y => y.tag !== x.tag);
-        else rr.use.push(x);
+        else rr.use.push(sv);
         save();
       };
       chips.append(b);
@@ -8213,7 +8262,7 @@ function providerPicker(body, pr) {
   draw();
   if (pr.model?.trim()) {
     state.textContent = 'Finding the providers for this model…';
-    providersFor(pr).then(list => { known = list; draw(); if (!list.length) { add.hidden = false; state.textContent += ' OpenRouter lists no providers for this model.'; } })
+    providersFor(pr).then(list => { known = list; draw(); showPrice(); if (!list.length) { add.hidden = false; state.textContent += ' OpenRouter lists no providers for this model.'; } })
       .catch(e => { add.hidden = false; draw(); state.textContent += ` (Could not get the list: ${e.message}. Add them by name.)`; });
   }
 }
@@ -10606,6 +10655,7 @@ async function openSent(i) {
   const info1 = document.createElement('div'); info1.className = 'card sent-info'; info1.style.padding = '12px 16px';
   info1.innerHTML = `<div><b>${escHtml(info.proxy)}</b> · ${escHtml(info.model || 'model not set')}</div><div>Prompt: ${escHtml(info.prompt)}</div>`
     + `<div>${info.messages.length} messages · ${all.length.toLocaleString()} characters · ${lib ? '' : '~'}${tok(all).toLocaleString()} tokens</div>`
+    + ((u => u ? `<div><b>${u.cost != null ? 'Cost ' + usd(u.cost) : 'Cost not reported'}</b> · ${u.in.toLocaleString()} tokens in · ${u.out.toLocaleString()} out${target.img && target.imgCost != null ? ` · picture ${usd(target.imgCost)}` : ''}</div>` : target.img && target.imgCost != null ? `<div><b>Picture ${usd(target.imgCost)}</b></div>` : '')(info.usage || target.usage))
     + `<div class="hint" style="margin-top:6px">${rebuilt ? 'Rebuilt from the chat as it is now: this reply was written before the app was last opened, so the exact request is gone. Settings changed since then show here as they are now; vector storage recalls are left out.' : `Exactly as sent at ${new Date(info.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</div>`;
   box.append(info1);
   if (info.layout) {
