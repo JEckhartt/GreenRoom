@@ -6738,13 +6738,13 @@ const DX = {
     sharpCover: true, // its thumbnails are 480 px: the cover (one picture) gets the full one; Chub's thumbnails are big enough
     // Botbooru's time windows count cards uploaded in that time; "today" is often just one or two
     sorts: [['trending', 'Trending', { sort: 'favorites', time_window: 'week' }], ['week', 'Popular this week', { sort: 'downloads', time_window: 'week' }], ['month', 'Popular this month', { sort: 'downloads', time_window: 'month' }],
-      ['all', 'Popular all time', { sort: 'downloads' }], ['curated', 'Curated', { sort: 'curated', curated_sort: 'recent' }], ['new', 'New', { sort: 'latest' }], ['random', 'Random', { sort: 'random' }]],
+      // (Curated was the same list as New unless you've set tag preferences on the site; Top rated = most favourited)
+      ['all', 'Popular all time', { sort: 'downloads' }], ['rated', 'Top rated', { sort: 'favorites' }], ['new', 'New', { sort: 'latest' }], ['random', 'Random', { sort: 'random' }]],
     async list(q, page) {
       const f = dxState.f, P = new URLSearchParams({ limit: DX_PAGE, offset: (page - 1) * DX_PAGE, include_lorebook_tokens: 'true' });
       if (f.noAi) P.set('hide_ai', 'true');
       if (!bbAuth || !f.nsfw) P.set('sfw_only', 'true');
       for (const [k, v] of Object.entries(q)) P.set(k, v);
-      if (q.sort === 'curated') P.set('curated_include_updated', 'false');
       if (f.min) P.set('min_tokens', f.min);
       // tags are searched by name (spaces become _); the site can't exclude, so that happens here
       const words = [...dxState.tags.filter(t => t.in).map(t => t.name.trim().replace(/\s+/g, '_')), ...(dxState.search ? [dxState.search] : [])];
@@ -6775,7 +6775,7 @@ dxState.search = ''; dxState.tags = (dxState.tags || []).filter(t => t?.name);
 const dxSave = () => store.set('discover', { site: dxState.site, sortKey: dxState.sortKey, tags: dxState.tags, f: dxState.f });
 let dxItems = [], dxPage = 1, dxMore = false, dxLoading = 0, dxErr = '';
 const dxSite = () => DX[dxState.site] || DX.chub;
-// one choice for every site: switching sites keeps it (Top rated / Curated fall back to Trending)
+// one choice for every site: both sites have the same tabs, so switching keeps it
 const dxSort = () => { const S = dxSite().sorts; return S.find(x => x[0] === dxState.sortKey) || S[0]; };
 const dxHave = it => chars.some(c => c.src === `${it.site}:${it.id}`);
 function setTab(t) {
