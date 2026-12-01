@@ -941,6 +941,10 @@
   @keyframes flash { 0%, 45% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent); background-color: color-mix(in srgb, var(--accent) 10%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
   /* the picture keeps the full screen height, so the keyboard opening doesn't squeeze or move it */
   #chat.has-bg { background: var(--bg); isolation: isolate; }
+  /* a chat background: the header gets a soft dark fade behind it so its text stays readable on any picture */
+  #chat.has-bg > .page-head { background: linear-gradient(to bottom, rgba(0,0,0,.62), rgba(0,0,0,.45) 75%, rgba(0,0,0,0)) border-box !important; border-bottom-color: transparent !important; }
+  #chat.has-bg > .page-head :is(#chatName, #chatAs) { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  #chat.has-bg > .page-head #chatAs { color: rgba(255,255,255,.72) !important; }
   #chat.has-bg::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: max(100lvh, 100vh, var(--fullh, 0px)); z-index: -1; pointer-events: none;
     background: linear-gradient(color-mix(in srgb, var(--bg) var(--bgdim, 40%), transparent), color-mix(in srgb, var(--bg) var(--bgdim, 40%), transparent)), var(--chatbg) center / cover no-repeat, var(--bg); }
   /* the small picture and the text preview show it, dimmed the same way */
@@ -1299,7 +1303,9 @@
   details.fold { padding-bottom: 2px; }
   details.fold[open] { padding-bottom: 14px; }
   details.fold > summary.sub { margin: 0; padding: 14px 0 12px; }
-  .preview { position: sticky; top: 0; z-index: 2; margin-bottom: 10px; }
+  /* the AI / You / Both tabs sit above the preview on the page itself (readable on any chat background); both stay pinned while scrolling */
+  .preview-wrap { position: sticky; top: 0; z-index: 2; margin-bottom: 10px; background: var(--bg); padding-top: 2px; }
+  .preview-wrap > #styleTarget { margin: 0 2px 8px; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0 12px 12px; }
   .card + .card { margin-top: 8px; }
   #janHub .btn.primary { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; padding: 13px; }
@@ -2050,14 +2056,16 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <div id="gStylesBox"></div>
     </details>
     <div id="globalLookHost"><div id="lookBlock">
-    <div class="preview" id="preview">
+    <div class="preview-wrap">
       <div class="seg" id="styleTarget">
         <button type="button" data-v="ai" class="on">AI</button>
         <button type="button" data-v="me">You</button>
         <button type="button" data-v="both">Both</button>
       </div>
+    <div class="preview" id="preview">
       <div class="msg me"><span class="txt" data-rich>*yawns* **Can't** sleep ~~again~~. "Talk to me?" It's `3am`.</span></div>
       <div class="msg ai"><span class="txt" data-rich>"Of course." *She pulls the blanket closer.* The rain **always** sounds ~~boring~~ different at night.&#10;&#10;> Old memory: the `porch` light.</span></div>
+    </div>
     </div>
 
 
