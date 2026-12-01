@@ -302,7 +302,8 @@
   .mgrip { flex: none; display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; width: 22px; height: 30px; margin-right: 10px; cursor: grab; touch-action: none; }
   .mgrip i { display: block; height: 2px; border-radius: 1px; background: var(--ink-soft); }
   .dragging { opacity: .85; background: color-mix(in srgb, var(--ink) 7%, var(--bg)); box-shadow: 0 6px 18px rgba(0,0,0,.35); position: relative; z-index: 3; }
-  .move-done { width: 100%; margin-top: 12px; }
+  .page-head.moving > :not(.back):not(h1):not(.move-head) { display: none !important; }
+  .act.move-head { width: auto; padding: 0 4px; font: 600 16px 'Inter', system-ui, sans-serif; color: var(--accent-ink); }
   .h-pics { flex: none; position: relative; width: 30px; height: 18px; padding: 0; border-radius: 9px; border: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 10%, transparent); cursor: pointer; transition: background .2s, border-color .2s; }
   .h-pics::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink-soft); transition: left .2s, background .2s; }
   .h-pics[aria-checked=true] { background: var(--accent); border-color: var(--accent); }
@@ -7963,9 +7964,17 @@ function moveGrip(row, list, rowSel, onDrop) {
 }
 // puts an array in the order of the ids (rows that aren't shown keep their place at the end)
 const reorderBy = (arr, ids) => { const by = new Map(arr.map(x => [x.id, x])), out = ids.map(id => by.get(id)).filter(Boolean); arr.splice(0, arr.length, ...out, ...arr.filter(x => !out.includes(x))); };
+// Done sits in the screen's top right corner; whatever is there hides while moving
 function moveDone(box, key, rerender) {
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn primary move-done'; b.textContent = 'Done';
-  b.onclick = () => { moveMode.delete(key); rerender(); }; box.append(b);
+  const head = box.closest('section.view')?.querySelector(':scope > .page-head'); if (!head) return;
+  const lists = head._moving || (head._moving = new Map()); lists.set(key, rerender);
+  head.classList.add('moving');
+  let b = head.querySelector(':scope > .move-head');
+  if (!b) {
+    b = document.createElement('button'); b.type = 'button'; b.className = 'act move-head'; b.textContent = 'Done';
+    b.onclick = () => { const all = [...lists]; lists.clear(); head.classList.remove('moving'); b.remove(); for (const [k, r] of all) { moveMode.delete(k); r(); } };
+    head.append(b);
+  }
 }
 // a long press on a row (not on its buttons); the tap that follows it doesn't open the row
 function longPressRow(el, onLong) {
