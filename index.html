@@ -406,6 +406,7 @@
   .lfc-e .lfc-h { display: flex; align-items: center; gap: 10px; padding-top: 10px; }
   .lfc-e .lfc-h input[type=text] { flex: 1; font-weight: 600; }
   .lfc-e.off { opacity: .5; }
+  .lfc-e .lfc-tag { font-size: 12px; font-weight: 600; color: var(--accent); flex: none; }
   .lfc-e textarea { margin-top: 8px; min-height: 80px; }
   .lfc-e .lfc-k { margin-top: 8px; font-size: 14px; }
   .msg > .via { font: 11px/1.3 'Inter', system-ui, sans-serif; color: var(--ink-soft); opacity: .8; margin: 2px 0 0 8px; }
@@ -2405,8 +2406,11 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
     <div id="lfcSetup">
       <div class="card">
-        <label class="f" for="lfcName" style="margin-top:12px">Name of the new lorebook</label>
-        <input type="text" id="lfcName">
+        <div class="seg" id="lfcMode" style="margin-top:12px"><button type="button" data-v="new" class="on">New lorebook</button><button type="button" data-v="upd">Update a lorebook</button></div>
+        <div id="lfcNewBox"><label class="f" for="lfcName">Name of the new lorebook</label>
+        <input type="text" id="lfcName"></div>
+        <div id="lfcUpdBox" hidden><label class="f" for="lfcBook">Lorebook to update</label>
+        <select id="lfcBook" class="pick-sel" style="width:100%"></select></div>
         <div class="hint">The AI reads the whole chat, part by part, and writes an entry for every side character, place, object, event and running joke that matters, each with keywords. The characters in the chat and your persona don't get entries (they have their own cards). You check the entries before anything is saved; the lorebook is then linked to this chat.</div>
         <div class="hint" id="lfcSize"></div>
       </div>
@@ -10534,12 +10538,31 @@ function lfcParts(hist, c, p) {
   if (cur.trim()) parts.push(cur);
   return parts;
 }
+// Update mode: the lorebook's entries go in as "entries so far" and only the messages since its last update
+// from this chat are read (b.lfcFrom[chatId] = how many messages it has read)
+let lfcMode = 'new';
+const lfcStart = () => { const b = lfcMode === 'upd' && lorebooks.find(x => x.id === $('lfcBook').value); return b ? Math.min(b.lfcFrom?.[cur.chat.id] || 0, history.length) : 0; };
+function lfcSync() {
+  if (!cur) return;
+  const upd = lfcMode === 'upd';
+  $('lfcMode').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === lfcMode));
+  $('lfcNewBox').hidden = upd; $('lfcUpdBox').hidden = !upd;
+  const from = lfcStart(), parts = lfcParts(history.slice(from), cur.c, cur.p), n = history.length - from;
+  $('lfcSize').textContent = upd && !lorebooks.length ? 'You have no lorebooks yet.'
+    : parts.length ? `${from ? `New since the last update: ${n.toLocaleString()} message${n === 1 ? '' : 's'}` : `${n.toLocaleString()} messages`}: ${parts.length} part${parts.length === 1 ? '' : 's'}, so ${parts.length} request${parts.length === 1 ? '' : 's'} to ${proxyFor('chat', cur.chat).name || 'your proxy'}.`
+    : from ? 'Nothing new in this chat since the last update.' : 'This chat has nothing to read yet.';
+  $('lfcGo').disabled = !parts.length || (upd && !lorebooks.length);
+}
+$('lfcMode').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { lfcMode = v; lfcSync(); } };
+$('lfcBook').onchange = lfcSync;
 function openLfc() {
   if (!cur) return;
-  const g = cur.chat.group, parts = lfcParts(history, cur.c, cur.p);
+  const g = cur.chat.group, linked = cur.chat.lorebooks || [];
   $('lfcName').value = `${g ? (g.name || 'Group chat') : cn(cur.c)}: from the chat`;
-  $('lfcSize').textContent = parts.length ? `${history.length.toLocaleString()} messages: ${parts.length} part${parts.length === 1 ? '' : 's'}, so ${parts.length} request${parts.length === 1 ? '' : 's'} to ${proxyFor('chat', cur.chat).name || 'your proxy'}.` : 'This chat has nothing to read yet.';
-  $('lfcGo').disabled = !parts.length;
+  // lorebooks linked to this chat come first
+  const books = [...lorebooks].sort((a, b) => linked.includes(b.id) - linked.includes(a.id));
+  $('lfcBook').innerHTML = books.map(b => `<option value="${b.id}">${escHtml(b.name || 'Lorebook')}</option>`).join('');
+  lfcMode = 'new'; lfcSync();
   $('lfcSetup').hidden = false; $('lfcRun').hidden = true; $('lfcReview').hidden = true;
   openView('lfc');
 }
@@ -10575,7 +10598,10 @@ function lfcParse(text) {
 }
 $('lfcGo').onclick = async () => {
   if (!cur || lfc) return;
-  const job = lfc = { chat: cur.chat, c: cur.c, p: cur.p, parts: lfcParts(history, cur.c, cur.p), entries: [], ctl: new AbortController() };
+  const book = lfcMode === 'upd' ? lorebooks.find(x => x.id === $('lfcBook').value) : null, from = book ? lfcStart() : 0;
+  // update: start from the lorebook's own entries so the AI only adds what's new or changed
+  const seed = book ? book.entries.filter(e => e.title && e.content).map(e => ({ title: e.title, keys: e.keys || e.title, content: e.content, kind: e.sticky >= 10 ? 'person' : e.sticky ? 'place' : 'thing', on: true, src: e })) : [];
+  const job = lfc = { chat: cur.chat, c: cur.c, p: cur.p, parts: lfcParts(history.slice(from), cur.c, cur.p), entries: seed, book, upTo: history.length, ctl: new AbortController() };
   $('lfcSetup').hidden = true; $('lfcRun').hidden = false; $('lfcReview').hidden = true;
   keepAwake(true);
   let err = null;
@@ -10591,36 +10617,54 @@ $('lfcGo').onclick = async () => {
       }
       for (const e of found) {
         const old = job.entries.find(x => x.title.toLowerCase() === e.title.toLowerCase());
-        if (old) { old.content = e.content; old.kind = e.kind || old.kind; old.keys = [...new Set([...old.keys.split(','), ...e.keys.split(',')].map(x => x.trim()).filter(Boolean))].join(', '); }
-        else job.entries.push({ ...e, on: true });
+        if (old) { old.changed = true; old.content = e.content; old.kind = e.kind || old.kind; old.keys = [...new Set([...old.keys.split(','), ...e.keys.split(',')].map(x => x.trim()).filter(Boolean))].join(', '); }
+        else job.entries.push({ ...e, on: true, changed: true });
       }
     }
     $('lfcBar').style.width = '100%';
   } catch (e) { err = e; }
   finally { keepAwake(false); lfc = null; }
-  if (err && !job.entries.length) { $('lfcState').textContent = isAbort(err) ? 'Stopped before anything was found.' : 'It stopped: ' + err.message; $('lfcStop').hidden = true; return; }
+  if (err && !job.entries.some(e => e.changed)) { $('lfcState').textContent = isAbort(err) ? 'Stopped before anything was found.' : 'It stopped: ' + err.message; $('lfcStop').hidden = true; return; }
   lfcReview(job, err);
 };
 $('lfcStop').onclick = () => lfc?.ctl.abort();
 function lfcReview(job, err) {
   $('lfcRun').hidden = true; $('lfcReview').hidden = false; $('lfcStop').hidden = false;
+  // an update shows only what's new or changed; the rest of the lorebook stays as it is
+  const shown = job.entries.filter(e => e.changed), nNew = shown.filter(e => !e.src).length, nUpd = shown.length - nNew;
   $('lfcReviewHint').textContent = (err ? (isAbort(err) ? 'Stopped early. ' : `It stopped early (${err.message}). `) : '')
-    + `${job.entries.length} entr${job.entries.length === 1 ? 'y' : 'ies'}. Switch off the ones you don't want; you can change titles, keywords (comma-separated) and text.`;
+    + (job.book ? (shown.length ? `${nNew} new, ${nUpd} updated for "${job.book.name}". ` : `Nothing new for "${job.book.name}". `) : `${shown.length} entr${shown.length === 1 ? 'y' : 'ies'}. `)
+    + (shown.length ? `Switch off the ones you don't want; you can change titles, keywords (comma-separated) and text.` : '');
+  $('lfcSave').textContent = job.book ? 'Update the lorebook' : 'Make the lorebook';
   const list = $('lfcList'); list.innerHTML = '';
-  for (const e of job.entries) {
+  for (const e of shown) {
     const card = document.createElement('div'); card.className = 'card lfc-e';
     const h = document.createElement('div'); h.className = 'lfc-h';
     const t = document.createElement('input'); t.type = 'text'; t.value = e.title; t.oninput = () => { e.title = t.value; };
     const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'tgl'; on.checked = e.on; on.onchange = () => { e.on = on.checked; card.classList.toggle('off', !on.checked); };
+    if (job.book) { const tag = document.createElement('span'); tag.className = 'lfc-tag'; tag.textContent = e.src ? 'Updated' : 'New'; h.append(tag); }
     h.append(t, on);
     const k = document.createElement('input'); k.type = 'text'; k.className = 'lfc-k'; k.value = e.keys; k.placeholder = 'Keywords'; k.oninput = () => { e.keys = k.value; };
     const c = document.createElement('textarea'); c.value = e.content; c.oninput = () => { e.content = c.value; autosize(c); };
     card.append(h, k, c); list.append(card);
   }
   $('lfcSave').onclick = () => {
-    const keep = job.entries.filter(e => e.on && e.title.trim() && e.content.trim());
+    const keep = job.entries.filter(e => e.changed && e.on && e.title.trim() && e.content.trim());
+    if (job.book) {
+      const b = job.book;
+      for (const e of keep) {
+        const vals = { title: e.title.trim(), keys: e.keys.trim() || e.title.trim(), content: e.content.trim() };
+        if (e.src && b.entries.includes(e.src)) Object.assign(e.src, vals);
+        else b.entries.push({ id: uid(), ...vals, always: false, on: true, ...(e.kind === 'person' ? { sticky: 10 } : e.kind === 'place' ? { sticky: 5 } : {}) });
+      }
+      b.lfcFrom = { ...(b.lfcFrom || {}), [job.chat.id]: job.upTo }; saveLore();
+      job.chat.lorebooks = [...new Set([...(job.chat.lorebooks || []), b.id])]; store.set('chats', chats);
+      closeView('lfc'); if (cur?.chat === job.chat) renderCsLore();
+      const nn = keep.filter(e => !e.src).length;
+      return toast(`"${b.name}" updated: ${nn} new, ${keep.length - nn} changed`);
+    }
     if (!keep.length) return toast('No entries switched on');
-    const b = { id: uid(), name: $('lfcName').value.trim() || 'From the chat', global: false, depth: 4,
+    const b = { id: uid(), name: $('lfcName').value.trim() || 'From the chat', global: false, depth: 4, lfcFrom: { [job.chat.id]: job.upTo },
       entries: keep.map(e => ({ id: uid(), title: e.title.trim(), keys: e.keys.trim() || e.title.trim(), content: e.content.trim(), always: false, on: true,
         ...(e.kind === 'person' ? { sticky: 10 } : e.kind === 'place' ? { sticky: 5 } : {}) })) };
     lorebooks.unshift(b); saveLore();
