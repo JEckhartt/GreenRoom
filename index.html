@@ -326,6 +326,77 @@
   .h-foot { border-top: 1px solid var(--line); padding: 0 22px; display: flex; justify-content: space-between; }
   .h-foot button { border: 0; background: none; padding: 16px 0 6px; color: var(--ink-soft); cursor: pointer; }
   .h-foot button:active { color: var(--accent-ink); }
+  /* ---------- Bottom bar: Home | Discover ---------- */
+  #home, #discover { padding-bottom: 0; }
+  #tabBar { flex: none; display: flex; border-top: 1px solid var(--line); padding: 8px 22px max(10px, env(safe-area-inset-bottom)); background: var(--bg); transition: opacity .25s ease; }
+  #home.booting ~ #tabBar { opacity: 0; }
+  #tabBar button { flex: 1; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 4px 0; cursor: pointer;
+    font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
+  #tabBar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+  #tabBar button.on { color: var(--accent-ink); }
+  body.tab-discover #home, body:not(.tab-discover) #discover { display: none; }
+  /* ---------- Discover: square, edge to edge, pictures first ---------- */
+  #discover { flex: 1; min-height: 0; display: flex; flex-direction: column; font-family: 'Inter', system-ui, sans-serif; }
+  #discover *, #dxCard *, #dxFilt .dx-sq { border-radius: 0 !important; }
+  .dx-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  .dx-top { padding: max(20px, env(safe-area-inset-top)) 18px 0; }
+  .dx-cap { font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-soft); }
+  .dx-ttl { display: flex; align-items: flex-end; gap: 8px; margin-top: 18px; }
+  .dx-ttl h1 { flex: 1; font-size: 44px; font-weight: 500; letter-spacing: -.035em; line-height: 1; margin: 0; color: var(--ink); }
+  .dx-site { font: 600 11px 'Inter', system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--accent-ink); border: 1px solid var(--accent-ink); padding: 8px 10px; background: none; cursor: pointer; }
+  .dx-ico { width: 34px; height: 34px; border: 1px solid var(--line); background: none; color: var(--ink-soft); display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .dx-ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  .dx-ico.on { color: var(--accent-ink); border-color: var(--accent-ink); }
+  #dxSearch { margin-top: 12px; width: 100%; box-sizing: border-box; border: 1px solid var(--line); background: var(--bg); color: var(--ink); padding: 10px 12px; font: 15px 'Inter', system-ui, sans-serif; }
+  .dx-tabs { display: flex; gap: 20px; padding: 18px 18px 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+  .dx-tabs::-webkit-scrollbar { display: none; }
+  .dx-tabs button { flex: none; border: 0; background: none; padding: 0 0 11px; cursor: pointer; font: 600 11px 'Inter', system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
+  .dx-tabs button.on { color: var(--ink); box-shadow: inset 0 -2px var(--accent-ink); }
+  .dx-tags { display: flex; gap: 6px; padding: 12px 18px; align-items: center; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+  .dx-tags::-webkit-scrollbar { display: none; }
+  .dx-tag { flex: none; font: 500 13px 'Inter', system-ui, sans-serif; border: 1px solid var(--line); padding: 5px 9px; color: var(--ink); background: none; cursor: pointer; }
+  .dx-tag.in { border-color: var(--accent-ink); color: var(--accent-ink); }
+  .dx-tag.out { text-decoration: line-through; color: var(--ink-soft); }
+  .dx-tag.add { border-style: dashed; color: var(--ink-soft); }
+  .dx-flt { margin-left: auto; flex: none; border: 0; background: none; padding: 0 0 0 10px; cursor: pointer; font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
+  .dx-flt.on { color: var(--accent-ink); }
+  .dx-shade { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.88)); pointer-events: none; }
+  .dx-hero, .dx-tile { position: relative; overflow: hidden; display: block; width: 100%; border: 0; padding: 0; background: var(--bg-2); cursor: pointer; text-align: left; color: #fff; font: inherit; }
+  .dx-hero { aspect-ratio: 4 / 4.3; margin-bottom: 3px; }
+  .dx-tile { aspect-ratio: 3 / 4; }
+  .dx-hero img, .dx-tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dx-tx { position: absolute; left: 18px; right: 18px; bottom: 16px; }
+  .dx-tile .dx-tx { left: 10px; right: 10px; bottom: 9px; }
+  .dx-rank { font: 700 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: var(--accent); text-shadow: 0 1px 6px rgba(0,0,0,.5); }
+  .dx-hero h2 { font: 600 36px/1 'Inter', system-ui, sans-serif; letter-spacing: -.03em; margin: 6px 0 5px; }
+  .dx-hero p { margin: 0; font-size: 14.5px; line-height: 1.4; color: rgba(255,255,255,.8); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .dx-meta { font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: rgba(255,255,255,.65); margin-top: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dx-tile h3 { font: 600 16px/1.2 'Inter', system-ui, sans-serif; margin: 0; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dx-tile .dx-meta { margin-top: 4px; }
+  .dx-n { position: absolute; top: 8px; left: 10px; font: 700 22px 'Inter', system-ui, sans-serif; letter-spacing: -.02em; color: rgba(255,255,255,.75); text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+  .dx-added { position: absolute; top: 10px; right: 10px; font: 700 9.5px 'Inter', system-ui, sans-serif; letter-spacing: .18em; background: var(--accent); color: var(--on-accent); padding: 4px 7px; }
+  .dx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+  .dx-more { padding: 22px 18px 30px; text-align: center; }
+  /* the card page */
+  #dxCard .dx-scroll { background: var(--bg); }
+  .dx-ph { position: relative; aspect-ratio: 3 / 3.6; overflow: hidden; background: var(--bg-2); }
+  .dx-ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dx-back { position: absolute; top: max(14px, env(safe-area-inset-top)); left: 12px; width: 40px; height: 40px; background: rgba(0,0,0,.45); border: 0; color: #fff; display: grid; place-items: center; cursor: pointer; z-index: 2; }
+  .dx-back svg { width: 22px; height: 22px; fill: none; stroke: #fff; stroke-width: 2; }
+  .dx-ph .dx-tx { bottom: 18px; color: #fff; }
+  .dx-ph h2 { font: 600 40px/.98 'Inter', system-ui, sans-serif; letter-spacing: -.035em; margin: 6px 0 0; }
+  .dx-stats { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
+  .dx-stats div { padding: 14px 0 12px 14px; border-right: 1px solid var(--line); min-width: 0; }
+  .dx-stats div:last-child { border-right: 0; }
+  .dx-stats b { display: block; font: 600 19px 'Inter', system-ui, sans-serif; color: var(--ink); letter-spacing: -.02em; }
+  .dx-stats .dx-cap { font-size: 9px; letter-spacing: .16em; }
+  .dx-sec { padding: 16px 18px; border-bottom: 1px solid var(--line); }
+  .dx-body { margin-top: 8px; font-size: 15.5px; line-height: 1.55; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+  .dx-body.clamp { display: -webkit-box; -webkit-line-clamp: 8; -webkit-box-orient: vertical; overflow: hidden; }
+  .dx-dl { flex: none; padding: 12px 18px max(14px, env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
+  .dx-dl button { width: 100%; padding: 16px; border: 0; background: var(--accent); color: var(--on-accent); cursor: pointer; font: 700 12px 'Inter', system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; }
+  .dx-dl button.have { background: none; color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent-ink); }
+  .dx-dl button:disabled { opacity: .6; }
 
   /* ---------- Character / persona lists ---------- */
   .create { position: sticky; top: 0; z-index: 2; padding: 12px 0; background: var(--bg); }
@@ -1431,6 +1502,43 @@
   </nav>
   <div class="h-recent" id="homeRecent" hidden><span class="cap">Continue chat<button type="button" class="h-pics" id="homePics" role="switch" aria-checked="false" aria-label="Show character pictures"></button></span><div class="h-row" id="homeRow"></div></div>
   <div class="h-foot"><button type="button" id="goSettings" class="cap">Settings</button></div>
+</section>
+<section id="discover" aria-label="Discover">
+  <div class="dx-scroll" id="dxScroll">
+    <div class="dx-top">
+      <div class="dx-cap" style="color:var(--ink)">Green Room<span style="color:var(--accent-ink)">°</span></div>
+      <div class="dx-ttl"><h1>Discover</h1>
+        <button type="button" class="dx-ico" id="dxFind" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/></svg></button>
+        <button type="button" class="dx-site" id="dxSite"></button></div>
+      <input type="search" id="dxSearch" placeholder="Search" autocomplete="off" enterkeyhint="search" hidden>
+    </div>
+    <div class="dx-tabs" id="dxSorts"></div>
+    <div class="dx-tags" id="dxTags"></div>
+    <div id="dxList"></div>
+    <div class="dx-more dx-cap" id="dxMore"></div>
+  </div>
+</section>
+<nav id="tabBar" aria-label="Main">
+  <button type="button" id="tabHome" class="on"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg>Home</button>
+  <button type="button" id="tabDiscover"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg>Discover</button>
+</nav>
+<section id="dxCard" class="view" aria-label="Character card">
+  <div class="dx-scroll" id="dxCardBody"></div>
+  <div class="dx-dl"><button type="button" id="dxGet">Download to Characters</button></div>
+</section>
+<section id="dxFilt" class="view" aria-label="Filters">
+  <div class="page-head"><button class="back" data-close="dxFilt" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Filters</h1><button class="act" id="dxFiltReset" type="button">Reset</button></div>
+  <div class="page-body"><div class="page-inner" style="padding-top:12px">
+    <div class="card">
+      <div class="line" id="dxNsfwRow"><span>Show NSFW</span><input type="checkbox" class="tgl" id="dxNsfw"></div>
+      <div class="hint" id="dxNsfwHint" hidden>Botbooru only shows NSFW cards to signed-in accounts, so here it's SFW only.</div>
+      <div class="line"><span>Minimum size</span><select id="dxMin" class="pick-sel"><option value="0">Any</option><option value="300">300 tokens</option><option value="800">800 tokens</option><option value="1500">1,500 tokens</option><option value="3000">3,000 tokens</option></select></div>
+      <div class="line dx-chub"><span>Has a lorebook</span><input type="checkbox" class="tgl" id="dxLore"></div>
+      <div class="line dx-chub"><span>Has more than one greeting</span><input type="checkbox" class="tgl" id="dxAlt"></div>
+      <div class="line"><span>Hide ones I already have</span><input type="checkbox" class="tgl" id="dxHide"></div>
+    </div>
+    <div class="hint" style="margin:10px 4px">Tags are set on the Discover screen: tap + Tag to add one; tap a tag again to exclude it, a third time to remove it.</div>
+  </div></div>
 </section>
 
 <section id="chars" class="view" aria-label="Characters">
@@ -6519,6 +6627,223 @@ ${desc}` : ''}` },
   } catch (e) { if (!isAbort(e)) toast('Could not make an image: ' + e.message); }
   finally { btn.disabled = false; btn.textContent = 'Generate image'; setBusy(false); }
 };
+
+// ---------- Discover: browse card sites and download cards straight into Characters ----------
+// Requests go out natively in the app (the sites don't allow browser requests); cards are saved like an imported card,
+// with their lorebook, and remember where they came from (c.src = "site:id") so Discover can mark them ✓ Added.
+const dxFetch = (u, init) => NS ? nativeFetch(u, init) : fetch(u, init);
+const dxJson = async (u, init) => { const r = await dxFetch(u, init); if (!r.ok) throw new Error(`the site answered ${r.status}`); return r.json(); };
+const fmtK = n => { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'm' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(n); };
+const DX_PAGE = 24;
+const DX = {
+  chub: {
+    name: 'Chub',
+    sorts: [['trending', 'Trending', { sort: 'trending' }], ['week', 'Hot this week', { sort: 'download_count', max_days_ago: 7 }], ['month', 'Hot this month', { sort: 'download_count', max_days_ago: 30 }],
+      ['dl', 'Most downloaded', { sort: 'download_count' }], ['rated', 'Top rated', { sort: 'star_count' }], ['new', 'New', { sort: 'id', max_days_ago: 30 }], ['random', 'Random', { sort: 'random' }]],
+    async list(q, page) {
+      const f = dxState.f, P = new URLSearchParams({ first: DX_PAGE, page, nsfw: !!f.nsfw, nsfl: !!f.nsfw, include_forks: 'true', venus: 'false', min_tokens: Math.max(50, f.min || 0) });
+      for (const [k, v] of Object.entries(q)) P.set(k, v);
+      if (dxState.search) P.set('search', dxState.search);
+      const inc = dxState.tags.filter(t => t.in).map(t => t.name), exc = dxState.tags.filter(t => !t.in).map(t => t.name);
+      if (inc.length) P.set('topics', inc.join(',')); if (exc.length) P.set('excludetopics', exc.join(','));
+      if (f.lore) P.set('require_lore', 'true'); if (f.alt) P.set('require_alternate_greetings', 'true');
+      const d = await dxJson('https://api.chub.ai/search?' + P);
+      const nodes = d.nodes || d.data?.nodes || (Array.isArray(d.data) ? d.data : []) || [];
+      return { items: nodes.map(n => { const fp = n.fullPath || n.full_path || ''; return {
+        site: 'chub', id: fp, name: n.name || fp.split('/').pop(), line: n.tagline || n.description || '', by: fp.split('/')[0],
+        img: n.avatar_url || `https://avatars.charhub.io/avatars/${fp}/avatar.webp`, big: n.max_res_url || n.avatar_url || `https://avatars.charhub.io/avatars/${fp}/avatar.webp`,
+        dl: n.starCount || 0, fav: n.n_favorites || n.nFavorites || 0, tokens: n.nTokens || n.n_tokens || 0, tags: n.topics || [], lore: !!(n.has_lore || n.related_lorebooks?.length) }; }).filter(x => x.id),
+        more: nodes.length >= DX_PAGE / 2 };
+    },
+    async details(it) {
+      const d = await dxJson(`https://api.chub.ai/api/characters/${it.id}?full=true`), n = d.node || d, def = n.definition || {};
+      return { about: def.description || n.description || it.line, first: def.first_message || '', greets: 1 + (def.alternate_greetings?.length || 0), tokens: n.nTokens || it.tokens, tags: n.topics || it.tags };
+    },
+    async card(it) {
+      let r = null;
+      try { r = await dxFetch(`https://avatars.charhub.io/avatars/${it.id}/chara_card_v2.png`); } catch {}
+      if (!r?.ok) r = await dxFetch('https://api.chub.ai/api/characters/download', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ format: 'tavern', fullPath: it.id, version: 'main' }) });
+      if (!r.ok) throw new Error(`Chub answered ${r.status}`);
+      return r.blob();
+    },
+  },
+  bb: {
+    name: 'Botbooru', sfwOnly: true,
+    sorts: [['hotweek', 'Hot this week', { sort: 'favorites', time_window: 'week' }], ['hotday', 'Hot today', { sort: 'favorites', time_window: 'day' }], ['hotmonth', 'Hot this month', { sort: 'favorites', time_window: 'month' }],
+      ['dlweek', 'Most downloaded', { sort: 'downloads', time_window: 'week' }], ['dl', 'Downloaded all time', { sort: 'downloads' }], ['views', 'Most viewed', { sort: 'views', time_window: 'week' }],
+      ['curated', 'Curated', { sort: 'curated', curated_sort: 'recent' }], ['latest', 'New', { sort: 'latest' }], ['random', 'Random', { sort: 'random' }]],
+    async list(q, page) {
+      const f = dxState.f, P = new URLSearchParams({ limit: DX_PAGE, offset: (page - 1) * DX_PAGE, sfw_only: 'true', hide_ai: 'true', include_lorebook_tokens: 'true' });
+      for (const [k, v] of Object.entries(q)) P.set(k, v);
+      if (q.sort === 'curated') P.set('curated_include_updated', 'false');
+      if (f.min) P.set('min_tokens', f.min);
+      // tags are searched by name (spaces become _); the site can't exclude, so that happens here
+      const words = [...dxState.tags.filter(t => t.in).map(t => t.name.trim().replace(/\s+/g, '_')), ...(dxState.search ? [dxState.search] : [])];
+      if (words.length) P.set('q', words.join(' '));
+      const d = await dxJson('https://botbooru.com/posts/?' + P), posts = d.posts || [];
+      const out = dxState.tags.filter(t => !t.in).map(t => t.name.toLowerCase().replace(/\s+/g, '_'));
+      return { items: posts.filter(x => !(x.tags || []).some(t => out.includes(String(t.name).toLowerCase()))).map(x => {
+        const tags = (x.tags || []).filter(t => t.category === 'General' || t.category === 'Copyright').map(t => String(t.name).replace(/_/g, ' '));
+        return { site: 'bb', id: String(x.id), name: x.character_name || x.meta_name || 'Character', line: x.tagline || x.creator_notes_excerpt || '',
+          by: (x.tags || []).find(t => t.category === 'Writer')?.name || '', img: `https://botbooru.com/images/preview/480/${x.filename}?v=${x.card_image_revision || 1}`,
+          big: `https://botbooru.com/images/${x.filename}`, dl: x.downloads || 0, fav: x.favorite_count || 0, tokens: x.token_count || 0, tags,
+          lore: (x.tags || []).some(t => /lorebook/i.test(t.name)) }; }),
+        more: posts.length >= DX_PAGE };
+    },
+    async details(it) {
+      const c = await dxJson(`https://botbooru.com/download/json/${it.id}`), d = c.data || c;
+      return { about: d.creator_notes || it.line, first: d.first_mes || '', greets: 1 + (d.alternate_greetings?.length || 0), tokens: it.tokens, tags: it.tags, lore: !!d.character_book?.entries?.length };
+    },
+    async card(it) {
+      const r = await dxFetch(`https://botbooru.com/download/png/${it.id}`);
+      if (!r.ok) throw new Error(`Botbooru answered ${r.status}`);
+      return r.blob();
+    },
+  },
+};
+const dxState = Object.assign({ site: 'chub', sort: {}, tags: [], f: {} }, store.get('discover', {}));
+dxState.search = ''; dxState.tags = (dxState.tags || []).filter(t => t?.name);
+const dxSave = () => store.set('discover', { site: dxState.site, sort: dxState.sort, tags: dxState.tags, f: dxState.f });
+let dxItems = [], dxPage = 1, dxMore = false, dxLoading = 0, dxErr = '';
+const dxSite = () => DX[dxState.site] || DX.chub;
+const dxSort = () => { const S = dxSite().sorts; return S.find(x => x[0] === dxState.sort[dxState.site]) || S[0]; };
+const dxHave = it => chars.some(c => c.src === `${it.site}:${it.id}`);
+function setTab(t) {
+  document.body.classList.toggle('tab-discover', t === 'discover');
+  $('tabHome').classList.toggle('on', t !== 'discover'); $('tabDiscover').classList.toggle('on', t === 'discover');
+  if (t === 'discover' && !dxItems.length && !dxLoading) dxLoad(true);
+}
+$('tabHome').onclick = () => setTab('home');
+$('tabDiscover').onclick = () => setTab('discover');
+function dxChrome() {
+  const site = dxSite();
+  $('dxSite').textContent = site.name + ' ▾';
+  $('dxSorts').replaceChildren(...site.sorts.map(([k, label]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.classList.toggle('on', k === dxSort()[0]);
+    b.onclick = () => { dxState.sort[dxState.site] = k; dxSave(); dxChrome(); dxLoad(true); }; return b; }));
+  const tags = dxState.tags.map(t => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dx-tag ' + (t.in ? 'in' : 'out'); b.textContent = t.name;
+    b.onclick = () => { if (t.in) t.in = false; else dxState.tags.splice(dxState.tags.indexOf(t), 1); dxSave(); dxChrome(); dxLoad(true); }; return b; });
+  const add = document.createElement('button'); add.type = 'button'; add.className = 'dx-tag add'; add.textContent = '+ Tag';
+  add.onclick = () => { const n = prompt('Tag to look for (e.g. female, fantasy, romance)')?.trim().toLowerCase(); if (!n || dxState.tags.some(t => t.name === n)) return; dxState.tags.push({ name: n, in: true }); dxSave(); dxChrome(); dxLoad(true); };
+  const f = dxState.f, fon = !!(f.min || f.lore || f.alt || f.hide || f.nsfw);
+  const flt = document.createElement('button'); flt.type = 'button'; flt.className = 'dx-flt' + (fon ? ' on' : ''); flt.textContent = fon ? 'Filters •' : 'Filters'; flt.onclick = dxOpenFilters;
+  $('dxTags').replaceChildren(...tags, add, flt);
+  const c = document.querySelector('#dxSorts .on'); if (c) c.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+}
+$('dxSite').onclick = () => showSheet('', Object.entries(DX).map(([k, s]) => ({ label: s.name + (k === dxState.site ? '  ✓' : ''),
+  onClick: () => { if (k === dxState.site) return; dxState.site = k; dxSave(); dxChrome(); dxLoad(true); } })));
+$('dxFind').onclick = () => { const i = $('dxSearch'); i.hidden = !i.hidden; $('dxFind').classList.toggle('on', !i.hidden); if (!i.hidden) i.focus(); else if (dxState.search) { i.value = ''; dxState.search = ''; dxLoad(true); } };
+$('dxSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('dxSearch').blur(); } });
+$('dxSearch').addEventListener('change', () => { const v = $('dxSearch').value.trim(); if (v !== dxState.search) { dxState.search = v; dxLoad(true); } });
+async function dxLoad(fresh) {
+  if (fresh) { dxItems = []; dxPage = 1; dxMore = false; dxErr = ''; $('dxScroll').scrollTop = 0; dxChrome(); }
+  const ticket = ++dxLoading, site = dxSite(), sort = dxSort();
+  dxRender();
+  try {
+    const r = await site.list(sort[2], dxPage);
+    if (ticket !== dxLoading) return;
+    const seen = new Set(dxItems.map(x => x.id));
+    dxItems.push(...r.items.filter(x => !seen.has(x.id))); dxMore = r.more; dxPage++;
+  } catch (e) { if (ticket !== dxLoading) return; dxErr = e.message || String(e); }
+  dxLoading = 0; dxRender();
+}
+function dxTileMeta(it) { return `↓ ${fmtK(it.dl)}${it.fav ? ` · ♥ ${fmtK(it.fav)}` : ''}`; }
+function dxRender() {
+  const list = $('dxList'), shown = dxState.f.hide ? dxItems.filter(x => !dxHave(x)) : dxItems, label = dxSort()[1];
+  list.replaceChildren();
+  const pic = it => { const i = document.createElement('img'); i.alt = ''; i.loading = 'lazy'; i.decoding = 'async'; i.src = it.img; i.onerror = () => { i.remove(); }; return i; };
+  shown.forEach((it, k) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = k ? 'dx-tile' : 'dx-hero';
+    b.append(pic(it)); const sh = document.createElement('span'); sh.className = 'dx-shade'; b.append(sh);
+    if (dxHave(it)) { const a = document.createElement('span'); a.className = 'dx-added'; a.textContent = '✓ ADDED'; b.append(a); }
+    const tx = document.createElement('span'); tx.className = 'dx-tx';
+    if (!k) {
+      tx.innerHTML = `<span class="dx-rank">No. 1 · ${escHtml(label)}</span><h2>${escHtml(it.name)}</h2>${it.line ? `<p>${escHtml(htmlToText(it.line))}</p>` : ''}<span class="dx-meta" style="display:block">${escHtml([dxTileMeta(it), ...it.tags.slice(0, 2)].join(' · '))}</span>`;
+    } else {
+      const n = document.createElement('span'); n.className = 'dx-n'; n.textContent = String(k + 1).padStart(2, '0'); b.append(n);
+      tx.innerHTML = `<h3>${escHtml(it.name)}</h3><span class="dx-meta" style="display:block">${escHtml(dxTileMeta(it))}</span>`;
+    }
+    b.append(tx); b.onclick = () => dxOpen(it);
+    if (!k) list.append(b); else { let g = list.lastElementChild; if (!g?.classList.contains('dx-grid')) { g = document.createElement('div'); g.className = 'dx-grid'; list.append(g); } g.append(b); }
+  });
+  $('dxMore').textContent = dxLoading ? 'Loading…' : dxErr ? `Could not load: ${dxErr}` : !shown.length ? 'Nothing found' : dxMore ? '' : 'That\'s all';
+}
+$('dxScroll').addEventListener('scroll', () => { const s = $('dxScroll'); if (dxMore && !dxLoading && !dxErr && s.scrollTop + s.clientHeight > s.scrollHeight - 900) dxLoad(false); }, { passive: true });
+$('dxMore').onclick = () => { if (dxErr) { dxErr = ''; dxLoad(dxItems.length === 0); } };
+function dxOpenFilters() {
+  const f = dxState.f, site = dxSite();
+  $('dxNsfw').checked = !!f.nsfw; $('dxNsfw').disabled = !!site.sfwOnly; $('dxNsfwHint').hidden = !site.sfwOnly;
+  $('dxMin').value = String(f.min || 0); $('dxLore').checked = !!f.lore; $('dxAlt').checked = !!f.alt; $('dxHide').checked = !!f.hide;
+  document.querySelectorAll('#dxFilt .dx-chub').forEach(r => { r.hidden = dxState.site !== 'chub'; });
+  dxFiltDirty = false; openView('dxFilt');
+}
+let dxFiltDirty = false;
+for (const [id, k, num] of [['dxNsfw', 'nsfw'], ['dxLore', 'lore'], ['dxAlt', 'alt'], ['dxHide', 'hide'], ['dxMin', 'min', true]])
+  $(id).onchange = () => { const v = num ? +$(id).value : $(id).checked; if (v) dxState.f[k] = v; else delete dxState.f[k]; dxSave(); dxFiltDirty = k !== 'hide' || dxFiltDirty; if (k === 'hide') { dxChrome(); dxRender(); } };
+$('dxFiltReset').onclick = () => { dxState.f = {}; dxSave(); dxOpenFilters(); dxFiltDirty = true; };
+// leaving Filters reloads the list once if something that the site filters on changed
+new MutationObserver(() => { if (!$('dxFilt').classList.contains('open') && dxFiltDirty) { dxFiltDirty = false; dxLoad(true); } else if (!$('dxFilt').classList.contains('open')) dxChrome(); })
+  .observe($('dxFilt'), { attributes: true, attributeFilter: ['class'] });
+let dxCur = null;
+async function dxOpen(it) {
+  dxCur = it;
+  const body = $('dxCardBody');
+  body.innerHTML = `<div class="dx-ph"><img alt="" src="${escHtml(it.big)}" onerror="this.onerror=null;this.src='${escHtml(it.img)}'"><span class="dx-shade"></span>
+    <button type="button" class="dx-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="dx-tx"><div class="dx-rank">${escHtml(dxSite().name)}${it.by ? ' · by @' + escHtml(it.by) : ''}</div><h2>${escHtml(it.name)}</h2></div></div>
+    <div class="dx-stats"><div><b>${fmtK(it.dl)}</b><span class="dx-cap">Downloads</span></div><div><b>${fmtK(it.fav)}</b><span class="dx-cap">Favorites</span></div>
+      <div><b id="dxTok">${fmtK(it.tokens)}</b><span class="dx-cap">Tokens</span></div><div><b id="dxGreets">–</b><span class="dx-cap">Greetings</span></div></div>
+    <div class="dx-tags" id="dxCardTags" style="flex-wrap:wrap;white-space:normal;padding:14px 18px;border-bottom:1px solid var(--line)"></div>
+    <div class="dx-sec"><span class="dx-cap">About</span><div class="dx-body clamp" id="dxAbout">${escHtml(htmlToText(it.line || ''))}</div></div>
+    <div class="dx-sec"><span class="dx-cap">First message</span><div class="dx-body clamp" id="dxFirst" style="color:var(--ink-soft)">Loading…</div></div>`;
+  body.querySelector('.dx-back').onclick = () => closeView('dxCard');
+  for (const id of ['dxAbout', 'dxFirst']) $(id).onclick = () => $(id).classList.toggle('clamp');
+  const tagRow = (tags, lore) => $('dxCardTags').replaceChildren(...tags.slice(0, 12).map(t => { const s = document.createElement('span'); s.className = 'dx-tag'; s.style.cursor = 'default'; s.textContent = t; return s; }),
+    ...(lore ? [Object.assign(document.createElement('span'), { className: 'dx-tag in', textContent: '+ Lorebook' })] : []));
+  tagRow(it.tags, it.lore); dxGetBtn(); body.scrollTop = 0;
+  openView('dxCard');
+  try {
+    const d = await dxSite().details(it);
+    if (dxCur !== it) return;
+    if (d.about) $('dxAbout').textContent = htmlToText(d.about);
+    $('dxFirst').textContent = htmlToText(d.first || '') || '(none)';
+    $('dxGreets').textContent = d.greets || 1; if (d.tokens) $('dxTok').textContent = fmtK(d.tokens);
+    tagRow(d.tags || it.tags, it.lore || d.lore);
+  } catch (e) { if (dxCur === it) $('dxFirst').textContent = 'Could not load the details: ' + (e.message || e); }
+}
+function dxGetBtn() {
+  const it = dxCur, b = $('dxGet'), have = it && chars.find(c => c.src === `${it.site}:${it.id}`);
+  b.disabled = false; b.classList.toggle('have', !!have);
+  b.textContent = have ? '✓ In your Characters · Open' : 'Download to Characters';
+}
+$('dxGet').onclick = async () => {
+  const it = dxCur; if (!it) return;
+  const have = chars.find(c => c.src === `${it.site}:${it.id}`);
+  if (have) { closeView('dxCard'); openProfile(have.id); return; }
+  const b = $('dxGet'); b.disabled = true; b.textContent = 'Downloading…';
+  try {
+    const blob = await DX[it.site].card(it);
+    const c = await addCardAsChar(blob, `${it.site}:${it.id}`);
+    toast(`${c.name} added to Characters${c.lorebooks?.length ? ' with its lorebook' : ''}`);
+    dxRender();
+  } catch (e) { toast('Could not download it: ' + (e.message || e)); }
+  if (dxCur === it) dxGetBtn();
+};
+// A card file (PNG or JSON) straight into Characters, with its lorebook and picture
+async function addCardAsChar(blob, src) {
+  const buf = await blob.arrayBuffer(), isPng = new Uint8Array(buf.slice(0, 8)).join() === PNG_SIG.join();
+  const card = isPng ? readCardPng(buf) : JSON.parse(new TextDecoder().decode(buf));
+  const f = await cardToFields(card);
+  if (!f.name && !f.personality) throw new Error('no character data in the card');
+  const c = { id: uid(), created: Date.now(), name: f.name || 'Character', chatName: f.chatName || '', aiFirst: !!f.aiFirst,
+    description: isHtml(f.description) ? sanitizeHtml(f.description) : (f.description || '').trim(), personality: (f.personality || '').trim(), scenario: (f.scenario || '').trim(),
+    examples: (f.examples || '').trim(), firstMessages: f.firstMessages, note: f.note || '', noteDepth: f.noteDepth || 4,
+    sysPrompt: f.sysPrompt || '', postHistory: f.postHistory || '', lorebooks: [], ...(src ? { src } : {}) };
+  const book = loreFromJson(card, `${c.name} lore`);
+  if (book) { lorebooks.unshift(book); saveLore(); c.lorebooks.push(book.id); }
+  if (isPng) { try { const key = 'av_' + uid(); await idb.put(key, await readImage(blob)); c.img = key; } catch {} }
+  chars.unshift(c); saveChars(); renderList('char'); renderChats();
+  return c;
+}
 
 // Chub: a character link → the card PNG on Chub's image server (all data is embedded in it)
 function chubPath(link) {
