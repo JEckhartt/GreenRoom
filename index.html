@@ -294,7 +294,14 @@
   /* Continue: your last five chats, side by side; swipe sideways for the rest */
   .h-recent { border-top: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 6%, transparent); min-height: 112px; display: flex; flex-direction: column; justify-content: space-between; }
   .h-recent[hidden] { display: none; }
-  .h-recent > .cap { display: block; padding: 14px 22px 0; color: var(--ink-soft); }
+  .h-recent > .cap { display: flex; align-items: center; justify-content: space-between; padding: 14px 22px 0; color: var(--ink-soft); }
+  /* the little switch: character pictures in the cards (not for groups) */
+  .h-pics { flex: none; position: relative; width: 30px; height: 18px; padding: 0; border-radius: 9px; border: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 10%, transparent); cursor: pointer; transition: background .2s, border-color .2s; }
+  .h-pics::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink-soft); transition: left .2s, background .2s; }
+  .h-pics[aria-checked=true] { background: var(--accent); border-color: var(--accent); }
+  .h-pics[aria-checked=true]::after { left: 14px; background: var(--on-accent); }
+  .h-card.with-pic { flex-direction: row; align-items: flex-end; justify-content: flex-start; gap: 12px; }
+  .h-card .h-av { flex: none; width: 44px; height: 44px; border-radius: 50%; font-size: 17px; }
   .h-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
   .h-row::-webkit-scrollbar { display: none; }
   .h-card { flex: none; width: 64%; scroll-snap-align: start; padding: 14px 22px 16px; border: 0; border-radius: 0; background: none; text-align: left; cursor: pointer; color: var(--ink); font: inherit; min-width: 0; }
@@ -1404,7 +1411,7 @@
     <button type="button" id="goLore" data-sec="lorebooks">Lorebooks<sup></sup></button>
     <button type="button" id="goAlbums" data-sec="albums">Albums<sup></sup></button>
   </nav>
-  <div class="h-recent" id="homeRecent" hidden><span class="cap">Continue chat</span><div class="h-row" id="homeRow"></div></div>
+  <div class="h-recent" id="homeRecent" hidden><span class="cap">Continue chat<button type="button" class="h-pics" id="homePics" role="switch" aria-checked="false" aria-label="Show character pictures"></button></span><div class="h-row" id="homeRow"></div></div>
   <div class="h-foot"><button type="button" id="goSettings" class="cap">Settings</button></div>
 </section>
 
@@ -11293,7 +11300,8 @@ function renderHome() {
   }
   const recent = [...chats].filter(x => chars.some(c => c.id === x.charId)).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 5);
   $('homeRecent').hidden = !recent.length;
-  const key = recent.map(x => x.id + ':' + (x.updated || 0)).join('|');
+  const pics = !!store.get('home.pics', false); $('homePics').setAttribute('aria-checked', pics);
+  const key = (pics ? 'p|' : '') + recent.map(x => x.id + ':' + (x.updated || 0)).join('|');
   if ($('homeRow').dataset.key === key) return; // nothing new: leave it (and where you swiped it) alone
   $('homeRow').dataset.key = key;
   $('homeRow').replaceChildren(...recent.map(ch => {
@@ -11303,13 +11311,16 @@ function renderHome() {
     const big = document.createElement('span'); big.className = 'h-big'; big.textContent = ch.group ? (ch.group.name || 'Group chat') : c.name;
     const sub = document.createElement('span'); sub.className = 'h-sub'; sub.textContent = [pn && 'as ' + pn, ch.updated && when(ch.updated)].filter(Boolean).join(' · ');
     if (ch.group) { const tag = document.createElement('span'); tag.className = 'h-tag2'; tag.textContent = 'Group'; t.append(tag); }
-    t.append(big, sub); b.append(t);
+    t.append(big, sub);
+    if (pics && !ch.group) { const av = document.createElement('span'); av.className = 'av h-av'; setThumb(av, c); b.classList.add('with-pic'); b.append(av); }
+    b.append(t);
     b.onclick = () => openChat(ch.id);
     return b;
   }));
   $('homeRow').scrollLeft = 0;
 }
 for (const b of document.querySelectorAll('#home .menu button')) b.addEventListener('click', () => { store.set('home.last', b.dataset.sec); });
+$('homePics').onclick = () => { store.set('home.pics', !store.get('home.pics', false)); renderHome(); };
 renderHome();
 
 // The title screen shows as soon as its fonts are in (they're in the app, so almost at once; at most 0.4 s), so it doesn't jump
