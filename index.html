@@ -298,6 +298,11 @@
   /* the little switch: character pictures in the cards (not for groups) */
   .act.all-btn { width: auto; padding: 0 8px; font: 600 11px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); border-radius: 999px; }
   .act.all-btn[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+  /* Move: the ≡ handle left of each row, and the row being dragged */
+  .mgrip { flex: none; display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; width: 22px; height: 30px; margin-right: 10px; cursor: grab; touch-action: none; }
+  .mgrip i { display: block; height: 2px; border-radius: 1px; background: var(--ink-soft); }
+  .dragging { opacity: .85; background: color-mix(in srgb, var(--ink) 7%, var(--bg)); box-shadow: 0 6px 18px rgba(0,0,0,.35); position: relative; z-index: 3; }
+  .move-done { width: 100%; margin-top: 12px; }
   .h-pics { flex: none; position: relative; width: 30px; height: 18px; padding: 0; border-radius: 9px; border: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 10%, transparent); cursor: pointer; transition: background .2s, border-color .2s; }
   .h-pics::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink-soft); transition: left .2s, background .2s; }
   .h-pics[aria-checked=true] { background: var(--accent); border-color: var(--accent); }
@@ -7202,12 +7207,16 @@ function renderLore() {
   $('loreTitle').textContent = b.name || 'Lorebook';
   $('lbName').value = b.name || ''; $('lbGlobal').checked = !!b.global; $('lbDepth').value = String(b.depth || 4);
   $('lbUsedBy').textContent = loreUsers(b) + '. Entries marked "Always on" are always sent.';
-  const box = $('lbEntries'); box.innerHTML = '';
+  const box = $('lbEntries'); box.innerHTML = ''; const moving = moveMode.has('lore');
+  for (const e of b.entries) if (!e.id) e.id = uid();
   b.entries.forEach((e, n) => {
-    const d = document.createElement('details'); d.className = 'card fold entry'; d.open = !e.content && !e.keys;
+    const d = document.createElement('details'); d.className = 'card fold entry'; d.open = !moving && !e.content && !e.keys; d.dataset.id = e.id;
     const sm = document.createElement('summary'); sm.className = 'sub';
+    if (moving) sm.addEventListener('click', ev => ev.preventDefault());
+    else longPressRow(sm, () => showSheet(e.title || e.keys || 'Entry', [{ label: 'Move', onClick: () => { moveMode.add('lore'); renderLore(); } }]));
     const label = () => {
       sm.innerHTML = '';
+      if (moving) sm.append(moveGrip(d, box, 'details.entry', ids => { reorderBy(b.entries, ids); saveLore(); }));
       const k = document.createElement('span'); k.className = 'ek'; k.textContent = e.title || e.keys || (e.always ? 'Always on' : 'New entry'); sm.append(k);
       if (e.always) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'always'; sm.append(t); }
       if (e.on === false) { const t = document.createElement('span'); t.className = 'tag off'; t.textContent = 'off'; sm.append(t); }
@@ -7275,6 +7284,7 @@ function renderLore() {
     d.addEventListener('toggle', () => { if (d.open) autosizeAll(d); });
     box.append(d);
   });
+  if (moving) moveDone(box, 'lore', renderLore);
   requestAnimationFrame(() => autosizeAll(box));
 }
 $('lbName').oninput = () => { const b = lorebooks.find(x => x.id === loreId); if (!b) return; b.name = $('lbName').value; $('loreTitle').textContent = b.name || 'Lorebook'; saveLore(); renderLoreList(); };
@@ -7832,11 +7842,12 @@ function renderPromptBox(box, scope) {
   const chat = scope === 'chat' ? cur?.chat : null; if (scope === 'chat' && !chat) return;
   const sel = (chat ? chat.promptSel : cfg.promptSel) || '';
   const persist = () => { saveCfg(); if (chat) store.set('chats', chats); };
-  const items = promptLib();
+  const items = promptLib(), moving = moveMode.has('prompts');
+  const rerenderAll = () => { renderPromptBox($('gPromptBox'), 'global'); if (cur) renderPromptBox($('cPromptBox'), 'chat'); };
   box.innerHTML = '';
   for (const it of items) {
     if (it.id && !promptLib().includes(it)) continue;
-    const d = document.createElement('details'); d.className = 'pitem'; d.open = openPrompts.has(scope + it.id);
+    const d = document.createElement('details'); d.className = 'pitem'; d.open = !moving && openPrompts.has(scope + it.id); d.dataset.id = it.id;
     d.addEventListener('toggle', () => {
       d.open ? openPrompts.add(scope + it.id) : openPrompts.delete(scope + it.id);
       if (d.open) { for (const o of box.querySelectorAll('details.pitem[open]')) if (o !== d) o.open = false; autosizeAll(d); toFoldTop(d); }
@@ -7846,6 +7857,8 @@ function renderPromptBox(box, scope) {
     dot.onclick = e => { e.preventDefault(); e.stopPropagation(); const v = sel === it.id ? '' : it.id; if (chat) chat.promptSel = v; else cfg.promptSel = v; persist(); renderPromptBox(box, scope); syncGsecs?.(); };
     const nm = document.createElement('span'); nm.className = 'pname'; nm.textContent = it.name + (sel === it.id ? ' · in use' : '');
     sm.append(dot, nm);
+    if (moving) { sm.prepend(moveGrip(d, box, 'details.pitem', ids => { reorderBy(promptLib(), ids); saveCfg(); })); sm.addEventListener('click', e => e.preventDefault()); }
+    else longPressRow(sm, () => showSheet(it.name || 'Prompt', [{ label: 'Move', onClick: () => { moveMode.add('prompts'); rerenderAll(); } }]));
     const body = document.createElement('div'); body.className = 'pbody';
     {
       const ni = document.createElement('input'); ni.type = 'text'; ni.value = it.name; ni.placeholder = 'Name';
@@ -7873,6 +7886,7 @@ function renderPromptBox(box, scope) {
     }
     d.append(sm, body); box.append(d);
   }
+  if (moving) return moveDone(box, 'prompts', rerenderAll);
   const add = document.createElement('button'); add.type = 'button'; add.className = 'btn'; add.textContent = '+ New prompt';
   add.onclick = () => { const it = { id: uid(), name: `Prompt ${promptLib().length + 1}`, text: '' }; promptLib().push(it); openPrompts.add(scope + it.id); saveCfg(); renderPromptBox(box, scope); };
   const a = document.createElement('div'); a.className = 'actions'; a.append(add);
@@ -7923,6 +7937,45 @@ const PROXY_HINT = {
   chat: 'OpenAI-compatible. <code>/chat/completions</code> is appended automatically.',
   img: 'A chat-style image model, like OpenRouter with an image model (URL ending in <code>/v1</code>). <code>/images/generations</code> isn\'t supported: it can\'t take reference pictures.',
 };
+// ---------- Move: long press a row → Move; a ≡ handle shows left of every row, drag it up or down; Done ends it ----------
+const moveMode = new Set(); // which lists are being sorted: 'proxy-chat', 'proxy-img', 'prompts', 'lore'
+function moveGrip(row, list, rowSel, onDrop) {
+  const g = document.createElement('span'); g.className = 'mgrip'; g.setAttribute('aria-label', 'Drag to move'); g.innerHTML = '<i></i><i></i><i></i>';
+  g.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
+  g.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    row.classList.add('dragging'); navigator.vibrate?.(8);
+    const move = ev => {
+      const rows = [...list.querySelectorAll(rowSel)].filter(r => r !== row);
+      const over = rows.find(r => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; });
+      if (over) { if (row.nextElementSibling !== over) list.insertBefore(row, over); }
+      else { const last = rows.at(-1); if (last && last.nextElementSibling !== row) last.after(row); }
+    };
+    // followed on the whole page: moving the row in the list would otherwise drop the drag
+    const up = () => {
+      window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up);
+      row.classList.remove('dragging');
+      onDrop([...list.querySelectorAll(rowSel)].map(r => r.dataset.id));
+    };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  });
+  return g;
+}
+// puts an array in the order of the ids (rows that aren't shown keep their place at the end)
+const reorderBy = (arr, ids) => { const by = new Map(arr.map(x => [x.id, x])), out = ids.map(id => by.get(id)).filter(Boolean); arr.splice(0, arr.length, ...out, ...arr.filter(x => !out.includes(x))); };
+function moveDone(box, key, rerender) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn primary move-done'; b.textContent = 'Done';
+  b.onclick = () => { moveMode.delete(key); rerender(); }; box.append(b);
+}
+// a long press on a row (not on its buttons); the tap that follows it doesn't open the row
+function longPressRow(el, onLong) {
+  let t = null, long = false, x0 = 0, y0 = 0;
+  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, .mgrip')) return; long = false; x0 = e.clientX; y0 = e.clientY; t = setTimeout(() => { long = true; navigator.vibrate?.(12); onLong(); }, 480); });
+  el.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { clearTimeout(t); t = null; } });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { clearTimeout(t); t = null; });
+  el.addEventListener('click', e => { if (long) { e.preventDefault(); e.stopPropagation(); long = false; } }, true);
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
 function renderProxyBoxes() {
   renderProxyBox($('gProxyBox'), 'chat', 'global'); renderProxyBox($('gImgBox'), 'img', 'global');
   if (cur) { renderProxyBox($('cProxyBox'), 'chat', 'chat'); renderProxyBox($('cImgBox'), 'img', 'chat'); }
@@ -8153,24 +8206,29 @@ function renderProxyBox(box, kind, scope) {
   const save = () => { saveCfg(); if (chat) store.set('chats', chats); };
   const okey = id => scope + kind + id;
   const select = id => { if (chat) chat[k] = id; else cfg[k] = id; for (const x of list) openProx.delete(okey(x.id)); openProx.add(okey(id)); save(); clearErrs(); renderProxyBoxes(); };
-  const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...src, id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); select(pr.id); toast('Duplicated'); } }]);
+  const mkey = 'proxy-' + kind, moving = moveMode.has(mkey);
+  const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...src, id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); select(pr.id); toast('Duplicated'); } },
+    { label: 'Move', onClick: () => { moveMode.add(mkey); renderProxyBoxes(); } }]);
   box.innerHTML = '';
   for (const pr of list) {
-    const d = document.createElement('details'); d.className = 'pitem'; d.open = openProx.has(okey(pr.id));
+    const d = document.createElement('details'); d.className = 'pitem'; d.open = !moving && openProx.has(okey(pr.id)); d.dataset.id = pr.id;
     const sm = document.createElement('summary');
+    if (moving) sm.append(moveGrip(d, box, 'details.pitem', ids => { reorderBy(list, ids); saveCfg(); }));
     const dot = document.createElement('span'); dot.className = 'pdot' + (pr.id === selId ? ' on' : '');
     const nm = document.createElement('span'); nm.className = 'pname';
     nm.textContent = (pr.name || 'Unnamed') + (pr.id === selId ? ' · in use' : '') + (chat && pr.id === cfg[k] ? ' · default' : '');
     sm.append(dot, nm);
     sm.addEventListener('click', e => e.preventDefault()); // opening is handled below
     pressable(sm, () => {
+      if (moving) return;
       if (pr.id !== selId) return select(pr.id);
       openProx.has(okey(pr.id)) ? openProx.delete(okey(pr.id)) : openProx.add(okey(pr.id)); renderProxyBoxes();
-    }, () => { navigator.vibrate?.(12); dup(pr); });
+    }, () => { if (moving) return; navigator.vibrate?.(12); dup(pr); });
     const body = document.createElement('div'); body.className = 'pbody';
     if (d.open) proxyBody(body, pr);
     d.append(sm, body); box.append(d);
   }
+  if (moving) return moveDone(box, mkey, renderProxyBoxes);
   if (chat && !selId && list.length) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Pick one for this chat.'; box.append(h); }
   const add = document.createElement('button'); add.type = 'button'; add.className = 'btn'; add.textContent = kind === 'img' ? '+ New image proxy' : '+ New proxy';
   add.onclick = () => { const pr = { id: uid(), name: `${kind === 'img' ? 'Image proxy' : 'Proxy'} ${list.length + 1}`, url: '', key: '', model: '' }; list.push(pr); select(pr.id); };
@@ -8184,7 +8242,7 @@ function renderProxyBox(box, kind, scope) {
     a.append(imp);
   }
   const hint = document.createElement('div'); hint.className = 'hint';
-  hint.textContent = (list.length ? 'Tap a proxy to use it and see its settings. Long press to duplicate it.' : 'No proxy yet. Tap + New.') + (chat ? ' Saved proxies are shared with Settings and other chats.' : '');
+  hint.textContent = (list.length ? 'Tap a proxy to use it and see its settings. Long press to duplicate or move it.' : 'No proxy yet. Tap + New.') + (chat ? ' Saved proxies are shared with Settings and other chats.' : '');
   box.append(a, hint);
 
   function proxyBody(body, pr) {
