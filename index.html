@@ -326,6 +326,8 @@
   .h-foot { border-top: 1px solid var(--line); padding: 0 22px; display: flex; justify-content: space-between; }
   .h-foot button { border: 0; background: none; padding: 16px 0 6px; color: var(--ink-soft); cursor: pointer; }
   .h-foot button:active { color: var(--accent-ink); }
+  .ag-row .ag-model { max-width: 46%; flex: none; }
+  .ag-row .ag-view { color: var(--accent-ink); cursor: pointer; }
 
   /* ---------- Character / persona lists ---------- */
   .create { position: sticky; top: 0; z-index: 2; padding: 12px 0; background: var(--bg); }
@@ -2364,6 +2366,13 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
   </div></div>
 </section>
 
+<section id="agNotes" class="view" aria-label="Private notes">
+  <div class="page-head"><button class="back" data-close="agNotes" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="agNotesTitle">Notes</h1><button class="act" id="agNotesClear" type="button">Clear</button></div>
+  <div class="page-body"><div class="page-inner" style="padding-top:12px">
+    <div class="hint" id="agNotesHint" style="margin:0 4px 10px"></div>
+    <div class="card"><textarea id="agNotesText" placeholder="No notes yet. They appear after this character's replies." style="margin:12px 0 0;min-height:160px"></textarea></div>
+  </div></div>
+</section>
 <section id="ruleEd" class="view" aria-label="Replace rule">
   <div class="page-head"><button class="back" data-close="ruleEd" type="button" aria-label="Cancel"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Replace rule</h1><button class="act" id="reSave" type="button">Save</button></div>
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
@@ -3896,7 +3905,8 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
 }
 
 function visible(t, final) {
-  t = t.replace(TAG, '');
+  t = t.replace(TAG, '').replace(/<notes>[\s\S]*?(?:<\/notes>|$)/gi, ''); // a group agent's private notes
+  if (!final) t = t.replace(/<(?:n(?:o(?:t(?:e(?:s)?)?)?)?)?$/i, '');
   if (!final) t = t.replace(/\[\[?[^\]]*$/, '');
   return t.trimEnd();
 }
@@ -4634,7 +4644,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   const here = () => cur?.chat.id === s.chat.id;
   const pr = proxyFor('chat', s.chat);
   const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptNameFor(s.chat), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo, vec: lastVecInfo };
-  const via = turnOverride ? `${pr.name || 'Proxy'} · ${promptNameFor(s.chat)}` : '';
+  const via = turnOverride && !turnOverride.quiet ? `${pr.name || 'Proxy'} · ${promptNameFor(s.chat)}` : '';
   clearErrs(); startFollow();
   // How new messages appear: Slide up = you watch it being written; Appear / Fade in = written out of sight
   // (typing dots), then shown all at once or faded in when it's finished
@@ -4661,6 +4671,10 @@ async function aiTurn(s, hist, messages, bubble, into) {
   let msg = { role: 'assistant', content: applyRules(visible(reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
   if (lastUsage) { msg.usage = lastUsage; sent.usage = lastUsage; }
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
+  // a group agent's updated private notes (the last <notes> block), kept per character
+  if (s.chat.group?.agents) { const all = [...String(reply || '').matchAll(/<notes>([\s\S]*?)<\/notes>/gi)];
+    if (all.length) { const n = all.at(-1)[1].trim().split('\n').map(x => x.trim()).filter(Boolean).slice(0, 15).join('\n').slice(0, 2000);
+      s.chat.agentNotes = { ...(s.chat.agentNotes || {}), [s.c.id]: n }; store.set('chats', chats); } }
   if (via) msg.via = via;
   if (lastThink.text) { msg.thinking = lastThink.text; msg.thinkSecs = lastThink.secs; }
   setText(bubble, msg.content);
@@ -11097,6 +11111,12 @@ function groupSection(c, p, chat) {
   const g = chat.group, f = t => fill((t || '').trim(), c, p);
   const others = g.members.filter(id => id !== c.id).map(id => chars.find(x => x.id === id)).filter(Boolean);
   let out = BP('group-chats.group.1')`--- Group chat${g.name ? BP('group-chats.group.1/1')`: ${g.name}` : ''} ---\nThis is a group chat between ${[cn(c), ...others.map(cn)].join(', ')} and ${userName(p)}. You are ${cn(c)} and write only ${cn(c)}'s replies; the others write their own. Messages start with the name of who wrote them.`;
+  if (g.agents) { // each character its own agent: own card only, nothing the others couldn't see or hear, private notes
+    const notes = (chat.agentNotes?.[c.id] || '').trim();
+    return out + BP('group-chats.agents.1')`\n\nYou are only ${cn(c)}. You know what is on your own card, what was said and done out loud in this chat, and your private notes below; nothing else. You don't know the other characters' thoughts, secrets or plans unless they said or showed them. Write only what the others can see or hear: ${cn(c)}'s actions, speech and expressions. Don't describe anyone's inner thoughts or feelings in the reply.`
+      + BP('group-chats.agents.2')`\n\n--- ${cn(c)}'s private notes (only ${cn(c)} reads these) ---\n${notes || '(none yet)'}`
+      + BP('group-chats.agents.3')`\n\nAfter your reply, if your private notes should change (something you learned, want, plan, or feel about someone), add at the very end: <notes>the full updated list, one short line each, at most 12 lines</notes>. Leave it out when nothing changed.`;
+  }
   if (g.mode === 'join') for (const o of others) {
     if (g.joinMuted === 'exclude' && isMuted(g, o.id)) continue;
     const ff = t => fill((t || '').trim(), o, p);
@@ -11147,6 +11167,8 @@ async function groupRun(s, hist, ids) {
     renderGroupBar(id);
     for (const b of $('log').querySelectorAll('.alts .cont')) b.remove(); // Continue only under the newest reply
     const bubble = addBubble('ai', '', c);
+    const prevOv = turnOverride, own = s.chat.group?.agents && s.chat.group.models?.[id];
+    if (own && proxyList('chat').some(x => x.id === own)) turnOverride = { ...(prevOv?.chat === s.chat ? prevOv : {}), chat: s.chat, proxyId: own, quiet: true };
     try {
       const msgs = await buildMessages(c, s.p, hist, s.chat.memory, s.chat);
       await aiTurn(s, hist, msgs, bubble);
@@ -11155,7 +11177,7 @@ async function groupRun(s, hist, ids) {
       if (!bubble.textContent.trim()) bubble.remove();
       if (!isAbort(e) && cur?.chat.id === s.chat.id) addBubble('err', `${cn(c)} could not reply: ${e.message}`);
       break;
-    }
+    } finally { turnOverride = prevOv; }
   }
   holdFollow = false;
   groupSync(s);
@@ -11289,6 +11311,25 @@ async function newGroupChat(name, members, personaId) {
   // set the group up first; back in the chat, tap a character to write the opening
   openChatSettings(); setCsTab(5);
 }
+// A group agent's private notes: you can read, change or clear them
+let agNotesFor = null;
+function openAgNotes(id) {
+  const c = chars.find(x => x.id === id); if (!c || !cur) return;
+  agNotesFor = id;
+  $('agNotesTitle').textContent = `${c.name}'s notes`;
+  $('agNotesHint').textContent = `Only ${c.name} reads these. ${c.name} updates them after replies; you can change or clear them.`;
+  $('agNotesText').value = cur.chat.agentNotes?.[id] || '';
+  openView('agNotes'); requestAnimationFrame(() => autosize($('agNotesText')));
+}
+$('agNotesText').addEventListener('input', () => {
+  if (!cur || !agNotesFor) return;
+  cur.chat.agentNotes = { ...(cur.chat.agentNotes || {}), [agNotesFor]: $('agNotesText').value };
+  if (!$('agNotesText').value.trim()) delete cur.chat.agentNotes[agNotesFor];
+  store.set('chats', chats); autosize($('agNotesText'));
+});
+$('agNotesClear').onclick = () => { if (!confirm('Clear these notes?')) return; $('agNotesText').value = ''; $('agNotesText').dispatchEvent(new Event('input')); };
+new MutationObserver(() => { if (!$('agNotes').classList.contains('open') && cur?.chat.group && $('chatset').classList.contains('open')) renderGroupSettings(); })
+  .observe($('agNotes'), { attributes: true, attributeFilter: ['class'] });
 // Chat settings → Group
 function renderGroupSettings() {
   const ch = cur.chat, g = ch.group, pane = $('grpPane');
@@ -11337,8 +11378,27 @@ function renderGroupSettings() {
     }), hint('Only for this group chat.')] : []),
     tgl('Allow self responses', g.self, v => { g.self = v; }), hint('With Natural order: the character who just spoke may be picked again right away.'),
     tgl('Auto-mode', g.auto, v => { g.auto = v; if (v) groupAuto(cur); }), hint('Characters keep replying to each other, 5 seconds apart, until you start typing.'));
+  // agents: each character its own AI, with its own model and private notes
+  const cA = card();
+  cA.append(lab('Agents'), tgl('Each character thinks for themselves', !!g.agents, v => { g.agents = v; renderGroupSettings(); }),
+    hint('Every character is written as its own AI: it only knows its own card, what was said and done out loud, and its own private notes, which it keeps up to date itself. Replies show only what the others can see or hear.'));
+  if (g.agents) for (const id of g.members) {
+    const c = chars.find(x => x.id === id); if (!c) continue;
+    const r = document.createElement('div'); r.className = 'gm-row ag-row';
+    const a = document.createElement('span'); a.className = 'av'; setThumb(a, c);
+    const n = document.createElement('div'); n.className = 'gm-name'; n.textContent = c.name;
+    const lines = (ch.agentNotes?.[id] || '').split('\n').filter(x => x.trim()).length;
+    const sm = document.createElement('small'); sm.innerHTML = `${lines} private note${lines === 1 ? '' : 's'} · <span class="ag-view">View</span>`;
+    sm.querySelector('.ag-view').onclick = () => openAgNotes(id); n.append(sm);
+    const sel = document.createElement('select'); sel.className = 'pick-sel ag-model'; sel.setAttribute('aria-label', `${c.name}'s model`);
+    sel.innerHTML = `<option value="">Same as chat</option>` + proxyList('chat').map(x => `<option value="${x.id}">${escHtml(x.name || x.model || 'Proxy')}</option>`).join('');
+    sel.value = g.models?.[id] || '';
+    sel.onchange = () => { g.models = { ...(g.models || {}) }; if (sel.value) g.models[id] = sel.value; else delete g.models[id]; store.set('chats', chats); };
+    r.append(a, n, sel); cA.append(r);
+  }
   // what the AI gets
   const c3 = card();
+  if (g.agents) c3.style.display = 'none'; // agents only ever get their own card
   c3.append(lab('Character cards'), seg([['swap', 'Swap'], ['join', 'Join']], g.mode, v => { g.mode = v; }),
     hint(g.mode === 'swap' ? 'Only the card of whoever replies goes along (the chat is shared).' : 'Everyone\'s card goes along with every reply. They know each other better, but characters can get confused about who is who, and it costs more tokens.'));
   if (g.mode === 'join') c3.append(seg([['include', 'Include muted'], ['exclude', 'Exclude muted']], g.joinMuted, v => { g.joinMuted = v; }));
@@ -11362,7 +11422,7 @@ function renderGroupSettings() {
   c4.append(hint('Tap a scenario to read all of it.'),
     tgl('AI writes the opening', g.opening !== false, v => { g.opening = v; if (!history.length) render(); }),
     hint('In the empty chat, tap a character above the text box: they open the scene from the scenarios above. Off: you write the first message.'));
-  pane.replaceChildren(c1, c2, c3, c4);
+  pane.replaceChildren(c1, c2, cA, c3, c4);
   requestAnimationFrame(() => autosizeAll(pane));
 }
 
