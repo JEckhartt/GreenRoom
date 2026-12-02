@@ -6707,6 +6707,8 @@ const DX = {
       const inc = dxState.tags.filter(t => t.in).map(t => t.name), exc = dxState.tags.filter(t => !t.in).map(t => t.name);
       if (inc.length) P.set('topics', inc.join(',')); if (exc.length) P.set('excludetopics', exc.join(','));
       if (f.lore) P.set('require_lore', 'true'); if (f.alt) P.set('require_alternate_greetings', 'true');
+      // Random: a new list is a new request, so an answer Chub kept from earlier (the same "random" cards) isn't reused
+      if (q.sort === 'random') P.set('rnd', dxListId);
       const d = await dxJson('https://api.chub.ai/search?' + P);
       const nodes = d.nodes || d.data?.nodes || (Array.isArray(d.data) ? d.data : []) || [];
       return { items: nodes.map(n => { const fp = n.fullPath || n.full_path || ''; return {
@@ -6778,7 +6780,7 @@ const DX = {
 const dxState = Object.assign({ site: 'chub', sort: {}, tags: [], f: {} }, store.get('discover', {}));
 dxState.search = ''; dxState.tags = (dxState.tags || []).filter(t => t?.name);
 const dxSave = () => store.set('discover', { site: dxState.site, sortKey: dxState.sortKey, tags: dxState.tags, f: dxState.f });
-let dxItems = [], dxPage = 1, dxMore = false, dxLoading = 0, dxErr = '';
+let dxItems = [], dxPage = 1, dxMore = false, dxLoading = 0, dxErr = '', dxListId = '';
 const dxSite = () => DX[dxState.site] || DX.chub;
 // one choice for every site: both sites have the same tabs, so switching keeps it
 const dxSort = () => { const S = dxSite().sorts; return S.find(x => x[0] === dxState.sortKey) || S[0]; };
@@ -6817,7 +6819,7 @@ $('dxFind').onclick = () => { const i = $('dxSearch'); if (!i.hidden) i.blur(); 
 $('dxSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('dxSearch').blur(); } });
 $('dxSearch').addEventListener('change', () => { const v = $('dxSearch').value.trim(); if (v !== dxState.search) { dxState.search = v; dxLoad(true); } });
 async function dxLoad(fresh) {
-  if (fresh) { dxItems = []; dxPage = 1; dxMore = false; dxErr = ''; $('dxScroll').scrollTop = 0; dxChrome(); dxRender(true); }
+  if (fresh) { dxItems = []; dxPage = 1; dxMore = false; dxErr = ''; dxListId = Math.random().toString(36).slice(2, 10); $('dxScroll').scrollTop = 0; dxChrome(); dxRender(true); }
   const ticket = ++dxLoading, site = dxSite(), sort = dxSort();
   dxStatus();
   try {
