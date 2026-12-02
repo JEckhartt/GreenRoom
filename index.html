@@ -6698,8 +6698,12 @@ const DX_PAGE = 24;
 const DX = {
   chub: {
     name: 'Chub',
-    sorts: [['trending', 'Trending', { sort: 'trending' }], ['week', 'Popular this week', { sort: 'download_count', max_days_ago: 7 }], ['month', 'Popular this month', { sort: 'download_count', max_days_ago: 30 }],
-      ['all', 'Popular all time', { sort: 'download_count' }], ['rated', 'Top rated', { sort: 'star_count' }], ['new', 'New', { sort: 'id', max_days_ago: 30 }], ['random', 'Random', { sort: 'random' }]],
+    // [key, label, request, then: what follows when it runs out, so the list never ends]
+    sorts: [['trending', 'Trending', { sort: 'trending' }, [{ sort: 'download_count' }]],
+      ['week', 'Popular this week', { sort: 'download_count', max_days_ago: 7 }, [{ sort: 'download_count', max_days_ago: 30 }, { sort: 'download_count' }]],
+      ['month', 'Popular this month', { sort: 'download_count', max_days_ago: 30 }, [{ sort: 'download_count' }]],
+      ['all', 'Popular all time', { sort: 'download_count' }], ['rated', 'Top rated', { sort: 'star_count' }],
+      ['new', 'New', { sort: 'id', max_days_ago: 30 }, [{ sort: 'id' }]], ['random', 'Random', { sort: 'random' }]],
     async list(q, page) {
       const f = dxState.f, P = new URLSearchParams({ first: DX_PAGE, page, nsfw: !!f.nsfw, nsfl: !!f.nsfw, include_forks: 'true', venus: 'false', min_tokens: Math.max(50, f.min || 0) });
       for (const [k, v] of Object.entries(q)) P.set(k, v);
@@ -6707,8 +6711,8 @@ const DX = {
       const inc = dxState.tags.filter(t => t.in).map(t => t.name), exc = dxState.tags.filter(t => !t.in).map(t => t.name);
       if (inc.length) P.set('topics', inc.join(',')); if (exc.length) P.set('excludetopics', exc.join(','));
       if (f.lore) P.set('require_lore', 'true'); if (f.alt) P.set('require_alternate_greetings', 'true');
-      // Random: a new list is a new request, so an answer Chub kept from earlier (the same "random" cards) isn't reused
-      if (q.sort === 'random') P.set('rnd', dxListId);
+      // Random: every page is a fresh draw (an answer Chub kept from earlier would give the same "random" cards again)
+      if (q.sort === 'random') P.set('rnd', Math.random().toString(36).slice(2, 10));
       const d = await dxJson('https://api.chub.ai/search?' + P);
       const nodes = d.nodes || d.data?.nodes || (Array.isArray(d.data) ? d.data : []) || [];
       return { items: nodes.map(n => { const fp = n.fullPath || n.full_path || ''; return {
@@ -6741,7 +6745,9 @@ const DX = {
     name: 'Botbooru', get sfwOnly() { return !bbAuth; },
     sharpCover: true, // its thumbnails are 480 px: the cover (one picture) gets the full one; Chub's thumbnails are big enough
     // Botbooru's time windows count cards uploaded in that time; "today" is often just one or two
-    sorts: [['trending', 'Trending', { sort: 'favorites', time_window: 'week' }], ['week', 'Popular this week', { sort: 'downloads', time_window: 'week' }], ['month', 'Popular this month', { sort: 'downloads', time_window: 'month' }],
+    sorts: [['trending', 'Trending', { sort: 'favorites', time_window: 'week' }, [{ sort: 'favorites', time_window: 'month' }, { sort: 'favorites' }]],
+      ['week', 'Popular this week', { sort: 'downloads', time_window: 'week' }, [{ sort: 'downloads', time_window: 'month' }, { sort: 'downloads' }]],
+      ['month', 'Popular this month', { sort: 'downloads', time_window: 'month' }, [{ sort: 'downloads' }]],
       // (Curated was the same list as New unless you've set tag preferences on the site; Top rated = most favourited)
       ['all', 'Popular all time', { sort: 'downloads' }], ['rated', 'Top rated', { sort: 'favorites' }], ['new', 'New', { sort: 'latest' }], ['random', 'Random', { sort: 'random' }]],
     async list(q, page) {
@@ -6780,7 +6786,7 @@ const DX = {
 const dxState = Object.assign({ site: 'chub', sort: {}, tags: [], f: {} }, store.get('discover', {}));
 dxState.search = ''; dxState.tags = (dxState.tags || []).filter(t => t?.name);
 const dxSave = () => store.set('discover', { site: dxState.site, sortKey: dxState.sortKey, tags: dxState.tags, f: dxState.f });
-let dxItems = [], dxPage = 1, dxMore = false, dxLoading = 0, dxErr = '', dxListId = '';
+let dxItems = [], dxPage = 1, dxMore = false, dxLoading = 0, dxErr = '', dxStage = 0, dxEmpty = 0;
 const dxSite = () => DX[dxState.site] || DX.chub;
 // one choice for every site: both sites have the same tabs, so switching keeps it
 const dxSort = () => { const S = dxSite().sorts; return S.find(x => x[0] === dxState.sortKey) || S[0]; };
@@ -6818,22 +6824,33 @@ $('dxSite').onclick = () => showSheet('', Object.entries(DX).map(([k, s]) => ({ 
 $('dxFind').onclick = () => { const i = $('dxSearch'); if (!i.hidden) i.blur(); i.hidden = !i.hidden; $('dxFind').classList.toggle('on', !i.hidden); if (!i.hidden) i.focus(); else if (dxState.search) { i.value = ''; dxState.search = ''; dxLoad(true); } };
 $('dxSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('dxSearch').blur(); } });
 $('dxSearch').addEventListener('change', () => { const v = $('dxSearch').value.trim(); if (v !== dxState.search) { dxState.search = v; dxLoad(true); } });
+// Endless: a list that runs out goes on with what follows it (this week → this month → all time); a page that only
+// repeats cards already shown is skipped; Random keeps drawing. It only ends when there's truly nothing more
+// (a search or tag with few results), or after several pages in a row brought nothing new.
 async function dxLoad(fresh) {
-  if (fresh) { dxItems = []; dxPage = 1; dxMore = false; dxErr = ''; dxListId = Math.random().toString(36).slice(2, 10); $('dxScroll').scrollTop = 0; dxChrome(); dxRender(true); }
-  const ticket = ++dxLoading, site = dxSite(), sort = dxSort();
+  if (fresh) { dxItems = []; dxPage = 1; dxStage = 0; dxEmpty = 0; dxMore = false; dxErr = ''; $('dxScroll').scrollTop = 0; dxChrome(); dxRender(true); }
+  const ticket = ++dxLoading, site = dxSite(), sort = dxSort(), stages = [sort[2], ...(sort[3] || [])], random = sort[0] === 'random';
   dxStatus();
+  let added = 0;
   try {
-    const r = await site.list(sort[2], dxPage);
+    const r = await site.list(stages[Math.min(dxStage, stages.length - 1)], dxPage);
     if (ticket !== dxLoading) return;
     const seen = new Set(dxItems.map(x => x.id)), fresh2 = r.items.filter(x => !seen.has(x.id));
-    dxItems.push(...fresh2); dxPage++;
-    // a page with nothing new (some sites repeat their last page): stop asking instead of looping
-    dxMore = r.more && fresh2.length > 0;
+    dxItems.push(...fresh2); dxPage++; added = fresh2.length;
+    dxEmpty = added ? 0 : dxEmpty + 1;
+    // pages of only repeats: the last part of a list (all time) starts with the cards already shown, so it may skip
+    // as many pages as those fill; earlier parts move on after 3
+    const last = dxStage >= stages.length - 1, room = last && dxStage > 0 ? Math.ceil(dxItems.length / DX_PAGE) + 3 : 3;
+    if (random) dxMore = dxEmpty < 6;
+    else if (r.more && dxEmpty < room) dxMore = true;
+    else if (dxStage < stages.length - 1) { dxStage++; dxPage = 1; dxEmpty = 0; dxMore = true; }
+    else dxMore = false;
   } catch (e) { if (ticket !== dxLoading) return; dxErr = e.message || String(e); }
   dxLoading = 0; dxRender();
-  dxChain = fresh ? 0 : dxChain + 1;
+  // keep going while the bottom is in sight (also through pages that only had repeats)
+  dxChain = fresh || added ? 0 : dxChain + 1;
   const s = $('dxScroll');
-  if (dxMore && !dxErr && dxChain < 4 && document.body.classList.contains('tab-discover') && s.scrollHeight - s.scrollTop - s.clientHeight < 900) dxLoad(false);
+  if (dxMore && !dxErr && dxChain < 40 && document.body.classList.contains('tab-discover') && s.scrollHeight - s.scrollTop - s.clientHeight < 900) dxLoad(false);
 }
 let dxChain = 0;
 function dxTileMeta(it) { return `↓ ${fmtK(it.dl)}${it.fav ? ` · ♥ ${fmtK(it.fav)}` : ''}`; }
@@ -6881,7 +6898,7 @@ function dxRender(full = false) {
 }
 function dxStatus() {
   const n = dxState.f.hide ? dxItems.filter(x => !dxHave(x)).length : dxItems.length;
-  $('dxMore').textContent = dxLoading ? 'Loading…' : dxErr ? `Could not reach ${dxSite().name} (${dxErr}). Tap to try again.` : !n ? (dxItems.length ? 'You have all of these' : 'Nothing found') : dxMore ? '' : 'That\'s all';
+  $('dxMore').textContent = dxLoading ? 'Loading…' : dxErr ? `Could not reach ${dxSite().name} (${dxErr}). Tap to try again.` : !n && !dxMore ? (dxItems.length ? 'You have all of these' : 'Nothing found') : dxMore ? 'More' : 'That\'s all';
 }
 // a card you just downloaded gets its ✓ in place
 function dxMarkAdded(it) {
@@ -6889,7 +6906,7 @@ function dxMarkAdded(it) {
   if (b && !b.querySelector('.dx-added')) { const a = document.createElement('span'); a.className = 'dx-added'; a.textContent = '✓ ADDED'; b.append(a); }
 }
 $('dxScroll').addEventListener('scroll', () => { const s = $('dxScroll'); if (dxMore && !dxLoading && !dxErr && s.scrollTop > 0 && s.scrollTop + s.clientHeight > s.scrollHeight - 900) { dxChain = 0; dxLoad(false); } }, { passive: true });
-$('dxMore').onclick = () => { if (dxErr) { dxErr = ''; dxLoad(dxItems.length === 0); } };
+$('dxMore').onclick = () => { if (dxErr) { dxErr = ''; dxLoad(dxItems.length === 0); } else if (dxMore && !dxLoading) { dxChain = 0; dxLoad(false); } };
 $('dxLog').onclick = () => {
   if (bbAuth) { if (confirm('Log out of Botbooru?')) { bbSetAuth(null); dxLoad(true); } return; }
   $('bbErr').textContent = ''; $('bbPass').value = ''; openView('dxLogin'); setTimeout(() => $('bbUser').focus(), 350);
