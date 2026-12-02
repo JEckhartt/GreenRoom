@@ -6783,6 +6783,7 @@ const dxSite = () => DX[dxState.site] || DX.chub;
 const dxSort = () => { const S = dxSite().sorts; return S.find(x => x[0] === dxState.sortKey) || S[0]; };
 const dxHave = it => chars.some(c => c.src === `${it.site}:${it.id}`);
 function setTab(t) {
+  document.activeElement?.blur?.();
   document.body.classList.toggle('tab-discover', t === 'discover');
   $('tabHome').classList.toggle('on', t !== 'discover'); $('tabDiscover').classList.toggle('on', t === 'discover');
   if (t === 'discover' && !dxItems.length && !dxLoading) dxLoad(true);
@@ -6811,7 +6812,7 @@ function dxChrome() {
 }
 $('dxSite').onclick = () => showSheet('', Object.entries(DX).map(([k, s]) => ({ label: s.name + (k === dxState.site ? '  ✓' : ''),
   onClick: () => { if (k === dxState.site) return; dxState.site = k; dxSave(); dxChrome(); dxLoad(true); } })));
-$('dxFind').onclick = () => { const i = $('dxSearch'); i.hidden = !i.hidden; $('dxFind').classList.toggle('on', !i.hidden); if (!i.hidden) i.focus(); else if (dxState.search) { i.value = ''; dxState.search = ''; dxLoad(true); } };
+$('dxFind').onclick = () => { const i = $('dxSearch'); if (!i.hidden) i.blur(); i.hidden = !i.hidden; $('dxFind').classList.toggle('on', !i.hidden); if (!i.hidden) i.focus(); else if (dxState.search) { i.value = ''; dxState.search = ''; dxLoad(true); } };
 $('dxSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('dxSearch').blur(); } });
 $('dxSearch').addEventListener('change', () => { const v = $('dxSearch').value.trim(); if (v !== dxState.search) { dxState.search = v; dxLoad(true); } });
 async function dxLoad(fresh) {
@@ -6929,6 +6930,7 @@ new MutationObserver(() => { if (!$('dxFilt').classList.contains('open') && dxFi
   .observe($('dxFilt'), { attributes: true, attributeFilter: ['class'] });
 let dxCur = null;
 async function dxOpen(it) {
+  document.activeElement?.blur?.(); // the search keyboard closes when a card opens
   dxCur = it; it.full = null;
   const body = $('dxCardBody');
   body.innerHTML = `<div class="dx-ph" id="dxPh"><img alt=""><span class="dx-shade"></span>
@@ -6957,7 +6959,7 @@ async function dxOpen(it) {
 // Tags on the card page search Discover for that tag
 function dxTagRow(tags, lore) {
   $('dxCardTags').replaceChildren(...(tags || []).slice(0, 16).map(t => { const b = document.createElement('button'); b.type = 'button'; b.className = 'dx-tag'; b.textContent = t;
-    b.onclick = () => { dxState.tags = [{ name: String(t).toLowerCase(), in: true }]; dxState.search = ''; $('dxSearch').value = ''; $('dxSearch').hidden = true; $('dxFind').classList.remove('on');
+    b.onclick = () => { dxState.tags = [{ name: String(t).toLowerCase(), in: true }]; dxState.search = ''; $('dxSearch').blur(); $('dxSearch').value = ''; $('dxSearch').hidden = true; $('dxFind').classList.remove('on');
       dxSave(); closeView('dxCard'); setTab('discover'); dxLoad(true); }; return b; }),
     ...(lore ? [Object.assign(document.createElement('span'), { className: 'dx-tag in', textContent: 'Lorebook' })] : []));
 }
@@ -9777,6 +9779,12 @@ function setKb(h) {
 document.addEventListener('focusin', () => setTimeout(() => {
   const a = document.activeElement; if (a?.id !== 'input') reveal(a);
 }, 350));
+// Safety net: iOS doesn't always say the keyboard closed (e.g. when the focused box is hidden or covered by a new
+// screen), which left the screens ending where the keyboard had been. Nothing to type in any more: no keyboard space.
+const typing = a => !!a && (a.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]), textarea, select') || a.isContentEditable);
+document.addEventListener('focusout', () => setTimeout(() => {
+  if (document.body.classList.contains('kb-open') && !typing(document.activeElement)) setKb(0);
+}, 450));
 const KB = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.Keyboard;
 if (KB?.addListener) {
   KB.addListener('keyboardWillShow', i => setKb(i.keyboardHeight));
