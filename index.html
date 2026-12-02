@@ -6684,8 +6684,26 @@ const dxFetch = (u, init = {}) => {
   return NS ? nativeFetch(u, init) : fetch(u, init);
 };
 let bbAuth = store.get('bbAuth', null); // { token, name }
+// Sites limit how fast you may ask (Botbooru answers 429 "too many requests"): list and card requests to one site
+// leave a short gap, and a 429 waits as long as the site asks (or 2, 4, 8 s) and tries again by itself
+const dxGap = { 'botbooru.com': 600, 'api.chub.ai': 250 }, dxNext = {};
+const dxWait = ms => new Promise(r => setTimeout(r, ms));
+async function dxPaced(u, init) {
+  const host = new URL(u).host;
+  for (let tries = 0; ; tries++) {
+    // each request books its own moment, so requests made at the same time still go one gap apart
+    const now = Date.now(), slot = Math.max(now, dxNext[host] || 0); dxNext[host] = slot + (dxGap[host] || 0);
+    if (slot > now) await dxWait(slot - now);
+    const r = await dxFetch(u, init);
+    if (r.status !== 429 || tries >= 3) return r;
+    const after = Math.min(30, +r.headers.get('retry-after') || 2 ** (tries + 1));
+    dxSlow = `${host.includes('botbooru') ? 'Botbooru' : 'Chub'} asked to slow down, trying again in ${after} s…`; dxStatus();
+    await dxWait(after * 1000); dxSlow = '';
+  }
+}
+let dxSlow = '';
 const dxJson = async (u, init) => {
-  const r = await dxFetch(u, init);
+  const r = await dxPaced(u, init);
   if (r.status === 401 && bbAuth && /botbooru\.com/.test(u)) { bbSetAuth(null); toast('Your Botbooru login ran out; log in again'); }
   if (!r.ok) throw new Error(`the site answered ${r.status}`);
   return r.json();
@@ -6777,7 +6795,7 @@ const DX = {
       return { card, tagline: it.tagline, tokens: it.tokens, tags: it.tags };
     },
     async card(it) {
-      const r = await dxFetch(`https://botbooru.com/download/png/${it.id}`);
+      const r = await dxPaced(`https://botbooru.com/download/png/${it.id}`);
       if (!r.ok) throw new Error(`Botbooru answered ${r.status}`);
       return r.blob();
     },
@@ -6845,7 +6863,7 @@ async function dxLoad(fresh) {
     else if (r.more && dxEmpty < room) dxMore = true;
     else if (dxStage < stages.length - 1) { dxStage++; dxPage = 1; dxEmpty = 0; dxMore = true; }
     else dxMore = false;
-  } catch (e) { if (ticket !== dxLoading) return; dxErr = e.message || String(e); }
+  } catch (e) { if (ticket !== dxLoading) return; dxErr = /429/.test(e.message || '') ? 'it asked to slow down' : e.message || String(e); }
   dxLoading = 0; dxRender();
   // keep going while the bottom is in sight (also through pages that only had repeats)
   dxChain = fresh || added ? 0 : dxChain + 1;
@@ -6898,7 +6916,7 @@ function dxRender(full = false) {
 }
 function dxStatus() {
   const n = dxState.f.hide ? dxItems.filter(x => !dxHave(x)).length : dxItems.length;
-  $('dxMore').textContent = dxLoading ? 'Loading…' : dxErr ? `Could not reach ${dxSite().name} (${dxErr}). Tap to try again.` : !n && !dxMore ? (dxItems.length ? 'You have all of these' : 'Nothing found') : dxMore ? 'More' : 'That\'s all';
+  $('dxMore').textContent = dxLoading ? (dxSlow || 'Loading…') : dxErr ? `Could not reach ${dxSite().name} (${dxErr}). Tap to try again.` : !n && !dxMore ? (dxItems.length ? 'You have all of these' : 'Nothing found') : dxMore ? 'More' : 'That\'s all';
 }
 // a card you just downloaded gets its ✓ in place
 function dxMarkAdded(it) {
