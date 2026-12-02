@@ -395,8 +395,6 @@
   .dx-stats .dx-cap { font-size: 9px; letter-spacing: .16em; }
   .dx-sec { padding: 16px 18px; border-bottom: 1px solid var(--line); }
   .dx-body { margin-top: 8px; font-size: 15.5px; line-height: 1.55; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
-  .dx-line { margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: rgba(255,255,255,.8); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .dx-line:empty { display: none; }
   .dx-ph { cursor: zoom-in; }
   .dx-ctags { flex-wrap: wrap; white-space: normal; padding: 14px 18px; border-bottom: 1px solid var(--line); }
   .dx-sh { display: flex; align-items: center; justify-content: space-between; min-height: 22px; }
@@ -6692,6 +6690,8 @@ const dxJson = async (u, init) => {
   if (!r.ok) throw new Error(`the site answered ${r.status}`);
   return r.json();
 };
+// Botbooru adds "Found on Botbooru: <link> · Writer: … · Uploaded by: …" to the end of every card's notes
+const bbStrip = t => String(t || '').replace(/(?:\s*\n\s*-{3,}\s*)?\s*Found on Botbooru:\s*\S*(?:\s*\n+\s*(?:Writer|Uploaded by):[^\n]*)*\s*$/i, '').trimEnd();
 function bbSetAuth(a) { bbAuth = a; if (a) store.set('bbAuth', a); else store.del('bbAuth'); dxChrome(); }
 const fmtK = n => { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'm' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k' : String(n); };
 const DX_PAGE = 24;
@@ -6710,7 +6710,7 @@ const DX = {
       const d = await dxJson('https://api.chub.ai/search?' + P);
       const nodes = d.nodes || d.data?.nodes || (Array.isArray(d.data) ? d.data : []) || [];
       return { items: nodes.map(n => { const fp = n.fullPath || n.full_path || ''; return {
-        site: 'chub', id: fp, name: n.name || fp.split('/').pop(), line: n.tagline || n.description || '', by: fp.split('/')[0],
+        site: 'chub', id: fp, name: n.name || fp.split('/').pop(), line: n.tagline || n.description || '', tagline: n.tagline || '', by: fp.split('/')[0],
         // the grid gets Chub's small thumbnail; avatar_url is often the full card PNG (megabytes), only for the card page
         img: `https://avatars.charhub.io/avatars/${fp}/avatar.webp`, big: n.max_res_url || n.avatar_url || `https://avatars.charhub.io/avatars/${fp}/avatar.webp`,
         // the thumbnail first, then the addresses Chub gives (a renamed card keeps its picture at its old address)
@@ -6725,7 +6725,7 @@ const DX = {
         first_mes: def.first_message || '', alternate_greetings: def.alternate_greetings || [], mes_example: def.example_dialogs || '',
         creator_notes: def.description || n.description || '', system_prompt: def.system_prompt || '', post_history_instructions: def.post_history_instructions || '',
         tags: n.topics || it.tags, creator: it.by, character_book: def.embedded_lorebook || def.character_book || undefined, extensions: def.extensions || {} };
-      return { card, line: n.tagline || it.line, tokens: n.nTokens || it.tokens, tags: n.topics || it.tags, img: n.max_res_url || n.avatar_url || it.big };
+      return { card, tagline: n.tagline || it.tagline, tokens: n.nTokens || it.tokens, tags: n.topics || it.tags };
     },
     async card(it) {
       let r = null;
@@ -6755,7 +6755,7 @@ const DX = {
       const out = dxState.tags.filter(t => !t.in).map(t => t.name.toLowerCase().replace(/\s+/g, '_'));
       return { items: posts.filter(x => !(x.tags || []).some(t => out.includes(String(t.name).toLowerCase()))).map(x => {
         const tags = (x.tags || []).filter(t => t.category === 'General' || t.category === 'Copyright').map(t => String(t.name).replace(/_/g, ' '));
-        return { site: 'bb', id: String(x.id), name: x.character_name || x.meta_name || 'Character', line: x.tagline || x.creator_notes_excerpt || '',
+        return { site: 'bb', id: String(x.id), name: x.character_name || x.meta_name || 'Character', line: x.tagline || x.creator_notes_excerpt || '', tagline: x.tagline || '',
           by: (x.tags || []).find(t => t.category === 'Writer')?.name || '', img: `https://botbooru.com/images/preview/480/${x.filename}?v=${x.card_image_revision || 1}`,
           big: `https://botbooru.com/images/${x.filename}`,
           imgs: [`https://botbooru.com/images/preview/480/${x.filename}?v=${x.card_image_revision || 1}`, `https://botbooru.com/images/${x.filename}`],
@@ -6765,7 +6765,8 @@ const DX = {
     },
     async details(it) {
       const c = await dxJson(`https://botbooru.com/download/json/${it.id}`), card = c.data || c;
-      return { card, line: it.line, tokens: it.tokens, tags: it.tags };
+      card.creator_notes = bbStrip(card.creator_notes);
+      return { card, tagline: it.tagline, tokens: it.tokens, tags: it.tags };
     },
     async card(it) {
       const r = await dxFetch(`https://botbooru.com/download/png/${it.id}`);
@@ -6935,8 +6936,7 @@ async function dxOpen(it) {
   const body = $('dxCardBody');
   body.innerHTML = `<div class="dx-ph" id="dxPh"><img alt=""><span class="dx-shade"></span>
     <button type="button" class="dx-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="dx-tx"><div class="dx-rank">${escHtml(DX[it.site].name)}${it.by ? ' · by @' + escHtml(it.by) : ''}</div><h2>${escHtml(it.name)}</h2>
-      <p class="dx-line" id="dxLine">${escHtml(htmlToText(it.line || ''))}</p></div></div>
+    <div class="dx-tx"><div class="dx-rank">${escHtml(DX[it.site].name)}${it.by ? ' · by @' + escHtml(it.by) : ''}</div><h2>${escHtml(it.name)}</h2></div></div>
     <div class="dx-stats"><div><b>${fmtK(it.dl)}</b><span class="dx-cap">Downloads</span></div><div><b>${fmtK(it.fav)}</b><span class="dx-cap">Favorites</span></div>
       <div><b id="dxTok">${fmtK(it.tokens)}</b><span class="dx-cap">Tokens</span></div><div><b id="dxGreets">–</b><span class="dx-cap">Greetings</span></div></div>
     <div class="dx-tags dx-ctags" id="dxCardTags"></div>
@@ -6950,10 +6950,9 @@ async function dxOpen(it) {
     const d = await DX[it.site].details(it);
     if (dxCur !== it) return;
     it.full = d;
-    if (d.line) $('dxLine').textContent = htmlToText(d.line);
     if (d.tokens) $('dxTok').textContent = fmtK(d.tokens);
     dxTagRow(d.tags || it.tags, it.lore || !!d.card.character_book?.entries?.length);
-    dxSections(d.card, it.name);
+    dxSections(d.card, it.name, d.tagline);
   } catch (e) { if (dxCur === it) $('dxSecs').innerHTML = `<div class="dx-sec"><span class="dx-cap">Could not load the card</span><div class="dx-body">${escHtml(e.message || String(e))}</div></div>`; }
 }
 // Tags on the card page search Discover for that tag
@@ -6964,7 +6963,7 @@ function dxTagRow(tags, lore) {
     ...(lore ? [Object.assign(document.createElement('span'), { className: 'dx-tag in', textContent: 'Lorebook' })] : []));
 }
 // Everything in the card, section by section; long ones fold open with a tap
-function dxSections(card, name) {
+function dxSections(card, name, tagline = '') {
   const box = $('dxSecs'); box.replaceChildren();
   const nm = card.name || name, fillN = t => String(t || '').replace(/\{\{char\}\}|<BOT>/gi, nm).replace(/\{\{user\}\}|<USER>/gi, 'You');
   const sec = (label, text, extra) => {
@@ -6982,6 +6981,9 @@ function dxSections(card, name) {
     box.append(d); return d;
   };
   // the same names and order as the character editor, so the page shows where each part will end up
+  // the site's own one-liner (not part of the card), unless it's just the start of the description
+  const tl = htmlToText(tagline || '').trim(), notes = htmlToText(card.creator_notes || '').trim();
+  if (tl && !notes.startsWith(tl.replace(/[….]+$/, '').slice(0, 60))) sec('Tagline', tl);
   sec('Description', card.creator_notes);
   sec('Personality', [card.description, card.personality].filter(x => String(x || '').trim()).join('\n\n'));
   sec('Scenario', card.scenario);
@@ -7043,10 +7045,10 @@ $('dxGet').onclick = async () => {
       // Chub: the card as the page shows it (its API is newer than the PNG on the image server), with the picture
       let img = null; try { const r = await dxFetch(it.full.img || it.big); if (r.ok) img = await r.blob(); } catch {}
       if (!img?.size) try { img = await DX.chub.card(it); } catch {} // the card PNG is the picture too
-      c = await addCardAsChar({ spec: 'chara_card_v2', spec_version: '2.0', data: it.full.card }, img, `chub:${it.id}`, it.full.line);
+      c = await addCardAsChar({ spec: 'chara_card_v2', spec_version: '2.0', data: it.full.card }, img, `chub:${it.id}`, it.full.tagline);
     } else {
       const blob = await DX[it.site].card(it);
-      c = await addCardAsChar(blob, null, `${it.site}:${it.id}`, it.full?.line || it.line);
+      c = await addCardAsChar(blob, null, `${it.site}:${it.id}`, it.full?.tagline || it.tagline);
     }
     toast(`${c.name} added to Characters${c.lorebooks?.length ? ' with its lorebook' : ''}`);
     if (dxState.f.hide) dxRender(true); else dxMarkAdded(it);
@@ -7062,6 +7064,7 @@ async function addCardAsChar(src, imgBlob, from, about = '') {
     card = isPng ? readCardPng(buf) : JSON.parse(new TextDecoder().decode(buf));
     if (isPng && !imgBlob) imgBlob = src;
   }
+  if (/^bb:/.test(from || '')) { const d = card?.data || card; if (d?.creator_notes) d.creator_notes = bbStrip(d.creator_notes); }
   const f = await cardToFields(card);
   if (!f.name && !f.personality) throw new Error('no character data in the card');
   const desc = (f.description || '').trim() || htmlToText(about || '').trim();
