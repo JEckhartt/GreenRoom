@@ -6713,6 +6713,8 @@ const DX = {
         site: 'chub', id: fp, name: n.name || fp.split('/').pop(), line: n.tagline || n.description || '', by: fp.split('/')[0],
         // the grid gets Chub's small thumbnail; avatar_url is often the full card PNG (megabytes), only for the card page
         img: `https://avatars.charhub.io/avatars/${fp}/avatar.webp`, big: n.max_res_url || n.avatar_url || `https://avatars.charhub.io/avatars/${fp}/avatar.webp`,
+        // the thumbnail first, then the addresses Chub gives (a renamed card keeps its picture at its old address)
+        imgs: [`https://avatars.charhub.io/avatars/${fp}/avatar.webp`, n.avatar_url, n.max_res_url], bigs: [n.max_res_url, n.avatar_url, `https://avatars.charhub.io/avatars/${fp}/avatar.webp`],
         dl: n.starCount || 0, fav: n.n_favorites || n.nFavorites || 0, tokens: n.nTokens || n.n_tokens || 0, tags: n.topics || [], lore: !!(n.has_lore || n.related_lorebooks?.length) }; }).filter(x => x.id),
         more: nodes.length >= DX_PAGE / 2 };
     },
@@ -6755,7 +6757,9 @@ const DX = {
         const tags = (x.tags || []).filter(t => t.category === 'General' || t.category === 'Copyright').map(t => String(t.name).replace(/_/g, ' '));
         return { site: 'bb', id: String(x.id), name: x.character_name || x.meta_name || 'Character', line: x.tagline || x.creator_notes_excerpt || '',
           by: (x.tags || []).find(t => t.category === 'Writer')?.name || '', img: `https://botbooru.com/images/preview/480/${x.filename}?v=${x.card_image_revision || 1}`,
-          big: `https://botbooru.com/images/${x.filename}`, dl: x.downloads || 0, fav: x.favorite_count || 0, tokens: x.token_count || 0, tags,
+          big: `https://botbooru.com/images/${x.filename}`,
+          imgs: [`https://botbooru.com/images/preview/480/${x.filename}?v=${x.card_image_revision || 1}`, `https://botbooru.com/images/${x.filename}`],
+          bigs: [`https://botbooru.com/images/${x.filename}`, `https://botbooru.com/images/preview/480/${x.filename}?v=${x.card_image_revision || 1}`], dl: x.downloads || 0, fav: x.favorite_count || 0, tokens: x.token_count || 0, tags,
           lore: (x.tags || []).some(t => /lorebook/i.test(t.name)) }; }),
         more: posts.length >= DX_PAGE };
     },
@@ -6832,17 +6836,26 @@ function dxTileMeta(it) { return `↓ ${fmtK(it.dl)}${it.fav ? ` · ♥ ${fmtK(i
 // New cards are added under the ones already there; the list is only rebuilt when it starts over,
 // so pictures that are showing never reload (no flashing)
 let dxDrawn = 0;
+// A picture that fails first tries its own address once more after a pause (sites refuse bursts; the fallbacks
+// are bigger files), then each other address in turn (a renamed Chub card keeps its picture at its old address).
+// The address that works is kept, so scrolling away and back reuses it.
+function dxPicChain(i, urls) {
+  urls = [...new Set((urls || []).filter(Boolean))]; let n = 0, again = false;
+  i.dataset.src = urls[0] || '';
+  i.onerror = () => {
+    if (!again && urls.length) { again = true; const u = urls[0] + (urls[0].includes('?') ? '&' : '?') + 'r=1'; i.dataset.src = u;
+      setTimeout(() => { if (i.hasAttribute('src')) i.src = u; }, 1500); return; }
+    if (++n < urls.length) { i.dataset.src = urls[n]; if (i.hasAttribute('src')) i.src = urls[n]; return; }
+    i.style.visibility = 'hidden';
+  };
+}
 const dxIO = new IntersectionObserver(es => { for (const e of es) { const i = e.target;
   if (e.isIntersecting) { if (i.getAttribute('src') !== i.dataset.src) i.src = i.dataset.src; } else if (i.getAttribute('src')) i.removeAttribute('src'); } },
   { root: $('dxScroll'), rootMargin: '1500px 0px' });
 function dxRender(full = false) {
   const list = $('dxList'), shown = dxState.f.hide ? dxItems.filter(x => !dxHave(x)) : dxItems, label = dxSort()[1];
   if (full || dxDrawn > shown.length) { dxIO.disconnect(); list.replaceChildren(); dxDrawn = 0; }
-  const pic = (it, big) => { const i = document.createElement('img'); i.alt = ''; i.decoding = 'async'; i.dataset.src = big ? it.big : it.img;
-    i.onerror = () => { if (big && i.dataset.src !== it.img) { i.dataset.src = it.img; i.src = it.img; return; } // the cover falls back to the thumbnail
-      if (!i.dataset.retried) { i.dataset.retried = '1'; const u = i.dataset.src; setTimeout(() => { if (i.getAttribute('src')) i.src = u + (u.includes('?') ? '&' : '?') + 'r=1'; }, 1500); return; }
-      i.style.visibility = 'hidden'; };
-    dxIO.observe(i); return i; };
+  const pic = (it, big) => { const i = document.createElement('img'); i.alt = ''; i.decoding = 'async'; dxPicChain(i, big ? it.bigs : it.imgs); dxIO.observe(i); return i; };
   shown.slice(dxDrawn).forEach((it, j) => {
     const k = dxDrawn + j;
     const b = document.createElement('button'); b.type = 'button'; b.className = k ? 'dx-tile' : 'dx-hero'; b.dataset.k = `${it.site}:${it.id}`;
@@ -6918,7 +6931,7 @@ let dxCur = null;
 async function dxOpen(it) {
   dxCur = it; it.full = null;
   const body = $('dxCardBody');
-  body.innerHTML = `<div class="dx-ph" id="dxPh"><img alt="" src="${escHtml(it.big)}" onerror="this.onerror=null;this.src='${escHtml(it.img)}'"><span class="dx-shade"></span>
+  body.innerHTML = `<div class="dx-ph" id="dxPh"><img alt=""><span class="dx-shade"></span>
     <button type="button" class="dx-back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="dx-tx"><div class="dx-rank">${escHtml(DX[it.site].name)}${it.by ? ' · by @' + escHtml(it.by) : ''}</div><h2>${escHtml(it.name)}</h2>
       <p class="dx-line" id="dxLine">${escHtml(htmlToText(it.line || ''))}</p></div></div>
@@ -6926,6 +6939,7 @@ async function dxOpen(it) {
       <div><b id="dxTok">${fmtK(it.tokens)}</b><span class="dx-cap">Tokens</span></div><div><b id="dxGreets">–</b><span class="dx-cap">Greetings</span></div></div>
     <div class="dx-tags dx-ctags" id="dxCardTags"></div>
     <div id="dxSecs"><div class="dx-sec"><span class="dx-cap">Loading the card…</span></div></div>`;
+  { const im = body.querySelector('.dx-ph img'); dxPicChain(im, it.bigs); im.src = im.dataset.src; }
   body.querySelector('.dx-back').onclick = () => closeView('dxCard');
   $('dxPh').onclick = e => { if (!e.target.closest('.dx-back')) openLightbox(body.querySelector('.dx-ph img').src); };
   dxTagRow(it.tags, it.lore); dxGetBtn(); body.scrollTop = 0;
@@ -6934,7 +6948,6 @@ async function dxOpen(it) {
     const d = await DX[it.site].details(it);
     if (dxCur !== it) return;
     it.full = d;
-    if (d.img && d.img !== it.big) body.querySelector('.dx-ph img').src = d.img;
     if (d.line) $('dxLine').textContent = htmlToText(d.line);
     if (d.tokens) $('dxTok').textContent = fmtK(d.tokens);
     dxTagRow(d.tags || it.tags, it.lore || !!d.card.character_book?.entries?.length);
