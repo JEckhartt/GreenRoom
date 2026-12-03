@@ -2703,6 +2703,7 @@ const BUILTIN_PROMPTS = [
     ["Whose turn", "On the last message: who writes now", [["group-chats.whose-turn", "`[Write the next reply only as"]]],
     ["Persona in a group", "Your persona in a group chat's system prompt", [["chat-replies.persona-group", "`--- User: ${p.name} ---\\n${p.name} (the user)"]]],
     ["Agents", "With Agents on: each character's own part of the system prompt", [["group-chats.agents.1", "`\\n\\nYou are only ${cn(c)}"], ["group-chats.agents.2", "`\\n\\n--- ${cn(c)}'s private notes"], ["group-chats.agents.3", "`\\n\\nAfter your reply, if your private notes"], ["group-chats.agents.goal", "`\\n\\nKeep ${cn(c)}'s own current goal"], ["group-chats.agents.thoughts", "`\\n\\nYou may add one or two sentences"], ["group-chats.agents.whisper", "`\\n\\nTo say something only one person hears"], ["group-chats.agents.whispered", "`\\n\\n--- Whispered to ${cn(c)}"]]],
+    ["Agents reminder", "With Agents on: added to Whose turn, right before they write", [["group-chats.agents.reminder-thoughts", "` Only what the others can see or hear goes in the reply; ${cn(c)}'s private thoughts"], ["group-chats.agents.reminder", "` Only what the others can see or hear goes in the reply; no inner"]]],
     ["Who speaks", "With They decide: each character is asked how much it wants to react", [["group-chats.agents.decide", "`[Not a reply yet."]]],
     ["Off-screen move", "With Off-screen moves on: a character's private moment", [["group-chats.agents.offscreen", "`[Not a reply. Off-screen"]]],
   ]],
@@ -3888,7 +3889,12 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
       else x.content = pre + (x.content || '');
     });
     if (opts.nudge !== false) {
-    const nudge = BP('group-chats.whose-turn')`[Write the next reply only as ${cn(c)}. Do not write for ${userName(p)} or the other characters, and do not start with a name.]`;
+    const g = chat.group;
+    // agents: the rule that matters most, repeated where models follow it best (right before they write)
+    const agentRule = !g.agents ? '' : g.thoughts
+      ? BP('group-chats.agents.reminder-thoughts')` Only what the others can see or hear goes in the reply; ${cn(c)}'s private thoughts go only inside <thought>…</thought>, never in the story text.`
+      : BP('group-chats.agents.reminder')` Only what the others can see or hear goes in the reply; no inner thoughts or feelings.`;
+    const nudge = BP('group-chats.whose-turn')`[Write the next reply only as ${cn(c)}. Do not write for ${userName(p)} or the other characters, and do not start with a name.]` + (agentRule ? ` [${agentRule.trim()}]` : '');
     const last = msgs.at(-1);
     if (last?.role === 'user') { if (Array.isArray(last.content)) last.content.push({ type: 'text', text: '\n\n' + nudge }); else last.content += '\n\n' + nudge; }
     else msgs.push({ role: 'user', content: !hist.length && chat.group.opening !== false ? groupOpeningAsk(c, p, chat) : nudge });
@@ -3929,7 +3935,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
 
 function visible(t, final) {
   // a group agent's private notes, thoughts and whispers never show in the reply (also not while it's being written)
-  t = t.replace(TAG, '').replace(/<(notes|thought|whisper)\b[^>]*>[\s\S]*?(?:<\/\1>|$)/gi, '');
+  t = t.replace(TAG, '').replace(/<(notes|thoughts?|inner_thoughts?|whisper)\b[^>]*>[\s\S]*?(?:<\/\1>|$)/gi, '');
   if (!final) t = t.replace(/<(?:n(?:o(?:t(?:e(?:s)?)?)?)?|t(?:h(?:o(?:u(?:g(?:h(?:t)?)?)?)?)?)?|w(?:h(?:i(?:s(?:p(?:e(?:r)?)?)?)?)?)?)?(?:\s[^>]*)?$/i, '');
   if (!final) t = t.replace(/\[\[?[^\]]*$/, '');
   return t.trimEnd();
@@ -4718,7 +4724,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
     const all = [...String(reply || '').matchAll(/<notes>([\s\S]*?)<\/notes>/gi)];
     const after = all.length ? all.at(-1)[1].trim().split('\n').map(x => x.trim()).filter(Boolean).slice(0, 15).join('\n').slice(0, 2000) : before;
     msg.agNotes = after; if (!into) msg.agPrev = before;
-    const th = [...String(reply || '').matchAll(/<thought>([\s\S]*?)<\/thought>/gi)].map(x => x[1].trim()).filter(Boolean).join(' ');
+    const th = [...String(reply || '').matchAll(/<(thoughts?|inner_thoughts?)>([\s\S]*?)<\/\1>/gi)].map(x => x[2].trim()).filter(Boolean).join(' ');
     if (th) msg.thought = th.slice(0, 1500);
     const g = s.chat.group, ws = [];
     for (const x of String(reply || '').matchAll(/<whisper\s+to\s*=\s*["“']?([^"”'>]+?)["”']?\s*>([\s\S]*?)<\/whisper>/gi)) {
