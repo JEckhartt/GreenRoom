@@ -4740,6 +4740,8 @@ async function aiTurn(s, hist, messages, bubble, into) {
   if (via) msg.via = via;
   if (lastThink.text) { msg.thinking = lastThink.text; msg.thinkSecs = lastThink.secs; }
   setText(bubble, msg.content);
+  // a group agent's thought and whispers show as soon as its reply is done, not after the whole round
+  if (s.chat.group && !into && here()) agentMarks(bubble, msg);
   if (into) { ensureAlts(into); into.alts.push({ content: msg.content, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...('agNotes' in msg ? { agNotes: msg.agNotes } : {}), ...(msg.thought ? { thought: msg.thought } : {}), ...(msg.whispers ? { whispers: msg.whispers } : {}), ...(msg.usage ? { usage: msg.usage } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
   else hist.push(msg);
   logSent(msg, sent);
