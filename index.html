@@ -3549,7 +3549,9 @@ function blockTexts(c, p, memory, lore, chat = cur?.chat) {
   } else if (f(c.scenario)) ch += BP('chat-replies.character.3')`\n\nScenario:\n${f(c.scenario)}`;
   T.char = ch;
   T.group = g ? groupSection(c, p, chat) : '';
-  T.persona = p ? BP('chat-replies.persona')`--- User: ${p.name} ---\nYou are talking with ${p.name}.${f(p.personality) ? BP('chat-replies.persona/3')`\n\n${f(p.personality)}` : ''}` : '';
+  // in a group the user is one of several people there, not the one you're alone with
+  T.persona = p ? (g ? BP('chat-replies.persona-group')`--- User: ${p.name} ---\n${p.name} (the user) is in this chat with you and the others.`
+    : BP('chat-replies.persona')`--- User: ${p.name} ---\nYou are talking with ${p.name}.`) + (f(p.personality) ? BP('chat-replies.persona/3')`\n\n${f(p.personality)}` : '') : '';
   T.lore = lore ? BP('chat-replies.world-info')`--- World info (facts about this story; use when relevant) ---\n${lore}` : '';
   T.memory = f(memory) ? BP('chat-replies.memory')`--- Memory (things to remember in this chat) ---\n${f(memory)}` : '';
   const maxT = gen(chat).maxTokens;
