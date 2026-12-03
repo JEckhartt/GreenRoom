@@ -11270,7 +11270,15 @@ async function agentOffscreen(s, hist) {
   const id = live[Math.floor(Math.random() * live.length)], c = chars.find(x => x.id === id);
   try {
     const msgs = [...await buildMessages(c, s.p, hist, s.chat.memory, s.chat, { nudge: false }),
-      { role: 'user', content: BP('group-chats.agents.offscreen')`[Not a reply. Off-screen: for a moment nobody is watching ${cn(c)}. Does ${cn(c)} do something in secret, toward their goal? If so, describe it in one to three sentences inside <move>…</move>, and add the updated <notes> (including what ${cn(c)} did). If not, answer only <none>.]` }];
+      { role: 'user', content: BP('group-chats.agents.offscreen')`[Not a reply. Off-screen moment: ${cn(c)} is briefly out of sight of everyone, including ${userName(s.p)} (another room, the bathroom, outside, on the phone, or while nobody is looking). Does ${cn(c)} secretly do something there, toward their goal?
+
+Rules for the move:
+- Nobody may see, hear or notice it while it happens. It does not touch, speak to or act on ${userName(s.p)} or anyone else in the scene.
+- It happens away from the scene: preparing something, taking or hiding something, looking through belongings, a message or call, a plan put in place.
+- It doesn't change what is happening in the scene right now; it only has consequences later.
+- No secret move that fits these rules: answer only <none>.
+
+If there is one, describe it in one to three sentences inside <move>…</move>, and add the updated <notes> (including what ${cn(c)} did).]` }];
     const r = String(await streamChat(msgs, () => {}, { chat: s.chat, free: true, proxyId: g.models?.[id], signal: abortCtl?.signal }));
     const move = r.match(/<move>([\s\S]*?)<\/move>/i)?.[1]?.trim(); if (!move) return;
     last.offscreen = { char: id, text: move.slice(0, 1500) };
