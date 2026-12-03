@@ -4671,14 +4671,19 @@ async function aiTurn(s, hist, messages, bubble, into) {
   let msg = { role: 'assistant', content: applyRules(visible(reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
   if (lastUsage) { msg.usage = lastUsage; sent.usage = lastUsage; }
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
-  // a group agent's updated private notes (the last <notes> block), kept per character
-  if (s.chat.group?.agents) { const all = [...String(reply || '').matchAll(/<notes>([\s\S]*?)<\/notes>/gi)];
-    if (all.length) { const n = all.at(-1)[1].trim().split('\n').map(x => x.trim()).filter(Boolean).slice(0, 15).join('\n').slice(0, 2000);
-      s.chat.agentNotes = { ...(s.chat.agentNotes || {}), [s.c.id]: n }; store.set('chats', chats); } }
+  // a group agent's updated private notes (the last <notes> block), kept per character. Each reply version keeps the
+  // notes it left (agNotes) and the reply the notes it started from (agPrev), so rerolls and swipes take the notes along
+  if (s.chat.group?.agents) {
+    const before = into?.agPrev ?? s.chat.agentNotes?.[s.c.id] ?? '';
+    const all = [...String(reply || '').matchAll(/<notes>([\s\S]*?)<\/notes>/gi)];
+    const after = all.length ? all.at(-1)[1].trim().split('\n').map(x => x.trim()).filter(Boolean).slice(0, 15).join('\n').slice(0, 2000) : before;
+    msg.agNotes = after; if (!into) msg.agPrev = before;
+    s.chat.agentNotes = { ...(s.chat.agentNotes || {}), [s.c.id]: after }; store.set('chats', chats);
+  }
   if (via) msg.via = via;
   if (lastThink.text) { msg.thinking = lastThink.text; msg.thinkSecs = lastThink.secs; }
   setText(bubble, msg.content);
-  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...(msg.usage ? { usage: msg.usage } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
+  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...('agNotes' in msg ? { agNotes: msg.agNotes } : {}), ...(msg.usage ? { usage: msg.usage } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
   else hist.push(msg);
   logSent(msg, sent);
   saveMsgs(s.chat, hist);
@@ -5024,11 +5029,19 @@ async function resendFrom(i, text) {
 }
 
 // ---------- Alternative replies: ‹ › under every reply of the character ----------
-function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.via ? { via: m.via } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
+function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, ...('agNotes' in m ? { agNotes: m.agNotes } : {}), thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.via ? { via: m.via } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
 function selectAlt(m, k) {
   m.sel = k; const a = m.alts[k];
   m.content = a.content;
   for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
+  if ('agNotes' in a) {
+    m.agNotes = a.agNotes;
+    // the character's newest reply decides its notes now (an older reply's version doesn't: later replies came after it)
+    const ch = cur?.chat, h = cur ? history : null;
+    if (ch?.group?.agents && m.char && h?.includes(m) && ![...h].slice(h.indexOf(m) + 1).some(x => x.role === 'assistant' && x.char === m.char)) {
+      ch.agentNotes = { ...(ch.agentNotes || {}), [m.char]: a.agNotes }; store.set('chats', chats);
+    }
+  }
 }
 const imagesOf = m => [m.img, ...(m.alts || []).map(a => a.img)].filter((x, i, arr) => x && arr.indexOf(x) === i);
 function addAltNav(bubble, m, i) {
@@ -5085,6 +5098,12 @@ async function anotherReply(i, bubble, direction = '', override = null) {
   const s = cur, hist = history, m = hist[i]; if (!m) return;
   if (s.chat.group) s.c = speakerChar(m, s.c);
   turnOverride = override ? { chat: s.chat, ...override } : null;
+  const g = s.chat.group, keepNotes = s.chat.agentNotes?.[m.char], n0 = m.alts?.length || 1;
+  if (g?.agents && m.char) {
+    const own = g.models?.[m.char];
+    if (!override && own && proxyList('chat').some(x => x.id === own)) turnOverride = { chat: s.chat, proxyId: own, quiet: true };
+    if ('agPrev' in m) { s.chat.agentNotes = { ...(s.chat.agentNotes || {}), [m.char]: m.agPrev }; store.set('chats', chats); }
+  }
   setBusy(true, true);
   bubble.querySelector('.alts')?.remove(); bubble.querySelector(':scope > .via')?.remove(); bubble.querySelector('figure')?.remove();
   setText(bubble, '');
@@ -5097,7 +5116,11 @@ async function anotherReply(i, bubble, direction = '', override = null) {
       : await buildMessages(s.c, s.p, hist.slice(0, i), s.chat.memory);
     await aiTurn(s, hist, messages, bubble, m);
   } catch (e) { if (!isAbort(e) && cur?.chat.id === s.chat.id) toast('Could not write another reply: ' + e.message); }
-  finally { turnOverride = null; setBusy(false); groupSync(s); if (cur?.chat.id === s.chat.id) render(); }
+  finally {
+    // no new version came of it: the notes go back to the version that's showing
+    if (g?.agents && m.char && (m.alts?.length || 1) === n0) { s.chat.agentNotes = { ...(s.chat.agentNotes || {}), [m.char]: keepNotes ?? '' }; if (keepNotes === undefined) delete s.chat.agentNotes[m.char]; store.set('chats', chats); }
+    turnOverride = null; setBusy(false); groupSync(s); if (cur?.chat.id === s.chat.id) render();
+  }
 }
 
 async function writeOpening() {
