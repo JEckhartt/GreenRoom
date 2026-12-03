@@ -5819,34 +5819,43 @@ async function exportChat(ch, c, fmt) {
   const base = `${who} - ${pn}${label ? ' - ' + label : ''} - ${stamp}`.replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
   const head = ch.group ? `${who} as ${pn}` : `Chat with ${who} as ${pn}`, title = label ? `${head} · ${label}` : head;
   const nameOf = m => m.role === 'user' ? pn : cn(speakerChar(m, c)), timeOf = m => m.t ? new Date(m.t).toLocaleString() : '';
+  // group agents: thoughts, whispers between characters and off-screen moves go along, under their message
+  const nameId = id => id === 'user' ? pn : cn(chars.find(x => x.id === id) || { name: '?' });
+  const extras = m => m.role !== 'assistant' ? [] : [
+    ...(m.thought ? [`[${nameOf(m)} thinks: ${m.thought}]`] : []),
+    ...(m.whispers || []).map(w => `[${nameOf(m)} whispered to ${nameId(w.to)}: ${w.text}]`),
+    ...(m.offscreen ? [`[Off-screen · ${nameId(m.offscreen.char)}: ${m.offscreen.text}]`] : [])];
+  const full = m => { const x = extras(m); return showWhispers(m.content || '') + (x.length ? '\n\n' + x.join('\n') : ''); };
   let blob;
   if (fmt === 'txt') {
     const lines = [title, `Exported ${new Date().toLocaleString()}`, ''];
-    for (const m of msgs) lines.push(`${nameOf(m)}:`, showWhispers(m.content || '') + (m.img ? '\n[image]' : ''), '');
+    for (const m of msgs) lines.push(`${nameOf(m)}:`, full(m) + (m.img ? '\n[image]' : ''), '');
     blob = new Blob([lines.join('\n')], { type: 'text/plain' });
   } else if (fmt === 'md') {
     const out = [`# ${title}`, '', `*${head} · exported ${new Date().toLocaleString()}*`, ''];
-    for (const m of msgs) out.push(`**${nameOf(m)}**${m.t ? ` · ${timeOf(m)}` : ''}`, '', showWhispers(m.content || '') + (m.img ? '\n\n*[image]*' : ''), '', '---', '');
+    for (const m of msgs) out.push(`**${nameOf(m)}**${m.t ? ` · ${timeOf(m)}` : ''}`, '', showWhispers(m.content || '') + (extras(m).length ? '\n\n' + extras(m).map(x => `> ${x}`).join('\n>\n') : '') + (m.img ? '\n\n*[image]*' : ''), '', '---', '');
     blob = new Blob([out.join('\n')], { type: 'text/markdown' });
   } else if (fmt === 'html') {
-    const body = msgs.map(m => `<div class="m ${m.role === 'user' ? 'me' : 'ai'}"><div class="n">${escHtml(nameOf(m))}${m.t ? ` <span>${escHtml(timeOf(m))}</span>` : ''}</div><div class="t">${escHtml(m.content).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/\n/g, '<br>')}${m.img ? '<br><i>[image]</i>' : ''}</div></div>`).join('\n');
-    const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(title)}</title><style>body{font:16px/1.55 Georgia,serif;max-width:720px;margin:24px auto;padding:0 16px;background:#f6ede6;color:#2b1d17}h1{font-size:24px}.m{margin:14px 0;padding:12px 14px;border-radius:14px;background:#fffaf6;border:1px solid #e2cfc3}.me{background:#fff;margin-left:15%}.n{font:600 13px system-ui,sans-serif;color:#d9553b;margin-bottom:4px}.n span{color:#7a6258;font-weight:400}</style></head><body><h1>${escHtml(title)}</h1><p><i>${escHtml(head)}</i></p>\n${body}\n</body></html>`;
+    const body = msgs.map(m => `<div class="m ${m.role === 'user' ? 'me' : 'ai'}"><div class="n">${escHtml(nameOf(m))}${m.t ? ` <span>${escHtml(timeOf(m))}</span>` : ''}</div><div class="t">${escHtml(showWhispers(m.content || '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/\n/g, '<br>')}${m.img ? '<br><i>[image]</i>' : ''}${extras(m).map(x => `<div class="x">${escHtml(x)}</div>`).join('')}</div></div>`).join('\n');
+    const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(title)}</title><style>body{font:16px/1.55 Georgia,serif;max-width:720px;margin:24px auto;padding:0 16px;background:#f6ede6;color:#2b1d17}h1{font-size:24px}.m{margin:14px 0;padding:12px 14px;border-radius:14px;background:#fffaf6;border:1px solid #e2cfc3}.me{background:#fff;margin-left:15%}.n{font:600 13px system-ui,sans-serif;color:#d9553b;margin-bottom:4px}.n span{color:#7a6258;font-weight:400}.x{margin-top:6px;padding-left:10px;border-left:2px solid #c9a24a;color:#777;font-style:italic;font-size:14px}</style></head><body><h1>${escHtml(title)}</h1><p><i>${escHtml(head)}</i></p>\n${body}\n</body></html>`;
     blob = new Blob([html], { type: 'text/html' });
   } else if (fmt === 'rtf') {
     const r = t => String(t ?? '').replace(/[\\{}]/g, x => '\\' + x).replace(/\n/g, '\\line ').replace(/[^\x00-\x7f]/g, ch => [...ch].map(cp => { const n = cp.codePointAt(0); return n > 0xffff ? [...String.fromCodePoint(n)].map(u => `\\u${u.charCodeAt(0) - (u.charCodeAt(0) > 32767 ? 65536 : 0)}?`).join('') : `\\u${n > 32767 ? n - 65536 : n}?`; }).join(''));
-    const parts = msgs.map(m => `{\\b ${r(nameOf(m))}}${m.t ? ` {\\i ${r(timeOf(m))}}` : ''}\\par ${r(m.content)}${m.img ? ' [image]' : ''}\\par\\par`);
+    const parts = msgs.map(m => `{\\b ${r(nameOf(m))}}${m.t ? ` {\\i ${r(timeOf(m))}}` : ''}\\par ${r(full(m))}${m.img ? ' [image]' : ''}\\par\\par`);
     blob = new Blob([`{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Georgia;}}\\f0\\fs24{\\b\\fs32 ${r(title)}}\\par\\par ${parts.join('\n')}}`], { type: 'application/rtf' });
   } else if (fmt === 'json') {
-    const data = { title, character: who, persona: pn, created: ch.created || null, updated: ch.updated || null, messages: msgs.map(m => ({ role: m.role, name: nameOf(m), content: m.content || '', t: m.t || null, ...(m.img ? { image: true } : {}) })) };
+    const data = { title, character: who, persona: pn, created: ch.created || null, updated: ch.updated || null, messages: msgs.map(m => ({ role: m.role, name: nameOf(m), content: showWhispers(m.content || ''), t: m.t || null, ...(m.img ? { image: true } : {}),
+      ...(m.thought ? { thought: m.thought } : {}), ...(m.whispers?.length ? { whispers: m.whispers.map(w => ({ to: nameId(w.to), text: w.text })) } : {}),
+      ...(m.offscreen ? { offscreen: { who: nameId(m.offscreen.char), text: m.offscreen.text } } : {}) })) };
     blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   } else if (fmt === 'csv') {
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [['time', 'name', 'role', 'message'], ...msgs.map(m => [m.t ? new Date(m.t).toISOString() : '', nameOf(m), m.role, m.content || ''])];
+    const rows = [['time', 'name', 'role', 'message'], ...msgs.map(m => [m.t ? new Date(m.t).toISOString() : '', nameOf(m), m.role, full(m)])];
     blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
   } else {
     const t = d => new Date(d).toISOString();
     const rows = [{ user_name: pn, character_name: who, create_date: t(ch.created || Date.now()), chat_metadata: {} },
-      ...msgs.map(m => ({ name: m.role === 'user' ? pn : who, is_user: m.role === 'user', is_system: false, send_date: t(ch.updated || Date.now()), mes: m.content || '' }))];
+      ...msgs.map(m => ({ name: m.role === 'user' ? pn : who, is_user: m.role === 'user', is_system: false, send_date: t(ch.updated || Date.now()), mes: full(m) }))];
     blob = new Blob([rows.map(r => JSON.stringify(r)).join('\n')], { type: 'application/jsonl' });
   }
   try { await shareFile(`${base}.${fmt}`, blob); }
