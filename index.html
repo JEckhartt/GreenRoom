@@ -328,21 +328,12 @@
   .h-foot button:active { color: var(--accent-ink); }
   .ag-row .ag-model { max-width: 46%; flex: none; }
   .ag-row .ag-goal { display: block; color: var(--ink); font-size: 13px; margin-top: 2px; }
-  .ag-mark { margin: 4px auto 8px; max-width: 92%; text-align: center; font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); padding: 8px 0; border-top: 1px dashed var(--line); border-bottom: 1px dashed var(--line); }
-  .ag-mark.peek { cursor: pointer; } .ag-mark b { color: var(--accent-ink); font-weight: 600; }
-  .ag-thought { margin-top: 8px; padding: 6px 10px; border-left: 2px solid var(--accent-ink); font-size: 14px; font-style: italic; color: var(--ink-soft); }
-  .ag-thought span { display: block; font: 600 10px 'Inter', system-ui, sans-serif; font-style: normal; letter-spacing: .18em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 2px; }
   .ag-decide { padding: 10px 0 4px; text-align: center; }
   .ag-decide .ag-cap { font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
   .ag-chips { display: flex; gap: 14px; justify-content: center; padding-top: 10px; }
   .ag-chip { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-soft); }
   .ag-chip .av { width: 34px; height: 34px; } .ag-chip b { font-weight: 400; }
   .ag-chip i { display: block; width: 46px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; } .ag-chip u { display: block; height: 100%; width: 0; background: var(--accent-ink); transition: width .3s; }
-  #peek { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; }
-  #peek[hidden] { display: none; }
-  .pk-box { width: 100%; background: var(--card); border-top: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 18px 20px max(24px, env(safe-area-inset-bottom)); }
-  .pk-cap { font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--accent-ink); }
-  .pk-text { margin: 10px 0 16px; font-size: 16px; line-height: 1.5; white-space: pre-wrap; -webkit-user-select: text; user-select: text; }
   .ag-row .ag-view { color: var(--accent-ink); cursor: pointer; }
 
   /* ---------- Character / persona lists ---------- */
@@ -1943,7 +1934,6 @@
   <div class="bar top"><button type="button" id="lbClose" aria-label="Close" style="width:44px;height:44px;padding:0">✕</button><span id="lbCount"></span></div>
   <div class="bar bottom"><button type="button" id="lbSave">Save to Photos</button><button type="button" id="lbLink" hidden>Copy link</button><button type="button" id="lbDel" hidden>Delete</button></div>
 </div>
-<div id="peek" hidden><div class="pk-box"><div id="peekCap" class="pk-cap"></div><div id="peekText" class="pk-text"></div><button type="button" id="peekClose" class="btn">Close</button></div></div>
 <div id="toast"></div>
 <div id="jobBar" role="status" aria-live="polite"><span></span><em></em><b><i></i></b></div>
 <div id="framer" hidden><div class="fr-box">
@@ -2702,10 +2692,9 @@ const BUILTIN_PROMPTS = [
     ["Group", "Who is in the chat (with Join character cards, everyone's card)", [["group-chats.group.1", "`--- Group chat${g.name"], ["group-chats.group.2", "`\\n\\n--- ${cn(o)} (another character"]]],
     ["Whose turn", "On the last message: who writes now", [["group-chats.whose-turn", "`[Write the next reply only as"]]],
     ["Persona in a group", "Your persona in a group chat's system prompt", [["chat-replies.persona-group", "`--- User: ${p.name} ---\\n${p.name} (the user)"]]],
-    ["Agents", "With Agents on: each character's own part of the system prompt", [["group-chats.agents.1", "`\\n\\nYou are only ${cn(c)}"], ["group-chats.agents.2", "`\\n\\n--- ${cn(c)}'s private notes"], ["group-chats.agents.3", "`\\n\\nAfter your reply, if your private notes"], ["group-chats.agents.goal", "`\\n\\nKeep ${cn(c)}'s own current goal"], ["group-chats.agents.thoughts", "`\\n\\nYou may add one or two sentences"], ["group-chats.agents.whisper", "`\\n\\nTo say something only one person hears"], ["group-chats.agents.whispered", "`\\n\\n--- Whispered to ${cn(c)}"]]],
-    ["Agents reminder", "With Agents on: added to Whose turn, right before they write", [["group-chats.agents.reminder-thoughts", "` Only what the others can see or hear goes in the reply; ${cn(c)}'s private thoughts"], ["group-chats.agents.reminder", "` Only what the others can see or hear goes in the reply; no inner"]]],
+    ["Agents", "With Agents on: each character's own part of the system prompt", [["group-chats.agents.1", "`\\n\\nYou are only ${cn(c)}"], ["group-chats.agents.2", "`\\n\\n--- ${cn(c)}'s private notes"], ["group-chats.agents.3", "`\\n\\nAfter your reply, if your private notes"], ["group-chats.agents.goal", "`\\n\\nKeep ${cn(c)}'s own current goal"]]],
+    ["Agents reminder", "With Agents on: added to Whose turn, right before they write", [["group-chats.agents.reminder", "` Only what the others can see or hear goes in the reply; no inner"]]],
     ["Who speaks", "With They decide: each character is asked how much it wants to react", [["group-chats.agents.decide", "`[Not a reply yet."]]],
-    ["Off-screen move", "With Off-screen moves on: a character's private moment", [["group-chats.agents.offscreen", "`[Not a reply. Off-screen"]]],
   ]],
   ["Openings", "The first message of a chat", [
     ["Opening", "When the AI writes the opening", [["openings.opening", "`[Write ${cn(c)}'s opening message"]]],
@@ -3896,9 +3885,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
     if (opts.nudge !== false) {
     const g = chat.group;
     // agents: the rule that matters most, repeated where models follow it best (right before they write)
-    const agentRule = !g.agents ? '' : g.thoughts
-      ? BP('group-chats.agents.reminder-thoughts')` Only what the others can see or hear goes in the reply; ${cn(c)}'s private thoughts go only inside <thought>…</thought>, never in the story text.`
-      : BP('group-chats.agents.reminder')` Only what the others can see or hear goes in the reply; no inner thoughts or feelings.`;
+    const agentRule = !g.agents ? '' : BP('group-chats.agents.reminder')` Only what the others can see or hear goes in the reply; no inner thoughts or feelings.`;
     const nudge = BP('group-chats.whose-turn')`[Write the next reply only as ${cn(c)}. Do not write for ${userName(p)} or the other characters, and do not start with a name.]` + (agentRule ? ` [${agentRule.trim()}]` : '');
     const last = msgs.at(-1);
     if (last?.role === 'user') { if (Array.isArray(last.content)) last.content.push({ type: 'text', text: '\n\n' + nudge }); else last.content += '\n\n' + nudge; }
@@ -3938,11 +3925,9 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
   return [system, ...head, ...msgs];
 }
 
-// A whisper to you stays in the reply where it was said, as <whisper to="you">: shown in the text, kept out of what
-// the other characters get. userWhisper() turns a whisper to your persona's name into that form.
+// Chats from when characters could whisper: a whisper to you is in the text as <whisper to="you">, shown as
+// (whispers) "…", kept out of what the other characters get.
 const WHISPER_YOU = /<whisper to="you">([\s\S]*?)(?:<\/whisper>|$)/gi;
-const userWhisper = (t, p) => { const n = String(userName(p) || '').toLowerCase().trim();
-  return String(t || '').replace(/<whisper\s+to\s*=\s*["“']?([^"”'>]+?)["”']?\s*>/gi, (m, to) => { const x = to.trim().toLowerCase(); return x === n || x === 'you' || x === 'user' ? '<whisper to="you">' : m; }); };
 const showWhispers = t => String(t || '').replace(WHISPER_YOU, (m, x) => `*(whispers)* ${x.trim()}`);
 const dropWhispers = t => String(t || '').replace(WHISPER_YOU, '').replace(/\n{3,}/g, '\n\n');
 function visible(t, final) {
@@ -4239,26 +4224,11 @@ function renderLog() {
     if (m.role === 'user') addStamp(b, m);
     if (m.role === 'assistant' && m.thinking) setThink(b, m.thinking, true, m.thinkSecs);
     if (m.role === 'assistant') addAltNav(b, m, i);
-    if (m.role === 'assistant') agentMarks(b, m);
   }
   for (const n of notes) $('log').append(n);
   const ms = Math.round(performance.now() - t0);
   if (ms > 400) dbg('slow', `Drawing ${history.length - shownFrom} messages took ${ms} ms`);
 }
-
-// Group agents: thoughts (yours to see), whispers and off-screen moves (tap Peek), under the message
-function agentMarks(b, m) {
-  const g = cur?.chat.group; if (!g) return;
-  const name = id => id === 'user' ? 'you' : cn(chars.find(x => x.id === id) || { name: '?' }), who = cn(chars.find(x => x.id === m.char) || { name: '?' });
-  const mark = (html, peek) => { const d = document.createElement('div'); d.className = 'ag-mark'; d.innerHTML = html; if (peek) { d.classList.add('peek'); d.onclick = () => openPeek(...peek); } b.after(d); return d; };
-  if (m.offscreen) mark(`Off-screen · ${escHtml(name(m.offscreen.char))} did something · <b>Peek</b>`, [`Off-screen · only you and ${name(m.offscreen.char)} know`, m.offscreen.text]);
-  for (const w of [...(m.whispers || [])].reverse())
-    if (w.to === 'user') mark(`${escHtml(who)} whispered to you: “${escHtml(w.text)}”`);
-    else mark(`${escHtml(who)} whispered to ${escHtml(name(w.to))} · <b>Peek</b>`, [`Whisper · ${who} → ${name(w.to)} · only they heard it`, `“${w.text}”`]);
-  if (g.thoughts && m.thought) { const t = document.createElement('div'); t.className = 'ag-thought'; t.innerHTML = `<span>Thinks · only you see this</span>`; t.append(document.createTextNode(m.thought)); const nav = b.querySelector(':scope > .alts'); nav ? b.insertBefore(t, nav) : b.append(t); }
-}
-function openPeek(cap, text) { $('peekCap').textContent = cap; $('peekText').textContent = text; $('peek').hidden = false; }
-$('peek').onclick = e => { if (e.target === $('peek') || e.target.closest('#peekClose')) $('peek').hidden = true; };
 
 // ---------- Image generation ----------
 // Image proxies are chat-style only (OpenRouter image models and the like): they take the reference pictures.
@@ -4719,7 +4689,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   let reply;
   try {
     reply = await streamChat(messages, r => {
-      const v = visible(s.chat.group?.agents ? userWhisper(r, s.p) : r).replace(/^\s+/, ''); // no leading space or blank line before the reply
+      const v = visible(r).replace(/^\s+/, ''); // no leading space or blank line before the reply
       if (fader) return fader.set(v);
       setText(bubble, v); if (live && v) dots.remove(); follow();
     }, { reply: true, onThink: (t, done, secs) => { setThink(bubble, t, done, secs); if (!bubble.classList.contains('hold')) dots.remove(); follow(); } });
@@ -4730,7 +4700,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   }
   let imgPrompt = tagPrompt(reply);
   if (lastFilter && here()) addBubble('err', `Cut off by the provider's filter (${lastFilter}): what was written before that is kept. Try again, or long press → Version with… to use another model.`);
-  let msg = { role: 'assistant', content: applyRules(visible(s.chat.group?.agents ? userWhisper(reply, s.p) : reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
+  let msg = { role: 'assistant', content: applyRules(visible(reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
   if (lastUsage) { msg.usage = lastUsage; sent.usage = lastUsage; }
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
   // a group agent's updated private notes (the last <notes> block), kept per character. Each reply version keeps the
@@ -4740,23 +4710,11 @@ async function aiTurn(s, hist, messages, bubble, into) {
     const all = [...String(reply || '').matchAll(/<notes>([\s\S]*?)<\/notes>/gi)];
     const after = all.length ? all.at(-1)[1].trim().split('\n').map(x => x.trim()).filter(Boolean).slice(0, 15).join('\n').slice(0, 2000) : before;
     msg.agNotes = after; if (!into) msg.agPrev = before;
-    const th = [...String(reply || '').matchAll(/<(thoughts?|inner_thoughts?)>([\s\S]*?)<\/\1>/gi)].map(x => x[2].trim()).filter(Boolean).join(' ');
-    if (th) msg.thought = th.slice(0, 1500);
-    const g = s.chat.group, ws = [];
-    for (const x of String(reply || '').matchAll(/<whisper\s+to\s*=\s*["“']?([^"”'>]+?)["”']?\s*>([\s\S]*?)<\/whisper>/gi)) {
-      const n = x[1].trim().toLowerCase(), text = x[2].trim(); if (!text) continue;
-      // (a whisper to you stays in the text itself)
-      const to = g.members.find(id => { const o = chars.find(c => c.id === id); return o && id !== s.c.id && [cn(o), o.name].some(v => v && v.toLowerCase() === n); });
-      if (to) ws.push({ to, text: text.slice(0, 800) });
-    }
-    if (ws.length) msg.whispers = ws;
     s.chat.agentNotes = { ...(s.chat.agentNotes || {}), [s.c.id]: after }; store.set('chats', chats);
   }
   if (via) msg.via = via;
   if (lastThink.text) { msg.thinking = lastThink.text; msg.thinkSecs = lastThink.secs; }
   setText(bubble, msg.content);
-  // a group agent's thought and whispers show as soon as its reply is done, not after the whole round
-  if (s.chat.group && !into && here()) agentMarks(bubble, msg);
   if (into) { ensureAlts(into); into.alts.push({ content: msg.content, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...('agNotes' in msg ? { agNotes: msg.agNotes } : {}), ...(msg.thought ? { thought: msg.thought } : {}), ...(msg.whispers ? { whispers: msg.whispers } : {}), ...(msg.usage ? { usage: msg.usage } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
   else hist.push(msg);
   logSent(msg, sent);
@@ -11229,9 +11187,7 @@ function groupSection(c, p, chat) {
     return out + BP('group-chats.agents.1')`\n\nYou are only ${cn(c)}. You know what is on your own card, what was said and done out loud in this chat, and your private notes below; nothing else. You don't know the other characters' thoughts, secrets or plans unless they said or showed them. Write only what the others can see or hear: ${cn(c)}'s actions, speech and expressions. Don't describe anyone's inner thoughts or feelings in the reply.`
       + BP('group-chats.agents.2')`\n\n--- ${cn(c)}'s private notes (only ${cn(c)} reads these) ---\n${notes || '(none yet)'}`
       + BP('group-chats.agents.3')`\n\nAfter your reply, if your private notes should change (something you learned, want, plan, or feel about someone), add at the very end: <notes>the full updated list, one short line each, at most 12 lines</notes>. Leave it out when nothing changed.`
-      + BP('group-chats.agents.goal')`\n\nKeep ${cn(c)}'s own current goal as the first line of the notes, starting with "Goal:". Choose it yourself from what ${cn(c)} wants, work toward it, and change it when it's reached or no longer fits.`
-      + (g.thoughts ? BP('group-chats.agents.thoughts')`\n\nYou may add one or two sentences of ${cn(c)}'s private thoughts inside <thought>…</thought>. Nobody else ever sees them.` : '')
-      + (g.whispers ? agentWhispers(c, p, chat) : '');
+      + BP('group-chats.agents.goal')`\n\nKeep ${cn(c)}'s own current goal as the first line of the notes, starting with "Goal:". Choose it yourself from what ${cn(c)} wants, work toward it, and change it when it's reached or no longer fits.`;
   }
   if (g.mode === 'join') for (const o of others) {
     if (g.joinMuted === 'exclude' && isMuted(g, o.id)) continue;
@@ -11239,14 +11195,6 @@ function groupSection(c, p, chat) {
     out += BP('group-chats.group.2')`\n\n--- ${cn(o)} (another character in this chat) ---${ff(o.personality) ? BP('group-chats.group.2/2')`\n${ff(o.personality)}` : ''}${ff(o.examples) ? BP('group-chats.group.2/3')`\n\nExample dialogue:\n${ff(o.examples)}` : ''}`;
   }
   return out;
-}
-// Whispers: how to whisper, and what was whispered to this character (only they get it)
-function agentWhispers(c, p, chat) {
-  const g = chat.group, names = [...g.members.filter(id => id !== c.id).map(id => chars.find(x => x.id === id)).filter(Boolean).map(cn), userName(p)];
-  const hist = cur?.chat === chat ? history : msgGet(chat.id), got = [];
-  for (const m of hist) for (const w of m.whispers || []) if (w.to === c.id) got.push(`- ${cn(chars.find(x => x.id === m.char) || { name: '?' })}: "${w.text}"`);
-  return BP('group-chats.agents.whisper')`\n\nTo say something only one person hears, add <whisper to="Name">…</whisper> (${names.join(', ')}). Only they get it; the others never see it.`
-    + (got.length ? BP('group-chats.agents.whispered')`\n\n--- Whispered to ${cn(c)} (only ${cn(c)} heard these) ---\n${got.slice(-6).join('\n')}` : '');
 }
 // The names you mention in your message, in the order you mention them
 function mentionedIds(text, ids) {
@@ -11307,32 +11255,6 @@ async function chooseSpeakers(s, hist) {
   lastDecide = { list: scores.map(x => ({ name: cn(chars.find(c => c.id === x.id)), ...x, picked: out.includes(x.id) })) };
   return out;
 }
-// Off-screen: after a round, sometimes one character gets a private moment nobody sees (only they know it)
-async function agentOffscreen(s, hist) {
-  const g = s.chat.group, last = hist.at(-1);
-  if (!g?.agents || !g.offscreen || g.offscreen === 'off' || last?.role !== 'assistant' || last.offscreen) return;
-  if (Math.random() >= (g.offscreen === 'often' ? 0.5 : 0.25)) return;
-  const live = g.members.filter(id => !isMuted(g, id) && chars.some(c => c.id === id)); if (!live.length) return;
-  const id = live[Math.floor(Math.random() * live.length)], c = chars.find(x => x.id === id);
-  try {
-    const msgs = [...await buildMessages(c, s.p, hist, s.chat.memory, s.chat, { nudge: false }),
-      { role: 'user', content: BP('group-chats.agents.offscreen')`[Not a reply. Off-screen moment: ${cn(c)} is briefly out of sight of everyone, including ${userName(s.p)} (another room, the bathroom, outside, on the phone, or while nobody is looking). Does ${cn(c)} secretly do something there, toward their goal?
-
-Rules for the move:
-- Nobody may see, hear or notice it while it happens. It does not touch, speak to or act on ${userName(s.p)} or anyone else in the scene.
-- It happens away from the scene: preparing something, taking or hiding something, looking through belongings, a message or call, a plan put in place.
-- It doesn't change what is happening in the scene right now; it only has consequences later.
-- No secret move that fits these rules: answer only <none>.
-
-If there is one, describe it in one to three sentences inside <move>…</move>, and add the updated <notes> (including what ${cn(c)} did).]` }];
-    const r = String(await streamChat(msgs, () => {}, { chat: s.chat, free: true, proxyId: g.models?.[id], signal: abortCtl?.signal }));
-    const move = r.match(/<move>([\s\S]*?)<\/move>/i)?.[1]?.trim(); if (!move) return;
-    last.offscreen = { char: id, text: move.slice(0, 1500) };
-    const nt = [...r.matchAll(/<notes>([\s\S]*?)<\/notes>/gi)].at(-1)?.[1];
-    if (nt) s.chat.agentNotes = { ...(s.chat.agentNotes || {}), [id]: nt.trim().split('\n').map(x => x.trim()).filter(Boolean).slice(0, 15).join('\n').slice(0, 2000) };
-    saveMsgs(s.chat, hist); store.set('chats', chats);
-  } catch {}
-}
 // Who replies now, by the reply order
 function pickSpeakers(chat, hist) {
   const g = chat.group, live = g.members.filter(id => !isMuted(g, id) && chars.some(c => c.id === id));
@@ -11389,7 +11311,6 @@ async function groupRun(s, hist, ids) {
     } finally { turnOverride = prevOv; }
   }
   holdFollow = false;
-  if (!abortCtl?.signal.aborted) await agentOffscreen(s, hist);
   groupSync(s);
   renderGroupBar();
   // the reply buttons were made while busy: build them again, enabled
@@ -11609,11 +11530,7 @@ function renderGroupSettings() {
   if (g.agents) cA.append(
     hint('Each character picks its own goal (the first line of its notes) and works toward it.'),
     lab('Who speaks'), seg([['order', 'Reply order'], ['agents', 'They decide']], g.decide || 'order', v => { g.decide = v; }),
-    hint(g.decide === 'agents' ? 'After your message each character says how much it wants to react; the most eager speaks, a second one too if it really wants to. Names you mention still go first. One small extra request per character per round.' : 'As set under Reply order above.'),
-    lab('Off-screen moves'), seg([['off', 'Off'], ['some', 'Sometimes'], ['often', 'Often']], g.offscreen || 'off', v => { g.offscreen = v; }),
-    hint('After a round a character may do something nobody sees. Only they know, until they bring it up; you can peek. One extra request when it happens.'),
-    tgl('Whispers', !!g.whispers, v => { g.whispers = v; }), hint('Characters can whisper to each other (or to you). Only the one whispered to gets it; you can peek.'),
-    tgl('Show their thoughts to me', !!g.thoughts, v => { g.thoughts = v; if (cur) render(); }), hint('A line of private thoughts under their message. Only you see it, never the other characters.'));
+    hint(g.decide === 'agents' ? 'After your message each character says how much it wants to react; the most eager speaks, a second one too if it really wants to. Names you mention still go first. One small extra request per character per round.' : 'As set under Reply order above.'));
   // what the AI gets
   const c3 = card();
   if (g.agents) c3.style.display = 'none'; // agents only ever get their own card
