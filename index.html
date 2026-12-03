@@ -326,15 +326,6 @@
   .h-foot { border-top: 1px solid var(--line); padding: 0 22px; display: flex; justify-content: space-between; }
   .h-foot button { border: 0; background: none; padding: 16px 0 6px; color: var(--ink-soft); cursor: pointer; }
   .h-foot button:active { color: var(--accent-ink); }
-  .ag-row .ag-model { max-width: 46%; flex: none; }
-  .ag-row .ag-goal { display: block; color: var(--ink); font-size: 13px; margin-top: 2px; }
-  .ag-decide { padding: 10px 0 4px; text-align: center; }
-  .ag-decide .ag-cap { font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--ink-soft); }
-  .ag-chips { display: flex; gap: 14px; justify-content: center; padding-top: 10px; }
-  .ag-chip { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; color: var(--ink-soft); }
-  .ag-chip .av { width: 34px; height: 34px; } .ag-chip b { font-weight: 400; }
-  .ag-chip i { display: block; width: 46px; height: 4px; background: var(--line); border-radius: 2px; overflow: hidden; } .ag-chip u { display: block; height: 100%; width: 0; background: var(--accent-ink); transition: width .3s; }
-  .ag-row .ag-view { color: var(--accent-ink); cursor: pointer; }
 
   /* ---------- Character / persona lists ---------- */
   .create { position: sticky; top: 0; z-index: 2; padding: 12px 0; background: var(--bg); }
@@ -2373,13 +2364,6 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
   </div></div>
 </section>
 
-<section id="agNotes" class="view" aria-label="Private notes">
-  <div class="page-head"><button class="back" data-close="agNotes" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="agNotesTitle">Notes</h1><button class="act" id="agNotesClear" type="button">Clear</button></div>
-  <div class="page-body"><div class="page-inner" style="padding-top:12px">
-    <div class="hint" id="agNotesHint" style="margin:0 4px 10px"></div>
-    <div class="card"><textarea id="agNotesText" placeholder="No notes yet. They appear after this character's replies." style="margin:12px 0 0;min-height:160px"></textarea></div>
-  </div></div>
-</section>
 <section id="ruleEd" class="view" aria-label="Replace rule">
   <div class="page-head"><button class="back" data-close="ruleEd" type="button" aria-label="Cancel"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Replace rule</h1><button class="act" id="reSave" type="button">Save</button></div>
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
@@ -2692,9 +2676,6 @@ const BUILTIN_PROMPTS = [
     ["Group", "Who is in the chat (with Join character cards, everyone's card)", [["group-chats.group.1", "`--- Group chat${g.name"], ["group-chats.group.2", "`\\n\\n--- ${cn(o)} (another character"]]],
     ["Whose turn", "On the last message: who writes now", [["group-chats.whose-turn", "`[Write the next reply only as"]]],
     ["Persona in a group", "Your persona in a group chat's system prompt", [["chat-replies.persona-group", "`--- User: ${p.name} ---\\n${p.name} (the user)"]]],
-    ["Agents", "With Agents on: each character's own part of the system prompt", [["group-chats.agents.1", "`\\n\\nYou are only ${cn(c)}"], ["group-chats.agents.2", "`\\n\\n--- ${cn(c)}'s private notes"], ["group-chats.agents.3", "`\\n\\nAfter your reply, if your private notes"], ["group-chats.agents.goal", "`\\n\\nKeep ${cn(c)}'s own current goal"]]],
-    ["Agents reminder", "With Agents on: added to Whose turn, right before they write", [["group-chats.agents.reminder", "` Only what the others can see or hear goes in the reply; no inner"]]],
-    ["Who speaks", "With They decide: each character is asked how much it wants to react", [["group-chats.agents.decide", "`[Not a reply yet."]]],
   ]],
   ["Openings", "The first message of a chat", [
     ["Opening", "When the AI writes the opening", [["openings.opening", "`[Write ${cn(c)}'s opening message"]]],
@@ -2747,7 +2728,7 @@ const BUILTIN_PROMPTS = [
   ]],
 ];
 // What the filled-in parts are called on the page
-const BP_NAMES = { "notes || '(none yet)'": "character's notes", "got.slice(-6).join('\\n')": 'whispers they got', "names.join(', ')": 'names', 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'other character', 'userName(p)': 'user', 'userName(s.p)': 'user', 'userName(job.p)': 'user', uu: 'user', u: 'user', 'p.name': 'user',
+const BP_NAMES = { 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'other character', 'userName(p)': 'user', 'userName(s.p)': 'user', 'userName(job.p)': 'user', uu: 'user', u: 'user', 'p.name': 'user',
   'f(c.personality)': 'personality', 'f(c.scenario)': 'scenario', 'f(p.personality)': "persona's description", lore: 'lorebook entries', 'f(memory)': 'memory', 'f(c.examples)': 'example dialogue',
   'clockText()': 'date and time', 'clockText(m.t)': 'date and time', 'gapText(ms)': 'time passed', was: 'previous message time', gap: 'how much time passed: one of the lines below', days: 'number', "pers || '(none)'": 'personality', note: "author's note", recalled: 'recalled moments',
   "banned.join('; ')": 'forbidden words', 'Math.max(15, Math.round(maxT * 0.6))': 'word limit', 'fill(c.note.trim(), c, p)': "character's note", 'fill(c.personality, c, p).trim()': 'personality',
@@ -3871,11 +3852,6 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
   // Group chat: every message carries its speaker's name, and the last instruction says who writes now
   if (chat?.group) {
     const off = hist.length - msgs.length;
-    // a character's whisper to you: the one who whispered remembers it, the others never heard it
-    msgs.forEach((x, k) => {
-      const m = hist[off + k]; if (!m || m.role !== 'assistant' || typeof x.content !== 'string' || !/<whisper to="you">/i.test(x.content)) return;
-      x.content = m.char === c.id ? x.content.replace(WHISPER_YOU, (q, w) => `(whispered to ${userName(p)}: ${w.trim()})`) : dropWhispers(x.content);
-    });
     msgs.forEach((x, k) => {
       const m = hist[off + k]; if (!m) return;
       const name = m.role === 'user' ? userName(p) : cn(speakerChar(m, c)), pre = `${name}: `;
@@ -3883,10 +3859,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
       else x.content = pre + (x.content || '');
     });
     if (opts.nudge !== false) {
-    const g = chat.group;
-    // agents: the rule that matters most, repeated where models follow it best (right before they write)
-    const agentRule = !g.agents ? '' : BP('group-chats.agents.reminder')` Only what the others can see or hear goes in the reply; no inner thoughts or feelings.`;
-    const nudge = BP('group-chats.whose-turn')`[Write the next reply only as ${cn(c)}. Do not write for ${userName(p)} or the other characters, and do not start with a name.]` + (agentRule ? ` [${agentRule.trim()}]` : '');
+    const nudge = BP('group-chats.whose-turn')`[Write the next reply only as ${cn(c)}. Do not write for ${userName(p)} or the other characters, and do not start with a name.]`;
     const last = msgs.at(-1);
     if (last?.role === 'user') { if (Array.isArray(last.content)) last.content.push({ type: 'text', text: '\n\n' + nudge }); else last.content += '\n\n' + nudge; }
     else msgs.push({ role: 'user', content: !hist.length && chat.group.opening !== false ? groupOpeningAsk(c, p, chat) : nudge });
@@ -3925,18 +3898,8 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
   return [system, ...head, ...msgs];
 }
 
-// Chats from when characters could whisper: a whisper to you is in the text as <whisper to="you">, shown as
-// (whispers) "…", kept out of what the other characters get.
-const WHISPER_YOU = /<whisper to="you">([\s\S]*?)(?:<\/whisper>|$)/gi;
-const showWhispers = t => String(t || '').replace(WHISPER_YOU, (m, x) => `*(whispers)* ${x.trim()}`);
-const dropWhispers = t => String(t || '').replace(WHISPER_YOU, '').replace(/\n{3,}/g, '\n\n');
 function visible(t, final) {
-  // a group agent's private notes, thoughts and whispers never show in the reply (also not while it's being written)
-  const t0 = t.replace(TAG, '');
-  t = t0.replace(/<(notes|thoughts?|inner_thoughts?|whisper)\b(?![^>]*\bto\s*=\s*["“']?you["”']?\s*>)[^>]*>[\s\S]*?(?:<\/\1>|$)/gi, '');
-  // what was taken out mid-reply leaves no blank gap behind
-  if (t !== t0) t = t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/^\s+/, '');
-  if (!final) t = t.replace(/<(?:n(?:o(?:t(?:e(?:s)?)?)?)?|t(?:h(?:o(?:u(?:g(?:h(?:t)?)?)?)?)?)?|w(?:h(?:i(?:s(?:p(?:e(?:r)?)?)?)?)?)?)?(?:\s[^>]*)?$/i, '');
+  t = t.replace(TAG, '');
   if (!final) t = t.replace(/\[\[?[^\]]*$/, '');
   return t.trimEnd();
 }
@@ -4094,7 +4057,7 @@ function colorQuotes(root) {
 }
 function rich(el, text) {
   el.textContent = ''; el.classList.add('md');
-  mdBlocks(el, showWhispers(text || ''));
+  mdBlocks(el, text || '');
   colorQuotes(el);
 }
 // Plain text for previews (lists, chat snippets)
@@ -4516,8 +4479,7 @@ const filterLabel = r => ({ content_filter: 'content filter', SAFETY: 'safety', 
 let lastFilter = ''; // set when the last reply was cut off by a filter partway
 // opts: { onThink(text, done), free: true = no max length (summaries, generators) }
 async function streamChat(messages, onText, opts = {}) {
-  const own = opts.proxyId && proxyList('chat').find(x => x.id === opts.proxyId);
-  const a = own ? clean(own) : api(opts.chat ?? cur?.chat), g = gen(opts.chat ?? cur?.chat);
+  const a = api(opts.chat ?? cur?.chat), g = gen(opts.chat ?? cur?.chat);
   const body = { model: a.model, messages, stream: true, temperature: g.temperature };
   const route = routeBody(a); if (route) body.provider = route;
   if (isOpenRouter(a.url)) body.usage = { include: true }; // OpenRouter: what this request cost
@@ -4525,7 +4487,6 @@ async function streamChat(messages, onText, opts = {}) {
   // The AI is asked to stay well under the max length; the hard limit gets room on top so a reply
   // that runs a little long ends naturally instead of being chopped off mid-sentence
   if (!opts.free && g.maxTokens) body.max_tokens = Math.round(g.maxTokens * 1.5) + 50;
-  if (opts.maxTokens) body.max_tokens = opts.maxTokens; // a short answer (a number): no paying for a whole reply
   if (g.topP !== undefined) body.top_p = g.topP;
   if (g.topK !== undefined) body.top_k = g.topK;
   if (g.minP !== undefined) body.min_p = g.minP;
@@ -4535,7 +4496,7 @@ async function streamChat(messages, onText, opts = {}) {
   if (g.topA !== undefined) body.top_a = g.topA;
   if (g.seed !== undefined) body.seed = Math.round(g.seed);
   // reasoning effort: OpenRouter's form, or the OpenAI one for other services
-  if (g.reasoning && !opts.lite) { if (/openrouter/i.test(a.url)) body.reasoning = g.reasoning === 'none' ? { effort: 'none', exclude: true } : { effort: g.reasoning }; else body.reasoning_effort = g.reasoning === 'none' ? 'minimal' : g.reasoning; }
+  if (g.reasoning) { if (/openrouter/i.test(a.url)) body.reasoning = g.reasoning === 'none' ? { effort: 'none', exclude: true } : { effort: g.reasoning }; else body.reasoning_effort = g.reasoning === 'none' ? 'minimal' : g.reasoning; }
   // stop strings (also cut here, for services that ignore them); {{char}}/{{user}} from the open chat
   const stops = opts.free ? [] : g.stop.split('\n').map(x => fill(x, cur?.c || { name: '' }, cur?.p).trim()).filter(Boolean);
   if (stops.length) body.stop = stops.slice(0, 4);
@@ -4675,8 +4636,8 @@ function logSent(target, info) { sentLog.set(target, info); while (sentLog.size 
 async function aiTurn(s, hist, messages, bubble, into) {
   const here = () => cur?.chat.id === s.chat.id;
   const pr = proxyFor('chat', s.chat);
-  const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptNameFor(s.chat), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo, vec: lastVecInfo, ...(s.chat.group?.agents && lastDecide ? { decide: lastDecide } : {}) };
-  const via = turnOverride && !turnOverride.quiet ? `${pr.name || 'Proxy'} · ${promptNameFor(s.chat)}` : '';
+  const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptNameFor(s.chat), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo, vec: lastVecInfo };
+  const via = turnOverride ? `${pr.name || 'Proxy'} · ${promptNameFor(s.chat)}` : '';
   clearErrs(); startFollow();
   // How new messages appear: Slide up = you watch it being written; Appear / Fade in = written out of sight
   // (typing dots), then shown all at once or faded in when it's finished
@@ -4703,19 +4664,10 @@ async function aiTurn(s, hist, messages, bubble, into) {
   let msg = { role: 'assistant', content: applyRules(visible(reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
   if (lastUsage) { msg.usage = lastUsage; sent.usage = lastUsage; }
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
-  // a group agent's updated private notes (the last <notes> block), kept per character. Each reply version keeps the
-  // notes it left (agNotes) and the reply the notes it started from (agPrev), so rerolls and swipes take the notes along
-  if (s.chat.group?.agents) {
-    const before = into?.agPrev ?? s.chat.agentNotes?.[s.c.id] ?? '';
-    const all = [...String(reply || '').matchAll(/<notes>([\s\S]*?)<\/notes>/gi)];
-    const after = all.length ? all.at(-1)[1].trim().split('\n').map(x => x.trim()).filter(Boolean).slice(0, 15).join('\n').slice(0, 2000) : before;
-    msg.agNotes = after; if (!into) msg.agPrev = before;
-    s.chat.agentNotes = { ...(s.chat.agentNotes || {}), [s.c.id]: after }; store.set('chats', chats);
-  }
   if (via) msg.via = via;
   if (lastThink.text) { msg.thinking = lastThink.text; msg.thinkSecs = lastThink.secs; }
   setText(bubble, msg.content);
-  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...('agNotes' in msg ? { agNotes: msg.agNotes } : {}), ...(msg.thought ? { thought: msg.thought } : {}), ...(msg.whispers ? { whispers: msg.whispers } : {}), ...(msg.usage ? { usage: msg.usage } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
+  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...(msg.usage ? { usage: msg.usage } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
   else hist.push(msg);
   logSent(msg, sent);
   saveMsgs(s.chat, hist);
@@ -4856,7 +4808,7 @@ async function send(text, img, forceImage, doc, imgPrompt) {
   if (msg.file) addFileChip(mine, msg.file);
   addStamp(mine, msg);
   if (s.chat.group) {
-    try { await groupRun(s, hist, await chooseSpeakers(s, hist)); } finally { setBusy(false); if (usedOnce) { s.chat.authorOff = true; store.set('chats', chats); syncTools(); } }
+    try { await groupRun(s, hist, pickSpeakers(s.chat, hist)); } finally { setBusy(false); if (usedOnce) { s.chat.authorOff = true; store.set('chats', chats); syncTools(); } }
     return groupAuto(s);
   }
   const bubble = addBubble('ai', '');
@@ -5053,7 +5005,7 @@ async function resendFrom(i, text) {
   hist[i].content = text;
   saveMsgs(s.chat, hist); render(); scrollDown();
   setBusy(true, true);
-  if (s.chat.group) { try { await groupRun(s, hist, await chooseSpeakers(s, hist)); } finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); } return; }
+  if (s.chat.group) { try { await groupRun(s, hist, pickSpeakers(s.chat, hist)); } finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); } return; }
   const bubble = addBubble('ai', '');
   try { await aiTurn(s, hist, await buildMessages(s.c, s.p, hist, s.chat.memory), bubble); }
   catch (e) { bubble.remove(); if (!isAbort(e) && cur?.chat.id === s.chat.id) addBubble('err', 'Something went wrong: ' + e.message); }
@@ -5061,19 +5013,11 @@ async function resendFrom(i, text) {
 }
 
 // ---------- Alternative replies: ‹ › under every reply of the character ----------
-function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, ...('agNotes' in m ? { agNotes: m.agNotes } : {}), ...(m.thought ? { thought: m.thought } : {}), ...(m.whispers ? { whispers: m.whispers } : {}), thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.via ? { via: m.via } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
+function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.via ? { via: m.via } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
 function selectAlt(m, k) {
   m.sel = k; const a = m.alts[k];
   m.content = a.content;
-  for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via', 'thought', 'whispers']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
-  if ('agNotes' in a) {
-    m.agNotes = a.agNotes;
-    // the character's newest reply decides its notes now (an older reply's version doesn't: later replies came after it)
-    const ch = cur?.chat, h = cur ? history : null;
-    if (ch?.group?.agents && m.char && h?.includes(m) && ![...h].slice(h.indexOf(m) + 1).some(x => x.role === 'assistant' && x.char === m.char)) {
-      ch.agentNotes = { ...(ch.agentNotes || {}), [m.char]: a.agNotes }; store.set('chats', chats);
-    }
-  }
+  for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
 }
 const imagesOf = m => [m.img, ...(m.alts || []).map(a => a.img)].filter((x, i, arr) => x && arr.indexOf(x) === i);
 function addAltNav(bubble, m, i) {
@@ -5130,12 +5074,6 @@ async function anotherReply(i, bubble, direction = '', override = null) {
   const s = cur, hist = history, m = hist[i]; if (!m) return;
   if (s.chat.group) s.c = speakerChar(m, s.c);
   turnOverride = override ? { chat: s.chat, ...override } : null;
-  const g = s.chat.group, keepNotes = s.chat.agentNotes?.[m.char], n0 = m.alts?.length || 1;
-  if (g?.agents && m.char) {
-    const own = g.models?.[m.char];
-    if (!override && own && proxyList('chat').some(x => x.id === own)) turnOverride = { chat: s.chat, proxyId: own, quiet: true };
-    if ('agPrev' in m) { s.chat.agentNotes = { ...(s.chat.agentNotes || {}), [m.char]: m.agPrev }; store.set('chats', chats); }
-  }
   setBusy(true, true);
   bubble.querySelector('.alts')?.remove(); bubble.querySelector(':scope > .via')?.remove(); bubble.querySelector('figure')?.remove();
   setText(bubble, '');
@@ -5148,11 +5086,7 @@ async function anotherReply(i, bubble, direction = '', override = null) {
       : await buildMessages(s.c, s.p, hist.slice(0, i), s.chat.memory);
     await aiTurn(s, hist, messages, bubble, m);
   } catch (e) { if (!isAbort(e) && cur?.chat.id === s.chat.id) toast('Could not write another reply: ' + e.message); }
-  finally {
-    // no new version came of it: the notes go back to the version that's showing
-    if (g?.agents && m.char && (m.alts?.length || 1) === n0) { s.chat.agentNotes = { ...(s.chat.agentNotes || {}), [m.char]: keepNotes ?? '' }; if (keepNotes === undefined) delete s.chat.agentNotes[m.char]; store.set('chats', chats); }
-    turnOverride = null; setBusy(false); groupSync(s); if (cur?.chat.id === s.chat.id) render();
-  }
+  finally { turnOverride = null; setBusy(false); groupSync(s); if (cur?.chat.id === s.chat.id) render(); }
 }
 
 async function writeOpening() {
@@ -5165,7 +5099,7 @@ async function writeOpening() {
   finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
 }
 
-const lastText = h => showWhispers(h.at(-1)?.content || '').slice(0, 200);
+const lastText = h => (h.at(-1)?.content || '').slice(0, 200);
 // quiet: a change that isn't a new message (fold, pin, edit, swipe…) keeps the chat's time and place in the list
 function saveMsgs(chat, hist, quiet = false) {
   msgSet(chat.id, hist);
@@ -5777,43 +5711,34 @@ async function exportChat(ch, c, fmt) {
   const base = `${who} - ${pn}${label ? ' - ' + label : ''} - ${stamp}`.replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
   const head = ch.group ? `${who} as ${pn}` : `Chat with ${who} as ${pn}`, title = label ? `${head} · ${label}` : head;
   const nameOf = m => m.role === 'user' ? pn : cn(speakerChar(m, c)), timeOf = m => m.t ? new Date(m.t).toLocaleString() : '';
-  // group agents: thoughts, whispers between characters and off-screen moves go along, under their message
-  const nameId = id => id === 'user' ? pn : cn(chars.find(x => x.id === id) || { name: '?' });
-  const extras = m => m.role !== 'assistant' ? [] : [
-    ...(m.thought ? [`[${nameOf(m)} thinks: ${m.thought}]`] : []),
-    ...(m.whispers || []).map(w => `[${nameOf(m)} whispered to ${nameId(w.to)}: ${w.text}]`),
-    ...(m.offscreen ? [`[Off-screen · ${nameId(m.offscreen.char)}: ${m.offscreen.text}]`] : [])];
-  const full = m => { const x = extras(m); return showWhispers(m.content || '') + (x.length ? '\n\n' + x.join('\n') : ''); };
   let blob;
   if (fmt === 'txt') {
     const lines = [title, `Exported ${new Date().toLocaleString()}`, ''];
-    for (const m of msgs) lines.push(`${nameOf(m)}:`, full(m) + (m.img ? '\n[image]' : ''), '');
+    for (const m of msgs) lines.push(`${nameOf(m)}:`, (m.content || '') + (m.img ? '\n[image]' : ''), '');
     blob = new Blob([lines.join('\n')], { type: 'text/plain' });
   } else if (fmt === 'md') {
     const out = [`# ${title}`, '', `*${head} · exported ${new Date().toLocaleString()}*`, ''];
-    for (const m of msgs) out.push(`**${nameOf(m)}**${m.t ? ` · ${timeOf(m)}` : ''}`, '', showWhispers(m.content || '') + (extras(m).length ? '\n\n' + extras(m).map(x => `> ${x}`).join('\n>\n') : '') + (m.img ? '\n\n*[image]*' : ''), '', '---', '');
+    for (const m of msgs) out.push(`**${nameOf(m)}**${m.t ? ` · ${timeOf(m)}` : ''}`, '', (m.content || '') + (m.img ? '\n\n*[image]*' : ''), '', '---', '');
     blob = new Blob([out.join('\n')], { type: 'text/markdown' });
   } else if (fmt === 'html') {
-    const body = msgs.map(m => `<div class="m ${m.role === 'user' ? 'me' : 'ai'}"><div class="n">${escHtml(nameOf(m))}${m.t ? ` <span>${escHtml(timeOf(m))}</span>` : ''}</div><div class="t">${escHtml(showWhispers(m.content || '')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/\n/g, '<br>')}${m.img ? '<br><i>[image]</i>' : ''}${extras(m).map(x => `<div class="x">${escHtml(x)}</div>`).join('')}</div></div>`).join('\n');
-    const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(title)}</title><style>body{font:16px/1.55 Georgia,serif;max-width:720px;margin:24px auto;padding:0 16px;background:#f6ede6;color:#2b1d17}h1{font-size:24px}.m{margin:14px 0;padding:12px 14px;border-radius:14px;background:#fffaf6;border:1px solid #e2cfc3}.me{background:#fff;margin-left:15%}.n{font:600 13px system-ui,sans-serif;color:#d9553b;margin-bottom:4px}.n span{color:#7a6258;font-weight:400}.x{margin-top:6px;padding-left:10px;border-left:2px solid #c9a24a;color:#777;font-style:italic;font-size:14px}</style></head><body><h1>${escHtml(title)}</h1><p><i>${escHtml(head)}</i></p>\n${body}\n</body></html>`;
+    const body = msgs.map(m => `<div class="m ${m.role === 'user' ? 'me' : 'ai'}"><div class="n">${escHtml(nameOf(m))}${m.t ? ` <span>${escHtml(timeOf(m))}</span>` : ''}</div><div class="t">${escHtml(m.content).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/\n/g, '<br>')}${m.img ? '<br><i>[image]</i>' : ''}</div></div>`).join('\n');
+    const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(title)}</title><style>body{font:16px/1.55 Georgia,serif;max-width:720px;margin:24px auto;padding:0 16px;background:#f6ede6;color:#2b1d17}h1{font-size:24px}.m{margin:14px 0;padding:12px 14px;border-radius:14px;background:#fffaf6;border:1px solid #e2cfc3}.me{background:#fff;margin-left:15%}.n{font:600 13px system-ui,sans-serif;color:#d9553b;margin-bottom:4px}.n span{color:#7a6258;font-weight:400}</style></head><body><h1>${escHtml(title)}</h1><p><i>${escHtml(head)}</i></p>\n${body}\n</body></html>`;
     blob = new Blob([html], { type: 'text/html' });
   } else if (fmt === 'rtf') {
     const r = t => String(t ?? '').replace(/[\\{}]/g, x => '\\' + x).replace(/\n/g, '\\line ').replace(/[^\x00-\x7f]/g, ch => [...ch].map(cp => { const n = cp.codePointAt(0); return n > 0xffff ? [...String.fromCodePoint(n)].map(u => `\\u${u.charCodeAt(0) - (u.charCodeAt(0) > 32767 ? 65536 : 0)}?`).join('') : `\\u${n > 32767 ? n - 65536 : n}?`; }).join(''));
-    const parts = msgs.map(m => `{\\b ${r(nameOf(m))}}${m.t ? ` {\\i ${r(timeOf(m))}}` : ''}\\par ${r(full(m))}${m.img ? ' [image]' : ''}\\par\\par`);
+    const parts = msgs.map(m => `{\\b ${r(nameOf(m))}}${m.t ? ` {\\i ${r(timeOf(m))}}` : ''}\\par ${r(m.content)}${m.img ? ' [image]' : ''}\\par\\par`);
     blob = new Blob([`{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0 Georgia;}}\\f0\\fs24{\\b\\fs32 ${r(title)}}\\par\\par ${parts.join('\n')}}`], { type: 'application/rtf' });
   } else if (fmt === 'json') {
-    const data = { title, character: who, persona: pn, created: ch.created || null, updated: ch.updated || null, messages: msgs.map(m => ({ role: m.role, name: nameOf(m), content: showWhispers(m.content || ''), t: m.t || null, ...(m.img ? { image: true } : {}),
-      ...(m.thought ? { thought: m.thought } : {}), ...(m.whispers?.length ? { whispers: m.whispers.map(w => ({ to: nameId(w.to), text: w.text })) } : {}),
-      ...(m.offscreen ? { offscreen: { who: nameId(m.offscreen.char), text: m.offscreen.text } } : {}) })) };
+    const data = { title, character: who, persona: pn, created: ch.created || null, updated: ch.updated || null, messages: msgs.map(m => ({ role: m.role, name: nameOf(m), content: m.content || '', t: m.t || null, ...(m.img ? { image: true } : {}) })) };
     blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   } else if (fmt === 'csv') {
     const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const rows = [['time', 'name', 'role', 'message'], ...msgs.map(m => [m.t ? new Date(m.t).toISOString() : '', nameOf(m), m.role, full(m)])];
+    const rows = [['time', 'name', 'role', 'message'], ...msgs.map(m => [m.t ? new Date(m.t).toISOString() : '', nameOf(m), m.role, m.content || ''])];
     blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
   } else {
     const t = d => new Date(d).toISOString();
     const rows = [{ user_name: pn, character_name: who, create_date: t(ch.created || Date.now()), chat_metadata: {} },
-      ...msgs.map(m => ({ name: m.role === 'user' ? pn : who, is_user: m.role === 'user', is_system: false, send_date: t(ch.updated || Date.now()), mes: full(m) }))];
+      ...msgs.map(m => ({ name: m.role === 'user' ? pn : who, is_user: m.role === 'user', is_system: false, send_date: t(ch.updated || Date.now()), mes: m.content || '' }))];
     blob = new Blob([rows.map(r => JSON.stringify(r)).join('\n')], { type: 'application/jsonl' });
   }
   try { await shareFile(`${base}.${fmt}`, blob); }
@@ -8549,7 +8474,7 @@ $('csForbidden').addEventListener('input', () => { if (!cur) return; cur.chat.fo
 
 // ---------- Summaries ----------
 const estTokens = t => Math.ceil((t || '').length / 4);
-const transcriptOf = (hist, c, p) => hist.map(m => `${m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${dropWhispers(m.content || '')}${m.img ? ' [image]' : ''}`).join('\n\n');
+const transcriptOf = (hist, c, p) => hist.map(m => `${m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${m.content || ''}${m.img ? ' [image]' : ''}`).join('\n\n');
 function unsummarized() {
   if (!cur) return [];
   const from = Math.min(cur.chat.summarizedUpTo || 0, history.length);
@@ -10810,13 +10735,6 @@ async function openSent(i) {
     lc.innerHTML = `<div><b>Layout: ${escHtml(info.layout.layout)}</b></div>` + info.layout.blocks.map(x => `<div style="margin-top:4px">${escHtml(x.name)} <span style="color:var(--ink-soft)">· ${escHtml(x.where)}</span></div>`).join('');
     box.append(lc);
   }
-  if (info.decide) { // group agents, They decide: what each character answered
-    const dc = document.createElement('div'); dc.className = 'card sent-info'; dc.style.cssText = 'padding:12px 16px;margin-top:10px';
-    dc.innerHTML = `<div><b>Who speaks · They decide</b></div>` + (info.decide.why ? `<div class="hint" style="margin-top:4px">${escHtml(info.decide.why)}</div>`
-      : info.decide.list.map(x => `<div style="margin-top:6px">${x.picked ? '▶ ' : ''}<b style="font-weight:${x.picked ? 600 : 400}">${escHtml(x.name)}</b> <span style="color:var(--ink-soft)">· ${x.err ? `failed: ${escHtml(x.err)}` : x.none ? 'no number in the answer, counted as 0' : `${x.n}/10`}</span>${x.raw ? `<div style="color:var(--ink-soft);font-size:13px;margin-top:2px;overflow-wrap:anywhere">Answered: “${escHtml(x.raw)}”</div>` : ''}</div>`).join('')
-      + `<div class="hint" style="margin-top:6px">The most eager speaks; a second one too when it scored 7 or more and within 2 of the first.</div>`);
-    box.append(dc);
-  }
   if (info.lore) {
     const lc = document.createElement('div'); lc.className = 'card sent-info'; lc.style.cssText = 'padding:12px 16px;margin-top:10px';
     // each entry that went in folds open to the exact text that was sent; left-out ones say why
@@ -11182,77 +11100,11 @@ function groupSection(c, p, chat) {
   const g = chat.group, f = t => fill((t || '').trim(), c, p);
   const others = g.members.filter(id => id !== c.id).map(id => chars.find(x => x.id === id)).filter(Boolean);
   let out = BP('group-chats.group.1')`--- Group chat${g.name ? BP('group-chats.group.1/1')`: ${g.name}` : ''} ---\nThis is a group chat between ${[cn(c), ...others.map(cn)].join(', ')} and ${userName(p)}. You are ${cn(c)} and write only ${cn(c)}'s replies; the others write their own. Messages start with the name of who wrote them.`;
-  if (g.agents) { // each character its own agent: own card only, nothing the others couldn't see or hear, private notes
-    const notes = (chat.agentNotes?.[c.id] || '').trim();
-    return out + BP('group-chats.agents.1')`\n\nYou are only ${cn(c)}. You know what is on your own card, what was said and done out loud in this chat, and your private notes below; nothing else. You don't know the other characters' thoughts, secrets or plans unless they said or showed them. Write only what the others can see or hear: ${cn(c)}'s actions, speech and expressions. Don't describe anyone's inner thoughts or feelings in the reply.`
-      + BP('group-chats.agents.2')`\n\n--- ${cn(c)}'s private notes (only ${cn(c)} reads these) ---\n${notes || '(none yet)'}`
-      + BP('group-chats.agents.3')`\n\nAfter your reply, if your private notes should change (something you learned, want, plan, or feel about someone), add at the very end: <notes>the full updated list, one short line each, at most 12 lines</notes>. Leave it out when nothing changed.`
-      + BP('group-chats.agents.goal')`\n\nKeep ${cn(c)}'s own current goal as the first line of the notes, starting with "Goal:". Choose it yourself from what ${cn(c)} wants, work toward it, and change it when it's reached or no longer fits.`;
-  }
   if (g.mode === 'join') for (const o of others) {
     if (g.joinMuted === 'exclude' && isMuted(g, o.id)) continue;
     const ff = t => fill((t || '').trim(), o, p);
     out += BP('group-chats.group.2')`\n\n--- ${cn(o)} (another character in this chat) ---${ff(o.personality) ? BP('group-chats.group.2/2')`\n${ff(o.personality)}` : ''}${ff(o.examples) ? BP('group-chats.group.2/3')`\n\nExample dialogue:\n${ff(o.examples)}` : ''}`;
   }
-  return out;
-}
-// The names you mention in your message, in the order you mention them
-function mentionedIds(text, ids) {
-  const words = c => [...new Set([...(c.name || '').split(/\s+/), ...(c.chatName || '').split(/\s+/)].map(w => w.replace(/[^\p{L}\p{N}'-]/gu, '')).filter(w => w.length > 1))];
-  const out = [];
-  for (const id of ids) {
-    const c = chars.find(x => x.id === id); if (!c) continue;
-    const at = Math.min(...words(c).map(w => String(text || '').search(new RegExp(`(^|[^\\p{L}\\p{N}])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?=$|[^\\p{L}\\p{N}])`, 'iu'))).filter(x => x >= 0));
-    if (isFinite(at)) out.push({ id, at });
-  }
-  return out.sort((a, b) => a.at - b.at).map(x => x.id);
-}
-// How eager, 0–10, from a model's answer: visible thinking is skipped; "7/10" counts; otherwise the last number 0–10
-// (models that ramble first usually end with it). No number: null.
-function eagerOf(r) {
-  const t = String(r || '').replace(/<(think|thinking|reasoning)>[\s\S]*?(?:<\/\1>|$)/gi, ' ').replace(TAG, ' ');
-  const of10 = t.match(/\b(10|\d)\s*(?:\/|out of)\s*10\b/i); if (of10) return +of10[1];
-  const all = [...t.matchAll(/(?:^|[^\w.-])(10|\d)(?![\w-]|\.\d)/g)];
-  return all.length ? +all.at(-1)[1] : null;
-}
-let lastDecide = null; // the latest round's decision, shown in What was sent of the replies it led to
-// Agents decide who speaks: each says (privately, on its own model) how much it wants to react, 0–10.
-// The most eager speaks; a second one too if it's nearly as eager and really wants to. Names you mention go first.
-async function chooseSpeakers(s, hist) {
-  const g = s.chat.group;
-  lastDecide = null;
-  if (!g?.agents || g.decide !== 'agents' || g.order === 'manual') return pickSpeakers(s.chat, hist);
-  const live = g.members.filter(id => !isMuted(g, id) && chars.some(c => c.id === id)); if (!live.length) return [];
-  const last = hist.at(-1);
-  if (last?.role === 'user') { const named = mentionedIds(last.content, live); if (named.length) { lastDecide = { why: 'You mentioned them by name, so nobody was asked.' }; return named; } }
-  const lastSpeaker = last?.role === 'assistant' ? last.char : null;
-  const cands = live.filter(id => id !== lastSpeaker || g.self).length ? live.filter(id => id !== lastSpeaker || g.self) : live;
-  if (cands.length === 1) { lastDecide = { why: `Only ${cn(chars.find(x => x.id === cands[0]))} could answer (the other one just spoke), so nobody was asked.` }; return cands; }
-  const here = cur?.chat.id === s.chat.id, box = document.createElement('div'); box.className = 'ag-decide';
-  if (here) { box.innerHTML = '<div class="ag-cap">Deciding who answers…</div><div class="ag-chips"></div>'; $('log').append(box); follow(); }
-  const chip = {}; for (const id of cands) { const c = chars.find(x => x.id === id), d = document.createElement('span'); d.className = 'ag-chip'; d.innerHTML = `<span class="av"></span><b></b><i><u></u></i>`; setThumb(d.firstChild, c); d.querySelector('b').textContent = cn(c); box.querySelector('.ag-chips')?.append(d); chip[id] = d; }
-  // the prompts are built one after another (building shares state), then asked all at once
-  const asks = [];
-  for (const id of cands) {
-    const c = chars.find(x => x.id === id);
-    try { asks.push([id, [...await buildMessages(c, s.p, hist, s.chat.memory, s.chat, { nudge: false }),
-      { role: 'user', content: BP('group-chats.agents.decide')`[Not a reply yet. How much does ${cn(c)} want to react to this right now, from 0 (not at all) to 10 (has to)? Answer only with the number.]` }]]); }
-    catch { asks.push([id, null]); }
-  }
-  const scores = await Promise.all(asks.map(async ([id, msgs]) => {
-    try {
-      if (!msgs) throw new Error('no prompt');
-      const r = await streamChat(msgs, () => {}, { chat: s.chat, free: true, lite: true, maxTokens: 300, proxyId: g.models?.[id], signal: abortCtl?.signal });
-      const e = eagerOf(r), n = e ?? 0;
-      const u = chip[id]?.querySelector('u'); if (u) u.style.width = n * 10 + '%';
-      return { id, n, raw: String(r || '').trim().slice(0, 300), none: e == null };
-    } catch (err) { return { id, n: 0, raw: '', err: isAbort(err) ? 'stopped' : err.message }; }
-  }));
-  box.remove();
-  scores.sort((a, b) => b.n - a.n);
-  const out = [scores[0].id];
-  if (scores[1] && scores[1].n >= 7 && scores[1].n >= scores[0].n - 2) out.push(scores[1].id);
-  lastDecide = { list: scores.map(x => ({ name: cn(chars.find(c => c.id === x.id)), ...x, picked: out.includes(x.id) })) };
   return out;
 }
 // Who replies now, by the reply order
@@ -11298,8 +11150,6 @@ async function groupRun(s, hist, ids) {
     renderGroupBar(id);
     for (const b of $('log').querySelectorAll('.alts .cont')) b.remove(); // Continue only under the newest reply
     const bubble = addBubble('ai', '', c);
-    const prevOv = turnOverride, own = s.chat.group?.agents && s.chat.group.models?.[id];
-    if (own && proxyList('chat').some(x => x.id === own)) turnOverride = { ...(prevOv?.chat === s.chat ? prevOv : {}), chat: s.chat, proxyId: own, quiet: true };
     try {
       const msgs = await buildMessages(c, s.p, hist, s.chat.memory, s.chat);
       await aiTurn(s, hist, msgs, bubble);
@@ -11308,7 +11158,7 @@ async function groupRun(s, hist, ids) {
       if (!bubble.textContent.trim()) bubble.remove();
       if (!isAbort(e) && cur?.chat.id === s.chat.id) addBubble('err', `${cn(c)} could not reply: ${e.message}`);
       break;
-    } finally { turnOverride = prevOv; }
+    }
   }
   holdFollow = false;
   groupSync(s);
@@ -11323,8 +11173,9 @@ function groupAuto(s) {
   if (!s.chat.group?.auto) return;
   groupAutoTimer = setTimeout(async () => {
     if (cur?.chat.id !== s.chat.id || !s.chat.group.auto || busy || $('input').value.trim() || document.hidden) return;
+    const ids = pickSpeakers(s.chat, history); if (!ids.length) return;
     setBusy(true, true);
-    try { const ids = await chooseSpeakers(s, history); if (ids.length) await groupRun(s, history, ids); } finally { setBusy(false); }
+    try { await groupRun(s, history, ids); } finally { setBusy(false); }
     groupAuto(s);
   }, 5000);
 }
@@ -11441,25 +11292,6 @@ async function newGroupChat(name, members, personaId) {
   // set the group up first; back in the chat, tap a character to write the opening
   openChatSettings(); setCsTab(5);
 }
-// A group agent's private notes: you can read, change or clear them
-let agNotesFor = null;
-function openAgNotes(id) {
-  const c = chars.find(x => x.id === id); if (!c || !cur) return;
-  agNotesFor = id;
-  $('agNotesTitle').textContent = `${c.name}'s notes`;
-  $('agNotesHint').textContent = `Only ${c.name} reads these. ${c.name} updates them after replies; you can change or clear them.`;
-  $('agNotesText').value = cur.chat.agentNotes?.[id] || '';
-  openView('agNotes'); requestAnimationFrame(() => autosize($('agNotesText')));
-}
-$('agNotesText').addEventListener('input', () => {
-  if (!cur || !agNotesFor) return;
-  cur.chat.agentNotes = { ...(cur.chat.agentNotes || {}), [agNotesFor]: $('agNotesText').value };
-  if (!$('agNotesText').value.trim()) delete cur.chat.agentNotes[agNotesFor];
-  store.set('chats', chats); autosize($('agNotesText'));
-});
-$('agNotesClear').onclick = () => { if (!confirm('Clear these notes?')) return; $('agNotesText').value = ''; $('agNotesText').dispatchEvent(new Event('input')); };
-new MutationObserver(() => { if (!$('agNotes').classList.contains('open') && cur?.chat.group && $('chatset').classList.contains('open')) renderGroupSettings(); })
-  .observe($('agNotes'), { attributes: true, attributeFilter: ['class'] });
 // Chat settings → Group
 function renderGroupSettings() {
   const ch = cur.chat, g = ch.group, pane = $('grpPane');
@@ -11508,32 +11340,8 @@ function renderGroupSettings() {
     }), hint('Only for this group chat.')] : []),
     tgl('Allow self responses', g.self, v => { g.self = v; }), hint('With Natural order: the character who just spoke may be picked again right away.'),
     tgl('Auto-mode', g.auto, v => { g.auto = v; if (v) groupAuto(cur); }), hint('Characters keep replying to each other, 5 seconds apart, until you start typing.'));
-  // agents: each character its own AI, with its own model and private notes
-  const cA = card();
-  cA.append(lab('Agents'), tgl('Each character thinks for themselves', !!g.agents, v => { g.agents = v; renderGroupSettings(); }),
-    hint('Every character is written as its own AI: it only knows its own card, what was said and done out loud, and its own private notes, which it keeps up to date itself. Replies show only what the others can see or hear.'));
-  if (g.agents) for (const id of g.members) {
-    const c = chars.find(x => x.id === id); if (!c) continue;
-    const r = document.createElement('div'); r.className = 'gm-row ag-row';
-    const a = document.createElement('span'); a.className = 'av'; setThumb(a, c);
-    const n = document.createElement('div'); n.className = 'gm-name'; n.textContent = c.name;
-    const all = (ch.agentNotes?.[id] || '').split('\n').filter(x => x.trim()), goal = all.find(x => /^\s*[-•*]?\s*goal\s*:/i.test(x)), lines = all.length - (goal ? 1 : 0);
-    const sm = document.createElement('small');
-    sm.innerHTML = `${goal ? `<span class="ag-goal">${escHtml(goal.replace(/^\s*[-•*]?\s*goal\s*:\s*/i, 'Goal: '))}</span>` : ''}${lines} private note${lines === 1 ? '' : 's'} · <span class="ag-view">View</span>`;
-    sm.querySelector('.ag-view').onclick = () => openAgNotes(id); n.append(sm);
-    const sel = document.createElement('select'); sel.className = 'pick-sel ag-model'; sel.setAttribute('aria-label', `${c.name}'s model`);
-    sel.innerHTML = `<option value="">Same as chat</option>` + proxyList('chat').map(x => `<option value="${x.id}">${escHtml(x.name || x.model || 'Proxy')}</option>`).join('');
-    sel.value = g.models?.[id] || '';
-    sel.onchange = () => { g.models = { ...(g.models || {}) }; if (sel.value) g.models[id] = sel.value; else delete g.models[id]; store.set('chats', chats); };
-    r.append(a, n, sel); cA.append(r);
-  }
-  if (g.agents) cA.append(
-    hint('Each character picks its own goal (the first line of its notes) and works toward it.'),
-    lab('Who speaks'), seg([['order', 'Reply order'], ['agents', 'They decide']], g.decide || 'order', v => { g.decide = v; }),
-    hint(g.decide === 'agents' ? 'After your message each character says how much it wants to react; the most eager speaks, a second one too if it really wants to. Names you mention still go first. One small extra request per character per round.' : 'As set under Reply order above.'));
   // what the AI gets
   const c3 = card();
-  if (g.agents) c3.style.display = 'none'; // agents only ever get their own card
   c3.append(lab('Character cards'), seg([['swap', 'Swap'], ['join', 'Join']], g.mode, v => { g.mode = v; }),
     hint(g.mode === 'swap' ? 'Only the card of whoever replies goes along (the chat is shared).' : 'Everyone\'s card goes along with every reply. They know each other better, but characters can get confused about who is who, and it costs more tokens.'));
   if (g.mode === 'join') c3.append(seg([['include', 'Include muted'], ['exclude', 'Exclude muted']], g.joinMuted, v => { g.joinMuted = v; }));
@@ -11557,7 +11365,7 @@ function renderGroupSettings() {
   c4.append(hint('Tap a scenario to read all of it.'),
     tgl('AI writes the opening', g.opening !== false, v => { g.opening = v; if (!history.length) render(); }),
     hint('In the empty chat, tap a character above the text box: they open the scene from the scenarios above. Off: you write the first message.'));
-  pane.replaceChildren(c1, c2, cA, c3, c4);
+  pane.replaceChildren(c1, c2, c3, c4);
   requestAnimationFrame(() => autosizeAll(pane));
 }
 
