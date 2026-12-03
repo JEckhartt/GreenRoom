@@ -3882,6 +3882,11 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
   // Group chat: every message carries its speaker's name, and the last instruction says who writes now
   if (chat?.group) {
     const off = hist.length - msgs.length;
+    // a character's whisper to you: the one who whispered remembers it, the others never heard it
+    msgs.forEach((x, k) => {
+      const m = hist[off + k]; if (!m || m.role !== 'assistant' || typeof x.content !== 'string' || !/<whisper to="you">/i.test(x.content)) return;
+      x.content = m.char === c.id ? x.content.replace(WHISPER_YOU, (q, w) => `(whispered to ${userName(p)}: ${w.trim()})`) : dropWhispers(x.content);
+    });
     msgs.forEach((x, k) => {
       const m = hist[off + k]; if (!m) return;
       const name = m.role === 'user' ? userName(p) : cn(speakerChar(m, c)), pre = `${name}: `;
@@ -3933,9 +3938,19 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
   return [system, ...head, ...msgs];
 }
 
+// A whisper to you stays in the reply where it was said, as <whisper to="you">: shown in the text, kept out of what
+// the other characters get. userWhisper() turns a whisper to your persona's name into that form.
+const WHISPER_YOU = /<whisper to="you">([\s\S]*?)(?:<\/whisper>|$)/gi;
+const userWhisper = (t, p) => { const n = String(userName(p) || '').toLowerCase().trim();
+  return String(t || '').replace(/<whisper\s+to\s*=\s*["“']?([^"”'>]+?)["”']?\s*>/gi, (m, to) => { const x = to.trim().toLowerCase(); return x === n || x === 'you' || x === 'user' ? '<whisper to="you">' : m; }); };
+const showWhispers = t => String(t || '').replace(WHISPER_YOU, (m, x) => `*(whispers)* ${x.trim()}`);
+const dropWhispers = t => String(t || '').replace(WHISPER_YOU, '').replace(/\n{3,}/g, '\n\n');
 function visible(t, final) {
   // a group agent's private notes, thoughts and whispers never show in the reply (also not while it's being written)
-  t = t.replace(TAG, '').replace(/<(notes|thoughts?|inner_thoughts?|whisper)\b[^>]*>[\s\S]*?(?:<\/\1>|$)/gi, '');
+  const t0 = t.replace(TAG, '');
+  t = t0.replace(/<(notes|thoughts?|inner_thoughts?|whisper)\b(?![^>]*\bto\s*=\s*["“']?you["”']?\s*>)[^>]*>[\s\S]*?(?:<\/\1>|$)/gi, '');
+  // what was taken out mid-reply leaves no blank gap behind
+  if (t !== t0) t = t.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').replace(/^\s+/, '');
   if (!final) t = t.replace(/<(?:n(?:o(?:t(?:e(?:s)?)?)?)?|t(?:h(?:o(?:u(?:g(?:h(?:t)?)?)?)?)?)?|w(?:h(?:i(?:s(?:p(?:e(?:r)?)?)?)?)?)?)?(?:\s[^>]*)?$/i, '');
   if (!final) t = t.replace(/\[\[?[^\]]*$/, '');
   return t.trimEnd();
@@ -4094,7 +4109,7 @@ function colorQuotes(root) {
 }
 function rich(el, text) {
   el.textContent = ''; el.classList.add('md');
-  mdBlocks(el, text || '');
+  mdBlocks(el, showWhispers(text || ''));
   colorQuotes(el);
 }
 // Plain text for previews (lists, chat snippets)
@@ -4704,7 +4719,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   let reply;
   try {
     reply = await streamChat(messages, r => {
-      const v = visible(r).replace(/^\s+/, ''); // no leading space or blank line before the reply
+      const v = visible(s.chat.group?.agents ? userWhisper(r, s.p) : r).replace(/^\s+/, ''); // no leading space or blank line before the reply
       if (fader) return fader.set(v);
       setText(bubble, v); if (live && v) dots.remove(); follow();
     }, { reply: true, onThink: (t, done, secs) => { setThink(bubble, t, done, secs); if (!bubble.classList.contains('hold')) dots.remove(); follow(); } });
@@ -4715,7 +4730,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   }
   let imgPrompt = tagPrompt(reply);
   if (lastFilter && here()) addBubble('err', `Cut off by the provider's filter (${lastFilter}): what was written before that is kept. Try again, or long press → Version with… to use another model.`);
-  let msg = { role: 'assistant', content: applyRules(visible(reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
+  let msg = { role: 'assistant', content: applyRules(visible(s.chat.group?.agents ? userWhisper(reply, s.p) : reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
   if (lastUsage) { msg.usage = lastUsage; sent.usage = lastUsage; }
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
   // a group agent's updated private notes (the last <notes> block), kept per character. Each reply version keeps the
@@ -4730,8 +4745,8 @@ async function aiTurn(s, hist, messages, bubble, into) {
     const g = s.chat.group, ws = [];
     for (const x of String(reply || '').matchAll(/<whisper\s+to\s*=\s*["“']?([^"”'>]+?)["”']?\s*>([\s\S]*?)<\/whisper>/gi)) {
       const n = x[1].trim().toLowerCase(), text = x[2].trim(); if (!text) continue;
-      const to = g.members.find(id => { const o = chars.find(c => c.id === id); return o && id !== s.c.id && [cn(o), o.name].some(v => v && v.toLowerCase() === n); })
-        || (n === userName(s.p).toLowerCase() ? 'user' : null);
+      // (a whisper to you stays in the text itself)
+      const to = g.members.find(id => { const o = chars.find(c => c.id === id); return o && id !== s.c.id && [cn(o), o.name].some(v => v && v.toLowerCase() === n); });
       if (to) ws.push({ to, text: text.slice(0, 800) });
     }
     if (ws.length) msg.whispers = ws;
@@ -5192,7 +5207,7 @@ async function writeOpening() {
   finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
 }
 
-const lastText = h => (h.at(-1)?.content || '').slice(0, 200);
+const lastText = h => showWhispers(h.at(-1)?.content || '').slice(0, 200);
 // quiet: a change that isn't a new message (fold, pin, edit, swipe…) keeps the chat's time and place in the list
 function saveMsgs(chat, hist, quiet = false) {
   msgSet(chat.id, hist);
@@ -5807,11 +5822,11 @@ async function exportChat(ch, c, fmt) {
   let blob;
   if (fmt === 'txt') {
     const lines = [title, `Exported ${new Date().toLocaleString()}`, ''];
-    for (const m of msgs) lines.push(`${nameOf(m)}:`, (m.content || '') + (m.img ? '\n[image]' : ''), '');
+    for (const m of msgs) lines.push(`${nameOf(m)}:`, showWhispers(m.content || '') + (m.img ? '\n[image]' : ''), '');
     blob = new Blob([lines.join('\n')], { type: 'text/plain' });
   } else if (fmt === 'md') {
     const out = [`# ${title}`, '', `*${head} · exported ${new Date().toLocaleString()}*`, ''];
-    for (const m of msgs) out.push(`**${nameOf(m)}**${m.t ? ` · ${timeOf(m)}` : ''}`, '', (m.content || '') + (m.img ? '\n\n*[image]*' : ''), '', '---', '');
+    for (const m of msgs) out.push(`**${nameOf(m)}**${m.t ? ` · ${timeOf(m)}` : ''}`, '', showWhispers(m.content || '') + (m.img ? '\n\n*[image]*' : ''), '', '---', '');
     blob = new Blob([out.join('\n')], { type: 'text/markdown' });
   } else if (fmt === 'html') {
     const body = msgs.map(m => `<div class="m ${m.role === 'user' ? 'me' : 'ai'}"><div class="n">${escHtml(nameOf(m))}${m.t ? ` <span>${escHtml(timeOf(m))}</span>` : ''}</div><div class="t">${escHtml(m.content).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/\n/g, '<br>')}${m.img ? '<br><i>[image]</i>' : ''}</div></div>`).join('\n');
@@ -8567,7 +8582,7 @@ $('csForbidden').addEventListener('input', () => { if (!cur) return; cur.chat.fo
 
 // ---------- Summaries ----------
 const estTokens = t => Math.ceil((t || '').length / 4);
-const transcriptOf = (hist, c, p) => hist.map(m => `${m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${m.content || ''}${m.img ? ' [image]' : ''}`).join('\n\n');
+const transcriptOf = (hist, c, p) => hist.map(m => `${m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${dropWhispers(m.content || '')}${m.img ? ' [image]' : ''}`).join('\n\n');
 function unsummarized() {
   if (!cur) return [];
   const from = Math.min(cur.chat.summarizedUpTo || 0, history.length);
