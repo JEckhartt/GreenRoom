@@ -4540,6 +4540,7 @@ async function streamChat(messages, onText, opts = {}) {
   // The AI is asked to stay well under the max length; the hard limit gets room on top so a reply
   // that runs a little long ends naturally instead of being chopped off mid-sentence
   if (!opts.free && g.maxTokens) body.max_tokens = Math.round(g.maxTokens * 1.5) + 50;
+  if (opts.maxTokens) body.max_tokens = opts.maxTokens; // a short answer (a number): no paying for a whole reply
   if (g.topP !== undefined) body.top_p = g.topP;
   if (g.topK !== undefined) body.top_k = g.topK;
   if (g.minP !== undefined) body.min_p = g.minP;
@@ -4549,7 +4550,7 @@ async function streamChat(messages, onText, opts = {}) {
   if (g.topA !== undefined) body.top_a = g.topA;
   if (g.seed !== undefined) body.seed = Math.round(g.seed);
   // reasoning effort: OpenRouter's form, or the OpenAI one for other services
-  if (g.reasoning) { if (/openrouter/i.test(a.url)) body.reasoning = g.reasoning === 'none' ? { effort: 'none', exclude: true } : { effort: g.reasoning }; else body.reasoning_effort = g.reasoning === 'none' ? 'minimal' : g.reasoning; }
+  if (g.reasoning && !opts.lite) { if (/openrouter/i.test(a.url)) body.reasoning = g.reasoning === 'none' ? { effort: 'none', exclude: true } : { effort: g.reasoning }; else body.reasoning_effort = g.reasoning === 'none' ? 'minimal' : g.reasoning; }
   // stop strings (also cut here, for services that ignore them); {{char}}/{{user}} from the open chat
   const stops = opts.free ? [] : g.stop.split('\n').map(x => fill(x, cur?.c || { name: '' }, cur?.p).trim()).filter(Boolean);
   if (stops.length) body.stop = stops.slice(0, 4);
@@ -4689,7 +4690,7 @@ function logSent(target, info) { sentLog.set(target, info); while (sentLog.size 
 async function aiTurn(s, hist, messages, bubble, into) {
   const here = () => cur?.chat.id === s.chat.id;
   const pr = proxyFor('chat', s.chat);
-  const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptNameFor(s.chat), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo, vec: lastVecInfo };
+  const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptNameFor(s.chat), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo, vec: lastVecInfo, ...(s.chat.group?.agents && lastDecide ? { decide: lastDecide } : {}) };
   const via = turnOverride && !turnOverride.quiet ? `${pr.name || 'Proxy'} · ${promptNameFor(s.chat)}` : '';
   clearErrs(); startFollow();
   // How new messages appear: Slide up = you watch it being written; Appear / Fade in = written out of sight
@@ -10825,6 +10826,13 @@ async function openSent(i) {
     lc.innerHTML = `<div><b>Layout: ${escHtml(info.layout.layout)}</b></div>` + info.layout.blocks.map(x => `<div style="margin-top:4px">${escHtml(x.name)} <span style="color:var(--ink-soft)">· ${escHtml(x.where)}</span></div>`).join('');
     box.append(lc);
   }
+  if (info.decide) { // group agents, They decide: what each character answered
+    const dc = document.createElement('div'); dc.className = 'card sent-info'; dc.style.cssText = 'padding:12px 16px;margin-top:10px';
+    dc.innerHTML = `<div><b>Who speaks · They decide</b></div>` + (info.decide.why ? `<div class="hint" style="margin-top:4px">${escHtml(info.decide.why)}</div>`
+      : info.decide.list.map(x => `<div style="margin-top:6px">${x.picked ? '▶ ' : ''}<b style="font-weight:${x.picked ? 600 : 400}">${escHtml(x.name)}</b> <span style="color:var(--ink-soft)">· ${x.err ? `failed: ${escHtml(x.err)}` : x.none ? 'no number in the answer, counted as 0' : `${x.n}/10`}</span>${x.raw ? `<div style="color:var(--ink-soft);font-size:13px;margin-top:2px;overflow-wrap:anywhere">Answered: “${escHtml(x.raw)}”</div>` : ''}</div>`).join('')
+      + `<div class="hint" style="margin-top:6px">The most eager speaks; a second one too when it scored 7 or more and within 2 of the first.</div>`);
+    box.append(dc);
+  }
   if (info.lore) {
     const lc = document.createElement('div'); lc.className = 'card sent-info'; lc.style.cssText = 'padding:12px 16px;margin-top:10px';
     // each entry that went in folds open to the exact text that was sent; left-out ones say why
@@ -11225,16 +11233,27 @@ function mentionedIds(text, ids) {
   }
   return out.sort((a, b) => a.at - b.at).map(x => x.id);
 }
+// How eager, 0–10, from a model's answer: visible thinking is skipped; "7/10" counts; otherwise the last number 0–10
+// (models that ramble first usually end with it). No number: null.
+function eagerOf(r) {
+  const t = String(r || '').replace(/<(think|thinking|reasoning)>[\s\S]*?(?:<\/\1>|$)/gi, ' ').replace(TAG, ' ');
+  const of10 = t.match(/\b(10|\d)\s*(?:\/|out of)\s*10\b/i); if (of10) return +of10[1];
+  const all = [...t.matchAll(/(?:^|[^\w.-])(10|\d)(?![\w-]|\.\d)/g)];
+  return all.length ? +all.at(-1)[1] : null;
+}
+let lastDecide = null; // the latest round's decision, shown in What was sent of the replies it led to
 // Agents decide who speaks: each says (privately, on its own model) how much it wants to react, 0–10.
 // The most eager speaks; a second one too if it's nearly as eager and really wants to. Names you mention go first.
 async function chooseSpeakers(s, hist) {
   const g = s.chat.group;
+  lastDecide = null;
   if (!g?.agents || g.decide !== 'agents' || g.order === 'manual') return pickSpeakers(s.chat, hist);
   const live = g.members.filter(id => !isMuted(g, id) && chars.some(c => c.id === id)); if (!live.length) return [];
   const last = hist.at(-1);
-  if (last?.role === 'user') { const named = mentionedIds(last.content, live); if (named.length) return named; }
+  if (last?.role === 'user') { const named = mentionedIds(last.content, live); if (named.length) { lastDecide = { why: 'You mentioned them by name, so nobody was asked.' }; return named; } }
   const lastSpeaker = last?.role === 'assistant' ? last.char : null;
   const cands = live.filter(id => id !== lastSpeaker || g.self).length ? live.filter(id => id !== lastSpeaker || g.self) : live;
+  if (cands.length === 1) { lastDecide = { why: `Only ${cn(chars.find(x => x.id === cands[0]))} could answer (the other one just spoke), so nobody was asked.` }; return cands; }
   const here = cur?.chat.id === s.chat.id, box = document.createElement('div'); box.className = 'ag-decide';
   if (here) { box.innerHTML = '<div class="ag-cap">Deciding who answers…</div><div class="ag-chips"></div>'; $('log').append(box); follow(); }
   const chip = {}; for (const id of cands) { const c = chars.find(x => x.id === id), d = document.createElement('span'); d.className = 'ag-chip'; d.innerHTML = `<span class="av"></span><b></b><i><u></u></i>`; setThumb(d.firstChild, c); d.querySelector('b').textContent = cn(c); box.querySelector('.ag-chips')?.append(d); chip[id] = d; }
@@ -11249,16 +11268,17 @@ async function chooseSpeakers(s, hist) {
   const scores = await Promise.all(asks.map(async ([id, msgs]) => {
     try {
       if (!msgs) throw new Error('no prompt');
-      const r = await streamChat(msgs, () => {}, { chat: s.chat, free: true, proxyId: g.models?.[id], signal: abortCtl?.signal });
-      const n = Math.max(0, Math.min(10, parseInt(String(r).replace(TAG, '').match(/\d+/)?.[0] ?? '0', 10)));
+      const r = await streamChat(msgs, () => {}, { chat: s.chat, free: true, lite: true, maxTokens: 300, proxyId: g.models?.[id], signal: abortCtl?.signal });
+      const e = eagerOf(r), n = e ?? 0;
       const u = chip[id]?.querySelector('u'); if (u) u.style.width = n * 10 + '%';
-      return { id, n };
-    } catch { return { id, n: 0 }; }
+      return { id, n, raw: String(r || '').trim().slice(0, 300), none: e == null };
+    } catch (err) { return { id, n: 0, raw: '', err: isAbort(err) ? 'stopped' : err.message }; }
   }));
   box.remove();
   scores.sort((a, b) => b.n - a.n);
   const out = [scores[0].id];
   if (scores[1] && scores[1].n >= 7 && scores[1].n >= scores[0].n - 2) out.push(scores[1].id);
+  lastDecide = { list: scores.map(x => ({ name: cn(chars.find(c => c.id === x.id)), ...x, picked: out.includes(x.id) })) };
   return out;
 }
 // Off-screen: after a round, sometimes one character gets a private moment nobody sees (only they know it)
