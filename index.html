@@ -2684,7 +2684,7 @@ function BP(id) {
 const BUILTIN_PROMPTS = [
   ["Chat replies", "Sent with every reply, around your character, persona and chat", [
     ["Character", "The character block in the system prompt", [["chat-replies.character.1", "`--- Character: ${cn(c)}"], ["chat-replies.character.2", "`\\n\\nPersonality:\\n${f(c.personality)}"], ["chat-replies.character.3", "`\\n\\nScenario:\\n${f(c.scenario)}"]]],
-    ["Persona", "Your persona in the system prompt", [["chat-replies.persona", "`--- User: ${p.name}"]]],
+    ["Persona", "Your persona in the system prompt", [["chat-replies.persona", "`--- User: ${p.name} ---\\nYou are talking"]]],
     ["World info", "Lorebook entries that triggered", [["chat-replies.world-info", "`--- World info"]]],
     ["Memory", "The chat's Memory", [["chat-replies.memory", "`--- Memory (things"]]],
     ["Example dialogue", "The character's example dialogue", [["chat-replies.example-dialogue", "`--- Example dialogue"]]],
@@ -2701,6 +2701,10 @@ const BUILTIN_PROMPTS = [
   ["Group chats", "Only in group chats", [
     ["Group", "Who is in the chat (with Join character cards, everyone's card)", [["group-chats.group.1", "`--- Group chat${g.name"], ["group-chats.group.2", "`\\n\\n--- ${cn(o)} (another character"]]],
     ["Whose turn", "On the last message: who writes now", [["group-chats.whose-turn", "`[Write the next reply only as"]]],
+    ["Persona in a group", "Your persona in a group chat's system prompt", [["chat-replies.persona-group", "`--- User: ${p.name} ---\\n${p.name} (the user)"]]],
+    ["Agents", "With Agents on: each character's own part of the system prompt", [["group-chats.agents.1", "`\\n\\nYou are only ${cn(c)}"], ["group-chats.agents.2", "`\\n\\n--- ${cn(c)}'s private notes"], ["group-chats.agents.3", "`\\n\\nAfter your reply, if your private notes"], ["group-chats.agents.goal", "`\\n\\nKeep ${cn(c)}'s own current goal"], ["group-chats.agents.thoughts", "`\\n\\nYou may add one or two sentences"], ["group-chats.agents.whisper", "`\\n\\nTo say something only one person hears"], ["group-chats.agents.whispered", "`\\n\\n--- Whispered to ${cn(c)}"]]],
+    ["Who speaks", "With They decide: each character is asked how much it wants to react", [["group-chats.agents.decide", "`[Not a reply yet."]]],
+    ["Off-screen move", "With Off-screen moves on: a character's private moment", [["group-chats.agents.offscreen", "`[Not a reply. Off-screen"]]],
   ]],
   ["Openings", "The first message of a chat", [
     ["Opening", "When the AI writes the opening", [["openings.opening", "`[Write ${cn(c)}'s opening message"]]],
@@ -2753,7 +2757,7 @@ const BUILTIN_PROMPTS = [
   ]],
 ];
 // What the filled-in parts are called on the page
-const BP_NAMES = { 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'other character', 'userName(p)': 'user', 'userName(s.p)': 'user', 'userName(job.p)': 'user', uu: 'user', u: 'user', 'p.name': 'user',
+const BP_NAMES = { "notes || '(none yet)'": "character's notes", "got.slice(-6).join('\\n')": 'whispers they got', "names.join(', ')": 'names', 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'other character', 'userName(p)': 'user', 'userName(s.p)': 'user', 'userName(job.p)': 'user', uu: 'user', u: 'user', 'p.name': 'user',
   'f(c.personality)': 'personality', 'f(c.scenario)': 'scenario', 'f(p.personality)': "persona's description", lore: 'lorebook entries', 'f(memory)': 'memory', 'f(c.examples)': 'example dialogue',
   'clockText()': 'date and time', 'clockText(m.t)': 'date and time', 'gapText(ms)': 'time passed', was: 'previous message time', gap: 'how much time passed: one of the lines below', days: 'number', "pers || '(none)'": 'personality', note: "author's note", recalled: 'recalled moments',
   "banned.join('; ')": 'forbidden words', 'Math.max(15, Math.round(maxT * 0.6))': 'word limit', 'fill(c.note.trim(), c, p)': "character's note", 'fill(c.personality, c, p).trim()': 'personality',
@@ -3567,8 +3571,8 @@ function blockTexts(c, p, memory, lore, chat = cur?.chat) {
   T.char = ch;
   T.group = g ? groupSection(c, p, chat) : '';
   // in a group the user is one of several people there, not the one you're alone with
-  T.persona = p ? (g ? BP('chat-replies.persona-group')`--- User: ${p.name} ---\n${p.name} (the user) is in this chat with you and the others.`
-    : BP('chat-replies.persona')`--- User: ${p.name} ---\nYou are talking with ${p.name}.`) + (f(p.personality) ? BP('chat-replies.persona/3')`\n\n${f(p.personality)}` : '') : '';
+  T.persona = !p ? '' : g ? BP('chat-replies.persona-group')`--- User: ${p.name} ---\n${p.name} (the user) is in this chat with you and the others.${f(p.personality) ? BP('chat-replies.persona-group/3')`\n\n${f(p.personality)}` : ''}`
+    : BP('chat-replies.persona')`--- User: ${p.name} ---\nYou are talking with ${p.name}.${f(p.personality) ? BP('chat-replies.persona/3')`\n\n${f(p.personality)}` : ''}`;
   T.lore = lore ? BP('chat-replies.world-info')`--- World info (facts about this story; use when relevant) ---\n${lore}` : '';
   T.memory = f(memory) ? BP('chat-replies.memory')`--- Memory (things to remember in this chat) ---\n${f(memory)}` : '';
   const maxT = gen(chat).maxTokens;
