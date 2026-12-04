@@ -184,7 +184,7 @@ System prompt, then the character's personality and scenario, the chat's persona
 ## Backups
 
 - **Updates keep your data.** Install a new IPA over the existing app (same app ID, same Apple ID in your sideloading tool) and everything stays.
-- **Export / Import (Settings → Backup):** one `.json` file with characters, personas, chats, images and settings (API keys included). Import replaces what's in the app.
+- **Export / Import (Settings → Backup):** one `.json` file with characters, personas, chats, images and settings (API keys included). Import replaces what's in the app, safely: it first reads the whole file to check it (in ~2 MB pieces, so a big backup doesn't run the iPhone out of memory; older backups work too), then writes the backup next to what's there, and only once all of it is written removes what isn't in the backup. If anything fails (storage full, a broken or incomplete file), it stops, puts your data back as it was and tells you what happened.
 
 ## iOS app
 

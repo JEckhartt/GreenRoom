@@ -2608,9 +2608,11 @@ try { localStorage.setItem('greenroom.alive', '1'); } catch {}
 document.addEventListener('visibilitychange', () => { try { localStorage.setItem('greenroom.alive', document.hidden ? '0' : '1'); } catch {} });
 window.addEventListener('pagehide', () => { try { localStorage.setItem('greenroom.alive', '0'); } catch {} });
 let storeWarned = false;
+let restoring = false; // a backup is being put in place: the app's own saves wait (they'd overwrite it)
 const store = {
   get(k, d) { try { const v = localStorage.getItem(GR_PREFIX + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) {
+    if (restoring) return;
     try { localStorage.setItem(GR_PREFIX + k, JSON.stringify(v)); }
     catch (e) { dbg('error', `Saving "${k}" failed: ${e.message}`); if (!storeWarned) { storeWarned = true; setTimeout(() => toast('Storage is full: some changes could not be saved. See Settings → Debug.'), 0); } }
   },
@@ -2935,6 +2937,7 @@ const msgGet = id => MSG.get(id) || [];
 let msgWarned = false;
 function msgSet(id, arr) {
   MSG.set(id, arr);
+  if (restoring) return;
   idb.put('m.' + id, arr).catch(e => { dbg('error', `Saving chat ${id} failed: ${e?.message || e}`); if (!msgWarned) { msgWarned = true; toast('A chat could not be saved. See Settings → Debug.'); } });
 }
 function msgDel(id) { MSG.delete(id); idb.del('m.' + id).catch(() => {}); }
@@ -2997,6 +3000,8 @@ const idb = (() => {
 })();
 
 // ---------- Backup: Export / Import ----------
+// Old records a restore replaces are kept under this name until the restore is done, so it can be undone
+const RESTORE_OLD = 'restore.old.';
 // One JSON file with all storage and images, kept wherever the user saves it.
 var FS = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.Filesystem : null;
 var PREFIX = GR_PREFIX;
@@ -3017,6 +3022,7 @@ async function writeBackup(put) {
   let first = true;
   for (const k of await idb.keys()) {
     if (String(k).startsWith('th_')) continue; // small copies of album pictures are made again when needed
+    if (String(k).startsWith(RESTORE_OLD)) continue; // left over from a restore that was cut off
     const v = await idb.get(k).catch(() => null); if (!v) continue;
     await add((first ? '' : ',') + JSON.stringify(String(k)) + ':' + JSON.stringify(v)); first = false;
   }
@@ -3049,19 +3055,184 @@ async function exportBackup() {
   }
 }
 
+// Reads a backup file in ~2 MB pieces (reading it whole needs several times its size in memory, enough for
+// iOS to close the app). Returns everything except "images"; each entry of "images" goes to onImage(key, value)
+// one at a time (awaited), so only one picture or chat is in memory at once. Throws when the file isn't
+// valid JSON or ends too soon. Works for every backup ever written: the format never changed.
+async function readBackup(file, onImage, CH = 2 * 1024 * 1024) {
+  const dec = new TextDecoder();
+  let pos = 0, buf = '', i = 0, eof = false;
+  // more text; keeps buf from index `from` on (a value being read), and returns the shift
+  const more = async (from = i) => {
+    if (eof) throw new Error('The file ends too soon (incomplete backup?)');
+    let t;
+    if (pos >= file.size) { t = dec.decode(); eof = true; }
+    else { t = dec.decode(new Uint8Array(await file.slice(pos, pos + CH).arrayBuffer()), { stream: true }); pos += CH; }
+    buf = buf.slice(from) + t; i -= from;
+    return from;
+  };
+  const ws = async () => { for (;;) { while (i < buf.length && /\s/.test(buf[i])) i++; if (i < buf.length) return; await more(); } };
+  const expect = async ch => { await ws(); if (buf[i] !== ch) throw new Error(`Expected "${ch}"`); i++; };
+  // the raw text of the next JSON value
+  const value = async () => {
+    await ws();
+    let s = i, p = 0, depth = 0;
+    const at = async q => { while (s + q >= buf.length) s -= await more(s); return buf[s + q]; };
+    const skipString = async () => { // p is on the opening quote; ends just after the closing one
+      let q = p + 1;
+      for (;;) {
+        const k = buf.indexOf('"', s + q);
+        if (k < 0) { q = buf.length - s; s -= await more(s); continue; }
+        let b = 0; while (buf[k - 1 - b] === '\\') b++;
+        q = k - s + 1;
+        if (b % 2 === 0) { p = q; return; }
+      }
+    };
+    const c = await at(0);
+    if (c === '"') await skipString();
+    else if (c === '{' || c === '[') {
+      for (;;) {
+        const ch = await at(p);
+        if (ch === '"') { await skipString(); continue; }
+        if (ch === '{' || ch === '[') depth++;
+        else if (ch === '}' || ch === ']') { depth--; if (!depth) { p++; break; } }
+        p++;
+      }
+    } else { // number, true, false, null
+      for (;;) {
+        if (s + p >= buf.length) { if (eof) break; s -= await more(s); continue; }
+        if (/[\s,\]}]/.test(buf[s + p])) break;
+        p++;
+      }
+    }
+    i = s + p;
+    return buf.slice(s, s + p);
+  };
+  const head = {};
+  await expect('{');
+  await ws();
+  if (buf[i] === '}') return head;
+  for (;;) {
+    const key = JSON.parse(await value());
+    await expect(':');
+    await ws();
+    if (key === 'images' && buf[i] === '{') {
+      i++; head.images = true;
+      await ws();
+      if (buf[i] === '}') i++;
+      else for (;;) {
+        const k = JSON.parse(await value());
+        await expect(':');
+        await onImage(k, JSON.parse(await value()));
+        await ws();
+        if (buf[i] === ',') { i++; continue; }
+        if (buf[i] === '}') { i++; break; }
+        throw new Error('Expected "," or "}"');
+      }
+    } else head[key] = JSON.parse(await value());
+    await ws();
+    if (buf[i] === ',') { i++; continue; }
+    if (buf[i] === '}') return head;
+    throw new Error('Expected "," or "}"');
+  }
+}
+const NOT_RESTORED = ['bk.seeded', 'alive', 'lastStep'];
+const errText = e => e?.name === 'QuotaExceededError' || /quota/i.test(e?.message || '') ? 'storage is full' : (e?.message || String(e));
+// Restore: check the whole file first, then write the backup's data next to what's there, and only once all of
+// it is written remove what isn't in the backup. If anything fails it stops, puts the old data back and says
+// what happened: never both old and new gone.
 async function importBackup(file) {
-  let b;
-  try { b = JSON.parse(await file.text()); } catch { return toast('That file is not a Green Room backup'); }
-  if (b?.app !== 'greenroom' || typeof b.storage !== 'object') return toast('That file is not a Green Room backup');
+  // 1. check: the whole file is read once (each entry parsed, then dropped) before anything is written
+  toast('Checking the backup…');
+  let head, n = 0;
+  try { head = await readBackup(file, k => { if (typeof k !== 'string') throw new Error('bad key'); n++; }); }
+  catch (e) { dbg('error', 'Backup check failed: ' + (e?.message || e)); return toast('That file is not a Green Room backup, or it is incomplete'); }
+  const lists = ['chars', 'personas', 'chats'];
+  const okList = k => { if (head.storage?.[k] == null) return true; try { return Array.isArray(JSON.parse(head.storage[k])); } catch { return false; } };
+  if (head.app !== 'greenroom' || typeof head.storage !== 'object' || !head.storage || Array.isArray(head.storage) || !lists.every(okList))
+    return toast('That file is not a Green Room backup');
+  const b = head;
   const count = k => { try { return JSON.parse(b.storage[k] || '[]').length; } catch { return 0; } };
   const when = b.created ? new Date(b.created).toLocaleString() : 'unknown date';
   if (!confirm(`Restore the backup from ${when}?\n${count('chars')} characters, ${count('personas')} personas, ${count('chats')} chats.\n\nThis replaces everything currently in the app.`)) return;
   toast('Restoring…');
-  for (const k of Object.keys(lsDump())) localStorage.removeItem(PREFIX + k);
-  await idb.clear().catch(() => {});
-  for (const [k, v] of Object.entries(b.images || {})) await idb.put(k, v).catch(() => {});
-  for (const [k, v] of Object.entries(b.storage)) if (typeof v === 'string' && !['bk.seeded', 'alive', 'lastStep'].includes(k)) localStorage.setItem(PREFIX + k, v);
-  sessionStorage.setItem('restored', 'backup');
+  step('restore backup');
+  const keep = Object.entries(b.storage).filter(([k, v]) => typeof v === 'string' && !NOT_RESTORED.includes(k));
+  const stop = (what, undo) => {
+    restoring = false;
+    const msg = `The backup was not restored: ${what}\n\n${undo.length ? `Putting your data back also failed for ${undo.length} item${undo.length === 1 ? '' : 's'} (${undo.slice(0, 3).join('; ')}). See Settings → Debug.` : 'Your data is as it was before.'}`;
+    dbg('error', msg); for (const u of undo) dbg('error', 'Restore: putting back failed for ' + u);
+    alert(msg);
+  };
+  let before;
+  try {
+    const all = await idb.keys();
+    // left over from a restore that was cut off: what it saved is replaced by what's in the app now
+    for (const k of all) if (String(k).startsWith(RESTORE_OLD)) await idb.del(k);
+    before = new Set(all.filter(k => !String(k).startsWith(RESTORE_OLD)));
+  } catch (e) { return stop(`the database could not be read (${errText(e)}).`, []); }
+  // 2. the backup's images and chats, next to what's there; a record it replaces is set aside first
+  const inBackup = new Set(), added = [], setAside = [], failed = [], STOP = new Error('stop');
+  try {
+    await readBackup(file, async (k, v) => {
+      inBackup.add(k);
+      if (failed.length) throw STOP; // a write failed: no need to read the rest
+      let copy = false;
+      try {
+        if (before.has(k)) {
+          const old = await idb.get(k);
+          if (typeof old === 'string' && old === v) return; // the same picture: nothing to do
+          if (old !== undefined) { await idb.put(RESTORE_OLD + k, old); copy = true; }
+        }
+        await idb.put(k, v);
+        if (copy) setAside.push(k); else if (!before.has(k)) added.push(k);
+      } catch (e) {
+        failed.push(`${k}: ${errText(e)}`);
+        // a failed write changes nothing: the record is as it was, its copy goes
+        if (copy) await idb.del(RESTORE_OLD + k).catch(() => setAside.push(k));
+      }
+    });
+  } catch (e) { if (e !== STOP) failed.push('reading the file: ' + (e?.message || e)); }
+  // undo step 2: new records go, set-aside records come back
+  const undoImages = async () => {
+    const bad = [];
+    for (const k of added) await idb.del(k).catch(e => bad.push(`${k}: ${errText(e)}`));
+    for (const k of setAside) {
+      try { await idb.put(k, await idb.get(RESTORE_OLD + k)); await idb.del(RESTORE_OLD + k); } catch (e) { bad.push(`${k}: ${errText(e)}`); }
+    }
+    return bad;
+  };
+  if (failed.length) return stop(`${failed.length} of ${n} pictures and chats could not be saved (${failed.slice(0, 3).join('; ')}).`, await undoImages());
+  // 3. settings, characters, personas, chats list… (localStorage); the app's own saves wait from here on.
+  // When it's full, what isn't in the backup makes room (it's kept in memory until the end).
+  restoring = true;
+  const old = lsDump(), newKeys = new Set(keep.map(([k]) => k));
+  let freed = false, lsErr = null;
+  for (const [k, v] of keep) {
+    try { localStorage.setItem(PREFIX + k, v); }
+    catch (e) {
+      if (!freed) {
+        freed = true;
+        for (const ok of Object.keys(old)) if (!newKeys.has(ok)) try { localStorage.removeItem(PREFIX + ok); } catch {}
+        try { localStorage.setItem(PREFIX + k, v); continue; } catch (e2) { e = e2; }
+      }
+      lsErr = `"${k}" could not be saved (${errText(e)})`; break;
+    }
+  }
+  if (lsErr) {
+    // put the old settings back exactly: remove everything, then write the old values (they fitted before)
+    const bad = [];
+    for (const k of Object.keys(lsDump())) try { localStorage.removeItem(PREFIX + k); } catch {}
+    for (const [k, v] of Object.entries(old)) try { localStorage.setItem(PREFIX + k, v); } catch (e) { bad.push(`${k}: ${errText(e)}`); }
+    return stop(lsErr + '.', [...bad, ...await undoImages()]);
+  }
+  // 4. everything is written: remove what isn't in the backup
+  const left = [];
+  for (const k of Object.keys(old)) if (!newKeys.has(k)) try { localStorage.removeItem(PREFIX + k); } catch (e) { left.push(k); }
+  for (const k of before) if (!inBackup.has(k)) await idb.del(k).catch(() => left.push(k));
+  for (const k of setAside) await idb.del(RESTORE_OLD + k).catch(() => left.push(RESTORE_OLD + k));
+  if (left.length) dbg('error', `Restore: ${left.length} old records could not be removed: ${left.slice(0, 20).join(', ')}`);
+  sessionStorage.setItem('restored', left.length ? `left:${left.length}` : 'backup');
   location.reload();
 }
 
@@ -11649,7 +11820,10 @@ function settleOldChats() {
   document.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('#gapDot')) pop.hidden = true; }, true);
 })();
 loadMsgs().then(() => { settleOldChats(); deliverReach(); renderChats(); renderHome(); step('started'); });
-if (sessionStorage.getItem('restored')) { sessionStorage.removeItem('restored'); setTimeout(() => toast('Backup restored'), 0); }
+if (sessionStorage.getItem('restored')) {
+  const r = sessionStorage.getItem('restored'); sessionStorage.removeItem('restored');
+  setTimeout(() => toast(r.startsWith('left:') ? `Backup restored. ${r.slice(5)} old items could not be removed; they only take up space (Settings → Debug).` : 'Backup restored'), 0);
+}
 // Clean up the automatic-backup copy an earlier build wrote
 if (FS && store.get('bk.seeded', false)) { FS.rmdir({ path: 'GreenRoom', directory: 'LIBRARY', recursive: true }).catch(() => {}); store.del('bk.seeded'); }
 document.addEventListener('deviceready', matchNative);
