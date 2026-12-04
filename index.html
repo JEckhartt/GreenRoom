@@ -10251,6 +10251,28 @@ document.addEventListener('click', e => { const h = e.target.closest('.page-head
   }
   if (pm) { saveCfg(); store.set('chats', chats); }
 })();
+// A build that was later rolled back changed stored settings: values a chat shared with Settings were removed (so
+// the chat shows Global), the spacing dot's space became Space between messages → Custom, and it added settings of
+// its own. Read that back: Real time and Tap the camera for every chat go to each chat, Custom goes back to the dot
+// (its space, which sets the space between messages in every chat), and the keys it added go
+{
+  let cc = false, hc = false;
+  const rt = cfg.realTime === true, tap = cfg.autoPics === false;
+  for (const ch of chats) {
+    if (rt && !('realTime' in ch)) { ch.realTime = true; hc = true; }
+    if (tap && !('autoPics' in ch)) { ch.autoPics = false; hc = true; }
+    if ('charMain' in ch || 'charPost' in ch) { delete ch.charMain; delete ch.charPost; hc = true; }
+    for (const o of [ch.look, ch.lookStash]) if (o && typeof o === 'object') {
+      if (o.spacing === 'custom') { o.spacing = 'normal'; hc = true; }
+      if ('gap' in o) { delete o.gap; hc = true; }
+    }
+  }
+  if (cfg.spacing === 'custom') { if (cfg.msgGap == null) cfg.msgGap = typeof cfg.gap === 'number' ? cfg.gap : parseFloat(cfg.gap) || 16; cfg.spacing = 'normal'; cc = true; }
+  for (const k of ['gap', 'autoPics', 'charMain', 'charPost', 'realTime']) if (k in cfg) { delete cfg[k]; cc = true; }
+  store.del('mig_follow'); store.del('mig_charMain');
+  if (cc) saveCfg();
+  if (hc) store.set('chats', chats);
+}
 buildSettings();
 initFolds();
 applyLook();
