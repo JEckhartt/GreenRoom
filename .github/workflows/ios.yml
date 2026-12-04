@@ -19,6 +19,30 @@ jobs:
           node-version: 22
           cache: npm
 
+      # Every inline <script> in index.html must parse: a syntax error there means a blank app.
+      # Each block is checked on its own with `node --check`, padded so errors point at index.html's lines.
+      - name: Check index.html scripts
+        run: |
+          node - <<'EOF'
+          const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'scripts-'));
+          const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+          let m, n = 0, failed = 0;
+          while ((m = re.exec(html))) {
+            if (/\bsrc\s*=/i.test(m[1])) continue; // a file, not inline
+            const type = ((m[1].match(/\btype\s*=\s*["']?([^"'\s>]+)/i) || [])[1] || '').toLowerCase();
+            if (type && !['module', 'text/javascript', 'application/javascript'].includes(type)) continue; // JSON, templates
+            const line = html.slice(0, m.index + m[0].indexOf('>') + 1).split('\n').length;
+            const file = path.join(dir, `index-script-${++n}.${type === 'module' ? 'mjs' : 'js'}`);
+            fs.writeFileSync(file, '\n'.repeat(line - 1) + m[2]);
+            try { execFileSync(process.execPath, ['--check', file], { stdio: 'inherit' }); console.log(`OK: inline script ${n} (index.html line ${line})`); }
+            catch { failed++; console.log(`::error file=index.html,line=${line}::Inline script ${n} has a syntax error (see above)`); }
+          }
+          if (!n) { console.log('::error file=index.html::No inline scripts found'); process.exit(1); }
+          if (failed) process.exit(1);
+          EOF
+
       - name: Install & sync web app into iOS project
         run: |
           npm ci
@@ -50,7 +74,9 @@ jobs:
           name: GreenRoom-ipa
           path: GreenRoom.ipa
 
+      # Only the default branch publishes the release people install from; other branches still build and upload the artifact
       - name: Publish as release "latest-build"
+        if: github.ref_name == github.event.repository.default_branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

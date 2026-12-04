@@ -198,7 +198,7 @@ In Xcode: select the **App** target → *Signing & Capabilities* → pick your T
 
 ### Without a Mac (sideloading)
 
-Every push builds an unsigned `GreenRoom.ipa` with GitHub Actions (`.github/workflows/ios.yml`). Download it from the **latest-build** release and install it with AltStore, SideStore or Sideloadly; they sign it with your own Apple ID.
+Every push builds an unsigned `GreenRoom.ipa` with GitHub Actions (`.github/workflows/ios.yml`) and attaches it to the run as the **GreenRoom-ipa** artifact. Pushes to the repository's default branch also publish it as the **latest-build** release; download it there and install it with AltStore, SideStore or Sideloadly (they sign it with your own Apple ID). Before building, every inline `<script>` in `index.html` is checked with `node --check`; a syntax error fails the build, so a broken app is never built or published.
 
 ## Your own proxy (optional)
 
