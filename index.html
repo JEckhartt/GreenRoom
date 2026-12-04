@@ -129,6 +129,7 @@
   body.ai-bubble .msg.ai { background: color-mix(in srgb, var(--bubble-me) calc(100% - var(--see-ai, 0) * 1%), transparent); border: 1px solid var(--line); padding: 10px 14px; border-radius: 18px 18px 18px 4px; }
   .msg.err { align-self: center; color: var(--accent-ink); font-size: 14px; max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere;
     -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  .msg.err .retry { display: block; margin: 8px auto 0; padding: 6px 18px; font-size: 14px; color: var(--ink); }
   .empty .open-start { margin-top: 18px; padding: 12px 34px; border: 0; background: var(--accent); color: var(--on-accent); font-family: var(--me-font); font-size: 16px; font-weight: 600; }
   .empty .hint { font-family: var(--me-font); margin-top: 10px; }
   .empty { text-align: center; color: var(--ink-soft); font-family: var(--ai-font); font-weight: 300; font-size: 22px; margin-top: 18vh; padding: 0 16px; }
@@ -3940,6 +3941,24 @@ $('scroller').addEventListener('scroll', () => {
 const follow = () => { if (following) scrollDown(); };
 // Error notes go away once you try again or pick another proxy
 const clearErrs = () => { for (const n of $('log').querySelectorAll('.msg.err')) n.remove(); };
+// An error note with a Retry button (retry: what asks for the reply again)
+function errNote(text, retry) {
+  const n = addBubble('err', text);
+  if (retry) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn retry'; b.textContent = 'Retry';
+    b.onclick = () => { if (busy) return; n.remove(); retry(); };
+    n.append(b);
+  }
+  return n;
+}
+// Retry for a failed reply to your message: Resend it (the message stays as it is)
+function retryFrom(chatId, t) {
+  return () => {
+    if (cur?.chat.id !== chatId) return;
+    const i = history.findIndex(m => m.role === 'user' && m.t === t);
+    if (i >= 0) resendFrom(i, history[i].content);
+  };
+}
 
 // In a group chat each reply belongs to the character who wrote it (m.char)
 const speakerChar = (m, c = cur?.c) => (m?.char && chars.find(x => x.id === m.char)) || c;
@@ -4477,6 +4496,7 @@ function splitThink(raw) {
 const FILTER_RE = /content_filter|safety|prohibited|blocklist|spii|recitation/i;
 const filterLabel = r => ({ content_filter: 'content filter', SAFETY: 'safety', PROHIBITED_CONTENT: 'prohibited content', BLOCKLIST: 'blocklist', SPII: 'personal information', RECITATION: 'copyrighted text', IMAGE_SAFETY: 'image safety' })[r] || String(r).toLowerCase().replace(/_/g, ' ');
 let lastFilter = ''; // set when the last reply was cut off by a filter partway
+let lastDropped = ''; // set when the connection failed partway through a reply (opts.keepPartial): the error message
 // opts: { onThink(text, done), free: true = no max length (summaries, generators) }
 async function streamChat(messages, onText, opts = {}) {
   const a = api(opts.chat ?? cur?.chat), g = gen(opts.chat ?? cur?.chat);
@@ -4514,13 +4534,18 @@ async function streamChat(messages, onText, opts = {}) {
   }
   if (!res.ok) throw await httpError(res);
   let cutOff = false, filtered = '', stopped = false;
-  lastFilter = '';
+  lastFilter = ''; lastDropped = '';
   const reader = res.body.getReader(); const dec = new TextDecoder();
   let buf = '', reply = '', raw = '', thinkField = '', t0 = 0, t1 = 0;
   const thinking = () => [thinkField, splitThink(raw).think].filter(Boolean).join('\n').trim();
   lastThink = { text: '', secs: 0 };
   // Stopped halfway: keep what was written so far
-  try { await readStream(); } catch (e) { if (isAbort(e) && reply) { finishThink(); return reply; } throw e; }
+  try { await readStream(); } catch (e) {
+    if (isAbort(e) && reply) { finishThink(); return reply; }
+    // Connection lost partway (keepPartial: a character's reply): keep what was written, like Stop, and say so
+    if (opts.keepPartial && reply) { finishThink(); lastDropped = e?.message || 'connection lost'; if (filtered) lastFilter = filterLabel(filtered); return prefill + reply; }
+    throw e;
+  }
   finishThink();
   // Cut off at the max length: end at the last finished sentence instead of mid-word
   const cap = body.max_tokens || body.max_completion_tokens;
@@ -4653,12 +4678,13 @@ async function aiTurn(s, hist, messages, bubble, into) {
       const v = visible(r).replace(/^\s+/, ''); // no leading space or blank line before the reply
       if (fader) return fader.set(v);
       setText(bubble, v); if (live && v) dots.remove(); follow();
-    }, { reply: true, onThink: (t, done, secs) => { setThink(bubble, t, done, secs); if (!bubble.classList.contains('hold')) dots.remove(); follow(); } });
+    }, { reply: true, keepPartial: true, onThink: (t, done, secs) => { setThink(bubble, t, done, secs); if (!bubble.classList.contains('hold')) dots.remove(); follow(); } });
     if (fader) await fader.end(); // let the shown text catch up and finish fading
   } finally { // stopped or failed: what was written so far shows
     fader?.flush(); dots.remove();
     if (bubble.classList.contains('hold')) { bubble.classList.remove('hold'); follow(); }
   }
+  const dropped = lastDropped; // read now: later requests (pictures) reset it
   let imgPrompt = tagPrompt(reply);
   if (lastFilter && here()) addBubble('err', `Cut off by the provider's filter (${lastFilter}): what was written before that is kept. Try again, or long press → Version with… to use another model.`);
   let msg = { role: 'assistant', content: applyRules(visible(reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
@@ -4673,6 +4699,12 @@ async function aiTurn(s, hist, messages, bubble, into) {
   saveMsgs(s.chat, hist);
   const idx = hist.indexOf(into || msg);
   bubble.dataset.i = idx;
+  if (dropped) {
+    bubble.dataset.dropped = '1'; // a group run stops here, like Stop
+    // Continue is offered under the newest reply, except the opening
+    const cont = idx > 0 && idx === hist.length - 1;
+    if (here()) addBubble('err', `The connection dropped (${dropped}). What was written so far is kept: ${cont ? 'tap Continue to finish it.' : 'tap › for a new version.'}`);
+  }
   setTimeout(follow, 60); // the ‹ › row under the reply comes into view too
   if (!imagesOn(s.chat)) return; // image proxy off: a regular chat
   // An image when the user's latest message asks for one, or when the character says it sends one now.
@@ -4818,8 +4850,9 @@ async function send(text, img, forceImage, doc, imgPrompt) {
   catch (e) {
     if (isAbort(e)) bubble.remove(); // stopped before anything was written: your message stays
     else {
-      if (!bubble.textContent) { bubble.remove(); hist.pop(); saveMsgs(s.chat, hist); }
-      if (cur?.chat.id === s.chat.id) addBubble('err', 'Something went wrong: ' + e.message);
+      // a failed request never deletes your message: it stays, and Retry asks for the reply again
+      if (!bubble.textContent) bubble.remove();
+      if (cur?.chat.id === s.chat.id) errNote('Something went wrong: ' + e.message, retryFrom(s.chat.id, msg.t));
     }
   } finally {
     setBusy(false);
@@ -5008,7 +5041,7 @@ async function resendFrom(i, text) {
   if (s.chat.group) { try { await groupRun(s, hist, pickSpeakers(s.chat, hist)); } finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); } return; }
   const bubble = addBubble('ai', '');
   try { await aiTurn(s, hist, await buildMessages(s.c, s.p, hist, s.chat.memory), bubble); }
-  catch (e) { bubble.remove(); if (!isAbort(e) && cur?.chat.id === s.chat.id) addBubble('err', 'Something went wrong: ' + e.message); }
+  catch (e) { bubble.remove(); if (!isAbort(e) && cur?.chat.id === s.chat.id) errNote('Something went wrong: ' + e.message, retryFrom(s.chat.id, hist[i].t)); }
   finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
 }
 
@@ -5095,7 +5128,7 @@ async function writeOpening() {
   setBusy(true, true); render();
   const bubble = addBubble('ai', '');
   try { await aiTurn(s, hist, [...await buildMessages(c, p, [], s.chat.memory), { role: 'user', content: openingAsk(c, p) }], bubble); }
-  catch (e) { bubble.remove(); if (cur?.chat.id === s.chat.id) { render(); if (!isAbort(e)) addBubble('err', 'Could not write an opening: ' + e.message); } }
+  catch (e) { bubble.remove(); if (cur?.chat.id === s.chat.id) { render(); if (!isAbort(e)) errNote('Could not write an opening: ' + e.message, () => { if (cur?.chat.id === s.chat.id && !history.length) writeOpening(); }); } }
   finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
 }
 
@@ -11154,9 +11187,12 @@ async function groupRun(s, hist, ids) {
       const msgs = await buildMessages(c, s.p, hist, s.chat.memory, s.chat);
       await aiTurn(s, hist, msgs, bubble);
       const i = +bubble.dataset.i; if (bubble.isConnected && !bubble.querySelector('.alts')) addAltNav(bubble, hist[i], i);
+      if (bubble.dataset.dropped) break; // the connection dropped partway: what was written is kept, the rest wait (like Stop)
     } catch (e) {
       if (!bubble.textContent.trim()) bubble.remove();
-      if (!isAbort(e) && cur?.chat.id === s.chat.id) addBubble('err', `${cn(c)} could not reply: ${e.message}`);
+      // Retry: this character and the ones still to come write again (your message stays)
+      const rest = ids.slice(ids.indexOf(id));
+      if (!isAbort(e) && cur?.chat.id === s.chat.id) errNote(`${cn(c)} could not reply: ${e.message}`, () => retryGroup(s.chat.id, rest));
       break;
     }
   }
@@ -11165,6 +11201,12 @@ async function groupRun(s, hist, ids) {
   renderGroupBar();
   // the reply buttons were made while busy: build them again, enabled
   if (cur?.chat.id === s.chat.id) { busy = false; render(); busy = true; }
+}
+async function retryGroup(chatId, ids) {
+  if (busy || !ready() || cur?.chat.id !== chatId || !cur.chat.group) return;
+  const s = cur; setBusy(true, true); clearTimeout(groupAutoTimer);
+  try { await groupRun(s, history, ids); } finally { setBusy(false); }
+  groupAuto(s);
 }
 // Auto-mode: 5 seconds after the last reply the next one writes, until you start typing
 let groupAutoTimer = null;
