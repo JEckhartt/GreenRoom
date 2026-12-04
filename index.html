@@ -1310,6 +1310,11 @@
   details.gsec > summary .glob { display: flex; align-items: center; gap: 8px; margin-right: 14px; text-transform: none; letter-spacing: 0; font-weight: 400; font-size: 13px; }
   details.gsec .gnote { margin: 0 4px; }
   details.gsec .gview { margin-bottom: 8px; }
+  /* a character's own main prompt replaces yours: one line on the Prompt tab, tap to read the card's prompt */
+  #csCardMain { display: flex; align-items: center; gap: 6px; width: 100%; margin: -4px 0 10px; padding: 2px 2px; border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+  #csCardMain[hidden], #csCardMainBox[hidden] { display: none; }
+  #csCardMain svg { flex: none; transition: transform .2s; } #csCardMain[aria-expanded=true] svg { transform: rotate(90deg); }
+  #csCardMainBox { margin-bottom: 8px; }
   details.fold { padding-bottom: 2px; }
   details.fold[open] { padding-bottom: 14px; }
   details.fold > summary.sub { margin: 0; padding: 14px 0 12px; }
@@ -1744,6 +1749,8 @@
       </div>
     </details>
     <details class="sec gsec" data-g="prompt"><summary class="group-title"><span class="gt">System prompt</span><label class="glob"><span>Global</span><input type="checkbox" class="tgl"></label></summary>
+      <button type="button" id="csCardMain" aria-expanded="false" aria-controls="csCardMainBox" hidden><span id="csCardMainLabel"></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div class="card" id="csCardMainBox" hidden><textarea id="csCardMainText" class="locked" readonly></textarea></div>
       <div class="gbody"><div class="card" id="cPromptBox"></div></div><div class="hint gnote"></div>
       <div class="card" style="margin-top:8px">
         <label class="f" style="margin-top:12px">Prompt layout</label>
@@ -8235,8 +8242,26 @@ function refreshChatSettings() {
   const ch = cur.chat;
   renderProxyBoxes(); syncChatGen(); syncGenImg();
   syncChatCost(); renderPromptBox($('cPromptBox'), 'chat'); renderCsRules(); renderLayoutBox($('cLayoutBox'), 'chat'); renderCsVars(); $('csForbidden').value = ch.forbidden ?? '';
-  syncGsecs(); autosizeAll?.($('chatset'));
+  syncGsecs(); syncCardMain(); autosizeAll?.($('chatset'));
 }
+// A character's own main prompt replaces yours (blockTexts): the Prompt tab says so in one line, a tap shows the card's
+// prompt. A card that puts yours inside its own with {{original}} doesn't replace it, so it gets no line
+function syncCardMain() {
+  const ch = cur?.chat; if (!ch) return;
+  const cards = (ch.group ? ch.group.members : [ch.charId]).map(id => chars.find(x => x.id === id))
+    .filter(c => c?.sysPrompt?.trim() && !/\{\{\s*original\s*\}\}/i.test(c.sysPrompt));
+  const b = $('csCardMain'), box = $('csCardMainBox');
+  b.hidden = !cards.length; box.hidden = true; b.setAttribute('aria-expanded', 'false');
+  if (!cards.length) return;
+  const names = cards.map(c => cn(c) + "'s");
+  $('csCardMainLabel').textContent = cards.length === 1 ? `${names[0]} card replaces your system prompt`
+    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} cards replace your system prompt`;
+  $('csCardMainText').value = cards.map(c => (cards.length > 1 ? cn(c) + ':\n' : '') + c.sysPrompt.trim()).join('\n\n');
+}
+$('csCardMain').onclick = () => {
+  const open = $('csCardMainBox').hidden; $('csCardMainBox').hidden = !open; $('csCardMain').setAttribute('aria-expanded', String(open));
+  if (open) autosize($('csCardMainText'));
+};
 for (const d of document.querySelectorAll('#chatset details.gsec')) {
   const inp = d.querySelector('summary input');
   d.querySelector('summary .glob').addEventListener('click', e => e.stopPropagation()); // the switch doesn't fold the section
