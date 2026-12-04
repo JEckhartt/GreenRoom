@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Capacitor
 
 // The app's main screen: Capacitor's view controller, plus Green Room's own native plugins.
@@ -14,6 +15,8 @@ class MainViewController: CAPBridgeViewController {
 // "came from a web page" Origin header some services block) and streams the answer back piece by piece,
 // so replies are still written live. Events go to the "ns" listener: head (status + headers), data
 // (a chunk, base64) and end (with an error message if it failed).
+// Each stream holds a background task, so a reply keeps coming in for the short time iOS allows
+// (about 30 seconds) after you switch apps, instead of dying the moment the app is suspended.
 @objc(NativeStreamPlugin)
 public class NativeStreamPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionDataDelegate {
     public let identifier = "NativeStreamPlugin"
@@ -31,6 +34,8 @@ public class NativeStreamPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionDataDele
     }()
     private var streamIds: [Int: String] = [:]
     private var tasks: [String: URLSessionDataTask] = [:]
+    private var backgroundTasks: [String: UIBackgroundTaskIdentifier] = [:]
+    private var expiredEarly: Set<String> = [] // expired before start() stored the identifier
     private let lock = NSLock()
 
     @objc func start(_ call: CAPPluginCall) {
@@ -47,15 +52,37 @@ public class NativeStreamPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionDataDele
         }
         if let body = call.getString("body") { request.httpBody = body.data(using: .utf8) }
         let task = session.dataTask(with: request)
-        lock.lock(); streamIds[task.taskIdentifier] = id; tasks[id] = task; lock.unlock()
+        // beginBackgroundTask may be called from any thread; never while holding the lock (the expiration
+        // handler runs on the main thread and takes the lock)
+        let background = UIApplication.shared.beginBackgroundTask(withName: "GreenRoom stream") { [weak self] in
+            // time's up: iOS suspends the app now; the request fails and the app keeps what was written
+            self?.endBackgroundTask(id, expired: true)
+        }
+        lock.lock()
+        streamIds[task.taskIdentifier] = id; tasks[id] = task
+        // already in the background with no time left, iOS can expire it before it's stored here
+        let endNow = expiredEarly.remove(id) != nil
+        if background != .invalid && !endNow { backgroundTasks[id] = background }
+        lock.unlock()
+        if endNow && background != .invalid { UIApplication.shared.endBackgroundTask(background) }
         task.resume()
         call.resolve()
+    }
+
+    // Ends the stream's background task, once (later calls find nothing)
+    private func endBackgroundTask(_ id: String, expired: Bool = false) {
+        lock.lock()
+        let background = backgroundTasks.removeValue(forKey: id)
+        if background == nil && expired { expiredEarly.insert(id) }
+        lock.unlock()
+        if let background = background, background != .invalid { UIApplication.shared.endBackgroundTask(background) }
     }
 
     @objc func cancel(_ call: CAPPluginCall) {
         if let id = call.getString("id") {
             lock.lock(); let task = tasks[id]; lock.unlock()
             task?.cancel()
+            endBackgroundTask(id)
         }
         call.resolve()
     }
@@ -107,5 +134,6 @@ public class NativeStreamPlugin: CAPPlugin, CAPBridgedPlugin, URLSessionDataDele
         }
         notifyListeners("ns", data: event)
         lock.lock(); streamIds.removeValue(forKey: task.taskIdentifier); tasks.removeValue(forKey: id); lock.unlock()
+        endBackgroundTask(id)
     }
 }
