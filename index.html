@@ -1283,6 +1283,17 @@
   .srow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 2px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
   .srow > span { flex: 1; }
   .srow > em { font-style: normal; color: var(--ink-soft); font-size: 14px; }
+  /* Settings search: the field stays at the top; results say where each setting is */
+  #settings input#setSearch { position: sticky; top: 0; z-index: 3; margin: 2px 0 6px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--bg); padding: 10px 2px; }
+  #settings.searching .page-inner > details.sec { display: none; }
+  #setResults .sr-count { font-size: 13px; color: var(--ink-soft); margin: 6px 2px 4px; }
+  #setResults .sr { display: block; width: 100%; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  #setResults .sr:active { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  #setResults .sr b { font-weight: 500; font-size: 15.5px; }
+  #setResults .sr .syn { font-size: 11px; border: 1px solid var(--line); border-radius: 8px; padding: 0 6px; margin-left: 6px; color: var(--ink-soft); vertical-align: 1px; }
+  #setResults .sr .path { display: block; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin-top: 3px; }
+  #setResults .sr .why { display: block; font-size: 13px; line-height: 1.4; color: var(--ink-soft); margin-top: 4px; }
+  #setResults mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
   .opt .own-l small { display: block; margin-top: 1px; font-size: 12px; color: var(--ink-soft); }
   .srow::after { content: ''; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); margin-right: 4px; opacity: .6; }
   #lookBlock .lk-sub { margin: 18px 0 0; }
@@ -1940,6 +1951,8 @@
   </div>
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
     <h2 class="ed-title">Settings</h2>
+    <input type="search" class="search" id="setSearch" placeholder="Search settings" autocomplete="off" aria-label="Search settings">
+    <div id="setResults" hidden></div>
 
     <details class="sec" data-sec="model">
     <summary class="group-title"><span class="gt">Model<small class="gsub">Proxy · generation preset · context size · show thinking</small></span></summary>
@@ -2168,7 +2181,7 @@ It is never sent back to the AI.</div>
       <div id="gImgBox"></div>
       </div>
     </div>
-    <div class="card">
+    <div class="card" id="vecCard">
       <label class="f" style="margin-top:12px">Vector storage</label>
       <div class="hint" style="margin-top:0">A long-term memory that searches by meaning: with every message, the moments from long ago in the same chat that fit what you write now are given to the AI again. Works with any chat model; the searching is done by an embedding model through OpenRouter.</div>
       <div class="line"><span>On for all chats</span><input type="checkbox" class="tgl" data-k="vecOn"></div>
@@ -9137,8 +9150,9 @@ async function debugReport() {
 // Opens Settings at one setting (a data-sec key or an element id): its group and folds open, scrolled to it, briefly lit
 function openSettingAt(key, focusId) {
   if (!$('settings').classList.contains('open')) openSettings(); else openView('settings');
-  const el = typeof key === 'string' ? document.querySelector(`#settings [data-sec="${key}"]`) || $(key) : key;
+  let el = typeof key === 'function' ? key() : typeof key === 'string' ? document.querySelector(`#settings [data-sec="${key}"]`) || $(key) || document.querySelector(`#settings [data-k="${key}"]`) : key;
   if (!el) return;
+  if (el.matches('input:not([type=range]), .seg') && el.closest('.line')) el = el.closest('.line');
   for (let d = el; d && d.id !== 'settings'; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true;
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const box = $('settings').querySelector('.page-body');
@@ -9147,6 +9161,129 @@ function openSettingAt(key, focusId) {
     if (focusId) setTimeout(() => $(focusId)?.focus({ preventScroll: true }), 300);
   }));
 }
+// ---------- Settings search ----------
+// Every setting: name, where it is, one line about it, other words people use for it, and where to jump.
+// Matches on the name, those words, the line and the setting's own explanation on the page.
+const presetRow = name => () => [...$('gPresetBox').querySelectorAll('details.prow')].find(d => d.querySelector(':scope > summary > span')?.textContent === name) || $('gPresetBox');
+const SET_INDEX = [
+  ['Proxy', 'Model', 'Where requests go: URL, API key and model', 'api, api key, key, url, endpoint, openrouter, connection, model, test connection', 'gProxyBox'],
+  ['Generation preset', 'Model', 'Temperature, reply length and the other samplers, saved as presets', 'preset, samplers, sampling, parameters', 'gPresetBox'],
+  ['Temperature', 'Model › Generation preset', 'How adventurous the writing is', 'temp, creativity, randomness, model default', presetRow('Temperature')],
+  ['Max reply length', 'Model › Generation preset', 'The most a reply may be, in tokens', 'max tokens, response length, reply length, length', presetRow('Max reply length')],
+  ['Top-p', 'Model › Generation preset', 'Picks from the likeliest words', 'top p, nucleus, sampler', presetRow('Top-p')],
+  ['Top-k', 'Model › Generation preset', 'Picks from this many likeliest words', 'top k, sampler', presetRow('Top-k')],
+  ['Repetition penalty', 'Model › Generation preset', 'Less repeating', 'rep pen, repeat, repetition', presetRow('Repetition penalty')],
+  ['Frequency penalty', 'Model › Generation preset', 'Fewer often-used words', 'repeat, repetition', presetRow('Frequency penalty')],
+  ['Presence penalty', 'Model › Generation preset', 'More new topics', 'repeat, repetition', presetRow('Presence penalty')],
+  ['Min-p', 'Model › Generation preset › More', 'Drops unlikely words', 'min p, sampler', presetRow('Min-p')],
+  ['Top-a', 'Model › Generation preset › More', 'Drops unlikely words, scaled', 'top a, sampler', presetRow('Top-a')],
+  ['Seed', 'Model › Generation preset › More', 'Same seed, same reply', 'random seed, deterministic', presetRow('Seed')],
+  ['Reasoning effort', 'Model › Generation preset', 'How hard thinking models think', 'thinking, reasoning', presetRow('Reasoning effort')],
+  ['Assistant prefill', 'Model › Generation preset', 'Words the reply starts with', 'prefill, jailbreak, start reply', presetRow('Assistant prefill')],
+  ['Stop strings', 'Model › Generation preset', 'The reply is cut there', 'stop sequence, stopping strings, stop words', presetRow('Stop strings')],
+  ['Context size', 'Model', 'The most a whole request may be, in tokens', 'context window, context length, max context, tokens, token limit', 'gen-context'],
+  ['Show thinking', 'Model', 'Show or hide what reasoning models think', 'reasoning, thoughts, thinking', 'gen-thinking'],
+  ['System prompts', 'Prompt', 'The prompt sent first with every request', 'system prompt, main prompt, custom prompt, prompts', 'gPromptBox'],
+  ['Prompt layout', 'Prompt', 'Everything a request is made of, in order (blocks before and after the chat)', 'jailbreak, post-history, post history, prompt manager, prompt order, order, blocks, injection, depth', 'gLayoutBox'],
+  ['Import SillyTavern preset', 'Prompt › Prompt layout', 'A SillyTavern chat-completion preset becomes a layout and a preset', 'sillytavern, st preset, import preset', 'stImport'],
+  ['Forbidden words', 'Prompt', 'The AI is told never to use them', 'banned words, ban, slop, blacklist, avoid words', 'p-forbidden'],
+  ['Card reminder', 'Prompt', 'The short reminder to stay in character sent with every message', 'card reminder, character reminder, stay in character, reminder', 'reminderRow'],
+  ['Repeat the whole card near the newest message', 'Prompt', 'Sends the whole personality again near your latest message', 'card reminder, repeat card, drift, card repeat', 'cardRepeat'],
+  ['Let characters replace my system prompt', "Prompt › Characters' own prompts", "A card's own main prompt instead of yours", 'prefer char prompt, character prompt, card prompt, system prompt, main prompt', 'charMainTgl'],
+  ["Use characters' own after-the-chat instructions", "Prompt › Characters' own prompts", "The card's post-history instructions", 'prefer char instructions, post-history, post history, jailbreak, character instructions', 'charPostTgl'],
+  ['Cards with their own prompts', "Prompt › Characters' own prompts", 'Every card with its own main prompt or after-the-chat text', 'character prompts, card prompts', 'ownCardsRow'],
+  ['Memory prompt', 'Prompt', 'The prompt Summarize uses to write a chat\'s memory', 'summary, summarize, summary prompt, memory', 'p-memory'],
+  ['Writing help prompts', 'Prompt', 'Enhance my message and Write for me (long press send)', 'enhance, write for me, impersonate, writing help', 'helpFold'],
+  ['Theme', 'Look', 'Default, Light, Dark or Green, and the accent colour', 'dark mode, light mode, colours, colors, accent, green', 'look-theme'],
+  ['Fonts & text', 'Look', 'Font, text size and weight, line height, text colour, Markdown colours', 'font, fonts, text size, font size, line height, letter spacing, text colour, text color, markdown, bold, italic', 'look-text'],
+  ['Layout', 'Look', 'Bubbles, names, pictures, timestamps, where messages sit', 'bubbles, names, avatars, profile pictures, timestamps, time', 'look-layout'],
+  ['Space between messages', 'Look › Layout', 'Compact, Normal, Airy or Custom', 'spacing, gap, message spacing, custom spacing', 'spacing'],
+  ['Side margin', 'Look › Layout', 'Space at the left and right edge', 'margin, padding, edge', 'sideMargin'],
+  ['How new messages appear', 'Look › Layout', 'Appear, Fade in or Slide up', 'animation, streaming, typing, typing dots', 'anim'],
+  ['Saved styles', 'Look', 'Save a style and switch between them', 'styles, presets, save style', 'style-saved'],
+  ['Reset style', 'Look', 'Every style setting back to the defaults', 'reset, defaults', 'resetRow'],
+  ['Images', 'Features', 'Off, Tap the camera or Automatic', 'pictures, pics, selfie, photos, camera, automatic, image generation', 'gImgMode'],
+  ['Image prompt', 'Features › Images', 'Your own guidance for every image', 'image style, picture prompt', 'imgPrompt'],
+  ['Image proxy', 'Features › Images', 'The proxy that makes the images', 'image model, image api', 'gImgBox'],
+  ['Vector storage', 'Features', 'Long-term memory that searches by meaning', 'embeddings, embedding, long-term memory, rag, recall, recalled moments', 'vecCard'],
+  ['Replace rules', 'Features', 'Find and replace that runs by itself', 'regex, find and replace, replace, filter, pattern', 'ruleList'],
+  ['AI-written openings: wait for Start', 'Features', 'A Start button before the AI writes the opening', 'greeting, first message, opening, start button', 'openWait'],
+  ['Backup', 'Data', 'Export or import everything as one file', 'export, import, restore, save, backup', 'bkExport'],
+  ['JanitorAI', 'Data', 'Import characters, proxies and prompts from JanitorAI', 'janitor, jai, import characters', 'goJanitor'],
+  ['Built-in prompts', 'Under the hood', 'Every text GreenRoom adds on its own, to read and change', 'internal prompts, builtin, hidden prompts', 'bpOpen'],
+  ['Macro reference', 'Under the hood', 'Every {{macro}} you can use', 'macros, placeholders, {{char}}, {{user}}, variables', 'h-macros'],
+  ['Shared variables', 'Under the hood › Macro reference', 'Variables shared by all chats', 'global variables, getglobalvar, variables', 'gVars'],
+  ['Debug', 'Under the hood', 'Error log and the debug report', 'log, errors, crash, report, debug', 'dbgReport'],
+  ['Dummy account', 'Under the hood', 'A second account with its own storage', 'privacy, second account, demo', 'dummyOn'],
+  // on other pages
+  ['Lorebook budget', 'Lorebooks page', 'The most all lorebook entries may take up in one request', 'world info, lorebook, lore, budget, tokens', () => goOther(() => $('goLore').onclick(), () => $('loreBudget').closest('.lb-budget') || $('loreBudget'))],
+  ['Character template', 'Generate a character', 'How a generated character is written. Opens that page.', 'generate, template, character generator, create a character', () => goOther(() => { openGenerator(); $('genTplFold').open = true; }, () => $('genTplFold'))],
+].map(([name, path, why, syn, at]) => ({ name, path, why, syn: syn.split(/,\s*/), at }));
+// another page: open it, then light the setting
+function goOther(open, find) {
+  open();
+  setTimeout(() => { const el = find(); if (!el) return; el.scrollIntoView({ block: 'center' }); el.classList.remove('lit'); void el.offsetWidth; el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 1700); }, 380);
+}
+const normQ = t => String(t || '').toLowerCase().replace(/[’']/g, "'").replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim();
+// the explanation next to a setting on the page (all hints inside a fold or box, or the one after its line)
+function hintTextOf(e) {
+  const el = typeof e.at === 'function' ? null : document.querySelector(`#settings [data-sec="${e.at}"]`) || $(e.at) || document.querySelector(`#settings [data-k="${e.at}"]`);
+  if (!el) return '';
+  if (el.matches('details, .card, [id$=Box]')) return [...el.querySelectorAll('.hint')].map(h => h.textContent).join(' ');
+  let n = (el.closest('.line') || el).nextElementSibling;
+  while (n && !n.classList.contains('hint') && n.tagName === 'INPUT') n = n.nextElementSibling;
+  return n?.classList.contains('hint') ? n.textContent : '';
+}
+function searchSettings(q) {
+  q = normQ(q); if (!q) return [];
+  const out = [];
+  for (const e of SET_INDEX) {
+    const n = normQ(e.name), w = normQ(e.why);
+    let rank = -1, by = '';
+    if (n.split(' ').some(x => x.startsWith(q)) || n.startsWith(q)) rank = 0;
+    else if (n.includes(q)) rank = 1;
+    else if (e.syn.some(x => normQ(x).includes(q))) { rank = 2; by = 'syn'; }
+    else if (w.includes(q)) { rank = 3; by = 'why'; }
+    else if (normQ(hintTextOf(e)).includes(q)) { rank = 4; by = 'hint'; }
+    if (rank >= 0) out.push({ e, rank, by });
+  }
+  return out.sort((a, b) => a.rank - b.rank);
+}
+// marks the first place the words are found, ignoring case and dashes
+function markIn(text, q) {
+  const frag = document.createDocumentFragment(), t = String(text);
+  const re = new RegExp(normQ(q).split(' ').map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('[\\s\\-_]+'), 'i');
+  const m = t.match(re);
+  if (!m) { frag.append(t); return frag; }
+  const mk = document.createElement('mark'); mk.textContent = m[0];
+  frag.append(t.slice(0, m.index), mk, t.slice(m.index + m[0].length));
+  return frag;
+}
+function renderSetSearch() {
+  const q = $('setSearch').value, box = $('setResults'), on = !!normQ(q);
+  $('settings').classList.toggle('searching', on); box.hidden = !on; box.innerHTML = '';
+  if (!on) return;
+  const res = searchSettings(q);
+  const cnt = document.createElement('div'); cnt.className = 'sr-count';
+  cnt.textContent = res.length ? `${res.length} found · tap one to open it` : 'Nothing found';
+  box.append(cnt);
+  for (const { e, by } of res) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sr';
+    const nm = document.createElement('b'); nm.append(markIn(e.name, q)); b.append(nm);
+    if (by === 'syn') { const sy = document.createElement('span'); sy.className = 'syn'; sy.textContent = 'synonym'; b.append(sy); }
+    const pa = document.createElement('span'); pa.className = 'path'; pa.textContent = e.path; b.append(pa);
+    const wy = document.createElement('span'); wy.className = 'why';
+    if (by === 'hint') {
+      // a bit of the explanation around the words that matched
+      const h = hintTextOf(e).replace(/\s+/g, ' ').trim(), i = normQ(h).indexOf(normQ(q)), a = Math.max(0, i - 40);
+      wy.append(markIn((a ? '…' : '') + h.slice(a, a + 110) + (a + 110 < h.length ? '…' : ''), q));
+    } else wy.append(markIn(e.why, q));
+    b.append(wy);
+    b.onclick = () => { $('setSearch').value = ''; renderSetSearch(); $('setSearch').blur(); openSettingAt(e.at); };
+    box.append(b);
+  }
+}
+$('setSearch').addEventListener('input', renderSetSearch);
 // Settings → Prompt: what the folded rows hold
 function syncPromptSums() {
   const n = String(cfg.forbidden || '').split(/[\n,]+/).filter(w => w.trim()).length;
@@ -9160,6 +9297,7 @@ $('reminderRow').onclick = () => openBuiltins('Chat replies' + 'Character card r
 function openSettings() {
   syncVecSettings(); renderRules(); renderLayoutBox($('gLayoutBox'), 'global'); renderCsVars(true);
   $('sumPrompt').value = cfg.summaryPrompt || ''; syncHelpers(); syncPromptSums(); syncImgMode(); syncOwnCards();
+  if ($('setSearch').value) { $('setSearch').value = ''; renderSetSearch(); }
   syncDebug(); renderStyles(); renderPromptBox($('gPromptBox'), 'global');
   loadFonts(Object.keys(FONTS));
   renderProxyBoxes(); syncGenSummaries();
