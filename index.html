@@ -1281,6 +1281,11 @@
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .folder-items { border-top: 1px solid var(--line); padding: 14px 0 6px; gap: 24px 14px; }
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .grid-chat { margin-top: 10px; }
   .lore-intro { margin: -4px 2px 16px; }
+  .lb-budget { margin: 0 0 18px; }
+  .lb-budget .line { padding-top: 0; }
+  .lb-budget .line > label { font-size: 15px; }
+  .lb-budget .lb-num { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-soft); }
+  .lb-budget .lb-num input { width: 96px; text-align: right; padding: 6px 8px; }
   #lorebooks .items .item .info p, #albums .items .item .info p { font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
   #lorebooks .swipe .folder-icon { color: var(--accent-ink); }
   #albums .items:not(.gridview) .thumb.sm { width: 52px; aspect-ratio: 1; }
@@ -1460,6 +1465,10 @@
     <h2 class="ed-title">Lorebooks</h2>
     <input type="file" id="loreFile" accept=".json,application/json" hidden>
     <div class="hint lore-intro">World info for your stories: places, people, rules. Each entry has keywords; it is only sent to the AI when a keyword comes up in the recent messages, so it doesn't fill up the context. Link a lorebook to a character (in the character editor), to a chat (Chat settings → Prompt), or use it everywhere.</div>
+    <div class="card lb-budget">
+      <div class="line"><label for="loreBudget">Budget per reply</label><span class="lb-num"><input id="loreBudget" type="number" inputmode="numeric" min="1" step="500" placeholder="3000"> tokens</span></div>
+      <div class="hint">The most lorebook entries may take up in one request, all lorebooks together. Entries that don't fit are left out; What was sent lists them. Counted with the GPT-4o tokenizer (100 tokens ≈ 75 words). Empty = 3000.</div>
+    </div>
     <div class="items" id="loreList"></div>
   </div></div>
 </section>
@@ -2641,7 +2650,7 @@ const LOOK_DEFAULTS = {
 const DEFAULTS = {
   proxyUrl: '', apiKey: '', model: '',
   imgUrl: '', imgKey: '', imgModel: '',
-  systemPrompt: '', forbidden: '', imgPrompt: '', contextSize: '', genImages: true, showThinking: true, presets: [], presetId: '',
+  systemPrompt: '', forbidden: '', imgPrompt: '', contextSize: '', loreBudget: 3000, genImages: true, showThinking: true, presets: [], presetId: '',
   proxies: [], proxyId: '', imgProxies: [], imgProxyId: '',
   ...LOOK_DEFAULTS,
 };
@@ -3559,7 +3568,9 @@ function activeBooks(c, chat) {
   const ids = new Set([...(c?.lorebooks || []), ...((chat && personaOf(chat)?.lorebooks) || []), ...(chat?.lorebooks || [])]);
   return lorebooks.filter(b => b.global || ids.has(b.id));
 }
-const LORE_BUDGET = 3000; // ~tokens of world info per request
+// Lorebooks page → Budget per reply: the most tokens of lorebook entries per request, across all lorebooks
+const LORE_BUDGET = 3000;
+const loreBudget = () => { const n = parseInt(cfg.loreBudget, 10); return n > 0 ? n : LORE_BUDGET; };
 // Token counts with the bundled GPT-4o tokenizer (lib/o200k_base.js) once it's loaded; ~4 characters per token
 // until then. Counts are kept per text, so a long chat is only counted once.
 let tokSync = null;
@@ -3618,7 +3629,7 @@ let lastVecInfo = null; // what vector storage did in the last request (shown in
 // Timing (sticky / cooldown / delay) counts messages: "now" is how many messages the chat has before the reply.
 // chat.loreT[entryId] = the message count when its keyword last triggered it. Regenerating doesn't move "now".
 function loreFor(c, p, chat, hist) {
-  const out = [], seen = new Set(); let used = 0, stateChanged = false;
+  const out = [], seen = new Set(), budget = loreBudget(); let used = 0, stateChanged = false;
   lastLoreHits = [];
   const now = hist.length, T = chat ? (chat.loreT ||= {}) : {};
   for (const b of activeBooks(c, chat)) {
@@ -3650,8 +3661,8 @@ function loreFor(c, p, chat, hist) {
       const k1 = (key || '').split('” + “')[0];
       const m = key ? [...recent].reverse().find(x => keyHit(String(x.content || ''), k1)) : null;
       const where = e.always ? 'always on' : sticky ? `sticky (${stickyEnd - now ? `${stickyEnd - now} more after this` : 'last one'})` : m?.role === 'user' ? 'your message' : m ? `${cn(speakerChar(m, c))}'s reply` : 'recent messages';
-      const t = fill(e.content.trim(), c, p), cost = t.length / 4;
-      if (used + cost > LORE_BUDGET) { lastLoreHits.push({ book: b.name, title, key, where, skipped: 'lorebook budget full' }); continue; }
+      const t = fill(e.content.trim(), c, p), cost = tokCount(t);
+      if (used + cost > budget) { lastLoreHits.push({ book: b.name, title, key, where, skipped: 'lorebook budget full', budget }); continue; }
       used += cost; seen.add(e.id); out.push(t);
       if (key && (e.sticky || e.cooldown) && chat && (T[e.id] ?? -1) < now) { T[e.id] = now; stateChanged = true; }
       lastLoreHits.push({ book: b.name, title, key, where, sticky, text: t });
@@ -7431,7 +7442,10 @@ $('janGo').onclick = async () => {
   } catch (e) { status.textContent = 'Import failed: ' + (e?.message || e); go.disabled = false; }
 };
 $('goAlbums').onclick = () => { renderAlbums(); openView('albums'); };
-$('goLore').onclick = () => { renderLoreList(); openView('lorebooks'); };
+$('goLore').onclick = () => { renderLoreList(); $('loreBudget').value = loreBudget(); openView('lorebooks'); };
+// Budget per reply: a whole number of tokens; empty or 0 goes back to 3000
+$('loreBudget').oninput = () => { const n = parseInt($('loreBudget').value, 10); if (n > 0) { cfg.loreBudget = n; saveCfg(); } };
+$('loreBudget').onchange = () => { const n = parseInt($('loreBudget').value, 10); cfg.loreBudget = n > 0 ? n : LORE_BUDGET; $('loreBudget').value = cfg.loreBudget; saveCfg(); };
 
 // ---------- Lorebooks ----------
 let loreId = null;
@@ -11000,7 +11014,7 @@ async function openSent(i) {
   if (info.lore) {
     const lc = document.createElement('div'); lc.className = 'card sent-info'; lc.style.cssText = 'padding:12px 16px;margin-top:10px';
     // each entry that went in folds open to the exact text that was sent; left-out ones say why
-    const line = h => `${escHtml(h.title)} <span style="color:var(--ink-soft)">· ${h.text && !h.skipped ? `${lib ? '' : '~'}${tok(h.text).toLocaleString()} tok · ` : ''}${h.skipped ? `left out: ${escHtml(h.skipped === true ? 'lorebook budget full' : h.skipped)}` : h.sticky ? escHtml(h.where) : h.key ? `“${escHtml(h.key)}” in ${escHtml(h.where)}` : 'always on'} · ${escHtml(h.book || '')}</span>`;
+    const line = h => `${escHtml(h.title)} <span style="color:var(--ink-soft)">· ${h.text && !h.skipped ? `${lib ? '' : '~'}${tok(h.text).toLocaleString()} tok · ` : ''}${h.skipped ? `left out: ${escHtml(h.skipped === true ? 'lorebook budget full' : h.skipped)}${h.budget ? ` (budget ${h.budget.toLocaleString()} tokens)` : ''}` : h.sticky ? escHtml(h.where) : h.key ? `“${escHtml(h.key)}” in ${escHtml(h.where)}` : 'always on'} · ${escHtml(h.book || '')}</span>`;
     const usedLore = info.lore.filter(h => h.text && !h.skipped), loreTok = usedLore.reduce((n, h) => n + tok(h.text), 0);
     lc.innerHTML = `<div><b>Lorebook entries</b>${usedLore.length ? ` <span style="color:var(--ink-soft);font-weight:400">· ${usedLore.length} sent · ${lib ? '' : '~'}${loreTok.toLocaleString()} tok</span>` : ''}</div>` + (info.lore.length ? info.lore.map(h => h.text && !h.skipped
       ? `<details class="vec-hit" style="margin-top:6px"><summary><span>${line(h)}</span></summary><pre style="white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace;margin:6px 0 4px">${escHtml(h.text)}</pre></details>`
