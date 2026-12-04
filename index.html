@@ -3881,7 +3881,8 @@ function stPresetToGreenRoom(j, name) {
   for (const k of ['memory', 'length', 'forbidden', 'time', 'images', 'recall']) ensure(k, 'chat');
   // generation settings (their "off" values are left out, so the model default is used)
   const num = (v, off) => v === undefined || v === null || v === '' || +v === off ? undefined : +v;
-  const pre = { id: uid(), name, temperature: num(j.temperature, undefined) ?? 0.9 };
+  // temperature: the file's; a file without one leaves it to the model (Model default)
+  const t = num(j.temperature, undefined), pre = { id: uid(), name, ...(t === undefined || isNaN(t) ? { tempDefault: true } : { temperature: t }) };
   const put = (k, v) => { if (v !== undefined && !isNaN(v)) pre[k] = v; };
   put('topP', num(j.top_p, 1)); put('topK', num(j.top_k, 0)); put('topA', num(j.top_a, 0)); put('minP', num(j.min_p, 0));
   put('repPenalty', num(j.repetition_penalty, 1)); put('freqPenalty', num(j.frequency_penalty, 0)); put('presPenalty', num(j.presence_penalty, 0));
@@ -4670,7 +4671,8 @@ const numOr = v => v === '' || v == null || isNaN(+v) ? undefined : +v;
 const gen = (chat = cur?.chat) => {
   const pr = presetFor(chat);
   return {
-    temperature: numOr(pr.temperature) ?? 0.9, maxTokens: numOr(pr.maxTokens), topP: numOr(pr.topP), topK: numOr(pr.topK), minP: numOr(pr.minP),
+    // tempDefault (Model default): no temperature is sent, the model uses its own
+    temperature: pr.tempDefault ? undefined : numOr(pr.temperature) ?? 0.9, maxTokens: numOr(pr.maxTokens), topP: numOr(pr.topP), topK: numOr(pr.topK), minP: numOr(pr.minP),
     repPenalty: numOr(pr.repPenalty), freqPenalty: numOr(pr.freqPenalty), presPenalty: numOr(pr.presPenalty),
     topA: numOr(pr.topA), seed: numOr(pr.seed), reasoning: pr.reasoning || '', prefill: pr.prefill || '', stop: pr.stop || '',
     contextSize: parseInt(chat && 'contextSize' in chat ? chat.contextSize : cfg.contextSize, 10) || 0,
@@ -4709,7 +4711,8 @@ let lastDropped = ''; // set when the connection failed partway through a reply 
 // opts: { onThink(text, done), free: true = no max length (summaries, generators) }
 async function streamChat(messages, onText, opts = {}) {
   const a = api(opts.chat ?? cur?.chat), g = gen(opts.chat ?? cur?.chat);
-  const body = { model: a.model, messages, stream: true, temperature: g.temperature };
+  const body = { model: a.model, messages, stream: true };
+  if (g.temperature !== undefined) body.temperature = g.temperature; // Model default: none sent
   const route = routeBody(a); if (route) body.provider = route;
   if (isOpenRouter(a.url)) body.usage = { include: true }; // OpenRouter: what this request cost
   lastUsage = null;
@@ -8342,7 +8345,7 @@ function renderPresetBox(box, scope) {
   const chip = (label, on, fn, cls = '', onLong) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.className = (on ? 'on ' : '') + cls; if (onLong) pressable(b, fn, onLong); else b.onclick = fn; chips.append(b); };
   const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...src, id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); saveCfg(); select(pr.id); toast('Duplicated'); } }]);
   for (const pr of list) chip(pr.name || 'Unnamed', pr.id === selId, () => select(pr.id), '', () => { navigator.vibrate?.(12); dup(pr); });
-  chip('+ New', false, () => { const base = presetFor(); const pr = { ...base, id: uid(), name: `Preset ${list.length + 1}` }; list.push(pr); saveCfg(); select(pr.id); }, 'add');
+  chip('+ New', false, () => { const base = presetFor(); const pr = { temperature: 0.9, ...base, id: uid(), name: `Preset ${list.length + 1}` }; list.push(pr); saveCfg(); select(pr.id); }, 'add');
   box.append(chips);
   const pr = list.find(x => x.id === selId);
   if (!pr) { const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '12px'; h.textContent = chat && list.length ? 'Pick a preset for this chat.' : 'No preset yet. Tap + New.'; return box.append(h); }
@@ -8355,9 +8358,15 @@ function renderPresetBox(box, scope) {
   nm.oninput = () => { pr.name = nm.value; nameRow.setValue(nm.value); saveCfg(); }; nm.onchange = () => renderProxyBoxes();
   box.append(nameRow);
   // temperature
+  // Model default: no temperature is sent; the slider keeps its value for when it's switched off again
   const tr = lock(document.createElement('input')); tr.type = 'range'; tr.min = 0; tr.max = 2; tr.step = 0.05; tr.value = numOr(pr.temperature) ?? 0.9;
-  const tRow = prow('Temperature', (+tr.value).toFixed(2), 'How adventurous the writing is.\nLow (0.5): safe and predictable, can feel flat.\nHigh (1.2): surprising and creative, can lose the thread.\nFor roleplay try 0.8–1.0.', tr);
-  tr.oninput = () => { pr.temperature = +tr.value; tRow.setValue((+tr.value).toFixed(2)); saveCfg(); };
+  const tDef = document.createElement('div'); tDef.className = 'line'; tDef.innerHTML = '<span>Model default</span>';
+  const tCb = lock(document.createElement('input')); tCb.type = 'checkbox'; tCb.className = 'tgl'; tCb.checked = !!pr.tempDefault; tDef.append(tCb);
+  const tRow = prow('Temperature', '', 'How adventurous the writing is.\nLow (0.5): safe and predictable, can feel flat.\nHigh (1.2): surprising and creative, can lose the thread.\nFor roleplay try 0.8–1.0.\nModel default: no temperature is sent, so the model uses its own.', tDef, tr);
+  const tShow = () => { tr.style.display = tCb.checked ? 'none' : ''; tRow.setValue(tCb.checked ? 'default' : (+tr.value).toFixed(2)); };
+  tCb.onchange = () => { if (tCb.checked) pr.tempDefault = true; else { delete pr.tempDefault; pr.temperature = +tr.value; } tShow(); saveCfg(); };
+  tr.oninput = () => { pr.temperature = +tr.value; tShow(); saveCfg(); };
+  tShow();
   box.append(tRow);
   // the rest
   for (const [k, label, step, ph, hint] of PRESET_FIELDS) {
@@ -10206,6 +10215,11 @@ document.addEventListener('click', e => { const h = e.target.closest('.page-head
     }
     delete cfg.temperature; saveCfg(); store.set('chats', chats);
   }
+  // Presets saved without a temperature used to get 0.9 when sent. Now an empty one isn't possible (Model default is a
+  // switch), so 0.9 is written into them once: nothing changes for them
+  let tFix = false;
+  for (const pr of cfg.presets) if (!pr.tempDefault && numOr(pr.temperature) === undefined) { pr.temperature = 0.9; tFix = true; }
+  if (tFix) saveCfg();
   // Proxies used to be single fields (globally, and optionally per chat)
   let pm = false;
   for (const [kind, u, kk, m] of [['chat', 'proxyUrl', 'apiKey', 'model'], ['img', 'imgUrl', 'imgKey', 'imgModel']]) {
