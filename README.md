@@ -99,7 +99,7 @@ Generation presets also have **Reasoning effort** (thinking models), **Assistant
 
 ### Prompts for a character
 
-In the character editor (folded, under Character's note): **Main prompt for this character** replaces your system prompt in chats with that character; `{{original}}` in it puts your system prompt there. **After the chat, for this character** is placed after the chat with every reply of that character. Both come from and go into SillyTavern cards (`system_prompt`, `post_history_instructions`), and are available as `{{charPrompt}}` and `{{charInstruction}}`. In the prompt layout the second one is the block **After the chat (character)**; older layouts send it after the chat too.
+In the character editor (folded, under Character's note): **Main prompt for this character** replaces your system prompt in chats with that character when **Let characters replace my system prompt** is on (Settings → Prompt, off by default, or per chat); `{{original}}` in it puts your system prompt there. **After the chat, for this character** is placed after the chat with every reply of that character while **Use characters' own after-the-chat instructions** is on (on by default, or per chat). Switched off, the text stays on the card but isn't sent. Chats that existed before the first switch was added and whose character (or a group member) has its own main prompt got it switched on for themselves, so they send what they sent before. Both come from and go into SillyTavern cards (`system_prompt`, `post_history_instructions`), and are available as `{{charPrompt}}` and `{{charInstruction}}`. In the prompt layout the second one is the block **After the chat (character)**; older layouts send it after the chat too.
 
 ### Macros
 
@@ -151,6 +151,7 @@ Six groups, each folded with a line saying what's in it (Model opens by itself u
 - **Forbidden words** (the AI is told never to use them); the row shows how many.
 - **Card reminder**: every reply ends with a short reminder at your newest message to stay true to the character card. The row says whether it's the default or your own wording and opens it in Built-in prompts.
 - **Repeat the whole card near the newest message**: sends the whole personality there too, for a character that drifts.
+- **Characters' own prompts**: **Let characters replace my system prompt** (off) and **Use characters' own after-the-chat instructions** (on); see Prompts for a character above. **Cards with their own prompts** lists every character that has either, with what it has; the arrow shows the text, a tap opens the card.
 - **Memory prompt**: the prompt **Summarize** (Chat settings → Memory) uses. Without one, Chat settings links here instead of showing Summarize.
 - **Writing help prompts**: the prompts for **Enhance my message** and **Write for me**, with **Save**.
 

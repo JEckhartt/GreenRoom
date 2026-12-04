@@ -1283,6 +1283,7 @@
   .srow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 2px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
   .srow > span { flex: 1; }
   .srow > em { font-style: normal; color: var(--ink-soft); font-size: 14px; }
+  .opt .own-l small { display: block; margin-top: 1px; font-size: 12px; color: var(--ink-soft); }
   .srow::after { content: ''; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); margin-right: 4px; opacity: .6; }
   #lookBlock .lk-sub { margin: 18px 0 0; }
   #lookBlock .lk-sub:first-of-type { margin-top: 8px; }
@@ -1985,6 +1986,14 @@ It is never sent back to the AI.</div>
       <div class="line"><span>Repeat the whole card near the newest message</span><input type="checkbox" class="tgl" data-k="cardRepeat"></div>
       <div class="hint">Every reply already ends with a short reminder to stay true to the character card. This also sends the whole personality again right at your latest message, for characters that drift in long chats. Stronger, but it costs the card's tokens with every message. A chat can have its own setting (Chat settings → Prompt).</div>
     </div>
+    <label class="f slab">Characters' own prompts</label>
+    <div class="card" id="ownPromptsCard">
+      <div class="line" style="padding-top:12px"><span>Let characters replace my system prompt</span><input type="checkbox" class="tgl" data-k="charMain" id="charMainTgl"></div>
+      <div class="hint">On: a card's own main prompt is sent instead of your system prompt ({{original}} in it keeps yours). Off: it stays on the card but isn't sent. A chat can have its own.</div>
+      <div class="line"><span>Use characters' own after-the-chat instructions</span><input type="checkbox" class="tgl" data-k="charPost" id="charPostTgl"></div>
+      <div class="hint">On: a card's instructions for after the chat go with every reply (the After the chat (character) block). Off: they stay on the card but aren't sent. A chat can have its own.</div>
+      <button type="button" class="srow" id="ownCardsRow"><span>Cards with their own prompts</span><em id="sumOwnCards"></em></button>
+    </div>
     <div class="card prows" style="margin-top:10px">
       <details class="prow" data-sec="p-memory"><summary><span>Memory prompt</span><em id="sumMemPrompt"></em></summary>
         <textarea id="sumPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
@@ -2618,7 +2627,7 @@ const LOOK_DEFAULTS = {
 const DEFAULTS = {
   proxyUrl: '', apiKey: '', model: '',
   imgUrl: '', imgKey: '', imgModel: '',
-  systemPrompt: '', forbidden: '', imgPrompt: '', contextSize: '', loreBudget: 3000, genImages: true, autoPics: true, showThinking: true, presets: [], presetId: '',
+  systemPrompt: '', forbidden: '', imgPrompt: '', contextSize: '', loreBudget: 3000, genImages: true, autoPics: true, charMain: false, charPost: true, showThinking: true, presets: [], presetId: '',
   proxies: [], proxyId: '', imgProxies: [], imgProxyId: '',
   ...LOOK_DEFAULTS,
 };
@@ -3353,6 +3362,10 @@ const tagPrompt = t => { const m = [...t.matchAll(TAG)].pop(); return m ? (m[1] 
 const imageProxyOk = (chat = cur?.chat) => { const a = imgApi(chat); return !!(a.url && a.model); };
 // Image proxy enabled (Settings, overridable per chat): off = a regular chat, nothing about images
 const imagesOn = (chat = cur?.chat) => (chat?.genImages ?? cfg.genImages) !== false;
+// Characters' own prompts (Settings → Prompt, or per chat): the card's main prompt replaces yours only when
+// allowed (off unless switched on); its after-the-chat instructions are sent unless switched off
+const charMainOn = (chat = cur?.chat) => (chat?.charMain ?? cfg.charMain) === true;
+const charPostOn = (chat = cur?.chat) => (chat?.charPost ?? cfg.charPost) !== false;
 // Automatic (an image is made right away) or Tap the camera (a camera button under that reply)
 const autoPicsOn = (chat = cur?.chat) => (chat?.autoPics ?? cfg.autoPics) !== false;
 const imageEnabled = (chat = cur?.chat) => imagesOn(chat) && imageProxyOk(chat);
@@ -3707,8 +3720,8 @@ function layoutFor(chat) {
 // the text of every built-in block (empty when it has nothing to say)
 function blockTexts(c, p, memory, lore, chat = cur?.chat) {
   const f = t => fill((t || '').trim(), c, p), T = {};
-  // a character's own main prompt replaces yours ({{original}} = yours)
-  T.main = c.sysPrompt?.trim() ? f(c.sysPrompt.replace(/\{\{\s*original\s*\}\}/gi, () => promptText(chat) || '')) : f(promptText(chat));
+  // a character's own main prompt replaces yours ({{original}} = yours), when that's allowed (Settings → Prompt, or the chat)
+  T.main = c.sysPrompt?.trim() && charMainOn(chat) ? f(c.sysPrompt.replace(/\{\{\s*original\s*\}\}/gi, () => promptText(chat) || '')) : f(promptText(chat));
   const g = chat?.group;
   let ch = BP('chat-replies.character.1')`--- Character: ${cn(c)} ---\nYou are ${cn(c)}. Stay in character.`;
   if (f(c.personality)) ch += BP('chat-replies.character.2')`\n\nPersonality:\n${f(c.personality)}`;
@@ -3731,7 +3744,7 @@ function blockTexts(c, p, memory, lore, chat = cur?.chat) {
   T.forbidden = banned.length ? BP('chat-replies.forbidden-words')`--- Forbidden words ---\nNever use any of these words or phrases, in any form, in anything you write: ${banned.join('; ')}.` : '';
   T.time = chat?.realTime ? timeFor() : '';
   T.images = !imageEnabled(chat) ? '' : (BPS('chat-replies.pictures.1', '--- Images ---\nYou can send the user pictures. Only when the latest message from the user explicitly asks you for a picture, photo, pic, selfie, image or drawing (in any language), reply in character as usual AND end that message with the tag [[image: a detailed description in English of the picture you send]]. The app turns the tag into a real image below your message and hides the tag. Never add the tag otherwise, not even when pictures were sent earlier in the chat.'));
-  T.charpost = f(c.postHistory);
+  T.charpost = charPostOn(chat) ? f(c.postHistory) : '';
   T.recall = ''; T.chat = '';
   return T;
 }
@@ -3766,8 +3779,8 @@ function renderLayoutBox(box, scope) {
   const featureOff = b => b.key === 'time' ? !!chat && !chat.realTime // real time is set per chat
     : b.key === 'images' ? !imageEnabled(chat || {})
     : b.key === 'recall' ? !(chat ? vecOnFor(chat) : cfg.vecOn)
-    : b.key === 'charpost' && chat ? !fill(cur?.c?.postHistory || '', cur?.c, cur?.p).trim() : false;
-  const OFF_WHY = { time: 'Real time is off', images: 'Pictures are off', recall: 'Vector storage is off', charpost: 'This character has no text for after the chat' };
+    : b.key === 'charpost' ? !charPostOn(chat) || !!chat && !fill(cur?.c?.postHistory || '', cur?.c, cur?.p).trim() : false;
+  const OFF_WHY = { time: 'Real time is off', images: 'Pictures are off', recall: 'Vector storage is off', charpost: charPostOn(chat) ? 'This character has no text for after the chat' : 'Characters\' own after-the-chat text is off' };
   blocks.forEach((b, k) => {
     const fOff = featureOff(b);
     const off = b.key === 'group' ? !chat?.group : fOff || b.on === false;
@@ -9146,7 +9159,7 @@ $('forbidden').addEventListener('input', () => setTimeout(syncPromptSums));
 $('reminderRow').onclick = () => openBuiltins('Chat replies' + 'Character card reminder');
 function openSettings() {
   syncVecSettings(); renderRules(); renderLayoutBox($('gLayoutBox'), 'global'); renderCsVars(true);
-  $('sumPrompt').value = cfg.summaryPrompt || ''; syncHelpers(); syncPromptSums(); syncImgMode();
+  $('sumPrompt').value = cfg.summaryPrompt || ''; syncHelpers(); syncPromptSums(); syncImgMode(); syncOwnCards();
   syncDebug(); renderStyles(); renderPromptBox($('gPromptBox'), 'global');
   loadFonts(Object.keys(FONTS));
   renderProxyBoxes(); syncGenSummaries();
@@ -9808,6 +9821,21 @@ $('sendMenu').onclick = e => {
   if (!cfg[key]?.trim()) { toast('Save the prompt first, then use the button'); return openHelpers(key); }
   runHelper(act, input.value);
 };
+// Settings → Prompt → Cards with their own prompts: every character with its own main prompt or after-the-chat
+// instructions; the arrow shows the text, a tap opens the card
+const ownCards = () => chars.filter(c => c.sysPrompt?.trim() || c.postHistory?.trim()).sort((a, b) => cn(a).localeCompare(cn(b)));
+$('charPostTgl').addEventListener('change', () => setTimeout(() => renderLayoutBox($('gLayoutBox'), 'global'))); // its block shows on or off
+function syncOwnCards() { const n = ownCards().length; $('sumOwnCards').textContent = n ? `${n} card${n === 1 ? '' : 's'}` : 'none'; }
+$('ownCardsRow').onclick = () => {
+  const list = ownCards();
+  if (!list.length) return toast('No card has its own main prompt or after-the-chat instructions');
+  showSheet('Cards with their own prompts', list.map(c => {
+    const l = document.createElement('span'); l.className = 'own-l'; l.append(cn(c));
+    const sm = document.createElement('small'); sm.textContent = [c.sysPrompt?.trim() && 'Main prompt', c.postHistory?.trim() && 'After the chat'].filter(Boolean).join(' · '); l.append(sm);
+    return { label: l, av: c, onClick: () => openEditor('char', c.id),
+      desc: [c.sysPrompt?.trim() && 'MAIN PROMPT\n' + c.sysPrompt.trim(), c.postHistory?.trim() && 'AFTER THE CHAT\n' + c.postHistory.trim()].filter(Boolean).join('\n\n') };
+  }), true);
+};
 // The writing help prompts live in Settings → Prompt → Writing help prompts
 function syncHelpers() {
   $('hpEnhance').value = cfg.enhancePrompt || BPS('writing-help.enhance-default', HELP_DEFAULTS.enhancePrompt);
@@ -10278,6 +10306,15 @@ renderList('persona');
 // Forbidden words in a chat used to be added to the global ones: keep that as the chat's own list
 { let ch2 = false; for (const ch of chats) if (ch.forbidden?.trim() && !ch.fbOwn) { ch.forbidden = [cfg.forbidden, ch.forbidden].filter(x => x?.trim()).join('\n'); ch.fbOwn = true; ch2 = true; } if (ch2) store.set('chats', chats); }
 { let ch3 = false; for (const ch of chats) if ('textOnly' in ch) { if (ch.textOnly) ch.genImages = false; delete ch.textOnly; ch3 = true; } if (ch3) store.set('chats', chats); }
+// A card's own main prompt used to always replace yours; now that's a switch, off unless you turn it on. Chats
+// that existed then with such a character (or group member) get it on for themselves, so they send the same (once)
+if (!store.get('mig_charMain', false)) {
+  const own = new Set(chars.filter(c => c.sysPrompt?.trim()).map(c => c.id));
+  let n = 0;
+  for (const ch of chats) if (!('charMain' in ch) && [ch.charId, ...(ch.group?.members || [])].some(id => own.has(id))) { ch.charMain = true; n++; }
+  if (n) store.set('chats', chats);
+  store.set('mig_charMain', 1);
+}
 // a chat renamed to just "as <persona>" (before the name moved after it) gets its plain label back
 for (const ch of chats) if (ch.title != null && /^as\s/i.test(ch.title) && ch.title.trim().toLowerCase() === ('as ' + (personaOf(ch)?.name || ch.personaName || '')).toLowerCase()) delete ch.title;
 // ---------- Stories: a chat rewritten as a novel ----------
