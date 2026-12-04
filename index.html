@@ -862,6 +862,14 @@
   .md .h { font-weight: 700; margin: .2em 0 .45em; }
   .md .h1 { font-size: 1.3em; } .md .h2 { font-size: 1.15em; } .md .h3 { font-size: 1.05em; }
   .md a, .hint a { color: var(--accent-ink); }
+  /* ⓘ: an explanation stays folded away until its ⓘ is tapped */
+  .ib { display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; margin: 0 0 0 6px; padding: 0; border: 1.3px solid currentColor; border-radius: 50%; background: none; color: var(--ink-soft); opacity: .75; font: italic 600 11px/1 Georgia, 'Times New Roman', serif; vertical-align: -3px; cursor: pointer; flex: none; text-transform: none; letter-spacing: 0; }
+  .ib::before { content: 'i'; }
+  .ib::after { content: ''; position: absolute; inset: -12px; }
+  .ib { position: relative; }
+  .ib.on { color: var(--accent-ink); opacity: 1; }
+  .hint.tip { display: none; }
+  .hint.tip.show:not([hidden]) { display: block; margin: 6px 0 8px; padding: 8px 10px; border-left: 2px solid var(--accent); border-radius: 0 8px 8px 0; background: color-mix(in srgb, var(--ink) 5%, transparent); }
   .md img { display: block; max-width: min(100%, 420px); border-radius: 12px; margin: 8px 0; cursor: zoom-in; }
 
   /* ---------- Editor: first message options ---------- */
@@ -1687,14 +1695,14 @@
     <p class="group-title cs-h">This chat</p>
     <div class="cs-rows" id="csThis"></div>
     <div class="card cs-reach">
-      <div class="line"><span>Character messages you first</span><input type="checkbox" class="tgl" id="csReach"></div>
+      <div class="line"><span id="csReachName">Character messages you first</span><input type="checkbox" class="tgl" id="csReach"></div>
       <div class="line" id="csReachRow"><span id="csReachLabel">When you've been away for</span>
         <select id="csReachAfter" class="pick-sel">
           <option value="30">30 minutes</option><option value="60">1 hour</option><option value="180">3 hours</option>
           <option value="480">8 hours</option><option value="1440">1 day</option><option value="4320">3 days</option>
         </select></div>
       <div class="line" id="csReachRandRow"><span>Random moment</span><input type="checkbox" class="tgl" id="csReachRand"></div>
-      <div class="hint" id="csReachHint">When you leave this chat, the character writes a message straight away; it arrives as a notification after the time above and is waiting in the chat. Random moment: it arrives at an unpredictable time, somewhere between a quarter of that time and the full time. Come back earlier and it's cancelled. Each time costs one AI request.</div>
+      <div class="hint tip" id="csReachHint" data-at="csReachName">When you leave, the character writes you a message, delivered after the time above (Random: from a quarter of it to all of it). Coming back cancels it. One AI request each.</div>
     </div>
     <div class="cs-cost" id="csCost" hidden></div>
   </div></div>
@@ -1709,7 +1717,7 @@
         <details class="pitem fold" id="memTextFold"><summary><span class="pname" id="memTextSum">Memory text</span></summary>
           <textarea id="memory" placeholder="A summary of what happened so far, or things the character should always remember."></textarea>
         </details>
-        <div class="hint">Sent with every message in this chat only. Summarize writes here, and once there is something, Update memory brings it up to date with what happened since. You can edit it freely.</div>
+        <div class="hint">Sent with every message in this chat. Summarize writes here; Update memory adds what happened since. Edit it freely.</div>
         <div class="vec-row" id="csVecRow"><span class="hint" id="csVecState" style="margin:0"></span><button class="btn" type="button" id="csVecNow">Index now</button></div>
         <div class="actions" id="sumActs" hidden><button class="btn primary" type="button" id="sumBtn" style="padding:10px 18px">Summarize</button></div>
         <div class="hint" id="sumSetup" hidden>Summarize needs a memory prompt: <a href="#" id="sumSetupGo">Settings → Prompt → Memory prompt</a>.</div>
@@ -1739,7 +1747,7 @@
     </div>
     <div class="cs-pane" data-p="vars" hidden>
       <div class="card"><div id="csVars"></div><div class="actions"><button class="btn" type="button" id="csVarAdd">+ Add variable</button></div>
-      <div class="hint">Values this chat remembers, for macros: {{getvar::name}} reads one; {{setvar::name::value}}, {{addvar::name::5}}, {{incvar::name}} and {{decvar::name}} change it each time a request is made (in a prompt, block, card or note). You can change them here.</div></div>
+      <div class="hint">Values this chat remembers for macros: {{getvar::name}} reads one; {{setvar::name::value}} and the others change it. You can edit them here.</div></div>
     </div>
     <div class="cs-pane" data-p="group" hidden id="grpPane"></div>
     <div class="cs-pane" data-p="style" hidden>
@@ -1755,7 +1763,7 @@
     <div class="cs-pane" data-p="ctx" hidden>
       <div class="card">
         <input id="csCtx" type="number" inputmode="numeric" min="0" step="1000" placeholder="No limit" style="margin-top:12px">
-        <div class="hint">The most the AI gets per request, in tokens (100 tokens ≈ 75 words), prompts and notes included. When it's more, the oldest messages of this chat are left out. Empty = no limit.</div>
+        <div class="hint">The most the AI gets per request, in tokens, everything included. Over it, this chat's oldest messages are left out. Empty = no limit.</div>
       </div>
     </div>
     <div class="cs-pane" data-p="forbid" hidden>
@@ -1952,23 +1960,19 @@
 
     <details class="sec" data-sec="model">
     <summary class="group-title"><span class="gt">Model<small class="gsub">Proxy · generation preset · context size · show thinking</small></span></summary>
-    <label class="f slab">Proxy <button type="button" class="omark" data-ov="proxy" hidden></button></label>
+    <label class="f slab" id="lblProxy">Proxy <button type="button" class="omark" data-ov="proxy" hidden></button></label>
     <div class="card" id="gProxyBox"></div>
-    <label class="f slab">Generation preset <button type="button" class="omark" data-ov="preset" hidden></button></label>
+    <label class="f slab" id="lblPreset">Generation preset <button type="button" class="omark" data-ov="preset" hidden></button></label>
     <div class="card" id="gPresetBox"></div>
     <div class="card prows" style="margin-top:10px">
       <details class="prow" data-sec="gen-context">
         <summary><span>Context size <button type="button" class="omark" data-ov="ctx" hidden></button></span><em id="sumContext"></em></summary>
-        <div class="hint">The most the AI gets per request, in tokens (100 tokens ≈ 75 words): everything counts, prompts, notes and lorebook entries included. When it's more, the oldest messages of the chat are left out; prompts and notes always go. Counted with the GPT-4o tokenizer, with 5% to spare because other models count a little differently (What was sent shows the count).
-Set it a little below your model's limit, e.g. 30000 for a 32k model.
-Empty = send everything.</div>
+        <div class="hint tip">The most the AI gets per request, in tokens; over it, the oldest messages go. Set it a bit under your model's limit.</div>
         <input id="contextSize" data-k="contextSize" type="number" inputmode="numeric" min="0" step="1000" placeholder="No limit">
       </details>
       <details class="prow" data-sec="gen-thinking">
         <summary><span>Show the AI's thinking</span><em id="sumThinking"></em></summary>
-        <div class="hint">Some models ("reasoning" models) think before they answer.
-On: you can read that thinking, folded above the reply. Off: it's hidden.
-It is never sent back to the AI.</div>
+        <div class="hint tip">Reasoning models think before they answer. On: you can read it, folded above the reply. Never sent back to the AI.</div>
         <div class="line"><span>Show it</span><input type="checkbox" class="tgl" data-k="showThinking"></div>
       </details>
     </div>
@@ -1977,45 +1981,45 @@ It is never sent back to the AI.</div>
     <details class="sec" data-sec="prompt">
     <summary class="group-title"><span class="gt">Prompt<small class="gsub">System prompts · layout · forbidden words · card reminders · memory and writing help prompts</small></span></summary>
     <div class="card">
-      <label class="f">System prompts <button type="button" class="omark" data-ov="prompt" hidden></button></label>
+      <label class="f" id="lblPrompts">System prompts <button type="button" class="omark" data-ov="prompt" hidden></button></label>
       <div id="gPromptBox"></div>
     </div>
     <div class="card" style="margin-top:8px">
-      <label class="f" style="margin-top:12px">Prompt layout <button type="button" class="omark" data-ov="layout" hidden></button></label>
-      <div class="hint" style="margin-top:0">The order of everything a request is made of. Drag blocks up or down with the arrows, switch them off, add your own text, or put a block after the chat or inside it. Standard is GreenRoom's own layout and can't be changed; + New makes an editable copy.</div>
+      <label class="f" style="margin-top:12px" id="lblLayout">Prompt layout <button type="button" class="omark" data-ov="layout" hidden></button></label>
+      <div class="hint tip" style="margin-top:0">The order of everything a request is made of. Standard can't be changed; + New makes an editable copy.</div>
       <div id="gLayoutBox"></div>
       <div class="actions"><button class="btn" type="button" id="stImport">Import SillyTavern preset</button></div>
     </div>
     <div class="card prows" style="margin-top:10px">
       <details class="prow" data-sec="p-forbidden"><summary><span>Forbidden words <button type="button" class="omark" data-ov="forbid" hidden></button></span><em id="sumForbidden"></em></summary>
       <textarea id="forbidden" data-k="forbidden" placeholder="One per line or comma separated, e.g.&#10;shivers down the spine, ministrations"></textarea>
-      <div class="hint">The AI is told never to use these words or phrases. Models follow this well, but it's an instruction, not a hard filter.</div>
+      <div class="hint tip">The AI is told never to use these. It's an instruction, not a hard filter.</div>
       </details>
       <button type="button" class="srow" id="reminderRow"><span>Card reminder</span><em id="sumReminder"></em></button>
       <div class="line"><span>Repeat the whole card near the newest message <button type="button" class="omark" data-ov="cardRepeat" hidden></button></span><input type="checkbox" class="tgl" data-k="cardRepeat"></div>
-      <div class="hint">Every reply already ends with a short reminder to stay true to the character card. This also sends the whole personality again right at your latest message, for characters that drift in long chats. Stronger, but it costs the card's tokens with every message. A chat can have its own setting (Chat settings → Prompt).</div>
+      <div class="hint tip">Sends the whole card again at your newest message, for characters that drift. Costs its tokens every time.</div>
     </div>
     <label class="f slab">Characters' own prompts</label>
     <div class="card" id="ownPromptsCard">
       <div class="line" style="padding-top:12px"><span>Let characters replace my system prompt <button type="button" class="omark" data-ov="charMain" hidden></button></span><input type="checkbox" class="tgl" data-k="charMain" id="charMainTgl"></div>
-      <div class="hint">On: a card's own main prompt is sent instead of your system prompt ({{original}} in it keeps yours). Off: it stays on the card but isn't sent. A chat can have its own.</div>
+      <div class="hint tip">On: a card's own main prompt replaces yours ({{original}} keeps yours in it). Off: it stays on the card, unsent.</div>
       <div class="line"><span>Use characters' own after-the-chat instructions <button type="button" class="omark" data-ov="charPost" hidden></button></span><input type="checkbox" class="tgl" data-k="charPost" id="charPostTgl"></div>
-      <div class="hint">On: a card's instructions for after the chat go with every reply (the After the chat (character) block). Off: they stay on the card but aren't sent. A chat can have its own.</div>
+      <div class="hint tip">On: a card's after-the-chat instructions go with every reply. Off: they stay on the card, unsent.</div>
       <button type="button" class="srow" id="ownCardsRow"><span>Cards with their own prompts</span><em id="sumOwnCards"></em></button>
     </div>
     <div class="card prows" style="margin-top:10px">
       <details class="prow" data-sec="p-memory"><summary><span>Memory prompt</span><em id="sumMemPrompt"></em></summary>
         <textarea id="sumPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
-        <div class="hint">Used by Summarize / Update memory in Chat settings, for every chat; the button only shows once this is filled in. It gets the current memory plus the chat since the last update. {{char}} and {{user}} are filled in.</div>
+        <div class="hint tip">Used by Summarize and Update memory in Chat settings; they only show once this is filled in.</div>
         <div class="actions"><button class="btn" type="button" id="sumExample">Use the GreenRoom memory prompt</button></div>
       </details>
       <details class="prow" data-sec="p-help" id="helpFold"><summary><span>Writing help prompts</span><em>Enhance · Write for me</em></summary>
         <label class="f" for="hpEnhance">Enhance my message</label>
         <textarea id="hpEnhance"></textarea>
-        <div class="hint">Used by Enhance my message (long press send): the AI rewrites what you typed following this prompt. {{char}} and {{user}} are filled in.</div>
+        <div class="hint tip">Used by Enhance my message (long press send): the AI rewrites what you typed with it.</div>
         <label class="f" for="hpWrite">Write for me</label>
         <textarea id="hpWrite"></textarea>
-        <div class="hint">Used by Write for me: the AI writes your next message. Anything already in the text box is passed along as an idea.</div>
+        <div class="hint tip">Used by Write for me: the AI writes your next message, taking what's in the text box as an idea.</div>
         <div class="actions"><button class="btn" type="button" id="hpSave">Save</button></div>
       </details>
     </div>
@@ -2089,7 +2093,7 @@ It is never sent back to the AI.</div>
         </div>
       </div>
           <p class="sub lk-sub">Markdown</p>
-      <div class="hint" style="margin-top:0">Give each kind of formatting its own color. Only used in chats.</div>
+      <div class="hint tip" style="margin-top:0">Give each kind of formatting its own color. Only used in chats.</div>
       <div id="mdRows"></div>
         </details>
 
@@ -2109,7 +2113,7 @@ It is never sent back to the AI.</div>
           <button type="button" data-v="circle">Circle</button>
           <button type="button" data-v="square">Rounded square</button>
         </div>
-        <div class="hint">In a chat, tap a picture to float it: pinch to resize, drag it anywhere, ✕ to close.</div>
+        <div class="hint tip">In a chat, tap a picture to float it: pinch to resize, drag it anywhere, ✕ to close.</div>
       </div>
       <div class="line"><span>Picture in the chat header</span><input type="checkbox" class="tgl" data-k="chatHead"></div>
       <div class="line"><span>Message bubble <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="aiBubble"></div>
@@ -2122,10 +2126,10 @@ It is never sent back to the AI.</div>
       </div>
       <div class="line"><span>See-through <span class="tgt" style="color:var(--ink-soft)"></span></span><output data-out="bubbleSee"></output></div>
       <input type="range" data-k="bubbleSee" min="0" max="90" step="5">
-      <div class="hint">How much of the chat background shows through the bubble. 0% is solid.</div>
+      <div class="hint tip">How much of the chat background shows through the bubble. 0% is solid.</div>
       </div>
       <div class="line"><span>Full width <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="wide"></div>
-      <div class="hint" style="margin-top:2px">The message fills the screen from side to side, with or without a bubble.</div>
+      <div class="hint tip" style="margin-top:2px">The message fills the screen from side to side, with or without a bubble.</div>
       <div class="line"><span>Timestamps <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="showTimes"></div>
       <p class="sub" style="margin:16px 0 0">For all messages</p>
       <label class="f">Where messages sit</label>
@@ -2135,7 +2139,7 @@ It is never sent back to the AI.</div>
         <button type="button" data-v="center">Centered</button>
         <button type="button" data-v="right">All right</button>
       </div>
-      <div class="hint">Left &amp; right: the character on the left, you on the right. All left, Centered or All right puts every message there, with its picture, name and text.</div>
+      <div class="hint tip">Left &amp; right: the character on the left, you on the right. The others put every message there.</div>
       <label class="f">Space between messages</label>
       <div class="seg" data-k="spacing">
         <button type="button" data-v="compact">Compact</button>
@@ -2147,14 +2151,14 @@ It is never sent back to the AI.</div>
       <input type="range" data-k="gap" min="0" max="80" step="1"></div>
       <div class="line"><span>Side margin</span><output data-out="sideMargin"></output></div>
       <input type="range" data-k="sideMargin" min="0" max="48" step="2">
-      <div class="hint">Space between the messages and the left and right edge of the screen.</div>
+      <div class="hint tip">Space between the messages and the left and right edge of the screen.</div>
       <label class="f">How new messages appear</label>
       <div class="seg" data-k="anim">
         <button type="button" data-v="none">Appear</button>
         <button type="button" data-v="fade">Fade in</button>
         <button type="button" data-v="slide">Slide up</button>
       </div>
-      <div class="hint">Appear: the reply is written out of sight (typing dots) and shows when it's finished. Fade in: it starts showing once the AI is a little ahead, each new bit fading in, while the AI keeps writing ahead. Slide up: you watch it being written.</div>
+      <div class="hint tip">Appear: shows when done. Fade in: shows as it's written, a bit behind the AI. Slide up: you watch it being written.</div>
     </details>
     </div></div>
     <details class="card fold" data-sec="style-saved">
@@ -2166,48 +2170,46 @@ It is never sent back to the AI.</div>
 
     <details class="sec" data-sec="features">
     <summary class="group-title"><span class="gt">Features<small class="gsub">Images · vector storage · replace rules · real time · AI-written openings</small></span></summary>
-    <label class="f slab">Images <button type="button" class="omark" data-ov="images" hidden></button></label>
+    <label class="f slab" id="lblImages">Images <button type="button" class="omark" data-ov="images" hidden></button></label>
     <div class="card">
       <div class="seg imgmode" id="gImgMode" style="margin-top:12px"><button type="button" data-v="off">Off</button><button type="button" data-v="tap">Tap the camera</button><button type="button" data-v="auto">Automatic</button></div>
-      <div class="hint" id="gImgModeHint"></div>
+      <div class="hint tip" id="gImgModeHint" data-at="lblImages"></div>
       <div id="gImgOn">
       <div class="line" style="padding-top:12px"><span>Image prompt <button type="button" class="omark" data-ov="imgPrompt" hidden></button></span></div>
       <textarea id="imgPrompt" data-k="imgPrompt" placeholder="e.g. Realistic 4K photo. Natural light."></textarea>
-      <div class="hint">Sent to the image proxy with every image, before the description of the picture. {{char}} and {{user}} are filled in. Empty: nothing extra is sent. A chat can have its own (Chat settings → Change for this chat).</div>
-      <label class="f">Image proxy <button type="button" class="omark" data-ov="imgProxy" hidden></button></label>
+      <div class="hint tip">Sent with every image, before the picture's description. {{char}} and {{user}} work. A chat can have its own.</div>
+      <label class="f" id="lblImgProxy">Image proxy <button type="button" class="omark" data-ov="imgProxy" hidden></button></label>
       <div id="gImgBox"></div>
       </div>
     </div>
     <div class="card" id="vecCard">
       <label class="f" style="margin-top:12px">Vector storage <button type="button" class="omark" data-ov="vec" hidden></button></label>
-      <div class="hint" style="margin-top:0">A long-term memory that searches by meaning: with every message, the moments from long ago in the same chat that fit what you write now are given to the AI again. Works with any chat model; the searching is done by an embedding model through OpenRouter.</div>
+      <div class="hint tip" style="margin-top:0">Long-term memory: moments from long ago that fit what you write go to the AI again. A chat can have its own.</div>
       <div class="line"><span>On for all chats</span><input type="checkbox" class="tgl" data-k="vecOn"></div>
-      <div class="hint">A chat can have its own (Chat settings → Change for this chat).</div>
       <label class="f" for="vecProxy">Proxy for the search</label>
       <select id="vecProxy" class="ss-select"></select>
-      <div class="hint">Your OpenRouter proxy (its key is used). Proxies that only pass on chat, like LoreBary, can't do this.</div>
+      <div class="hint tip">Your OpenRouter proxy (its key is used). Pass-through proxies like LoreBary can't do this.</div>
       <label class="f" for="vecModel">Embedding model</label>
       <input type="text" id="vecModel" data-k="vecModel" placeholder="openai/text-embedding-3-small" autocapitalize="off" autocorrect="off">
       <label class="f" for="vecCount">Moments recalled per message</label>
       <input type="number" id="vecCount" data-k="vecCount" min="1" max="12" inputmode="numeric" placeholder="4">
-      <div class="hint">Only moments that are no longer in what the AI sees are recalled: messages your context size left out. Without a context size the AI sees the whole chat, so nothing is recalled. The first time in a long chat, its messages are indexed once (a few cents for a very long chat).</div>
+      <div class="hint tip">Only messages your context size left out are recalled (none without one). A long chat is indexed once (a few cents).</div>
       <div class="actions"><button class="btn" type="button" id="vecTest">Test</button></div>
       <div class="hint" id="vecState"></div>
     </div>
     <div class="card" style="margin-top:8px">
       <label class="f" style="margin-top:12px">Replace rules <button type="button" class="omark" data-ov="rules" hidden></button></label>
-      <div class="hint" style="margin-top:0">Find and replace that runs by itself on messages: delete a model's pet phrases, swap words, fix formatting. Plain text works; a pattern (regex) is optional. A chat can switch single rules off (Chat settings → Prompt).</div>
+      <div class="hint tip" style="margin-top:0">Find and replace that runs by itself: drop pet phrases, swap words, fix formatting. A chat can switch rules off.</div>
       <div id="ruleList"></div>
       <div class="actions"><button class="btn" type="button" id="ruleAdd">+ Add rule</button><button class="btn" type="button" id="ruleDescribe">Describe it…</button></div>
     </div>
     <div class="card" style="margin-top:8px">
       <div class="line" style="padding-top:12px"><span>Real time <button type="button" class="omark" data-ov="realTime" hidden></button></span><input type="checkbox" class="tgl" data-k="realTime"></div>
-      <div class="hint">With every message the AI gets your current date, day and time, and how long it has been since the previous message, so the character can say good morning at the right time or notice you've been gone. An opening the AI writes fits the time of day. A chat can have its own.</div>
+      <div class="hint tip">The AI gets your date and time and how long since your last message; openings fit the time of day.</div>
     </div>
     <div class="card" style="margin-top:10px">
       <div class="line" style="padding-top:12px"><span>AI-written openings: wait for Start</span><input type="checkbox" class="tgl" id="openWait" data-k="openWait"></div>
-      <div class="hint">For characters whose opening the AI writes. Off: it starts writing as soon as the chat opens. On: the chat opens with a Start button, so you can change Chat settings first.</div>
-      <div class="hint">A new chat starts with the chat settings of the chat you used last (proxy, preset, prompt, style, image settings…), not its memory, author's note or lorebooks.</div>
+      <div class="hint tip">On: AI-written openings wait for a Start button, so you can change Chat settings first. Off: they start at once.</div>
     </div>
     </details>
 
@@ -2220,12 +2222,12 @@ It is never sent back to the AI.</div>
         <button class="btn" type="button" id="bkImport">Import backup</button>
       </div>
       <input type="file" id="bkFile" accept="application/json,.json" hidden>
-      <div class="hint">Export saves all characters, personas, chats, images and settings (API keys included) in one file. Keep it in Files or iCloud Drive. Import restores it after reinstalling or on another phone, and replaces everything currently in the app.</div>
+      <div class="hint tip">Everything in one file, API keys included; keep it in Files or iCloud Drive. Import replaces everything in the app.</div>
     </div>
     <label class="f slab">JanitorAI</label>
     <div class="card" style="padding-top:14px">
       <button class="btn" type="button" id="goJanitor" style="width:100%">Connect to JanitorAI</button>
-      <div class="hint">Import chats, characters and custom prompts, find missing definitions on JannyAI, open the site or log out.</div>
+      <div class="hint tip">Import chats, characters and prompts, find missing definitions on JannyAI, open the site or log out.</div>
     </div>
     </details>
 
@@ -2233,7 +2235,7 @@ It is never sent back to the AI.</div>
     <summary class="group-title"><span class="gt">Under the hood<small class="gsub">Built-in prompts · macro reference · debug · dummy account</small></span></summary>
     <label class="f slab">Built-in prompts</label>
     <div class="card">
-      <div class="hint" style="padding-top:12px;margin-top:0">Every prompt the app writes and sends on its own: around your chats, for pictures, memory, stories, character and lorebook tools.</div>
+      <div class="hint tip" style="padding-top:12px;margin-top:0">Every prompt the app writes and sends on its own, to read and change.</div>
       <div class="actions"><button class="btn" type="button" id="bpOpen">See built-in prompts</button></div>
     </div>
     <details class="card fold" data-sec="h-macros" style="margin-top:10px"><summary class="sub" style="padding:14px 0">Macro reference</summary>
@@ -2268,15 +2270,15 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
         <button class="btn" type="button" id="dbgReport">Download debug report</button>
         <button class="btn" type="button" id="dbgClear">Clear log</button>
       </div>
-      <div class="hint">For when the app crashes or something goes wrong: share this file when you report it. It holds errors, crashes, storage use and chat sizes, but no messages, prompts or API keys.</div>
+      <div class="hint tip">When something goes wrong, share this file. It has errors and storage use; no messages, prompts or API keys.</div>
     </div>
     <div id="privacySec">
     <label class="f slab">Dummy account</label>
     <div class="card">
       <div class="line"><span>Activate dummy account</span><input type="checkbox" class="tgl" id="dummyOn"></div>
-      <div class="hint">A second account with its own characters, personas and chats; your settings (proxies, prompts, styles, lorebooks) are copied into it once. Long press the title on the title screen to switch; in the dummy account it says Switch back.</div>
+      <div class="hint tip">Its own characters and chats; your settings are copied in once. To switch, long press the title on the title screen.</div>
       <div class="line"><span>Launch app into dummy account</span><input type="checkbox" class="tgl" id="dummyLaunch"></div>
-      <div class="hint">When the app starts, it opens in the dummy account. Switching back lasts until the app is closed.</div>
+      <div class="hint tip">Opens in the dummy account on every fresh start; switching back lasts until the app closes.</div>
       <div class="actions"><button class="btn" type="button" id="dummyReset">Reset dummy account</button></div>
     </div>
     </div>
@@ -3860,10 +3862,8 @@ function renderLayoutBox(box, scope) {
     add.onclick = () => { const nb = { id: uid(), name: 'New block', text: '', on: true, role: 'system', place: 'order' }; const at = blocks.findIndex(x => x.key === 'chat'); blocks.splice(at < 0 ? blocks.length : at, 0, nb); openBlocks.add(nb.id); save(); rerender(); };
     box.append(add);
   }
-  const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '10px';
-  h.textContent = (fixed ? 'Standard is the app\'s own layout and can\'t be changed: tap + New for an editable copy. ' : '')
-    + 'System blocks above Chat form the system prompt; other roles there become messages before the chat. Blocks below Chat come after it (system text is added to your last message). "Inside the chat" puts a block that many messages from the end. The card reminder, author\'s note and character\'s note keep their own places.'
-    + (chat ? ' Layouts are shared with Settings and other chats.' : ' Long press a layout to duplicate, rename or delete it.');
+  const h = document.createElement('div'); h.className = 'hint tip'; h.dataset.at = 'lblLayout'; h.style.marginTop = '10px';
+  h.textContent = 'Above Chat: system blocks form the system prompt. Below Chat: after the messages. Inside the chat: that many messages back. Long press a layout to duplicate or delete it.';
   box.append(h);
 }
 
@@ -8175,11 +8175,59 @@ function renderPromptBox(box, scope) {
   const add = document.createElement('button'); add.type = 'button'; add.className = 'btn'; add.textContent = '+ New prompt';
   add.onclick = () => { const it = { id: uid(), name: `Prompt ${promptLib().length + 1}`, text: '' }; promptLib().push(it); openPrompts.add(scope + it.id); saveCfg(); renderPromptBox(box, scope); };
   const a = document.createElement('div'); a.className = 'actions'; a.append(add);
-  const hint = document.createElement('div'); hint.className = 'hint';
-  hint.textContent = (sel && items.some(x => x.id === sel) ? '' : 'No prompt chosen: none is sent. ') + 'Tap the dot to choose which prompt is used (tap it again for none). Tap a name to open it.';
+  const hint = document.createElement('div'); hint.className = 'hint tip'; hint.dataset.at = 'lblPrompts';
+  hint.textContent = 'Tap the dot to choose which prompt is used (again for none), a name to open it.';
   box.append(a, hint);
+  if (!(sel && items.some(x => x.id === sel))) { const st = document.createElement('div'); st.className = 'hint'; st.textContent = 'No prompt chosen: none is sent.'; box.append(st); }
   requestAnimationFrame(() => autosizeAll(box));
 }
+// ---------- ⓘ: each explanation sits folded away; the ⓘ next to its setting's name shows it ----------
+// The name is found from where the explanation sits (the line, label or fold title above it), or named with data-at.
+let tipN = 0;
+function tipAnchor(h) {
+  if (h.dataset.at) return $(h.dataset.at);
+  let n = h;
+  for (let up = 0; up < 4 && n; up++) {
+    for (let p = n.previousElementSibling; p; p = p.previousElementSibling) {
+      if (p.matches('.line')) return p.querySelector(':scope > span') || p;
+      if (p.matches('label.f, p.sub')) return p;
+      if (p.matches('summary')) return p.querySelector(':scope > span') || p;
+      if (p.matches('.hint.tip, .srow, details, .card')) return null;
+    }
+    n = n.parentElement;
+    if (!n || n.matches('details.sec, .page-inner, .view')) return null;
+    if (n.matches('details')) { const sm = n.querySelector(':scope > summary'); return sm.querySelector(':scope > span') || sm; }
+  }
+  return null;
+}
+function tipify(root) {
+  for (const h of root.querySelectorAll('.hint.tip:not([data-tipfor])')) {
+    const a = tipAnchor(h);
+    if (!a) { h.classList.remove('tip'); continue; } // nothing to put the ⓘ on: the explanation just shows
+    let ib = a.querySelector(':scope > .ib');
+    if (!ib) {
+      ib = document.createElement('button'); ib.type = 'button'; ib.className = 'ib'; ib.dataset.tip = 't' + (++tipN);
+      ib.setAttribute('aria-label', 'Explanation'); ib.setAttribute('aria-expanded', 'false');
+      a.insertBefore(ib, a.querySelector(':scope > .tgt, :scope > .omark'));
+    }
+    h.dataset.tipfor = ib.dataset.tip;
+    h.classList.toggle('show', ib.classList.contains('on'));
+  }
+}
+document.addEventListener('click', e => {
+  const ib = e.target.closest?.('.ib'); if (!ib) return;
+  e.preventDefault(); e.stopPropagation();
+  const on = !ib.classList.contains('on');
+  ib.classList.toggle('on', on); ib.setAttribute('aria-expanded', String(on));
+  for (const h of document.querySelectorAll(`.hint.tip[data-tipfor="${ib.dataset.tip}"]`)) h.classList.toggle('show', on);
+  const d = ib.closest('summary')?.parentElement; if (on && d && !d.open) d.open = true;
+}, true);
+// lists that are drawn again (proxies, presets, prompts, the layout) get their explanation paired again
+for (const id of ['settings', 'chatset']) {
+  tipify($(id));
+  new MutationObserver(() => tipify($(id))).observe($(id), { childList: true, subtree: true });
+}
+
 // ---------- Chat settings: what this chat uses (the accent marks what's set for this chat), and this chat's own things ----------
 const CHEV = '<svg class="cs-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 const onOff = v => v ? 'on' : 'off';
@@ -8546,7 +8594,7 @@ function renderPresetBox(box, scope) {
     box.append(row);
   }
   box.append(more);
-  { const n = document.createElement('div'); n.className = 'hint'; n.style.marginTop = '10px'; n.textContent = (chat ? 'Presets are shared with Settings and other chats. ' : '') + 'Long press a preset to duplicate it.'; box.append(n); }
+  { const n = document.createElement('div'); n.className = 'hint tip'; n.dataset.at = 'lblPreset'; n.style.marginTop = '10px'; n.textContent = 'Long press a preset to duplicate it.'; box.append(n); }
   if (!locked && list.length > 1) {
     const acts = document.createElement('div'); acts.className = 'actions';
     const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Delete this preset';
@@ -8731,8 +8779,9 @@ function renderProxyBox(box, kind, scope) {
     ]);
     a.append(imp);
   }
-  const hint = document.createElement('div'); hint.className = 'hint';
-  hint.textContent = (list.length ? 'Tap a proxy to use it and see its settings. Long press to duplicate or move it.' : 'No proxy yet. Tap + New.') + (chat ? ' Saved proxies are shared with Settings and other chats.' : '');
+  const hint = document.createElement('div'); hint.className = list.length ? 'hint tip' : 'hint';
+  if (list.length) hint.dataset.at = kind === 'img' ? 'lblImgProxy' : 'lblProxy';
+  hint.textContent = list.length ? 'Tap a proxy to use it and see its settings. Long press to duplicate or move it.' : 'No proxy yet. Tap + New.';
   box.append(a, hint);
 
   function proxyBody(body, pr) {
@@ -8848,7 +8897,7 @@ const litSeg = (el, v) => { for (const b of el.children) b.classList.toggle('on'
 function syncImgMode() {
   const m = imgModeOf(null);
   litSeg($('gImgMode'), m); $('gImgOn').hidden = m === 'off';
-  $('gImgModeHint').textContent = IMG_MODE_TEXT[m] + ' A chat can have its own (Chat settings → Change for this chat).';
+  $('gImgModeHint').textContent = IMG_MODE_TEXT[m];
 }
 $('gImgMode').onclick = e => {
   const v = e.target.closest('button')?.dataset.v; if (!v) return;
