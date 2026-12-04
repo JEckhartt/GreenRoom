@@ -1281,6 +1281,21 @@
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .folder-items { border-top: 1px solid var(--line); padding: 14px 0 6px; gap: 24px 14px; }
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .grid-chat { margin-top: 10px; }
   .lore-intro { margin: -4px 2px 16px; }
+  details.pmore[open] { padding-bottom: 4px; }
+  details.pmore > details.prow { margin-left: 12px; }
+  details.pmore > summary + details.prow { border-top: 0; }
+  /* Settings: group headers say what's inside; labels above cards; a row that opens somewhere else; a setting just jumped to */
+  #settings details.sec > summary .gsub { display: block; margin-top: 5px; font-size: 12.5px; letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--ink-soft); line-height: 1.35; }
+  #settings .slab { font-size: 10.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); margin: 14px 2px 6px; }
+  #settings details.sec > .slab:first-of-type { margin-top: 4px; }
+  .srow { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 2px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+  .srow > span { flex: 1; }
+  .srow > em { font-style: normal; color: var(--ink-soft); font-size: 14px; }
+  .srow::after { content: ''; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); margin-right: 4px; opacity: .6; }
+  #lookBlock .lk-sub { margin: 18px 0 0; }
+  #lookBlock .lk-sub:first-of-type { margin-top: 8px; }
+  .lit { animation: lit 1.6s ease-out; border-radius: 8px; }
+  @keyframes lit { 0%, 35% { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent); } 100% { background: transparent; box-shadow: 0 0 0 6px transparent; } }
   .lb-budget { margin: 0 0 18px; }
   .lb-budget .line { padding-top: 0; }
   .lb-budget .line > label { font-size: 15px; }
@@ -1609,22 +1624,6 @@
   <button type="button" data-act="prompts" class="small">Edit these prompts</button>
 </div>
 
-<section id="helpers" class="view" aria-label="Writing help">
-  <div class="page-head"><button class="back" data-close="helpers" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Writing help</h1><button class="act" id="hpSave" type="button">Save</button></div>
-  <div class="page-body"><div class="page-inner">
-    <p class="group-title">Enhance my message</p>
-    <div class="card">
-      <textarea id="hpEnhance"></textarea>
-      <div class="hint">Used by Enhance my message: the AI rewrites what you typed following this prompt. {{char}} and {{user}} are filled in.</div>
-    </div>
-    <p class="group-title">Write for me</p>
-    <div class="card">
-      <textarea id="hpWrite"></textarea>
-      <div class="hint">Used by Write for me: the AI writes your next message. Anything already in the text box is passed along as an idea.</div>
-    </div>
-  </div></div>
-</section>
-
 <section id="chatimgs" class="view" aria-label="Images in this chat">
   <div class="page-head"><button class="back" data-close="chatimgs" type="button" aria-label="Chat"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="ciTitle"></h1><span></span></div>
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
@@ -1662,19 +1661,9 @@
       <div class="hint" id="csVecHint">Recalls moments from long ago in this chat that fit what you write now. Follows Settings → Extras until you change it here.</div>
       <div class="vec-row"><span class="hint" id="csVecState" style="margin:0"></span><button class="btn" type="button" id="csVecNow">Index now</button></div>
       <div class="actions" id="sumActs" hidden><button class="btn primary" type="button" id="sumBtn" style="padding:10px 18px">Summarize</button></div>
-      <details class="edf" id="sumFold">
-        <summary>Memory prompt</summary>
-        <textarea id="sumPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
-        <div class="hint">Shared by all chats. Once filled in, the Summarize / Update memory button appears. It gets the current memory plus the chat since the last update. {{char}} and {{user}} are filled in.</div>
-        <div class="actions"><button class="btn" type="button" id="sumExample">Use the GreenRoom memory prompt</button></div>
-      </details>
+      <div class="hint" id="sumSetup" hidden>Summarize needs a memory prompt: <a href="#" id="sumSetupGo">Settings → Prompt → Memory prompt</a>.</div>
     </div>
     </details>
-    <div class="hint" style="margin:10px 4px 0">
-      <b>About the context window.</b> A model only sees a limited amount of text (its context window, in tokens). In a long chat the oldest messages fall out and the character forgets them.
-      Summarize regularly: it writes the not-yet-summarized part into Memory, which is always sent. Summarizing itself also needs the unsummarized part to fit, so don't wait too long.
-      Set a context size a bit below your model's limit (Proxy tab or Settings → Generation), or pick a model with a larger context.
-    </div>
   </div>
   <div class="page-inner cs-pane" data-t="1" hidden>
     <details class="sec" id="bgFold">
@@ -1964,36 +1953,13 @@
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
     <h2 class="ed-title">Settings</h2>
 
-    <details class="sec" data-sec="proxy">
-    <summary class="group-title">Proxy</summary>
+    <details class="sec" data-sec="model">
+    <summary class="group-title"><span class="gt">Model<small class="gsub">Proxy · generation preset · context size · show thinking</small></span></summary>
+    <label class="f slab">Proxy</label>
     <div class="card" id="gProxyBox"></div>
-    </details>
-
-    <details class="sec" data-sec="image-proxy">
-    <summary class="group-title">Image proxy</summary>
-    <div class="card" style="margin-bottom:10px">
-      <div class="line" style="padding-top:12px"><span>Enable</span><input type="checkbox" class="tgl" data-k="genImages"></div>
-      <div class="hint">On: the character can send images, made with the image proxy below. Off: a regular chat: no images made or sent to the AI, image buttons hidden. Can be changed per chat in Chat settings → Image proxy.</div>
-    </div>
-    <div class="card" style="margin-bottom:10px">
-      <div class="line" style="padding-top:12px"><span>Image prompt</span></div>
-      <textarea id="imgPrompt" data-k="imgPrompt" placeholder="e.g. Realistic 4K photo. Natural light."></textarea>
-      <div class="hint">Sent to the image proxy with every image, before the description of the picture. {{char}} and {{user}} are filled in. Empty: nothing extra is sent. A chat can have its own (Chat settings → Image proxy).</div>
-    </div>
-    <div class="card" id="gImgBox"></div>
-    </details>
-
-    <details class="sec" data-sec="generation">
-    <summary class="group-title">Generation</summary>
+    <label class="f slab">Generation preset</label>
     <div class="card" id="gPresetBox"></div>
     <div class="card prows" style="margin-top:10px">
-      <details class="prow" data-sec="gen-thinking">
-        <summary><span>Show the AI's thinking</span><em id="sumThinking"></em></summary>
-        <div class="hint">Some models ("reasoning" models) think before they answer.
-On: you can read that thinking, folded above the reply. Off: it's hidden.
-It is never sent back to the AI.</div>
-        <div class="line"><span>Show it</span><input type="checkbox" class="tgl" data-k="showThinking"></div>
-      </details>
       <details class="prow" data-sec="gen-context">
         <summary><span>Context size</span><em id="sumContext"></em></summary>
         <div class="hint">The most the AI gets per request, in tokens (100 tokens ≈ 75 words): everything counts, prompts, notes and lorebook entries included. When it's more, the oldest messages of the chat are left out; prompts and notes always go. Counted with the GPT-4o tokenizer, with 5% to spare because other models count a little differently (What was sent shows the count).
@@ -2001,11 +1967,18 @@ Set it a little below your model's limit, e.g. 30000 for a 32k model.
 Empty = send everything.</div>
         <input id="contextSize" data-k="contextSize" type="number" inputmode="numeric" min="0" step="1000" placeholder="No limit">
       </details>
+      <details class="prow" data-sec="gen-thinking">
+        <summary><span>Show the AI's thinking</span><em id="sumThinking"></em></summary>
+        <div class="hint">Some models ("reasoning" models) think before they answer.
+On: you can read that thinking, folded above the reply. Off: it's hidden.
+It is never sent back to the AI.</div>
+        <div class="line"><span>Show it</span><input type="checkbox" class="tgl" data-k="showThinking"></div>
+      </details>
     </div>
     </details>
 
     <details class="sec" data-sec="prompt">
-    <summary class="group-title">Prompt</summary>
+    <summary class="group-title"><span class="gt">Prompt<small class="gsub">System prompts · layout · forbidden words · card reminders · memory and writing help prompts</small></span></summary>
     <div class="card">
       <label class="f">System prompts</label>
       <div id="gPromptBox"></div>
@@ -2016,60 +1989,35 @@ Empty = send everything.</div>
       <div id="gLayoutBox"></div>
       <div class="actions"><button class="btn" type="button" id="stImport">Import SillyTavern preset</button></div>
     </div>
-    <details class="card fold" style="margin-top:10px"><summary class="sub" style="padding:14px 0">Macros you can use</summary>
-      <div class="hint" style="margin-top:0;white-space:pre-line">In prompts, layout blocks, cards, notes, persona, lorebook entries, prefill and stop strings:
-{{char}} · {{user}}: the names
-{{random:rain,sun,fog}}: one at random, each time
-{{pick:calm,grumpy,silly}}: one at random, but the same for the whole chat
-{{roll:d20}} · {{roll:2d6+1}}: dice
-{{time}} · {{date}} · {{weekday}}: now
-{{idle_duration}}: how long since your previous message
-{{lastMessage}} · {{lastUserMessage}} · {{lastCharMessage}}
-{{group}}: everyone in a group chat · {{charIfNotGroup}}
-{{model}}: the model's name
-{{newline}} · {{trim}} (removes the spaces and lines around it) · {{// a note to yourself}} (removed)
-Variables (per chat, see Chat settings → Prompt): {{getvar::mood}} · {{setvar::mood::angry}} · {{addvar::points::5}} · {{incvar::turn}} · {{decvar::turn}}
-Shared by all chats: {{getglobalvar::x}} · {{setglobalvar::x::y}} · {{addglobalvar::x::n}} · {{incglobalvar::x}} · {{decglobalvar::x}}
-The card as text: {{description}} (the personality field) · {{scenario}} · {{mesExamples}} · {{charDepthPrompt}} (character's note) · {{charPrompt}} · {{charInstruction}} · {{persona}}
-{{notChar}}: everyone but the one replying · {{groupNotMuted}}
-{{isodate}} · {{isotime}} · {{noop}} · {{reverse:text}}
-{{summary}}: the chat's Memory
-Old placeholders work too: &lt;USER&gt; · &lt;BOT&gt; / &lt;CHAR&gt; · &lt;GROUP&gt;
-Switches (newer SillyTavern presets): {{if .x}}…{{else}}…{{/if}} · {{#if .x}} keeps the spaces · {{if !.x}} · {{if {{getvar::x}}}}
-Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}} · {{.x == on}} (also != &gt; &lt;) · {{$x}} = shared · {{setvar::x}}longer text{{/setvar}}</div>
-      <label class="f">Shared variables</label>
-      <div id="gVars"></div>
-      <div class="actions"><button class="btn" type="button" id="gVarAdd">+ Add variable</button></div>
-    </details>
-    <div class="card" style="margin-top:8px">
-      <div class="line"><span>Repeat the character card near the latest message</span><input type="checkbox" class="tgl" data-k="cardRepeat"></div>
-      <div class="hint">Every reply already ends with a short reminder to stay true to the character card. This also sends the whole personality again right at your latest message, for characters that drift in long chats. Stronger, but it costs the card's tokens with every message. A chat can have its own setting (Chat settings → Prompt).</div>
-    </div>
-    </details>
-
-    <details class="sec" data-sec="chats">
-    <summary class="group-title">New chats</summary>
-    <div class="card">
-      <div class="line"><span>Wait before the AI writes the opening</span><input type="checkbox" class="tgl" id="openWait" data-k="openWait"></div>
-      <div class="hint">For characters whose opening the AI writes. Off: it starts writing as soon as the chat opens. On: the chat opens with a Start button, so you can change Chat settings first.</div>
-      <div class="hint">A new chat starts with the chat settings of the chat you used last (proxy, preset, prompt, style, image settings…), not its memory, author's note or lorebooks.</div>
-    </div>
-    </details>
-
-    <details class="sec" data-sec="forbidden">
-    <summary class="group-title">Forbidden words</summary>
-    <div class="card">
+    <div class="card prows" style="margin-top:10px">
+      <details class="prow" data-sec="p-forbidden"><summary><span>Forbidden words</span><em id="sumForbidden"></em></summary>
       <textarea id="forbidden" data-k="forbidden" placeholder="One per line or comma separated, e.g.&#10;shivers down the spine, ministrations"></textarea>
       <div class="hint">The AI is told never to use these words or phrases. Models follow this well, but it's an instruction, not a hard filter.</div>
+      </details>
+      <button type="button" class="srow" id="reminderRow"><span>Card reminder</span><em id="sumReminder"></em></button>
+      <div class="line"><span>Repeat the whole card near the newest message</span><input type="checkbox" class="tgl" data-k="cardRepeat"></div>
+      <div class="hint">Every reply already ends with a short reminder to stay true to the character card. This also sends the whole personality again right at your latest message, for characters that drift in long chats. Stronger, but it costs the card's tokens with every message. A chat can have its own setting (Chat settings → Prompt).</div>
+    </div>
+    <div class="card prows" style="margin-top:10px">
+      <details class="prow" data-sec="p-memory"><summary><span>Memory prompt</span><em id="sumMemPrompt"></em></summary>
+        <textarea id="sumPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
+        <div class="hint">Used by Summarize / Update memory in Chat settings, for every chat; the button only shows once this is filled in. It gets the current memory plus the chat since the last update. {{char}} and {{user}} are filled in.</div>
+        <div class="actions"><button class="btn" type="button" id="sumExample">Use the GreenRoom memory prompt</button></div>
+      </details>
+      <details class="prow" data-sec="p-help" id="helpFold"><summary><span>Writing help prompts</span><em>Enhance · Write for me</em></summary>
+        <label class="f" for="hpEnhance">Enhance my message</label>
+        <textarea id="hpEnhance"></textarea>
+        <div class="hint">Used by Enhance my message (long press send): the AI rewrites what you typed following this prompt. {{char}} and {{user}} are filled in.</div>
+        <label class="f" for="hpWrite">Write for me</label>
+        <textarea id="hpWrite"></textarea>
+        <div class="hint">Used by Write for me: the AI writes your next message. Anything already in the text box is passed along as an idea.</div>
+        <div class="actions"><button class="btn" type="button" id="hpSave">Save</button></div>
+      </details>
     </div>
     </details>
 
-    <details class="sec" data-sec="style">
-    <summary class="group-title">Style</summary>
-    <details class="card fold" data-sec="style-saved">
-      <summary class="sub">Saved styles</summary>
-      <div id="gStylesBox"></div>
-    </details>
+    <details class="sec" data-sec="look">
+    <summary class="group-title"><span class="gt">Look<small class="gsub">Theme · fonts &amp; text · layout · saved styles</small></span></summary>
     <div id="globalLookHost"><div id="lookBlock">
     <div class="preview-wrap">
       <div class="seg" id="styleTarget">
@@ -2082,7 +2030,6 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <div class="msg ai"><span class="txt" data-rich>"Of course." *She pulls the blanket closer.* The rain **always** sounds ~~boring~~ different at night.&#10;&#10;> Old memory: the `porch` light.</span></div>
     </div>
     </div>
-
 
     <details class="card fold" data-sec="look-theme" id="lookThemeFold">
       <summary class="sub">Theme</summary>
@@ -2101,6 +2048,44 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
     </div>
       </div>
     </details>
+
+    <details class="card fold" data-sec="look-text">
+      <summary class="sub">Fonts &amp; text <span class="tgt" style="font-weight:400;color:var(--ink-soft)"></span></summary>
+      <p class="sub lk-sub">Font</p>
+      <div class="fonts" id="fonts"></div>
+      <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" hidden>
+          <p class="sub lk-sub">Text style</p>
+      <div class="line"><span>Size</span><output data-out="fs"></output></div>
+      <input type="range" data-k="fs" min="13" max="28" step="1">
+      <div class="line"><span>Boldness</span><output data-out="fw"></output></div>
+      <input type="range" data-k="fw" min="300" max="700" step="100">
+      <div class="line"><span>Line height</span><output data-out="lh"></output></div>
+      <input type="range" data-k="lh" min="1.2" max="2.2" step="0.05">
+      <div class="line"><span>Letter spacing</span><output data-out="ls"></output></div>
+      <input type="range" data-k="ls" min="-0.03" max="0.12" step="0.01">
+      <div class="line"><span>Glow</span><input type="checkbox" class="tgl" data-k="glow"></div>
+          <p class="sub lk-sub">Text color</p>
+      <div class="seg" data-k="colorMode" style="margin-top:10px">
+        <button type="button" data-v="theme">Theme</button>
+        <button type="button" data-v="solid">Solid</button>
+        <button type="button" data-v="gradient">Gradient</button>
+      </div>
+      <div id="colorControls">
+        <div class="colors">
+          <label>Color <input type="color" data-k="c1"></label>
+          <label data-grad>to <input type="color" data-k="c2"></label>
+        </div>
+        <div data-grad>
+          <div class="gradbar" id="gradbar"></div>
+          <div class="line"><span>Angle</span><output data-out="angle"></output></div>
+          <input type="range" data-k="angle" min="0" max="360" step="5">
+          <div class="presets" id="presets"></div>
+        </div>
+      </div>
+          <p class="sub lk-sub">Markdown</p>
+      <div class="hint" style="margin-top:0">Give each kind of formatting its own color. Only used in chats.</div>
+      <div id="mdRows"></div>
+        </details>
 
     <details class="card fold" data-sec="look-layout">
       <summary class="sub">Layout</summary>
@@ -2162,58 +2147,26 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       </div>
       <div class="hint">Appear: the reply is written out of sight (typing dots) and shows when it's finished. Fade in: it starts showing once the AI is a little ahead, each new bit fading in, while the AI keeps writing ahead. Slide up: you watch it being written.</div>
     </details>
-
-    <details class="card fold" data-sec="look-fonts">
-      <summary class="sub">Font <span class="tgt" style="font-weight:400;color:var(--ink-soft)"></span></summary>
-      <div class="fonts" id="fonts"></div>
-      <input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" hidden>
-    </details>
-
-    <details class="card fold" data-sec="look-ai-text">
-      <summary class="sub">Text style <span class="tgt" style="font-weight:400;color:var(--ink-soft)"></span></summary>
-      <div class="line"><span>Size</span><output data-out="fs"></output></div>
-      <input type="range" data-k="fs" min="13" max="28" step="1">
-      <div class="line"><span>Boldness</span><output data-out="fw"></output></div>
-      <input type="range" data-k="fw" min="300" max="700" step="100">
-      <div class="line"><span>Line height</span><output data-out="lh"></output></div>
-      <input type="range" data-k="lh" min="1.2" max="2.2" step="0.05">
-      <div class="line"><span>Letter spacing</span><output data-out="ls"></output></div>
-      <input type="range" data-k="ls" min="-0.03" max="0.12" step="0.01">
-      <div class="line"><span>Glow</span><input type="checkbox" class="tgl" data-k="glow"></div>
-    </details>
-
-    <details class="card fold" data-sec="look-ai-text-color">
-      <summary class="sub">Text color <span class="tgt" style="font-weight:400;color:var(--ink-soft)"></span></summary>
-      <div class="seg" data-k="colorMode" style="margin-top:10px">
-        <button type="button" data-v="theme">Theme</button>
-        <button type="button" data-v="solid">Solid</button>
-        <button type="button" data-v="gradient">Gradient</button>
-      </div>
-      <div id="colorControls">
-        <div class="colors">
-          <label>Color <input type="color" data-k="c1"></label>
-          <label data-grad>to <input type="color" data-k="c2"></label>
-        </div>
-        <div data-grad>
-          <div class="gradbar" id="gradbar"></div>
-          <div class="line"><span>Angle</span><output data-out="angle"></output></div>
-          <input type="range" data-k="angle" min="0" max="360" step="5">
-          <div class="presets" id="presets"></div>
-        </div>
-      </div>
-    </details>
-
-    <details class="card fold" data-sec="look-quotes">
-      <summary class="sub">Markdown <span class="tgt" style="font-weight:400;color:var(--ink-soft)"></span></summary>
-      <div class="hint" style="margin-top:0">Give each kind of formatting its own color. Only used in chats.</div>
-      <div id="mdRows"></div>
+    </div></div>
+    <details class="card fold" data-sec="style-saved">
+      <summary class="sub">Saved styles</summary>
+      <div id="gStylesBox"></div>
     </details>
     <div class="actions" id="resetRow"><button class="btn" type="button" id="resetLook">Reset style</button></div>
-    </div></div>
     </details>
 
-    <details class="sec" data-sec="extras">
-    <summary class="group-title">Extras</summary>
+    <details class="sec" data-sec="features">
+    <summary class="group-title"><span class="gt">Features<small class="gsub">Images · vector storage · replace rules · AI-written openings</small></span></summary>
+    <label class="f slab">Images</label>
+    <div class="card">
+      <div class="line" style="padding-top:12px"><span>Enable</span><input type="checkbox" class="tgl" data-k="genImages"></div>
+      <div class="hint">On: the character can send images, made with the image proxy below. Off: a regular chat: no images made or sent to the AI, image buttons hidden. Can be changed per chat in Chat settings → Image proxy.</div>
+      <div class="line" style="padding-top:12px"><span>Image prompt</span></div>
+      <textarea id="imgPrompt" data-k="imgPrompt" placeholder="e.g. Realistic 4K photo. Natural light."></textarea>
+      <div class="hint">Sent to the image proxy with every image, before the description of the picture. {{char}} and {{user}} are filled in. Empty: nothing extra is sent. A chat can have its own (Chat settings → Image proxy).</div>
+      <label class="f">Image proxy</label>
+      <div id="gImgBox"></div>
+    </div>
     <div class="card">
       <label class="f" style="margin-top:12px">Vector storage</label>
       <div class="hint" style="margin-top:0">A long-term memory that searches by meaning: with every message, the moments from long ago in the same chat that fit what you write now are given to the AI again. Works with any chat model; the searching is done by an embedding model through OpenRouter.</div>
@@ -2236,29 +2189,16 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <div id="ruleList"></div>
       <div class="actions"><button class="btn" type="button" id="ruleAdd">+ Add rule</button><button class="btn" type="button" id="ruleDescribe">Describe it…</button></div>
     </div>
-    </details>
-
-    <details class="sec" data-sec="janitor">
-    <summary class="group-title">JanitorAI</summary>
-    <div class="card" style="padding-top:14px">
-      <button class="btn" type="button" id="goJanitor" style="width:100%">Connect to JanitorAI</button>
-      <div class="hint">Import chats, characters and custom prompts, find missing definitions on JannyAI, open the site or log out.</div>
+    <div class="card" style="margin-top:8px">
+      <div class="line"><span>AI-written openings: wait for Start</span><input type="checkbox" class="tgl" id="openWait" data-k="openWait"></div>
+      <div class="hint">For characters whose opening the AI writes. Off: it starts writing as soon as the chat opens. On: the chat opens with a Start button, so you can change Chat settings first.</div>
+      <div class="hint">A new chat starts with the chat settings of the chat you used last (proxy, preset, prompt, style, image settings…), not its memory, author's note or lorebooks.</div>
     </div>
     </details>
 
-    <details class="sec" data-sec="privacy" id="privacySec">
-    <summary class="group-title">Privacy</summary>
-    <div class="card">
-      <div class="line"><span>Activate dummy account</span><input type="checkbox" class="tgl" id="dummyOn"></div>
-      <div class="hint">A second account with its own characters, personas and chats; your settings (proxies, prompts, styles, lorebooks) are copied into it once. Long press the title on the title screen to switch; in the dummy account it says Switch back.</div>
-      <div class="line"><span>Launch app into dummy account</span><input type="checkbox" class="tgl" id="dummyLaunch"></div>
-      <div class="hint">When the app starts, it opens in the dummy account. Switching back lasts until the app is closed.</div>
-      <div class="actions"><button class="btn" type="button" id="dummyReset">Reset dummy account</button></div>
-    </div>
-    </details>
-
-    <details class="sec" data-sec="backup">
-    <summary class="group-title">Backup</summary>
+    <details class="sec" data-sec="data">
+    <summary class="group-title"><span class="gt">Data<small class="gsub">Backup · JanitorAI</small></span></summary>
+    <label class="f slab">Backup</label>
     <div class="card">
       <div class="actions">
         <button class="btn" type="button" id="bkExport">Export backup</button>
@@ -2267,18 +2207,46 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <input type="file" id="bkFile" accept="application/json,.json" hidden>
       <div class="hint">Export saves all characters, personas, chats, images and settings (API keys included) in one file. Keep it in Files or iCloud Drive. Import restores it after reinstalling or on another phone, and replaces everything currently in the app.</div>
     </div>
+    <label class="f slab">JanitorAI</label>
+    <div class="card" style="padding-top:14px">
+      <button class="btn" type="button" id="goJanitor" style="width:100%">Connect to JanitorAI</button>
+      <div class="hint">Import chats, characters and custom prompts, find missing definitions on JannyAI, open the site or log out.</div>
+    </div>
     </details>
 
-    <details class="sec" data-sec="builtins">
-    <summary class="group-title">Built-in prompts</summary>
+    <details class="sec" data-sec="hood">
+    <summary class="group-title"><span class="gt">Under the hood<small class="gsub">Built-in prompts · macro reference · debug · dummy account</small></span></summary>
+    <label class="f slab">Built-in prompts</label>
     <div class="card">
       <div class="hint" style="padding-top:12px;margin-top:0">Every prompt the app writes and sends on its own: around your chats, for pictures, memory, stories, character and lorebook tools.</div>
       <div class="actions"><button class="btn" type="button" id="bpOpen">See built-in prompts</button></div>
     </div>
+    <details class="card fold" data-sec="h-macros" style="margin-top:10px"><summary class="sub" style="padding:14px 0">Macro reference</summary>
+      <div class="hint" style="margin-top:0;white-space:pre-line">In prompts, layout blocks, cards, notes, persona, lorebook entries, prefill and stop strings:
+{{char}} · {{user}}: the names
+{{random:rain,sun,fog}}: one at random, each time
+{{pick:calm,grumpy,silly}}: one at random, but the same for the whole chat
+{{roll:d20}} · {{roll:2d6+1}}: dice
+{{time}} · {{date}} · {{weekday}}: now
+{{idle_duration}}: how long since your previous message
+{{lastMessage}} · {{lastUserMessage}} · {{lastCharMessage}}
+{{group}}: everyone in a group chat · {{charIfNotGroup}}
+{{model}}: the model's name
+{{newline}} · {{trim}} (removes the spaces and lines around it) · {{// a note to yourself}} (removed)
+Variables (per chat, see Chat settings → Prompt): {{getvar::mood}} · {{setvar::mood::angry}} · {{addvar::points::5}} · {{incvar::turn}} · {{decvar::turn}}
+Shared by all chats: {{getglobalvar::x}} · {{setglobalvar::x::y}} · {{addglobalvar::x::n}} · {{incglobalvar::x}} · {{decglobalvar::x}}
+The card as text: {{description}} (the personality field) · {{scenario}} · {{mesExamples}} · {{charDepthPrompt}} (character's note) · {{charPrompt}} · {{charInstruction}} · {{persona}}
+{{notChar}}: everyone but the one replying · {{groupNotMuted}}
+{{isodate}} · {{isotime}} · {{noop}} · {{reverse:text}}
+{{summary}}: the chat's Memory
+Old placeholders work too: &lt;USER&gt; · &lt;BOT&gt; / &lt;CHAR&gt; · &lt;GROUP&gt;
+Switches (newer SillyTavern presets): {{if .x}}…{{else}}…{{/if}} · {{#if .x}} keeps the spaces · {{if !.x}} · {{if {{getvar::x}}}}
+Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}} · {{.x == on}} (also != &gt; &lt;) · {{$x}} = shared · {{setvar::x}}longer text{{/setvar}}</div>
+      <label class="f">Shared variables</label>
+      <div id="gVars"></div>
+      <div class="actions"><button class="btn" type="button" id="gVarAdd">+ Add variable</button></div>
     </details>
-
-    <details class="sec" data-sec="debug">
-    <summary class="group-title">Debug</summary>
+    <label class="f slab">Debug</label>
     <div class="card">
       <div class="line" style="padding-top:12px"><span>Spacing dot in chats</span><input type="checkbox" class="tgl" id="gapDotOn"></div>
       <div class="hint">A small dot in every chat: drag it anywhere, press and hold it for a slider that sets the space between messages, live.</div>
@@ -2288,6 +2256,16 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
         <button class="btn" type="button" id="dbgClear">Clear log</button>
       </div>
       <div class="hint">For when the app crashes or something goes wrong: share this file when you report it. It holds errors, crashes, storage use and chat sizes, but no messages, prompts or API keys.</div>
+    </div>
+    <div id="privacySec">
+    <label class="f slab">Dummy account</label>
+    <div class="card">
+      <div class="line"><span>Activate dummy account</span><input type="checkbox" class="tgl" id="dummyOn"></div>
+      <div class="hint">A second account with its own characters, personas and chats; your settings (proxies, prompts, styles, lorebooks) are copied into it once. Long press the title on the title screen to switch; in the dummy account it says Switch back.</div>
+      <div class="line"><span>Launch app into dummy account</span><input type="checkbox" class="tgl" id="dummyLaunch"></div>
+      <div class="hint">When the app starts, it opens in the dummy account. Switching back lasts until the app is closed.</div>
+      <div class="actions"><button class="btn" type="button" id="dummyReset">Reset dummy account</button></div>
+    </div>
     </div>
     </details>
 
@@ -2841,7 +2819,12 @@ function bpApply(id, text, vals) {
 }
 // ---------- the page ----------
 let bpEditing = false;
-function openBuiltins() { bpEditing = false; bpRender(); $('builtins').querySelector('.page-body').scrollTop = 0; openView('builtins'); }
+// focus: open one prompt (its group + name) and scroll to it
+function openBuiltins(focus) {
+  bpEditing = false; bpRender(); const body = $('builtins').querySelector('.page-body'); body.scrollTop = 0; openView('builtins');
+  const d = focus && [...$('bpBox').querySelectorAll('details')].find(x => x.dataset.k === focus);
+  if (d) { d.open = true; requestAnimationFrame(() => requestAnimationFrame(() => { body.scrollTop += d.getBoundingClientRect().top - body.getBoundingClientRect().top - 8; })); }
+}
 function bpRender() {
   const box = $('bpBox'), E = bpEdits(), open = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.k));
   box.innerHTML = '';
@@ -2858,12 +2841,12 @@ function bpRender() {
       let tm; ta.oninput = () => { autosize(ta); clearTimeout(tm); tm = setTimeout(() => {
         const v = ta.value.replace(/^\n+|\n+$/g, ''), d = def.replace(/^\n+|\n+$/g, '');
         cfg.bpEdits = { ...bpEdits() }; if (v === d) delete cfg.bpEdits[id]; else cfg.bpEdits[id] = lead + v + trail;
-        saveCfg(); mark();
+        saveCfg(); mark(); syncPromptSums();
       }, 300); };
       const row = document.createElement('div'); row.className = 'bp-row';
       const tag = document.createElement('span'); tag.className = 'bp-edited'; tag.textContent = 'Edited';
       const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'bp-reset'; reset.textContent = 'Reset';
-      reset.onclick = () => { cfg.bpEdits = { ...bpEdits() }; delete cfg.bpEdits[id]; saveCfg(); ta.value = def.replace(/^\n+|\n+$/g, ''); autosize(ta); mark(); };
+      reset.onclick = () => { cfg.bpEdits = { ...bpEdits() }; delete cfg.bpEdits[id]; saveCfg(); ta.value = def.replace(/^\n+|\n+$/g, ''); autosize(ta); mark(); syncPromptSums(); };
       const mark = () => { const on = bpEdits()[id] != null; tag.hidden = reset.hidden = !on; };
       row.append(tag, reset); wrap.append(ta, row); host.append(wrap); mark(); requestAnimationFrame(() => autosize(ta));
     } else {
@@ -2894,12 +2877,12 @@ function bpRender() {
   const n = Object.keys(E).length;
   $('bpResetAll').hidden = !n; $('bpResetAll').textContent = `Reset all ${n} edited`;
 }
-$('bpOpen').onclick = openBuiltins;
+$('bpOpen').onclick = () => openBuiltins();
 $('bpEdit').onclick = () => {
   if (!bpEditing && !confirm('Edit the app\'s built-in prompts?\n\nThese are the instructions the app sends with every chat, picture, memory update and story. A change here changes how the AI behaves everywhere, and a mistake can break replies, pictures or stories.\n\nKeep the {{placeholders}}: they are filled in when it is sent. Reset puts the original back.')) return;
   bpEditing = !bpEditing; bpRender();
 };
-$('bpResetAll').onclick = () => { if (!confirm('Put every built-in prompt back to the original?')) return; delete cfg.bpEdits; saveCfg(); bpRender(); };
+$('bpResetAll').onclick = () => { if (!confirm('Put every built-in prompt back to the original?')) return; delete cfg.bpEdits; saveCfg(); bpRender(); syncPromptSums(); };
 // The chat redesign was undone: its builds switched the timestamps off once; switch them back on
 if (store.get('mig_timeDividers')) { cfg.showTimes = cfg.u_showTimes = true; store.set('cfg', cfg); store.del('mig_timeDividers'); }
 if ('textOnly' in cfg) { if (cfg.textOnly) cfg.genImages = false; delete cfg.textOnly; store.set('cfg', cfg); }
@@ -8111,8 +8094,6 @@ function albumOptions(a) {
 // ---------- Chat settings: memory + this chat's own style ----------
 function openChatSettings() {
   $('memory').value = cur.chat.memory || ''; syncMemSum();
-  $('sumPrompt').value = cfg.summaryPrompt || '';
-  $('sumFold').open = !cfg.summaryPrompt?.trim();
   syncSummary();
   renderProxyBoxes(); syncChatGen();
   $('csAutoPics').checked = cur.chat.autoPics !== false;
@@ -8383,11 +8364,15 @@ function renderPresetBox(box, scope) {
   tShow();
   box.append(tRow);
   // the rest
+  // the rarely used samplers fold away under More (at the end); the others are shown
+  const MORE = ['minP', 'topA', 'seed'], more = document.createElement('details'); more.className = 'prow pmore';
+  const moreSum = () => MORE.map(k => PRESET_FIELDS.find(f => f[0] === k)[1] + (pr[k] != null && pr[k] !== '' ? ' ' + pr[k] : '')).join(' · ');
+  { const sm = document.createElement('summary'), a = document.createElement('span'), v = document.createElement('em'); a.textContent = 'More'; v.textContent = moreSum(); sm.append(a, v); more.append(sm); more.setValue = () => { v.textContent = moreSum(); }; }
   for (const [k, label, step, ph, hint] of PRESET_FIELDS) {
     const i = lock(document.createElement('input')); i.type = 'number'; i.step = step; i.inputMode = 'decimal'; i.placeholder = ph + ' (empty = model default)'; i.value = pr[k] ?? '';
     const row = prow(label, pr[k] ?? 'default', hint, i);
-    i.oninput = () => { const v = i.value.trim(); if (v === '') delete pr[k]; else pr[k] = v; row.setValue(v === '' ? 'default' : v); saveCfg(); };
-    box.append(row);
+    i.oninput = () => { const v = i.value.trim(); if (v === '') delete pr[k]; else pr[k] = v; row.setValue(v === '' ? 'default' : v); if (MORE.includes(k)) more.setValue(); saveCfg(); };
+    (MORE.includes(k) ? more : box).append(row);
   }
   // reasoning effort (thinking models)
   {
@@ -8413,6 +8398,7 @@ function renderPresetBox(box, scope) {
     ta.oninput = () => { const v = ta.value; if (v.trim()) pr.stop = v; else delete pr.stop; row.setValue(v.trim() ? `${count(v)} set` : 'off'); saveCfg(); };
     box.append(row);
   }
+  box.append(more);
   { const n = document.createElement('div'); n.className = 'hint'; n.style.marginTop = '10px'; n.textContent = (chat ? 'Presets are shared with Settings and other chats. ' : '') + 'Long press a preset to duplicate it.'; box.append(n); }
   if (!locked && list.length > 1) {
     const acts = document.createElement('div'); acts.className = 'actions';
@@ -8755,11 +8741,12 @@ function syncSummary() {
   const b = document.createElement('span');
   if (ctx) { b.textContent = `context size ${ctx.toLocaleString()}`; if (tok > ctx * 0.6) b.className = 'warn'; }
   bar.append(a, b);
-  $('sumActs').hidden = !cfg.summaryPrompt?.trim();
+  $('sumActs').hidden = !cfg.summaryPrompt?.trim(); $('sumSetup').hidden = !!cfg.summaryPrompt?.trim();
   $('sumBtn').disabled = busy || !rest.length;
   if (!busy) $('sumBtn').textContent = (cur.chat.memory || '').trim() ? 'Update memory' : 'Summarize';
 }
-$('sumPrompt').addEventListener('input', () => { cfg.summaryPrompt = $('sumPrompt').value; saveCfg(); syncSummary(); });
+$('sumPrompt').addEventListener('input', () => { cfg.summaryPrompt = $('sumPrompt').value; saveCfg(); syncSummary(); syncPromptSums(); });
+$('sumSetupGo').onclick = e => { e.preventDefault(); openSettingAt('p-memory', 'sumPrompt'); };
 const MEMORY_PROMPT = "You keep {{char}}'s long-term memory of this roleplay with {{user}}. You get the current memory and the newest part of the chat. Return the complete updated memory.\n\nRules:\n- Keep the headings below. Update facts that changed, add what is new, and remove what is no longer true or no longer matters. Never drop something that still matters just to save space.\n- Facts, not prose: short bullet points, third person. Present tense for how things are now, past tense for events.\n- Be specific: names, places, objects, dates, amounts, promises, plans, nicknames, running jokes, and words that were said and still matter.\n- Leave out small talk, blow-by-blow scene detail and anything that will never matter again.\n- Keep the whole memory under about 1,200 words. When it grows, compress older events into fewer lines instead of cutting important ones.\n\n## Right now\nWhere they are, the date and time, what is happening, what was about to happen.\n\n## {{char}} and {{user}}\nTheir relationship as it is now, how it changed, promises and plans, nicknames and inside jokes.\n\n## People\nOne line each: name: who they are, how they relate to {{char}} and {{user}}, where things stand.\n\n## Places and things\nOne line each: places that matter, important objects, gifts, money.\n\n## Story so far\nThe key events in order, one line each; the older, the shorter.\n\n## Recent events\nThe last few scenes in a little more detail (3 to 6 lines). Replace this part completely each time.\n\nOutput only the memory, nothing else.";
 $('sumExample').onclick = () => {
   if ($('sumPrompt').value.trim() && !confirm('Replace your summary prompt with the example?')) return;
@@ -8790,8 +8777,7 @@ $('memory').addEventListener('input', () => syncSummary());
 // the memory text folds away (remembered); its heading says how long it is
 const syncMemSum = () => { const w = ($('memory').value.trim().match(/\S+/g) || []).length; $('memTextSum').textContent = w ? `Memory text · ${w.toLocaleString()} words` : 'Memory text · empty'; };
 $('memTextFold').open = store.get('memTextOpen', true);
-$('memTextFold').addEventListener('toggle', () => { if ($('memTextFold').open) { $('sumFold').open = false; toFoldTop($('memTextFold')); } });
-$('sumFold').addEventListener('toggle', () => { if ($('sumFold').open) { $('memTextFold').open = false; toFoldTop($('sumFold')); } });
+$('memTextFold').addEventListener('toggle', () => { if ($('memTextFold').open) toFoldTop($('memTextFold')); });
 $('memTextFold').addEventListener('toggle', () => { store.set('memTextOpen', $('memTextFold').open); if ($('memTextFold').open) autosize($('memory')); });
 $('memory').addEventListener('input', syncMemSum);
 $('memFold').open = store.get('memFoldOpen', true);
@@ -8800,7 +8786,6 @@ for (const [id, key] of [['bgFold', 'bgFoldOpen']]) {
   $(id).addEventListener('toggle', () => store.set(key, $(id).open));
 }
 $('memFold').addEventListener('toggle', () => { store.set('memFoldOpen', $('memFold').open); if ($('memFold').open) autosizeAll($('memFold')); });
-$('sumFold').addEventListener('toggle', () => { if ($('sumFold').open) autosizeAll($('sumFold')); });
 
 function renderCsLore() {
   if (!cur) return;
@@ -9084,7 +9069,7 @@ function initFolds() {
   const saved = store.get('folds', {});
   for (const d of document.querySelectorAll('#settings details[data-sec]')) {
     const k = d.dataset.sec;
-    d.open = k in saved ? saved[k] : (k === 'proxy' && !(api().url && api().model));
+    d.open = k in saved ? saved[k] : (k === 'model' && !(api().url && api().model));
     d.addEventListener('toggle', () => { const f = store.get('folds', {}); f[k] = d.open; store.set('folds', f); if (d.open) autosizeAll(d); });
   }
 }
@@ -9126,8 +9111,32 @@ async function debugReport() {
   ];
   return L.join('\n');
 }
+// Opens Settings at one setting (a data-sec key or an element id): its group and folds open, scrolled to it, briefly lit
+function openSettingAt(key, focusId) {
+  if (!$('settings').classList.contains('open')) openSettings(); else openView('settings');
+  const el = typeof key === 'string' ? document.querySelector(`#settings [data-sec="${key}"]`) || $(key) : key;
+  if (!el) return;
+  for (let d = el; d && d.id !== 'settings'; d = d.parentElement) if (d.tagName === 'DETAILS') d.open = true;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const box = $('settings').querySelector('.page-body');
+    box.scrollTop += el.getBoundingClientRect().top - box.getBoundingClientRect().top - 56;
+    el.classList.remove('lit'); void el.offsetWidth; el.classList.add('lit'); setTimeout(() => el.classList.remove('lit'), 1700);
+    if (focusId) setTimeout(() => $(focusId)?.focus({ preventScroll: true }), 300);
+  }));
+}
+// Settings → Prompt: what the folded rows hold
+function syncPromptSums() {
+  const n = String(cfg.forbidden || '').split(/[\n,]+/).filter(w => w.trim()).length;
+  $('sumForbidden').textContent = n ? `${n} word${n === 1 ? '' : 's'}` : 'none';
+  $('sumReminder').textContent = bpEdits()['chat-replies.character-card-reminder.1'] != null ? 'on · edited' : 'on · default';
+  $('sumMemPrompt').textContent = cfg.summaryPrompt?.trim() ? 'set' : 'empty';
+}
+$('forbidden').addEventListener('input', () => setTimeout(syncPromptSums));
+// Card reminder: the short note sent with every message; its text is a built-in prompt
+$('reminderRow').onclick = () => openBuiltins('Chat replies' + 'Character card reminder');
 function openSettings() {
   syncVecSettings(); renderRules(); renderLayoutBox($('gLayoutBox'), 'global'); renderCsVars(true);
+  $('sumPrompt').value = cfg.summaryPrompt || ''; syncHelpers(); syncPromptSums();
   syncDebug(); renderStyles(); renderPromptBox($('gPromptBox'), 'global');
   loadFonts(Object.keys(FONTS));
   renderProxyBoxes(); syncGenSummaries();
@@ -9789,15 +9798,15 @@ $('sendMenu').onclick = e => {
   if (!cfg[key]?.trim()) { toast('Save the prompt first, then use the button'); return openHelpers(key); }
   runHelper(act, input.value);
 };
-function openHelpers(focus) {
+// The writing help prompts live in Settings → Prompt → Writing help prompts
+function syncHelpers() {
   $('hpEnhance').value = cfg.enhancePrompt || BPS('writing-help.enhance-default', HELP_DEFAULTS.enhancePrompt);
   $('hpWrite').value = cfg.writePrompt || BPS('writing-help.write-for-me-default', HELP_DEFAULTS.writePrompt);
-  openView('helpers');
-  if (focus) setTimeout(() => $(focus === 'enhancePrompt' ? 'hpEnhance' : 'hpWrite').focus(), 350);
 }
+function openHelpers(focus) { openSettingAt('helpFold', focus === 'enhancePrompt' ? 'hpEnhance' : focus === 'writePrompt' ? 'hpWrite' : null); }
 $('hpSave').onclick = () => {
   cfg.enhancePrompt = $('hpEnhance').value.trim(); cfg.writePrompt = $('hpWrite').value.trim(); saveCfg();
-  toast('Saved. Long press send to use them.'); closeView('helpers');
+  toast('Saved. Long press send to use them.');
 };
 // Puts the AI's text in the text box; Retry / Delete (back to what you wrote) above it
 async function runHelper(mode, original) {

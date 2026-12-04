@@ -12,7 +12,7 @@ The title screen lists **Chats**, **Stories**, **Characters**, **Personas**, **L
 - The button next to **+** switches between a list and a compact list.
 - **Chats** has tabs under the search field: **Chats** (per character, pinned chats on top), **Groups** (your group chats) and **Folders**. The tabs scroll away with the list; the search field stays. While you search, all chats are searched and the tabs hide.
 - Long press a chat to **Pin chat** (marked with a pin; pinned chats sit at the very top of Chats and stay under the search field while you scroll; the bar under them, with its little arrow, folds them away and back with a tap or a swipe; they also stay in their usual place; long press again to unpin), **Change persona**, **Move to folder** (folders sit at the top of Chats; the chat also stays under its character; ⋯ on a folder renames or deletes it), **Rename** it (the name shows in the list), **Export** it (Text, Markdown, Web page, Rich text, JSON, JSON Lines or Spreadsheet) or **Delete** it. Swipe sideways over the list to go to the next or previous tab (Chats, Groups, Folders). **+** at the top right: start a new chat, or **Import chat** (pick the character and persona, then a SillyTavern `.jsonl`, a Green Room text export or a JSON file).
-- A new chat starts with the chat settings of the chat you used last (proxy, preset, prompt, style, image settings, real time…; not its memory, author's note or lorebooks). For characters whose opening the AI writes, Settings → New chats → **Wait before the AI writes the opening** shows a **Start** button first, so you can change Chat settings.
+- A new chat starts with the chat settings of the chat you used last (proxy, preset, prompt, style, image settings, real time…; not its memory, author's note or lorebooks). For characters whose opening the AI writes, Settings → Features → **AI-written openings: wait for Start** shows a **Start** button first, so you can change Chat settings.
 - A new chat is kept as soon as it has its first message; one you leave without writing anything is discarded.
 
 ### In a chat
@@ -31,7 +31,7 @@ The title screen lists **Chats**, **Stories**, **Characters**, **Personas**, **L
   - yours: **Edit** (then Send), **Resend**, **Copy**, **Pin**, **Branch from here**, **Delete**
   - the character's: **Edit** (saved in place), **Rewrite with a prompt** (first message only), **Create image**, **Copy**, **Pin**, **Branch from here**, **Delete**
   - Deleting removes everything after it; resending asks the AI again from there. Branch makes a new chat that continues from that message.
-- Long press the send button: **Enhance my message** (the AI rewrites what you typed) and **Write for me** (the AI writes your message), each with its own saved prompt. The result lands in the text box with **Retry** and **Delete**.
+- Long press the send button: **Enhance my message** (the AI rewrites what you typed) and **Write for me** (the AI writes your message), each with its own saved prompt (**Prompts** in the same menu opens them in Settings → Prompt → Writing help prompts). The result lands in the text box with **Retry** and **Delete**.
 - The **+** above the text field: **Upload image** › **Photos** (opens your photo library straight away), **Camera** (opens the camera) or **From album** (the character sees it; needs a chat model that accepts images), **Generate image** (a picture you send), **Upload file** (text, Markdown, JSON, CSV, HTML, PDF) and **Author's note** (a short instruction kept close to the newest messages).
 - Swipe right-to-left: search in this chat, pinned messages and all images.
 - Tap the character at the top for **Chat settings** (see below).
@@ -103,7 +103,7 @@ In the character editor (folded, under Character's note): **Main prompt for this
 
 ### Macros
 
-Placeholders filled in when a request is sent, in prompts, layout blocks, cards, notes, persona, lorebook entries, prefill and stop strings (the full list is in Settings → Prompt → Macros you can use): `{{char}}`, `{{user}}`, `{{random:a,b,c}}` (each time), `{{pick:a,b,c}}` (the same for the whole chat), `{{roll:d20}}` / `{{roll:2d6+1}}`, `{{time}}`, `{{date}}`, `{{weekday}}`, `{{idle_duration}}`, `{{lastMessage}}`, `{{lastUserMessage}}`, `{{lastCharMessage}}`, `{{group}}`, `{{charIfNotGroup}}`, `{{model}}`, `{{newline}}`, `{{trim}}`, `{{// comment}}`, chat variables `{{getvar::x}}`, `{{setvar::x::y}}`, `{{addvar::x::n}}`, `{{incvar::x}}`, `{{decvar::x}}`, the same shared by all chats (`{{getglobalvar::x}}` etc.; Settings → Prompt → Macros you can use → Shared variables), the card as text (`{{description}}` = the personality field, `{{personality}}` (empty when `{{description}}` is in the same text), `{{scenario}}`, `{{mesExamples}}`, `{{charDepthPrompt}}`, `{{persona}}`), `{{notChar}}`, `{{groupNotMuted}}`, `{{isodate}}`, `{{isotime}}`, `{{noop}}`, `{{reverse:text}}`. `{{summary}}` (the chat's Memory). SillyTavern's old placeholders `<USER>`, `<BOT>`, `<CHAR>`, `<GROUP>` and `<CHARIFNOTGROUP>` (any letter case) are filled in too. The newer SillyTavern syntax works too, so presets built with it (Pura, Sola, Deus Ex Machina, Voyage 6…) run with their switches: `{{if .x}}…{{else}}…{{/if}}`, `{{#if .x}}` (keeps the whitespace), `{{if !.x}}`, `{{if::{{persona}}}}`, `{{if {{getvar::x}}}}`, short variables `{{.x}}` (= `{{getvar::x}}`), `{{.x = v}}`, `{{.x += n}}`, `{{.x++}}`, `{{.x--}}`, comparisons `{{.x == v}}` (`!=`, `>`, `<`, `>=`, `<=`), shared ones with `$` (`{{$x}}`), and `{{setvar::x}}…{{/setvar}}`. Everything is worked out from top to bottom, so a switch sees the variables set above it; comments may hold macros. Variables are saved once per request. Within one request every text is filled once (same random result, a variable changes once); What was sent changes nothing. Variables can be seen and changed in Chat settings → Prompt → Variables. Unknown macros are left as they are.
+Placeholders filled in when a request is sent, in prompts, layout blocks, cards, notes, persona, lorebook entries, prefill and stop strings (the full list is in Settings → Under the hood → Macro reference): `{{char}}`, `{{user}}`, `{{random:a,b,c}}` (each time), `{{pick:a,b,c}}` (the same for the whole chat), `{{roll:d20}}` / `{{roll:2d6+1}}`, `{{time}}`, `{{date}}`, `{{weekday}}`, `{{idle_duration}}`, `{{lastMessage}}`, `{{lastUserMessage}}`, `{{lastCharMessage}}`, `{{group}}`, `{{charIfNotGroup}}`, `{{model}}`, `{{newline}}`, `{{trim}}`, `{{// comment}}`, chat variables `{{getvar::x}}`, `{{setvar::x::y}}`, `{{addvar::x::n}}`, `{{incvar::x}}`, `{{decvar::x}}`, the same shared by all chats (`{{getglobalvar::x}}` etc.; Settings → Under the hood → Macro reference → Shared variables), the card as text (`{{description}}` = the personality field, `{{personality}}` (empty when `{{description}}` is in the same text), `{{scenario}}`, `{{mesExamples}}`, `{{charDepthPrompt}}`, `{{persona}}`), `{{notChar}}`, `{{groupNotMuted}}`, `{{isodate}}`, `{{isotime}}`, `{{noop}}`, `{{reverse:text}}`. `{{summary}}` (the chat's Memory). SillyTavern's old placeholders `<USER>`, `<BOT>`, `<CHAR>`, `<GROUP>` and `<CHARIFNOTGROUP>` (any letter case) are filled in too. The newer SillyTavern syntax works too, so presets built with it (Pura, Sola, Deus Ex Machina, Voyage 6…) run with their switches: `{{if .x}}…{{else}}…{{/if}}`, `{{#if .x}}` (keeps the whitespace), `{{if !.x}}`, `{{if::{{persona}}}}`, `{{if {{getvar::x}}}}`, short variables `{{.x}}` (= `{{getvar::x}}`), `{{.x = v}}`, `{{.x += n}}`, `{{.x++}}`, `{{.x--}}`, comparisons `{{.x == v}}` (`!=`, `>`, `<`, `>=`, `<=`), shared ones with `$` (`{{$x}}`), and `{{setvar::x}}…{{/setvar}}`. Everything is worked out from top to bottom, so a switch sees the variables set above it; comments may hold macros. Variables are saved once per request. Within one request every text is filled once (same random result, a variable changes once); What was sent changes nothing. Variables can be seen and changed in Chat settings → Prompt → Variables. Unknown macros are left as they are.
 
 ### Character's note
 
@@ -111,7 +111,7 @@ In the character editor, under Example dialogue: a few lines the AI gets with ev
 
 ### Replace rules
 
-Settings → Extras → **Replace rules**: find and replace that runs by itself. Each rule: **Find** (plain text, or a pattern/regex), **Replace with** (empty deletes it), **Applies to** (the character's replies, your messages, or both) and **Where**: *Change it* (the message itself is changed when it's written), *On screen only* (you see it changed, the AI gets the original) or *Only what's sent* (the AI gets it changed, you see the original). The editor shows a **test** on your last chat: how many matches and the newest examples, before and after. **Describe it…**: say in plain words what should go ("remove the question at the end asking what I do next") and the AI writes the rule, which opens in the editor with the test to check before saving. A chat can switch single rules off in Chat settings → Prompt.
+Settings → Features → **Replace rules**: find and replace that runs by itself. Each rule: **Find** (plain text, or a pattern/regex), **Replace with** (empty deletes it), **Applies to** (the character's replies, your messages, or both) and **Where**: *Change it* (the message itself is changed when it's written), *On screen only* (you see it changed, the AI gets the original) or *Only what's sent* (the AI gets it changed, you see the original). The editor shows a **test** on your last chat: how many matches and the newest examples, before and after. **Describe it…**: say in plain words what should go ("remove the question at the end asking what I do next") and the AI writes the rule, which opens in the editor with the test to check before saving. A chat can switch single rules off in Chat settings → Prompt.
 
 ## Lorebooks and albums
 
@@ -137,17 +137,43 @@ Nothing you browse is recorded (except, while importing custom prompts, what the
 
 ## Settings
 
+Six groups, each folded with a line saying what's in it (Model opens by itself until you have a proxy).
+
+**Model**
+
 - **Proxy**: a list of proxies (name, URL, API key, model), like the prompts: tap one to use it and open its settings, tap it again to fold it. OpenAI-compatible; `/chat/completions` is added automatically. Long press a proxy to duplicate it. **Import** adds the proxies from JanitorAI's proxy export (**Paste from clipboard**, as JanitorAI copies it, or **Choose a file**) (name, address, model; its prompts are left out) and asks which API key they get: the one from JanitorAI, or one you already use in Green Room for the same service. Proxies you already have are skipped. **Test connection** checks that it answers; **Test images** asks it the colour of a red square, so you know whether it can see images (it only reports). In the iPhone app, requests go out from iOS itself (not from the app's web view), so services that block web pages, like LoreBary, work too; replies are still written live.
-- **Image proxy**: **Enable**; **Image prompt** (your own guidance for every image: style, quality, anything; `{{char}}` and `{{user}}` work); the image proxies. Only chat-style image models are supported (like OpenRouter with an image model, URL ending in `/v1`); `/images/generations` is refused because it can't take reference pictures. **Test image proxy** makes one small test picture from a reference and shows it.
-- **Generation**: presets with temperature (a slider, or **Model default**: no temperature is sent and the row says "default"; presets saved before that switch existed, without a temperature of their own, got 0.9 written in once, so they behave as before), max reply length, top-p, top-k, min-p and penalties (empty = model default); show or hide the thinking of reasoning models; context size: the most a whole request may be, in tokens. Everything is counted as it is actually sent (system prompt, layout blocks before, after and inside the chat, notes, group names and the whose-turn line, recalled moments, the prefill and the chat), with the bundled GPT-4o tokenizer (~4 characters per token if it can't load) and 5% to spare, because other models count a little differently. Only the chat is cut, oldest messages first; the newest message always goes, and prompts, notes and blocks are never dropped.
-- **Prompt**: a list of system prompts (the dot picks which one is sent; tap it again for none). Every prompt, Default included, can be renamed, edited and deleted. Forbidden words (the AI is told never to use them) have their own section.
-- **New chats**: wait with a Start button before an AI-written opening.
-- **Extras → Vector storage**: a long-term memory that searches by meaning. Each exchange in a chat gets an embedding (through OpenRouter's `/embeddings`, with the proxy you pick there; default model `openai/text-embedding-3-small`); with every message, the closest moments from long ago (only messages the context size left out, never one that is still in the request; without a context size nothing is left out, so nothing is recalled) are added to the instructions, oldest first, with their date. The recalled moments count towards the context size too, so they can leave out a few more of the oldest messages. **On for all chats**, per chat in Chat settings → Memory (with how far the chat is indexed, e.g. "Indexed: 412 of 412 exchanges · up to date", and **Index now**); how many moments; **Test**. A long chat is indexed once the first time (a few cents); after that one small request per message. If it fails, the reply still goes and a message says why.
+- **Generation**: presets with temperature (a slider, or **Model default**: no temperature is sent and the row says "default"; presets saved before that switch existed, without a temperature of their own, got 0.9 written in once, so they behave as before), max reply length, top-p, top-k and penalties (empty = model default), and under **More** min-p, top-a and seed (More says which are set); show or hide the thinking of reasoning models; context size: the most a whole request may be, in tokens. Everything is counted as it is actually sent (system prompt, layout blocks before, after and inside the chat, notes, group names and the whose-turn line, recalled moments, the prefill and the chat), with the bundled GPT-4o tokenizer (~4 characters per token if it can't load) and 5% to spare, because other models count a little differently. Only the chat is cut, oldest messages first; the newest message always goes, and prompts, notes and blocks are never dropped.
+
+**Prompt**
+
+- **System prompts**: a list (the dot picks which one is sent; tap it again for none). Every prompt, Default included, can be renamed, edited and deleted.
+- **Prompt layout** (see Prompt layout above).
+- **Forbidden words** (the AI is told never to use them); the row shows how many.
+- **Card reminder**: every reply ends with a short reminder at your newest message to stay true to the character card. The row says whether it's the default or your own wording and opens it in Built-in prompts.
+- **Repeat the whole card near the newest message**: sends the whole personality there too, for a character that drifts.
+- **Memory prompt**: the prompt **Summarize** (Chat settings → Memory) uses. Without one, Chat settings links here instead of showing Summarize.
+- **Writing help prompts**: the prompts for **Enhance my message** and **Write for me**, with **Save**.
+
+**Look**: the style (see Style below).
+
+**Features**
+
+- **Images**: **Enable**; **Image prompt** (your own guidance for every image: style, quality, anything; `{{char}}` and `{{user}}` work); the **Image proxy** list. Only chat-style image models are supported (like OpenRouter with an image model, URL ending in `/v1`); `/images/generations` is refused because it can't take reference pictures. **Test image proxy** makes one small test picture from a reference and shows it.
+- **Vector storage**: a long-term memory that searches by meaning. Each exchange in a chat gets an embedding (through OpenRouter's `/embeddings`, with the proxy you pick there; default model `openai/text-embedding-3-small`); with every message, the closest moments from long ago (only messages the context size left out, never one that is still in the request; without a context size nothing is left out, so nothing is recalled) are added to the instructions, oldest first, with their date. The recalled moments count towards the context size too, so they can leave out a few more of the oldest messages. **On for all chats**, per chat in Chat settings → Memory (with how far the chat is indexed, e.g. "Indexed: 412 of 412 exchanges · up to date", and **Index now**); how many moments; **Test**. A long chat is indexed once the first time (a few cents); after that one small request per message. If it fails, the reply still goes and a message says why.
+- **Replace rules** (see Replace rules above).
+- **AI-written openings: wait for Start**: a Start button before an AI-written opening.
+
+**Data**
+
+- **Backup**: export / import everything as one file (see Backups below).
 - **JanitorAI**: Connect to JanitorAI (see above).
-- **Customization**: see Style below.
+
+**Under the hood** (folded at the bottom)
+
+- **Built-in prompts**: every text GreenRoom adds on its own, to read and change.
+- **Macro reference**: the list of macros, and **Shared variables**.
 - **Debug**: a log of errors and crashes (with the screen that was open), and **Download debug report** (device, storage, chat sizes and the log; no messages, prompts or API keys).
-- **Privacy** (real account only): **Activate dummy account** makes a second account with its own storage: 15 characters (comedy to extreme horror) and 7 personas, plus a one-time copy of your settings (proxies, prompts, presets, styles, lorebooks; no albums, characters, personas or chats). Long press the title on the title screen to switch (**Switch** / **Switch back**). **Launch app into dummy account** opens it on every fresh start; a switch back lasts until the app is closed. **Reset dummy account** makes it fresh again.
-- **Backup**: export / import everything as one file.
+- **Dummy account** (real account only): **Activate dummy account** makes a second account with its own storage: 15 characters (comedy to extreme horror) and 7 personas, plus a one-time copy of your settings (proxies, prompts, presets, styles, lorebooks; no albums, characters, personas or chats). Long press the title on the title screen to switch (**Switch** / **Switch back**). **Launch app into dummy account** opens it on every fresh start; a switch back lasts until the app is closed. **Reset dummy account** makes it fresh again.
 
 No workarounds: a proxy either works or it doesn't. If a model can't see images or the image proxy fails, the error shows in the chat.
 
@@ -155,7 +181,7 @@ No workarounds: a proxy either works or it doesn't. If a model can't see images 
 
 Tabs (tap or swipe): **Memory**, **Style**, **Proxy**, **Image proxy**, **Prompt**. Every section folds open and closed.
 
-- **Memory**: memory sent with every message; a summary prompt and **Summarize** button that writes the not-yet-summarized part of the chat into Memory.
+- **Memory**: memory sent with every message; **Summarize** writes the not-yet-summarized part of the chat into Memory, with the memory prompt from Settings → Prompt.
 - **Style**: this chat's background and style. The style has a **Global** switch (on: the style from Settings, controls hidden; off: this chat's own). The theme (colours and accent) always comes from Settings.
 - **Proxy**: proxy, generation preset and context size, each with a **Global** switch.
 - **Image proxy**: **Enable** (follows Settings until you change it), the image proxy (with **Global**), this chat's **Image prompt** (empty: the one from Settings) and **Make images automatically**.
@@ -165,16 +191,16 @@ A **Global** switch that's off gives the chat its own value, starting from the o
 
 ## Style
 
-Settings → Customization, and per chat under Chat settings → Style.
+Settings → Look, and per chat under Chat settings → Style.
 
-- **Saved styles** at the top: **+ Save current style**; tap one to use it (the dot shows which one is in use); ⋯ or long press to update, rename or delete.
+- **Saved styles** (below the style): **+ Save current style**; tap one to use it (the dot shows which one is in use); ⋯ or long press to update, rename or delete.
 - The mock-up with **AI / You / Both**: which side a change applies to. Under Both, a setting that differs between the sides shows as mixed until you change it.
 - **Theme**: Default / Light / Dark / Green (the start-up screen's colours) and accent colour. Every chat uses this theme.
 - **Layout**: per side: bubble on/off, bubble shape and full width (with a bubble), names, profile pictures (circle or rounded square; tap one in a chat to float it), timestamps. **Picture in the chat header** on or off. For all messages: where they sit (left & right, all left, centered, all right), space between them, and how new messages appear:
   - **Appear**: typing dots while the AI writes, then the whole reply at once
   - **Fade in**: it starts showing once the AI is a little ahead, each new bit fading in, while the AI keeps writing ahead
   - **Slide up**: you watch it being written
-- **Font** (**+ Add font** adds your own .ttf, .otf, .woff or .woff2; long press a font to delete it, built-in ones can be brought back), **Text style**, **Text color** and **Markdown** colours, per side.
+- **Fonts & text**: **Font** (**+ Add font** adds your own .ttf, .otf, .woff or .woff2; long press a font to delete it, built-in ones can be brought back), **Text style**, **Text color** and **Markdown** colours, per side.
 - **Reset style** (saved styles are kept).
 
 ## What the AI receives
