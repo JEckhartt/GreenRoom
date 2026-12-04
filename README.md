@@ -254,3 +254,4 @@ Proxy URL: `http://localhost:8787/api/v1`. Keeps your key out of the browser.
 - A chat's background keeps its place when the keyboard opens; the thumbnail under Background and the text preview show it, dimmed as set.
 - In a chat the keyboard goes away when you tap the conversation, not when you scroll it.
 - Personas have a compact list too (the view button cycles list, compact, grid).
+- Chat settings no longer switch tabs on a sideways swipe.
