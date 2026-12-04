@@ -87,14 +87,6 @@
 
   main { flex: 1; overflow-y: auto; }
   #log { max-width: 760px; margin: 0 auto; padding: 6px var(--side-m, 12px) 20px; display: flex; flex-direction: column; gap: 16px; }
-  body.own-gap #log { gap: var(--msg-gap) !important; }
-  /* the spacing dot: drag it anywhere; press and hold for the slider */
-  #gapDot { position: absolute; z-index: 6; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: 0 2px 10px rgba(0,0,0,.35); touch-action: none; cursor: grab; }
-  #gapDot[hidden] { display: none; }
-  #gapPop { position: absolute; right: 38px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 8px; border-radius: 14px; background: var(--menu-bg, #222); border: 1px solid var(--menu-edge, var(--line)); box-shadow: 0 10px 30px rgba(0,0,0,.4); }
-  #gapPop[hidden] { display: none; }
-  #gapPop output { font: 600 12px 'Inter', system-ui, sans-serif; color: var(--ink); font-variant-numeric: tabular-nums; }
-  #gapRange { writing-mode: vertical-lr; direction: rtl; width: 28px; height: 200px; margin: 0; accent-color: var(--accent); }
   .msg { max-width: 85%; white-space: pre-wrap; overflow-wrap: anywhere; }
   .msg.me { align-self: flex-end; background: color-mix(in srgb, var(--bubble-me) calc(100% - var(--see-me, 0) * 1%), transparent); padding: 10px 14px; border-radius: 18px 18px 4px 18px; border: 1px solid var(--line); font-family: var(--me-font); }
   .msg.ai { align-self: flex-start; }
@@ -743,10 +735,10 @@
   body[data-bubbleme=sharp] .msg.me, body.ai-bubble[data-bubbleai=sharp] .msg.ai { border-radius: 5px; }
   body[data-sides=left][data-bubbleme=tail] .msg.me { border-radius: 18px 18px 18px 4px; }
   body.ai-bubble[data-sides=right][data-bubbleai=tail] .msg.ai { border-radius: 18px 18px 4px 18px; }
-  body[data-spacing=compact] #log { gap: 8px; } body[data-spacing=airy] #log { gap: 32px; }
+  body[data-spacing=compact] #log { gap: 8px; } body[data-spacing=airy] #log { gap: 32px; } body[data-spacing=custom] #log { gap: var(--msg-gap, 16px); }
   /* no bubbles and no times: 28px from the last line to the next name */
-  body.me-nobubble.notime-ai.notime-me:not(.ai-bubble):not([data-spacing=compact]):not([data-spacing=airy]) #log { gap: 10px; }
-  body[data-spacing=compact] .preview { gap: 6px; } body[data-spacing=airy] .preview { gap: 22px; }
+  body.me-nobubble.notime-ai.notime-me:not(.ai-bubble):not([data-spacing=compact]):not([data-spacing=airy]):not([data-spacing=custom]) #log { gap: 10px; }
+  body[data-spacing=compact] .preview { gap: 6px; } body[data-spacing=airy] .preview { gap: 22px; } body[data-spacing=custom] .preview { gap: var(--msg-gap, 16px); }
   body.notime-ai .msg.ai .ts, body.notime-me .msg.me .ts { display: none; }
   /* the character's time and your time without a bubble only turn invisible, so every message keeps the same room below it */
   body.notime-ai:not(.ai-bubble) #log .msg.ai .ts, body.me-nobubble.notime-me #log .msg.me .ts { display: inline; visibility: hidden; }
@@ -1540,7 +1532,6 @@
     <button class="act more-act" id="chatMore" type="button" aria-label="View character, export, rename or delete this chat">⋯</button>
   </div>
   <main id="scroller"><div id="log"></div></main>
-  <div id="gapDot" role="button" aria-label="Space between messages: press and hold"><div id="gapPop" hidden><output id="gapVal"></output><input type="range" id="gapRange" min="0" max="80" step="1" aria-label="Space between messages"></div></div>
   <div class="tb-wrap"><button type="button" id="toBottom" aria-label="Scroll to the newest message" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button></div>
   <div id="helpBar" hidden><span id="helpState"></span><button type="button" id="helpRetry">Retry</button><button type="button" id="helpUndo">Delete</button></div>
   <div id="anPanel" hidden>
@@ -1707,7 +1698,7 @@
   </div>
   <div class="page-inner cs-pane" data-t="3" hidden>
     <div class="card" style="margin-top:12px">
-      <div class="line" style="padding-top:12px"><span>Enable</span><input type="checkbox" class="tgl" id="csGenImg"></div>
+      <div class="seg imgmode" id="csImgMode" style="margin-top:12px"><button type="button" data-v="off">Off</button><button type="button" data-v="tap">Tap the camera</button><button type="button" data-v="auto">Automatic</button></div>
       <div class="hint" id="csGenImgHint"></div>
     </div>
     <div id="csImgOn">
@@ -1718,10 +1709,6 @@
       <div class="line" style="padding-top:12px"><span>Image prompt</span></div>
       <textarea id="csImgPrompt"></textarea>
       <div class="hint">Sent to the image proxy with every image in this chat. Empty: the image prompt from Settings is used.</div>
-    </div>
-    <div class="card" id="csAutoPicsCard" style="margin-top:10px">
-      <div class="line" style="padding-top:12px"><span>Make images automatically</span><input type="checkbox" class="tgl" id="csAutoPics"></div>
-      <div class="hint">On: an image is made as soon as you ask for one or the character sends one ("here's a pic of…"). Off: a camera button appears under that reply instead; tap it to make the image.</div>
     </div>
     </div>
   </div>
@@ -2135,7 +2122,10 @@ It is never sent back to the AI.</div>
         <button type="button" data-v="compact">Compact</button>
         <button type="button" data-v="normal">Normal</button>
         <button type="button" data-v="airy">Airy</button>
+        <button type="button" data-v="custom">Custom</button>
       </div>
+      <div id="gapRow"><div class="line"><span>Space</span><output data-out="gap"></output></div>
+      <input type="range" data-k="gap" min="0" max="80" step="1"></div>
       <div class="line"><span>Side margin</span><output data-out="sideMargin"></output></div>
       <input type="range" data-k="sideMargin" min="0" max="48" step="2">
       <div class="hint">Space between the messages and the left and right edge of the screen.</div>
@@ -2159,13 +2149,15 @@ It is never sent back to the AI.</div>
     <summary class="group-title"><span class="gt">Features<small class="gsub">Images · vector storage · replace rules · AI-written openings</small></span></summary>
     <label class="f slab">Images</label>
     <div class="card">
-      <div class="line" style="padding-top:12px"><span>Enable</span><input type="checkbox" class="tgl" data-k="genImages"></div>
-      <div class="hint">On: the character can send images, made with the image proxy below. Off: a regular chat: no images made or sent to the AI, image buttons hidden. Can be changed per chat in Chat settings → Image proxy.</div>
+      <div class="seg imgmode" id="gImgMode" style="margin-top:12px"><button type="button" data-v="off">Off</button><button type="button" data-v="tap">Tap the camera</button><button type="button" data-v="auto">Automatic</button></div>
+      <div class="hint" id="gImgModeHint"></div>
+      <div id="gImgOn">
       <div class="line" style="padding-top:12px"><span>Image prompt</span></div>
       <textarea id="imgPrompt" data-k="imgPrompt" placeholder="e.g. Realistic 4K photo. Natural light."></textarea>
       <div class="hint">Sent to the image proxy with every image, before the description of the picture. {{char}} and {{user}} are filled in. Empty: nothing extra is sent. A chat can have its own (Chat settings → Image proxy).</div>
       <label class="f">Image proxy</label>
       <div id="gImgBox"></div>
+      </div>
     </div>
     <div class="card">
       <label class="f" style="margin-top:12px">Vector storage</label>
@@ -2248,9 +2240,7 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
     </details>
     <label class="f slab">Debug</label>
     <div class="card">
-      <div class="line" style="padding-top:12px"><span>Spacing dot in chats</span><input type="checkbox" class="tgl" id="gapDotOn"></div>
-      <div class="hint">A small dot in every chat: drag it anywhere, press and hold it for a slider that sets the space between messages, live.</div>
-      <div class="hint" id="dbgSummary"></div>
+      <div class="hint" id="dbgSummary" style="padding-top:12px"></div>
       <div class="actions">
         <button class="btn" type="button" id="dbgReport">Download debug report</button>
         <button class="btn" type="button" id="dbgClear">Clear log</button>
@@ -2612,7 +2602,7 @@ const LOOK_DEFAULTS = {
   showNames: false, nameMode: 'theme', nameC: '#d9553b', showAvatars: false, avShape: 'circle', chatHead: true,
   bubbleShape: 'tail', bubbleSee: 0, u_bubbleSee: 0, showTimes: true, wide: false, u_wide: false, u_aiBubble: true,
   u_showNames: false, u_nameMode: 'theme', u_nameC: '#3d63f5', u_showAvatars: false, u_avShape: 'circle', u_bubbleShape: 'tail', u_showTimes: true,
-  sides: 'default', spacing: 'normal', sideMargin: 12, anim: 'slide',
+  sides: 'default', spacing: 'normal', gap: 16, sideMargin: 12, anim: 'slide',
   aiFont: 'Fraunces', meFont: 'Inter',
   fs: 18, fw: 300, lh: 1.6, ls: 0, glow: false,
   colorMode: 'theme', c1: '#ff7a59', c2: '#c13584', angle: 135, qOn: false, qColor: '#e8a33d',
@@ -2628,7 +2618,7 @@ const LOOK_DEFAULTS = {
 const DEFAULTS = {
   proxyUrl: '', apiKey: '', model: '',
   imgUrl: '', imgKey: '', imgModel: '',
-  systemPrompt: '', forbidden: '', imgPrompt: '', contextSize: '', loreBudget: 3000, genImages: true, showThinking: true, presets: [], presetId: '',
+  systemPrompt: '', forbidden: '', imgPrompt: '', contextSize: '', loreBudget: 3000, genImages: true, autoPics: true, showThinking: true, presets: [], presetId: '',
   proxies: [], proxyId: '', imgProxies: [], imgProxyId: '',
   ...LOOK_DEFAULTS,
 };
@@ -3331,6 +3321,7 @@ function applyLook(force = false) {
   s.setProperty('--side-m', (L.sideMargin ?? 12) + 'px');
   s.setProperty('--see-ai', String(L.bubbleSee || 0)); s.setProperty('--see-me', String(L.u_bubbleSee || 0));
   B.dataset.sides = L.sides || 'default'; B.dataset.spacing = L.spacing || 'normal'; B.dataset.anim = L.anim || 'slide';
+  L.spacing === 'custom' ? s.setProperty('--msg-gap', (L.gap ?? 16) + 'px') : s.removeProperty('--msg-gap');
   s.setProperty('--u-fs', L.u_fs + 'px');
   s.setProperty('--u-fw', L.u_fw);
   s.setProperty('--u-lh', L.u_lh);
@@ -3362,6 +3353,8 @@ const tagPrompt = t => { const m = [...t.matchAll(TAG)].pop(); return m ? (m[1] 
 const imageProxyOk = (chat = cur?.chat) => { const a = imgApi(chat); return !!(a.url && a.model); };
 // Image proxy enabled (Settings, overridable per chat): off = a regular chat, nothing about images
 const imagesOn = (chat = cur?.chat) => (chat?.genImages ?? cfg.genImages) !== false;
+// Automatic (an image is made right away) or Tap the camera (a camera button under that reply)
+const autoPicsOn = (chat = cur?.chat) => (chat?.autoPics ?? cfg.autoPics) !== false;
 const imageEnabled = (chat = cur?.chat) => imagesOn(chat) && imageProxyOk(chat);
 const personaOf = chat => personas.find(p => p.id === chat.personaId) || null;
 const userName = p => p?.name || 'User';
@@ -4918,7 +4911,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   const asked = wantsImage(hist[idx - 1]) || replySendsImage(msg.content);
   if (!asked) imgPrompt = '';
   // Automatic pictures off: keep the description, the camera under the reply makes it on tap
-  if (s.chat.autoPics === false) { if (imgPrompt && !into) { msg.pendingImg = imgPrompt; saveMsgs(s.chat, hist); } return; }
+  if (!autoPicsOn(s.chat)) { if (imgPrompt && !into) { msg.pendingImg = imgPrompt; saveMsgs(s.chat, hist); } return; }
   // asked, but the model forgot the tag: describe it separately
   if (!imgPrompt && asked) {
     if (!imageEnabled()) { if (here()) addBubble('err', 'A picture was asked for or sent, but no image proxy is active. Add one in Settings → Image proxy (or in this chat\'s settings).'); return; }
@@ -5278,7 +5271,7 @@ function addAltNav(bubble, m, i) {
     nav.append(go);
   }
   // Auto pictures off: the character "sent" one, tap the camera to make it
-  if (cur && imagesOn() && cur.chat.autoPics === false && !m.img && (m.pendingImg || replySendsImage(m.content) || wantsImage(history[i - 1]))) {
+  if (cur && imagesOn() && !autoPicsOn() && !m.img && (m.pendingImg || replySendsImage(m.content) || wantsImage(history[i - 1]))) {
     const cam = document.createElement('button'); cam.type = 'button'; cam.className = 'cam'; cam.disabled = busy;
     cam.setAttribute('aria-label', 'Make this picture');
     cam.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
@@ -8096,7 +8089,6 @@ function openChatSettings() {
   $('memory').value = cur.chat.memory || ''; syncMemSum();
   syncSummary();
   renderProxyBoxes(); syncChatGen();
-  $('csAutoPics').checked = cur.chat.autoPics !== false;
   syncGenImg();
   $('csRealTime').checked = !!cur.chat.realTime;
   $('csGroupTab').hidden = !cur.chat.group; if (cur.chat.group) renderGroupSettings();
@@ -8693,15 +8685,33 @@ function syncChatGen() {
   syncGenSummaries();
   $('csCtx').value = cur?.chat.contextSize ?? '';
 }
+// Images: Off / Tap the camera / Automatic (genImages + autoPics), in Settings and per chat
+const IMG_MODE_TEXT = {
+  off: 'A regular chat: no images made or sent to the AI, image buttons hidden.',
+  tap: 'When you ask for an image or the character sends one, a camera button appears under that reply; tap it to make the image.',
+  auto: 'An image is made as soon as you ask for one or the character sends one ("here\'s a pic of…").'
+};
+const imgModeOf = chat => !imagesOn(chat) ? 'off' : autoPicsOn(chat) ? 'auto' : 'tap';
+const litSeg = (el, v) => { for (const b of el.children) b.classList.toggle('on', b.dataset.v === v); };
+function syncImgMode() {
+  const m = imgModeOf(null);
+  litSeg($('gImgMode'), m); $('gImgOn').hidden = m === 'off';
+  $('gImgModeHint').textContent = IMG_MODE_TEXT[m] + ' A chat can have its own (Chat settings → Image proxy).';
+}
+$('gImgMode').onclick = e => {
+  const v = e.target.closest('button')?.dataset.v; if (!v) return;
+  cfg.genImages = v !== 'off'; if (v !== 'off') cfg.autoPics = v === 'auto';
+  saveCfg(); syncImgMode(); if (cur) { if (!imagesOn()) setAttached(null); syncGenImg(); render(); }
+};
 function syncGenImg() {
   syncImgPrompt();
   if (!cur) return;
-  const on = imagesOn(), own = cur.chat.genImages !== undefined;
-  $('csGenImg').checked = on; $('csImgOn').hidden = !on;
+  const m = imgModeOf(cur.chat), own = cur.chat.genImages !== undefined || cur.chat.autoPics !== undefined;
+  litSeg($('csImgMode'), m); $('csImgOn').hidden = m === 'off';
   const h = $('csGenImgHint'); h.innerHTML = '';
-  h.append((on ? 'The character can send images, made with the image proxy below.' : 'Off: a regular chat: no images made or sent to the AI, image buttons hidden.') + ' ');
-  if (own) { const b = document.createElement('a'); b.href = '#'; b.textContent = 'Follow Settings again'; b.style.color = 'var(--accent-ink)'; b.onclick = e => { e.preventDefault(); delete cur.chat.genImages; store.set('chats', chats); syncGenImg(); render(); }; h.append(b); }
-  else h.append(`Follows Settings (${cfg.genImages === false ? 'off' : 'on'}) until you change it here.`);
+  h.append(IMG_MODE_TEXT[m] + ' ');
+  if (own) { const b = document.createElement('a'); b.href = '#'; b.textContent = 'Follow Settings again'; b.style.color = 'var(--accent-ink)'; b.onclick = e => { e.preventDefault(); delete cur.chat.genImages; delete cur.chat.autoPics; store.set('chats', chats); syncGenImg(); render(); }; h.append(b); }
+  else h.append(`Follows Settings (${{ off: 'Off', tap: 'Tap the camera', auto: 'Automatic' }[imgModeOf(null)]}) until you change it here.`);
 }
 // Image prompt: guidance sent with every image; a chat's own replaces the one from Settings
 const imagePrompt = (chat = cur?.chat, c = cur?.c, p = cur?.p) => fill((chat?.imgPrompt?.trim() || cfg.imgPrompt?.trim() || ''), c, p);
@@ -8711,11 +8721,10 @@ function syncImgPrompt() {
   $('csImgPrompt').placeholder = cfg.imgPrompt?.trim() ? 'From Settings: ' + cfg.imgPrompt.trim() : 'e.g. Realistic 4K photo. Natural light.';
 }
 $('csImgPrompt').oninput = () => { if (!cur) return; const v = $('csImgPrompt').value; if (v.trim()) cur.chat.imgPrompt = v; else delete cur.chat.imgPrompt; store.set('chats', chats); };
-$('csGenImg').onchange = () => { if (!cur) return; cur.chat.genImages = $('csGenImg').checked; if (!imagesOn()) setAttached(null); store.set('chats', chats); syncGenImg(); render(); };
-$('csAutoPics').onchange = () => {
-  if (!cur) return;
-  if ($('csAutoPics').checked) delete cur.chat.autoPics; else cur.chat.autoPics = false;
-  store.set('chats', chats); render();
+$('csImgMode').onclick = e => {
+  const v = e.target.closest('button')?.dataset.v; if (!v || !cur) return;
+  const ch = cur.chat; ch.genImages = v !== 'off'; if (v !== 'off') ch.autoPics = v === 'auto';
+  if (!imagesOn()) setAttached(null); store.set('chats', chats); syncGenImg(); render();
 };
 $('csCtx').oninput = () => { if (!cur) return; cur.chat.contextSize = $('csCtx').value.trim(); store.set('chats', chats); };
 $('csVec').onchange = () => { if (!cur) return; cur.chat.vec = $('csVec').checked; store.set('chats', chats); syncVecState(); };
@@ -8842,11 +8851,12 @@ function syncControls() {
     else if (document.activeElement !== el) el.value = v ?? '';
   }
   const g = k => L[sk(k)];
-  const outs = { fs: g('fs') + 'px', fw: g('fw'), lh: (+g('lh')).toFixed(2), ls: (+g('ls')).toFixed(2) + 'em', angle: g('angle') + '°', sideMargin: (g('sideMargin') ?? 12) + 'px', bubbleSee: (g('bubbleSee') || 0) + '%' };
+  const outs = { fs: g('fs') + 'px', fw: g('fw'), lh: (+g('lh')).toFixed(2), ls: (+g('ls')).toFixed(2) + 'em', angle: g('angle') + '°', sideMargin: (g('sideMargin') ?? 12) + 'px', gap: (g('gap') ?? 16) + 'px', bubbleSee: (g('bubbleSee') || 0) + '%' };
   for (const o of document.querySelectorAll('[data-out]')) o.textContent = outs[o.dataset.out];
   const fontMixed = styleTarget === 'both' && L.aiFont !== L.meFont;
   for (const b of $('fonts').children) b.classList.toggle('on', !fontMixed && b.dataset.font === L[fontKey()]);
   $('colorControls').hidden = g('colorMode') === 'theme';
+  $('gapRow').hidden = g('spacing') !== 'custom';
   for (const el of document.querySelectorAll('[data-grad]')) el.hidden = g('colorMode') !== 'gradient';
   for (const el of document.querySelectorAll('[data-mdc]')) el.hidden = !g(el.dataset.mdc + 'On');
   $('gradbar').style.background = `linear-gradient(90deg, ${g('c1')}, ${g('c2')})`;
@@ -9136,7 +9146,7 @@ $('forbidden').addEventListener('input', () => setTimeout(syncPromptSums));
 $('reminderRow').onclick = () => openBuiltins('Chat replies' + 'Character card reminder');
 function openSettings() {
   syncVecSettings(); renderRules(); renderLayoutBox($('gLayoutBox'), 'global'); renderCsVars(true);
-  $('sumPrompt').value = cfg.summaryPrompt || ''; syncHelpers(); syncPromptSums();
+  $('sumPrompt').value = cfg.summaryPrompt || ''; syncHelpers(); syncPromptSums(); syncImgMode();
   syncDebug(); renderStyles(); renderPromptBox($('gPromptBox'), 'global');
   loadFonts(Object.keys(FONTS));
   renderProxyBoxes(); syncGenSummaries();
@@ -11058,7 +11068,7 @@ async function openSent(i) {
     if (ask) rows += row('Your message asked for one', `"${ask}"`);
     if (sends) rows += row(`${cn(speakerChar(m, cur.c))} says they send one`, `"${sends}"`);
     if (!rows) rows = row('Nothing triggered a picture');
-    else if (imagesOn(cur.chat) && cur.chat.autoPics === false) rows += row('Automatic pictures are off: the camera under the reply makes it');
+    else if (imagesOn(cur.chat) && !autoPicsOn(cur.chat)) rows += row('Automatic pictures are off: the camera under the reply makes it');
     const ic = document.createElement('div'); ic.className = 'card sent-info'; ic.style.cssText = 'padding:12px 16px;margin-top:10px';
     ic.innerHTML = '<div><b>Image trigger</b></div>' + rows; box.append(ic);
   }
@@ -11870,36 +11880,14 @@ function settleOldChats() {
   }
   store.set('mig_settleVersions', 1);
 }
-// The spacing dot (Settings → Debug): drag it around the chat; press and hold for a slider that sets the space between messages
-(() => {
-  const dot = $('gapDot'), pop = $('gapPop'), rng = $('gapRange'), val = $('gapVal');
-  const applyGap = () => {
-    const on = cfg.msgGap != null; document.body.classList.toggle('own-gap', on);
-    if (on) document.documentElement.style.setProperty('--msg-gap', cfg.msgGap + 'px');
-  };
-  const place = () => { const at = store.get('gapDotAt', { x: 0.88, y: 0.45 }); dot.style.left = `calc(${at.x * 100}% - 15px)`; dot.style.top = `calc(${at.y * 100}% - 15px)`; };
-  const show = () => { dot.hidden = !store.get('gapDotOn', true); $('gapDotOn').checked = !dot.hidden; };
-  $('gapDotOn').onchange = () => { store.set('gapDotOn', $('gapDotOn').checked); show(); };
-  applyGap(); place(); show();
-  let x0 = 0, y0 = 0, timer = null, mode = null;
-  dot.addEventListener('pointerdown', e => {
-    if (e.target.closest('#gapPop')) return;
-    x0 = e.clientX; y0 = e.clientY; mode = null; dot.setPointerCapture(e.pointerId);
-    timer = setTimeout(() => { mode = 'hold'; navigator.vibrate?.(12); const g = cfg.msgGap ?? (parseFloat(getComputedStyle($('log')).rowGap) || 16); rng.value = g; val.textContent = g + 'px'; pop.hidden = false; }, 450);
-  });
-  dot.addEventListener('pointermove', e => {
-    if (!dot.hasPointerCapture(e.pointerId) || mode === 'hold') return;
-    if (!mode && Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return;
-    mode = 'drag'; clearTimeout(timer);
-    const r = $('chat').getBoundingClientRect();
-    const x = Math.min(.97, Math.max(.03, (e.clientX - r.left) / r.width)), y = Math.min(.95, Math.max(.05, (e.clientY - r.top) / r.height));
-    store.set('gapDotAt', { x, y }); place();
-  });
-  const end = () => { clearTimeout(timer); };
-  dot.addEventListener('pointerup', end); dot.addEventListener('pointercancel', end);
-  rng.addEventListener('input', () => { cfg.msgGap = +rng.value; val.textContent = rng.value + 'px'; applyGap(); saveCfg(); });
-  document.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('#gapDot')) pop.hidden = true; }, true);
-})();
+// The spacing dot is gone: the space it set becomes Space between messages → Custom (in Settings, and in
+// chats with their own style, which the dot's space used to override too)
+if (cfg.msgGap != null) {
+  const gap = cfg.msgGap; cfg.spacing = 'custom'; cfg.gap = gap; delete cfg.msgGap;
+  for (const ch of chats) for (const o of [ch.look, ch.lookStash]) if (o && 'spacing' in o) { o.spacing = 'custom'; o.gap = gap; }
+  saveCfg(); store.set('chats', chats); applyLook(true);
+}
+store.del('gapDotOn'); store.del('gapDotAt');
 loadMsgs().then(() => { settleOldChats(); deliverReach(); renderChats(); renderHome(); step('started'); });
 if (sessionStorage.getItem('restored')) {
   const r = sessionStorage.getItem('restored'); sessionStorage.removeItem('restored');

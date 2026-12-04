@@ -55,17 +55,17 @@ Long press a character's reply:
 
 ### Images
 
-With **Enable** on (Settings → Image proxy, or per chat):
+Settings → Features → **Images**: **Off**, **Tap the camera** or **Automatic** (a chat can have its own in Chat settings → Image proxy). With images on:
 
 1. Ask for a picture in your own words ("send me a selfie", "I want a pic of you", "selfie of us?", "\*asks for a photo\*"), or the character offers one ("\*snaps a selfie and sends it\*"). English and Dutch are recognised.
 2. The character replies and describes the picture; if it doesn't, the chat proxy writes the description.
-3. The image proxy makes it. **Make images automatically** off: a camera button appears under the reply instead, and the image is made when you tap it.
+3. The image proxy makes it: right away with **Automatic**; with **Tap the camera** a camera button appears under the reply instead, and the image is made when you tap it.
 
 Long press an image to delete or regenerate it. **Create image** (long press a reply) illustrates that moment as a scene seen from outside, not as a photo the character sends. **+ → Generate image** makes a picture you send (typed, or matching what you wrote).
 
 What the image proxy gets: the character's and your profile pictures (each "only include them if the description has them in it", "don't copy the pose or background"), the character's last picture (for a consistent outfit and setting), your **Image prompt**, the description, and both personality texts. Where someone has a profile picture, the picture decides how they look and their text only adds what it doesn't show.
 
-With **Enable** off it's a regular chat: no images are made or sent to the AI (earlier ones are mentioned as "an image was attached"), and the image buttons are hidden.
+With **Off** it's a regular chat: no images are made or sent to the AI (earlier ones are mentioned as "an image was attached"), and the image buttons are hidden.
 
 ## Stories
 
@@ -158,7 +158,7 @@ Six groups, each folded with a line saying what's in it (Model opens by itself u
 
 **Features**
 
-- **Images**: **Enable**; **Image prompt** (your own guidance for every image: style, quality, anything; `{{char}}` and `{{user}}` work); the **Image proxy** list. Only chat-style image models are supported (like OpenRouter with an image model, URL ending in `/v1`); `/images/generations` is refused because it can't take reference pictures. **Test image proxy** makes one small test picture from a reference and shows it.
+- **Images**: **Off** / **Tap the camera** / **Automatic**; with images on, **Image prompt** (your own guidance for every image: style, quality, anything; `{{char}}` and `{{user}}` work); the **Image proxy** list. Only chat-style image models are supported (like OpenRouter with an image model, URL ending in `/v1`); `/images/generations` is refused because it can't take reference pictures. **Test image proxy** makes one small test picture from a reference and shows it.
 - **Vector storage**: a long-term memory that searches by meaning. Each exchange in a chat gets an embedding (through OpenRouter's `/embeddings`, with the proxy you pick there; default model `openai/text-embedding-3-small`); with every message, the closest moments from long ago (only messages the context size left out, never one that is still in the request; without a context size nothing is left out, so nothing is recalled) are added to the instructions, oldest first, with their date. The recalled moments count towards the context size too, so they can leave out a few more of the oldest messages. **On for all chats**, per chat in Chat settings → Memory (with how far the chat is indexed, e.g. "Indexed: 412 of 412 exchanges · up to date", and **Index now**); how many moments; **Test**. A long chat is indexed once the first time (a few cents); after that one small request per message. If it fails, the reply still goes and a message says why.
 - **Replace rules** (see Replace rules above).
 - **AI-written openings: wait for Start**: a Start button before an AI-written opening.
@@ -184,7 +184,7 @@ Tabs (tap or swipe): **Memory**, **Style**, **Proxy**, **Image proxy**, **Prompt
 - **Memory**: memory sent with every message; **Summarize** writes the not-yet-summarized part of the chat into Memory, with the memory prompt from Settings → Prompt.
 - **Style**: this chat's background and style. The style has a **Global** switch (on: the style from Settings, controls hidden; off: this chat's own). The theme (colours and accent) always comes from Settings.
 - **Proxy**: proxy, generation preset and context size, each with a **Global** switch.
-- **Image proxy**: **Enable** (follows Settings until you change it), the image proxy (with **Global**), this chat's **Image prompt** (empty: the one from Settings) and **Make images automatically**.
+- **Image proxy**: **Off** / **Tap the camera** / **Automatic** (follows Settings until you change it; **Follow Settings again**), the image proxy (with **Global**) and this chat's **Image prompt** (empty: the one from Settings).
 - **Prompt**: system prompt and forbidden words (each with **Global**), **Repeat the character card near the latest message** (every reply already ends with a short reminder at your newest message to stay true to the character card; this sends the whole personality there too, for a character that drifts), real time (sends the date and time, and marks when messages were sent and whether time passed; an opening the AI writes, also with › under the first message, fits the time of day), lorebooks, and **Character messages you first** (a notification after 30 minutes to 3 days).
 
 A **Global** switch that's off gives the chat its own value, starting from the one in Settings and kept when you switch back and forth. Proxies, presets and prompts can be edited and deleted from a chat too (they're shared with Settings).
@@ -196,7 +196,7 @@ Settings → Look, and per chat under Chat settings → Style.
 - **Saved styles** (below the style): **+ Save current style**; tap one to use it (the dot shows which one is in use); ⋯ or long press to update, rename or delete.
 - The mock-up with **AI / You / Both**: which side a change applies to. Under Both, a setting that differs between the sides shows as mixed until you change it.
 - **Theme**: Default / Light / Dark / Green (the start-up screen's colours) and accent colour. Every chat uses this theme.
-- **Layout**: per side: bubble on/off, bubble shape and full width (with a bubble), names, profile pictures (circle or rounded square; tap one in a chat to float it), timestamps. **Picture in the chat header** on or off. For all messages: where they sit (left & right, all left, centered, all right), space between them, and how new messages appear:
+- **Layout**: per side: bubble on/off, bubble shape and full width (with a bubble), names, profile pictures (circle or rounded square; tap one in a chat to float it), timestamps. **Picture in the chat header** on or off. For all messages: where they sit (left & right, all left, centered, all right), space between them (Compact, Normal, Airy, or **Custom** with a slider in px), and how new messages appear:
   - **Appear**: typing dots while the AI writes, then the whole reply at once
   - **Fade in**: it starts showing once the AI is a little ahead, each new bit fading in, while the AI keeps writing ahead
   - **Slide up**: you watch it being written
