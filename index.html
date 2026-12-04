@@ -1702,7 +1702,7 @@
     </details>
     <details class="sec gsec" data-g="ctx"><summary class="group-title"><span class="gt">Context size</span><label class="glob"><span>Global</span><input type="checkbox" class="tgl"></label></summary>
       <div class="gbody"><div class="card">
-        <div class="hint" style="margin-top:0">How much of this chat the AI gets to read, in tokens (100 tokens ≈ 75 words). When the chat is longer, the oldest messages are left out. Empty = no limit.</div>
+        <div class="hint" style="margin-top:0">The most the AI gets per request, in tokens (100 tokens ≈ 75 words), prompts and notes included. When it's more, the oldest messages of this chat are left out. Empty = no limit.</div>
         <input id="csCtx" type="number" inputmode="numeric" min="0" step="1000" placeholder="No limit">
       </div></div><div class="hint gnote"></div>
     </details>
@@ -1987,7 +1987,7 @@ It is never sent back to the AI.</div>
       </details>
       <details class="prow" data-sec="gen-context">
         <summary><span>Context size</span><em id="sumContext"></em></summary>
-        <div class="hint">How much of the chat the AI gets to read, in tokens (100 tokens ≈ 75 words). When a chat is longer, the oldest messages are left out.
+        <div class="hint">The most the AI gets per request, in tokens (100 tokens ≈ 75 words): everything counts, prompts, notes and lorebook entries included. When it's more, the oldest messages of the chat are left out; prompts and notes always go. Counted with the GPT-4o tokenizer, with 5% to spare because other models count a little differently (What was sent shows the count).
 Set it a little below your model's limit, e.g. 30000 for a 32k model.
 Empty = send everything.</div>
         <input id="contextSize" data-k="contextSize" type="number" inputmode="numeric" min="0" step="1000" placeholder="No limit">
@@ -2217,7 +2217,7 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <input type="text" id="vecModel" data-k="vecModel" placeholder="openai/text-embedding-3-small" autocapitalize="off" autocorrect="off">
       <label class="f" for="vecCount">Moments recalled per message</label>
       <input type="number" id="vecCount" data-k="vecCount" min="1" max="12" inputmode="numeric" placeholder="4">
-      <div class="hint">Only moments that are no longer in what the AI sees are recalled: older than your context size, or older than the last 60 messages without one. The first time in a long chat, its messages are indexed once (a few cents for a very long chat).</div>
+      <div class="hint">Only moments that are no longer in what the AI sees are recalled: messages your context size left out. Without a context size the AI sees the whole chat, so nothing is recalled. The first time in a long chat, its messages are indexed once (a few cents for a very long chat).</div>
       <div class="actions"><button class="btn" type="button" id="vecTest">Test</button></div>
       <div class="hint" id="vecState"></div>
     </div>
@@ -3560,6 +3560,25 @@ function activeBooks(c, chat) {
   return lorebooks.filter(b => b.global || ids.has(b.id));
 }
 const LORE_BUDGET = 3000; // ~tokens of world info per request
+// Token counts with the bundled GPT-4o tokenizer (lib/o200k_base.js) once it's loaded; ~4 characters per token
+// until then. Counts are kept per text, so a long chat is only counted once.
+let tokSync = null;
+const tokCache = new Map();
+function tokCount(t) {
+  if (!t) return 0;
+  if (!tokSync) return Math.ceil(t.length / 4);
+  let n = tokCache.get(t);
+  if (n === undefined) {
+    // text that looks like a special token (<|endoftext|>) is counted as plain text, not refused
+    try { n = tokSync.countTokens(t, { disallowedSpecial: new Set() }); } catch { n = Math.ceil(t.length / 4); }
+    if (tokCache.size > 20000) tokCache.clear();
+    tokCache.set(t, n);
+  }
+  return n;
+}
+// a message: its text, ~800 per picture, and a few tokens for the message itself
+const msgTokens = m => 4 + (Array.isArray(m.content) ? m.content.reduce((n, x) => n + (x.type === 'text' ? tokCount(x.text) : 800), 0) : tokCount(String(m.content ?? '')));
+let lastCtxInfo = null; // Context size in the last request (shown in What was sent): { tokens, exact, limit, budget, dropped, kept, over }
 const escRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Big lorebooks (hundreds of entries) check thousands of keywords per reply: each keyword's pattern is made once,
 // and a plain "is it in the text at all" check skips the pattern for the (many) keywords that aren't there
@@ -3935,9 +3954,10 @@ async function buildMessages(c, p, hist, memory, chat = cur?.chat, opts = {}) {
   }
 }
 async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {}) {
+  await loadTokenizer().catch(() => null); // counts for Context size and the lorebook budget (an estimate if it can't load)
   // images off: no pictures go to the AI, only a note that one was attached
   const withImg = imagesOn(chat) ? hist.filter(m => m.role === 'user' && m.img).slice(-SEND_IMAGES) : [];
-  const msgs = [];
+  const base = [];
   for (const m of hist) {
     let text = m.content;
     if (m.role === 'user' && m.file) {
@@ -3946,14 +3966,14 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
     }
     if (m.role === 'user' && m.img) {
       const src = withImg.includes(m) ? await idb.get(m.img).catch(() => null) : null;
-      msgs.push({ role: 'user', content: src
+      base.push({ role: 'user', content: src
         ? [{ type: 'image_url', image_url: { url: src } }, { type: 'text', text: text || '(image)' }]
         : `${text}\n[an image was attached here]`.trim() });
-    } else if (m.role === 'user' && m.file) msgs.push({ role: 'user', content: text });
-    else msgs.push({ role: m.role, content: m.content }); // old image tags are left out: the model would copy them
+    } else if (m.role === 'user' && m.file) base.push({ role: 'user', content: text });
+    else base.push({ role: m.role, content: m.content }); // old image tags are left out: the model would copy them
   }
   // Replace rules for what is sent (only the chat's own text, before the app's notes are added)
-  msgs.forEach((x, i) => {
+  base.forEach((x, i) => {
     const side = hist[i]?.role === 'user' ? 'me' : 'ai';
     if (Array.isArray(x.content)) x.content = x.content.map(y => y.type === 'text' ? { ...y, text: applyRules(y.text, chat, side, 'sent') } : y);
     else x.content = applyRules(x.content, chat, side, 'sent');
@@ -3965,12 +3985,12 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
       if (m.role !== 'user' || !m.t) return;
       const prev = hist.slice(0, i).reverse().find(x => x.t);
       if (i !== lastU && !(prev && m.t - prev.t >= 30 * 60000)) return;
-      const tn = timeNote(hist, i) + '\n', x = msgs[i];
+      const tn = timeNote(hist, i) + '\n', x = base[i];
       x.content = Array.isArray(x.content) ? x.content.map(y => y.type === 'text' ? { ...y, text: tn + y.text } : y) : tn + x.content;
     });
   }
   // Nudge on the newest user message when it asks for a picture, and the max length
-  const lastUser = hist.at(-1)?.role === 'user' ? msgs.at(-1) : null;
+  const lastUser = hist.at(-1)?.role === 'user' ? base.at(-1) : null;
   const maxT = gen(chat).maxTokens;
   // Close to the newest message (where models look most): stay true to the character card, or the whole card again
   const cardNote = lastUser ? ((chat?.cardRepeat ?? cfg.cardRepeat) && fill(c.personality || '', c, p).trim()
@@ -3982,17 +4002,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
     if (Array.isArray(lastUser.content)) lastUser.content = lastUser.content.map(x => x.type === 'text' ? { ...x, text: x.text + note0 } : x);
     else lastUser.content += note0;
   }
-  // Author's note: added to the user message closest to its depth (1 = the latest)
-  let note = chat?.authorNote?.trim() && !chat.authorOff ? fill(chat.authorNote.trim(), c, p) : '';
-  if (note) {
-    const depth = chat.authorDepth || 1;
-    for (let i = msgs.length - depth; i >= 0; i--) {
-      if (msgs[i]?.role !== 'user') continue;
-      const add = `\n\n[Author's note: ${note}]`, m = msgs[i];
-      m.content = Array.isArray(m.content) ? m.content.map(x => x.type === 'text' ? { ...x, text: x.text + add } : x) : m.content + add;
-      note = ''; break;
-    }
-  }
+  const authorNote = chat?.authorNote?.trim() && !chat.authorOff ? fill(chat.authorNote.trim(), c, p) : '';
   const T = blockTexts(c, p, memory, loreFor(c, p, chat, hist), chat), L = layoutFor(chat);
   const B0 = L?.blocks || DEFAULT_BLOCKS(), B = (B0.some(b => b.key === 'charpost') ? B0 : [...B0, { id: 'b_charpost', key: 'charpost', on: true, role: 'system', place: 'order' }]).filter(b => b.on !== false || b.key === 'group'); // the group block follows the chat (it's empty outside groups)
   const chatAt = B.findIndex(b => b.key === 'chat');
@@ -4000,74 +4010,102 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
   const zone = b => b.key === 'chat' ? 'chat' : b.place === 'depth' ? 'depth' : chatAt < 0 || B.indexOf(b) < chatAt ? 'before' : 'after';
   const sysBlocks = B.filter(b => zone(b) === 'before' && (b.role || 'system') === 'system');
   // the system prompt: the system blocks before the chat, in order (an author's note with no message to go on goes just before recalled moments)
-  const systemText = () => {
+  const systemText = note => {
     const items = sysBlocks.map(b => [b.key, textOf(b)]).filter(([, t]) => t);
     if (note) { const r = items.findIndex(([k]) => k === 'recall'); items.splice(r < 0 || r !== items.length - 1 ? items.length : r, 0, ['note', BP('chat-replies.author-s-note')`--- Author's note ---\n${note}`]); }
     return items.map(([, t]) => t).join('\n\n');
   };
-  const system = { role: 'system', content: systemText() };
-  // Context size: drop the oldest messages until it fits (~4 characters per token, ~800 per image)
-  const limit = gen(chat).contextSize;
-  if (limit) {
-    const cost = m => Array.isArray(m.content) ? m.content.reduce((n, x) => n + (x.text ? x.text.length / 4 : 800), 4) : (m.content || '').length / 4 + 4;
-    let total = cost(system) + msgs.reduce((n, m) => n + cost(m), 0);
-    while (msgs.length > 1 && total > limit) total -= cost(msgs.shift());
-  }
-  // Character's note: close to the end of the chat, on your message at that depth (or the nearest one above it)
-  if (fill(c.note || '', c, p).trim() && msgs.length) {
-    const note = BP('chat-replies.character-s-note')`[${cn(c)}'s note: ${fill(c.note.trim(), c, p)}]`;
-    let k = Math.max(0, msgs.length - (c.noteDepth ?? 4));
-    while (k > 0 && msgs[k].role !== 'user') k--;
-    const x = msgs[k];
-    if (x && x.role === 'user') { if (Array.isArray(x.content)) x.content = [...x.content, { type: 'text', text: '\n\n' + note }]; else x.content = (x.content || '') + '\n\n' + note; }
-  }
-  // Group chat: every message carries its speaker's name, and the last instruction says who writes now
-  if (chat?.group) {
-    const off = hist.length - msgs.length;
-    msgs.forEach((x, k) => {
-      const m = hist[off + k]; if (!m) return;
-      const name = m.role === 'user' ? userName(p) : cn(speakerChar(m, c)), pre = `${name}: `;
-      if (Array.isArray(x.content)) x.content = x.content.map(y => y.type === 'text' ? { ...y, text: pre + y.text } : y);
-      else x.content = pre + (x.content || '');
-    });
-    if (opts.nudge !== false) {
-    const nudge = BP('group-chats.whose-turn')`[Write the next reply only as ${cn(c)}. Do not write for ${userName(p)} or the other characters, and do not start with a name.]`;
-    const last = msgs.at(-1);
-    if (last?.role === 'user') { if (Array.isArray(last.content)) last.content.push({ type: 'text', text: '\n\n' + nudge }); else last.content += '\n\n' + nudge; }
-    else msgs.push({ role: 'user', content: !hist.length && chat.group.opening !== false ? groupOpeningAsk(c, p, chat) : nudge });
+  for (const b of sysBlocks) textOf(b); // filled in the same order as always (macros: top to bottom)
+  const charNote = fill(c.note || '', c, p).trim() ? BP('chat-replies.character-s-note')`[${cn(c)}'s note: ${fill(c.note.trim(), c, p)}]` : '';
+  const nudge = chat?.group && opts.nudge !== false ? BP('group-chats.whose-turn')`[Write the next reply only as ${cn(c)}. Do not write for ${userName(p)} or the other characters, and do not start with a name.]` : '';
+  const groupOpening = chat?.group && !hist.length && chat.group.opening !== false ? groupOpeningAsk(c, p, chat) : '';
+  const addTo = (x, t) => { if (Array.isArray(x.content)) x.content = [...x.content, { type: 'text', text: '\n\n' + t }]; else x.content = (x.content || '') + '\n\n' + t; };
+  // The request exactly as it is sent when the oldest `from` messages of the chat are left out: everything that
+  // goes with the chat (notes, names, blocks after it or inside it) is placed on what's left, so it can be counted
+  const assemble = from => {
+    const msgs = base.slice(from).map(x => ({ ...x, content: Array.isArray(x.content) ? [...x.content] : x.content }));
+    // Author's note: added to the user message closest to its depth (1 = the latest)
+    let note = authorNote;
+    if (note) {
+      const depth = chat.authorDepth || 1;
+      for (let i = msgs.length - depth; i >= 0; i--) {
+        if (msgs[i]?.role !== 'user') continue;
+        const add = `\n\n[Author's note: ${note}]`, m = msgs[i];
+        m.content = Array.isArray(m.content) ? m.content.map(x => x.type === 'text' ? { ...x, text: x.text + add } : x) : m.content + add;
+        note = ''; break;
+      }
     }
-  }
-  // Vector storage: moments from long ago that fit the newest messages (only ones the AI no longer sees)
+    const system = { role: 'system', content: systemText(note) };
+    // Character's note: close to the end of the chat, on your message at that depth (or the nearest one above it)
+    if (charNote && msgs.length) {
+      let k = Math.max(0, msgs.length - (c.noteDepth ?? 4));
+      while (k > 0 && msgs[k].role !== 'user') k--;
+      const x = msgs[k];
+      if (x && x.role === 'user') { if (Array.isArray(x.content)) x.content = [...x.content, { type: 'text', text: '\n\n' + charNote }]; else x.content = (x.content || '') + '\n\n' + charNote; }
+    }
+    // Group chat: every message carries its speaker's name, and the last instruction says who writes now
+    if (chat?.group) {
+      msgs.forEach((x, k) => {
+        const m = hist[from + k]; if (!m) return;
+        const name = m.role === 'user' ? userName(p) : cn(speakerChar(m, c)), pre = `${name}: `;
+        if (Array.isArray(x.content)) x.content = x.content.map(y => y.type === 'text' ? { ...y, text: pre + y.text } : y);
+        else x.content = pre + (x.content || '');
+      });
+      if (nudge) {
+        const last = msgs.at(-1);
+        if (last?.role === 'user') { if (Array.isArray(last.content)) last.content.push({ type: 'text', text: '\n\n' + nudge }); else last.content += '\n\n' + nudge; }
+        else msgs.push({ role: 'user', content: groupOpening || nudge });
+      }
+    }
+    // the other blocks: before the chat as their own messages, after it, or inside it at a depth
+    const head = [], info = [];
+    for (const b of B) {
+      const z = zone(b), t = textOf(b), name = b.key ? BLOCK_INFO[b.key]?.name : (b.name || 'Block'), role = b.role || 'system';
+      if (z === 'chat') { info.push({ name, where: 'chat' }); continue; }
+      if (!t) continue;
+      if (z === 'before') { if (role !== 'system') head.push({ role, content: t }); info.push({ name, where: role === 'system' ? 'system prompt' : `before the chat (${role})` }); continue; }
+      if (z === 'after') {
+        // system text after the chat rides on your last message (models handle that best); user/assistant are their own message
+        if (role === 'system' && msgs.at(-1)?.role === 'user') addTo(msgs.at(-1), t); else msgs.push({ role: role === 'system' ? 'user' : role, content: t });
+        info.push({ name, where: `after the chat (${role})` }); continue;
+      }
+      // at a depth: system text goes on your message at or above it; user/assistant become a message there
+      const at = Math.max(0, msgs.length - (b.depth || 1) + 1);
+      if (role === 'system') { let k = Math.max(0, Math.min(msgs.length - (b.depth || 1), msgs.length - 1)); while (k > 0 && msgs[k]?.role !== 'user') k--; if (msgs[k]) addTo(msgs[k], t); else msgs.push({ role: 'user', content: t }); }
+      else msgs.splice(Math.min(at, msgs.length), 0, { role, content: t });
+      info.push({ name, where: `in the chat, ${b.depth || 1} back (${role})` });
+    }
+    return { list: [system, ...head, ...msgs, ...(opts.extra || [])], info };
+  };
+  // Context size: the whole request is counted as it is sent (GPT-4o tokenizer, or ~4 characters per token
+  // until it's loaded; ~800 per picture), with 5% to spare because other models count differently. Only the
+  // chat is cut, oldest messages first (the newest always stays); prompts, notes and blocks always go.
+  const limit = gen(chat).contextSize, budget = limit ? Math.floor(limit * 0.95) : 0;
+  const prefill = gen(chat).prefill?.trim() ? tokCount(fill(gen(chat).prefill, c, p)) + 4 : 0; // a reply's prefill is added when it's sent
+  const total = list => list.reduce((n, m) => n + msgTokens(m), 3) + prefill;
+  const fitFrom = () => {
+    if (!budget || base.length < 2 || total(assemble(0).list) <= budget) return 0;
+    let lo = 1, hi = base.length - 1; // hi always fits (or is the newest message alone)
+    if (total(assemble(hi).list) > budget) return hi;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (total(assemble(mid).list) <= budget) hi = mid; else lo = mid + 1; }
+    return lo;
+  };
+  let from = fitFrom();
+  // Vector storage: moments from long ago that fit the newest messages, only from what the limit left out (never
+  // what's still in the request). They make the instructions longer, so the fit is worked out again with them in;
+  // that can only leave out more (newer) messages, never bring back one that was recalled.
   lastVecInfo = !chat || !vecOnFor(chat) ? { state: 'off' } : opts.vec === false ? { state: 'rebuilt' } : hist.length <= 4 ? { state: 'short' } : null;
   if (chat && vecOnFor(chat) && hist.length > 4 && opts.vec !== false) {
     try {
-      const cutoff = limit ? hist.length - msgs.length : hist.length - 60;
-      const recalled = await vecRecall(chat, c, p, hist, cutoff);
-      if (recalled) T.recall = BP('chat-replies.recalled-moments')`--- Earlier moments from this chat (from long ago; recalled because they relate to what is happening now) ---\n${recalled}`;
+      const recalled = await vecRecall(chat, c, p, hist, from);
+      if (!limit && lastVecInfo) lastVecInfo.noLimit = true;
+      if (recalled) { T.recall = BP('chat-replies.recalled-moments')`--- Earlier moments from this chat (from long ago; recalled because they relate to what is happening now) ---\n${recalled}`; from = fitFrom(); }
     } catch (e) { lastVecInfo = { state: 'error', error: e.message }; if (!isAbort(e)) { dbg('error', 'Vector storage: ' + e.message); toast('Vector storage failed: ' + e.message); } }
   }
-  system.content = systemText();
-  // the other blocks: before the chat as their own messages, after it, or inside it at a depth
-  const addTo = (x, t) => { if (Array.isArray(x.content)) x.content = [...x.content, { type: 'text', text: '\n\n' + t }]; else x.content = (x.content || '') + '\n\n' + t; };
-  const head = [], info = [];
-  for (const b of B) {
-    const z = zone(b), t = textOf(b), name = b.key ? BLOCK_INFO[b.key]?.name : (b.name || 'Block'), role = b.role || 'system';
-    if (z === 'chat') { info.push({ name, where: 'chat' }); continue; }
-    if (!t) continue;
-    if (z === 'before') { if (role !== 'system') head.push({ role, content: t }); info.push({ name, where: role === 'system' ? 'system prompt' : `before the chat (${role})` }); continue; }
-    if (z === 'after') {
-      // system text after the chat rides on your last message (models handle that best); user/assistant are their own message
-      if (role === 'system' && msgs.at(-1)?.role === 'user') addTo(msgs.at(-1), t); else msgs.push({ role: role === 'system' ? 'user' : role, content: t });
-      info.push({ name, where: `after the chat (${role})` }); continue;
-    }
-    // at a depth: system text goes on your message at or above it; user/assistant become a message there
-    const at = Math.max(0, msgs.length - (b.depth || 1) + 1);
-    if (role === 'system') { let k = Math.max(0, Math.min(msgs.length - (b.depth || 1), msgs.length - 1)); while (k > 0 && msgs[k]?.role !== 'user') k--; if (msgs[k]) addTo(msgs[k], t); else msgs.push({ role: 'user', content: t }); }
-    else msgs.splice(Math.min(at, msgs.length), 0, { role, content: t });
-    info.push({ name, where: `in the chat, ${b.depth || 1} back (${role})` });
-  }
+  const { list, info } = assemble(from), tokens = total(list);
   lastLayoutInfo = { layout: L?.name || 'Standard', blocks: info };
-  return [system, ...head, ...msgs];
+  lastCtxInfo = { tokens, exact: !!tokSync, limit, budget, dropped: from, kept: base.length - from, over: !!budget && tokens > budget };
+  return list;
 }
 
 function visible(t, final) {
@@ -4832,7 +4870,7 @@ function logSent(target, info) { sentLog.set(target, info); while (sentLog.size 
 async function aiTurn(s, hist, messages, bubble, into) {
   const here = () => cur?.chat.id === s.chat.id;
   const pr = proxyFor('chat', s.chat);
-  const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptNameFor(s.chat), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo, vec: lastVecInfo };
+  const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptNameFor(s.chat), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo, vec: lastVecInfo, ctx: lastCtxInfo };
   const via = turnOverride ? `${pr.name || 'Proxy'} · ${promptNameFor(s.chat)}` : '';
   clearErrs(); startFollow();
   // How new messages appear: Slide up = you watch it being written; Appear / Fade in = written out of sight
@@ -4948,7 +4986,7 @@ async function continueReply(i) {
   bubble.querySelector('.alts')?.remove(); bubble.querySelector(':scope > .via')?.remove();
   try {
     const ask = BPS('chat-replies.continue', '[Continue your last message exactly where it stopped. Do not repeat anything you already wrote and do not start over; write only what comes next.]');
-    const messages = [...await buildMessages(s.c, s.p, hist.slice(0, i + 1), s.chat.memory, s.chat, { nudge: false }), { role: 'user', content: ask }];
+    const messages = await buildMessages(s.c, s.p, hist.slice(0, i + 1), s.chat.memory, s.chat, { nudge: false, extra: [{ role: 'user', content: ask }] });
     clearErrs(); startFollow();
     // follows How new messages appear, like a new reply: live, shown when finished, or faded in word by word
     const mode = document.body.dataset.anim;
@@ -5284,9 +5322,9 @@ async function anotherReply(i, bubble, direction = '', override = null) {
   try {
     const messages = i === 0 && s.chat.group && !direction ? await buildMessages(s.c, s.p, [], s.chat.memory)
       : i === 0
-      ? [...await buildMessages(s.c, s.p, [], s.chat.memory, s.chat, { nudge: false }), { role: 'user', content: direction
+      ? await buildMessages(s.c, s.p, [], s.chat.memory, s.chat, { nudge: false, extra: [{ role: 'user', content: direction
           ? BP('openings.new-opening')`[Rewrite ${cn(s.c)}'s opening message to start the roleplay with ${userName(s.p)}. The current version:\n\n${m.content}\n\nWhat to change: ${direction}${openingTime(s.chat)}\n\nStay fully in character. Reply with the new message only.]`
-          : openingAsk(s.c, s.p) }]
+          : openingAsk(s.c, s.p) }] })
       : await buildMessages(s.c, s.p, hist.slice(0, i), s.chat.memory);
     await aiTurn(s, hist, messages, bubble, m);
   } catch (e) { if (!isAbort(e) && cur?.chat.id === s.chat.id) toast('Could not write another reply: ' + e.message); }
@@ -5298,7 +5336,7 @@ async function writeOpening() {
   const s = cur, hist = history, { c, p } = s;
   setBusy(true, true); render();
   const bubble = addBubble('ai', '');
-  try { await aiTurn(s, hist, [...await buildMessages(c, p, [], s.chat.memory), { role: 'user', content: openingAsk(c, p) }], bubble); }
+  try { await aiTurn(s, hist, await buildMessages(c, p, [], s.chat.memory, s.chat, { extra: [{ role: 'user', content: openingAsk(c, p) }] }), bubble); }
   catch (e) { bubble.remove(); if (cur?.chat.id === s.chat.id) { render(); if (!isAbort(e)) errNote('Could not write an opening: ' + e.message, () => { if (cur?.chat.id === s.chat.id && !history.length) writeOpening(); }); } }
   finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
 }
@@ -6468,7 +6506,7 @@ function loadTokenizer() {
   return tokLib ??= new Promise((res, rej) => {
     const sc = document.createElement('script');
     sc.src = 'lib/o200k_base.js'; // in the app (gpt-tokenizer 2.9.0, MIT)
-    sc.onload = () => res(window.GPTTokenizer_o200k_base);
+    sc.onload = () => { tokSync = window.GPTTokenizer_o200k_base || null; res(tokSync); };
     sc.onerror = () => { tokLib = null; rej(new Error('offline')); };
     document.head.append(sc);
   });
@@ -9130,7 +9168,7 @@ async function queueReachOut(chat) {
   reachBusy.add(chat.id);
   try {
     const ask = BP('on-their-own.message-on-their-own')`[Out of character: ${userName(p)} has been away for ${awayText(mins)} without writing. Write the message ${cn(c)} now sends on their own initiative, like a text message, fully in character: maybe they miss ${userName(p)}, share what they are doing, ask something or pick up the story. Keep it short. Reply with the message only.${chat.realTime ? BP('on-their-own.message-on-their-own/5')` It arrives on ${clockText(Date.now() + mins * 60000)}; fit it to that moment.` : ''}]`;
-    const messages = [...await buildMessages(c, p, hist, chat.memory, chat), { role: 'user', content: ask }];
+    const messages = await buildMessages(c, p, hist, chat.memory, chat, { extra: [{ role: 'user', content: ask }] });
     const text = visible(await streamChat(messages, () => {}, { chat }), true).trim();
     if (!text) return;
     const at = Date.now() + mins * 60000, nid = Math.floor(Math.random() * 2e9);
@@ -9756,15 +9794,15 @@ async function runHelper(mode, original) {
   try {
     // The chat so far goes along (your own pictures included); the character's pictures are added
     // as real images too, so the AI can see what was sent
-    const base = await buildMessages(c, p, history, s.chat.memory, s.chat, { nudge: false });
     const sent = imagesOn() ? history.filter(m => m.role === 'assistant' && m.img).slice(-SEND_IMAGES) : [];
     const pics = (await Promise.all(sent.map(m => idb.get(m.img).catch(() => null)))).filter(Boolean);
     const withPics = pics.length ? [{ type: 'text', text: `${ask}\n\n(Attached: the last ${pics.length === 1 ? 'picture' : pics.length + ' pictures'} ${cn(c)} sent in this chat${pics.length > 1 ? ', oldest first' : ''}.)` },
       ...pics.map(url => ({ type: 'image_url', image_url: { url } }))] : ask;
+    const base = await buildMessages(c, p, history, s.chat.memory, s.chat, { nudge: false, extra: [{ role: 'user', content: withPics }] });
     // in a group every message starts with its name; the AI copies that, so "Wyatt:" is taken off
     const noName = t => dropName(t, userName(p)) ?? t;
     const show = r => { input.value = noName(visible(r)); input.dispatchEvent(new Event('input')); };
-    const text = await streamChat([...base, { role: 'user', content: withPics }], show), note = '';
+    const text = await streamChat(base, show), note = '';
     input.value = noName(visible(text, true).replace(/^\s*\[[^\]]*\]\s*/, '')); input.dispatchEvent(new Event('input'));
     $('helpState').textContent = (mode === 'enhance' ? 'Enhanced by AI' : 'Written by AI') + note;
   } catch (e) {
@@ -10920,17 +10958,23 @@ async function openSent(i) {
   let info = sentLog.get(target), rebuilt = false;
   if (!info) {
     const c = speakerChar(m, cur.c);
-    try { info = { messages: await buildMessages(c, cur.p, history.slice(0, i), cur.chat.memory, cur.chat, { vec: false }), proxy: proxyFor('chat', cur.chat).name || 'Proxy', model: api(cur.chat).model, prompt: promptNameFor(cur.chat) }; info.lore = lastLoreHits; info.layout = lastLayoutInfo; rebuilt = true; }
+    try { info = { messages: await buildMessages(c, cur.p, history.slice(0, i), cur.chat.memory, cur.chat, { vec: false }), proxy: proxyFor('chat', cur.chat).name || 'Proxy', model: api(cur.chat).model, prompt: promptNameFor(cur.chat) }; info.lore = lastLoreHits; info.layout = lastLayoutInfo; info.ctx = lastCtxInfo; rebuilt = true; }
     catch (e) { return toast('Could not rebuild it: ' + e.message); }
   }
   const box = $('sentBox'); box.innerHTML = '';
   const textOf = x => Array.isArray(x.content) ? x.content.map(y => y.type === 'text' ? y.text : '[picture]').join('\n') : String(x.content ?? '');
   const who = (x, k) => x.role === 'system' ? 'System' : x.role === 'user' ? (k === info.messages.length - 1 ? 'Last message (yours, with notes)' : userName(cur.p)) : cur.chat.group ? 'Character' : cn(cur.c);
   const all = info.messages.map(textOf).join(''), lib = await loadTokenizer().catch(() => null);
-  const tok = t => lib ? lib.encode(t).length : Math.round(t.length / 4);
+  const tok = tokCount;
+  // Context size: the estimate for the whole request, what the limit left out, and the proxy's own count when it reports one
+  const cx = info.ctx, real = info.usage?.in;
+  const ctxRows = !cx ? '' : `<div>Estimated ${cx.exact ? '' : '~'}${cx.tokens.toLocaleString()} tokens${cx.limit ? ` of ${cx.limit.toLocaleString()} (counted with 5% to spare)` : ' · no context limit'}</div>`
+    + (cx.limit ? `<div>${cx.dropped ? `${cx.dropped.toLocaleString()} older message${cx.dropped === 1 ? '' : 's'} left out by the limit` : 'Nothing left out by the limit'} · ${cx.kept.toLocaleString()} sent</div>` : '')
+    + (cx.over ? '<div>Over the limit even with only the newest message: the prompts and notes alone are too long</div>' : '')
+    + (real ? `<div>The proxy counted ${real.toLocaleString()} prompt tokens · the estimate was ${cx.tokens === real ? 'exact' : `${Math.abs(Math.round((cx.tokens - real) / real * 100))}% ${cx.tokens > real ? 'high' : 'low'}`}</div>` : '');
   const info1 = document.createElement('div'); info1.className = 'card sent-info'; info1.style.padding = '12px 16px';
   info1.innerHTML = `<div><b>${escHtml(info.proxy)}</b> · ${escHtml(info.model || 'model not set')}</div><div>Prompt: ${escHtml(info.prompt)}</div>`
-    + `<div>${info.messages.length} messages · ${all.length.toLocaleString()} characters · ${lib ? '' : '~'}${tok(all).toLocaleString()} tokens</div>`
+    + `<div>${info.messages.length} messages · ${all.length.toLocaleString()} characters${cx ? '' : ` · ${lib ? '' : '~'}${tok(all).toLocaleString()} tokens`}</div>` + ctxRows
 
     + `<div class="hint" style="margin-top:6px">${rebuilt ? 'Rebuilt from the chat as it is now: this reply was written before the app was last opened, so the exact request is gone. Settings changed since then show here as they are now; vector storage recalls are left out.' : `Exactly as sent at ${new Date(info.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</div>`;
   box.append(info1);
@@ -10960,7 +11004,7 @@ async function openSent(i) {
     else if (v.state === 'error') rows = row('Failed', escHtml(v.error || ''));
     else {
       rows = row(`${v.searched} earlier moment${v.searched === 1 ? '' : 's'} searched`, `${escHtml(v.model)} · only ones the AI no longer sees`);
-      if (!v.searched) rows += row('Nothing old enough to recall yet');
+      if (!v.searched) rows += row(v.noLimit ? 'Nothing to recall: no context size is set, so the AI still sees the whole chat' : 'Nothing old enough to recall yet: the AI still sees every message');
       else if (!v.hits.length) rows += row('None matched closely enough', 'under 20% match');
       for (const h of v.hits) rows += `<details class="vec-hit" style="margin-top:6px"><summary><span><span style="white-space:nowrap">Messages ${h.from + 1}–${h.to + 1}</span> <span style="color:var(--ink-soft)">· ${Math.round(h.score * 100)}% match${h.t ? ' · ' + escHtml(shortClock(h.t)) : ''}</span></span></summary><pre style="white-space:pre-wrap;font:12.5px/1.5 ui-monospace,Menlo,monospace;margin:6px 0 4px">${escHtml(h.text)}</pre></details>`;
     }
