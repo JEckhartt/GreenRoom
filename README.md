@@ -139,8 +139,6 @@ Nothing you browse is recorded (except, while importing custom prompts, what the
 
 Six groups, each folded with a line saying what's in it (Model opens by itself until you have a proxy).
 
-**Search settings** at the top: type a name or another word for it ("jailbreak" or "post-history" finds the prompt layout, "regex" the replace rules, "temp" the temperature, "card reminder" both reminder rows); it also looks in each setting's explanation. Results say where the setting is; tap one to open it right there, lit up. It also finds the lorebook budget (Lorebooks page) and the character template (Generate a character).
-
 **Model**
 
 - **Proxy**: a list of proxies (name, URL, API key, model), like the prompts: tap one to use it and open its settings, tap it again to fold it. OpenAI-compatible; `/chat/completions` is added automatically. Long press a proxy to duplicate it. **Import** adds the proxies from JanitorAI's proxy export (**Paste from clipboard**, as JanitorAI copies it, or **Choose a file**) (name, address, model; its prompts are left out) and asks which API key they get: the one from JanitorAI, or one you already use in Green Room for the same service. Proxies you already have are skipped. **Test connection** checks that it answers; **Test images** asks it the colour of a red square, so you know whether it can see images (it only reports). In the iPhone app, requests go out from iOS itself (not from the app's web view), so services that block web pages, like LoreBary, work too; replies are still written live.
