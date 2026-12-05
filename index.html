@@ -5072,6 +5072,7 @@ async function send(text, img, forceImage, doc, imgPrompt) {
   const msg = { role: 'user', content: text, t: Date.now() };
   if (forceImage) msg.wantsImage = true;
   if (img) { msg.img = 'img_' + uid(); await idb.put(msg.img, img).catch(() => { delete msg.img; toast('Could not store the image'); }); if (msg.img && imgPrompt) msg.imgPrompt = imgPrompt; }
+  if (img && msg.img && attachedSave?.src === img) { attachedSave.item.from = msg.img; attachedSave = null; saveChats(); } // saved before sending: the album knows its message
   if (doc) { msg.file = { name: doc.name, key: 'file_' + uid(), chars: doc.text.length }; await idb.put(msg.file.key, doc.text).catch(() => { delete msg.file; toast('Could not store the file'); }); }
   lockReplies(hist);
   hist.push(msg); saveMsgs(s.chat, hist);
@@ -9417,13 +9418,17 @@ function renderPanel() {
 // chat.saved = [{ k: 'sv_…' (own copy), from: the picture's key, t }]. Never used as a reference picture,
 // and it stays when the message, version or picture is deleted.
 const chatSaved = (k, ch = cur?.chat) => !!k && !!ch?.saved?.some(x => x.from === k);
-async function saveToChatAlbum(k) {
-  const ch = cur?.chat; if (!ch || !k) return;
-  if (chatSaved(k, ch)) return toast('Already in the chat album');
-  const src = await idb.get(k).catch(() => null); if (!src) return toast('Could not read the image');
+// k: the picture's key in the chat; or data: a picture not sent yet (the one waiting in the message field)
+let attachedSave = null; // { src, item }: the waiting picture was saved; linked to its message once sent
+async function saveToChatAlbum(k, data = null) {
+  const ch = cur?.chat; if (!ch || !(k || data)) return;
+  if (k ? chatSaved(k, ch) : attachedSave?.src === data && ch.saved?.includes(attachedSave.item)) return toast('Already in the chat album');
+  const src = data || await idb.get(k).catch(() => null); if (!src) return toast('Could not read the image');
   const nk = 'sv_' + uid();
   try { await idb.put(nk, src); } catch { return toast('Could not save the image'); }
-  (ch.saved ||= []).push({ k: nk, from: k, t: Date.now() }); saveChats();
+  const item = { k: nk, from: k || 'pending', t: Date.now() };
+  if (data) attachedSave = { src: data, item };
+  (ch.saved ||= []).push(item); saveChats();
   if ($('chatimgs').classList.contains('open')) renderPanel();
   toast('Saved to the chat album. Swipe left to see it.');
 }
@@ -10209,7 +10214,24 @@ for (const id of ['attachFile', 'attachCam']) $(id).onchange = async () => {
   try { setAttached(await readImage(f, 1280)); } catch (e) { toast(e.message); }
 };
 $('attachRm').onclick = () => setAttached(null);
-$('attachPv').onclick = e => { if (attached && !e.target.closest('#attachRm')) openLightbox(attached); };
+// long press the waiting picture: view it, or save it to the chat album before it's sent or removed
+(() => {
+  const pv = $('attachPv'); let timer = null, x0 = 0, y0 = 0;
+  pv.addEventListener('pointerdown', e => {
+    if (!attached || e.target.closest('#attachRm')) return;
+    x0 = e.clientX; y0 = e.clientY;
+    timer = setTimeout(() => {
+      timer = null; pv.dataset.long = '1'; navigator.vibrate?.(12); const src = attached;
+      const done = attachedSave?.src === src && cur?.chat.saved?.includes(attachedSave.item);
+      showSheet('', [{ label: 'View full screen', onClick: () => openLightbox(src) }, ...(done ? [] : [{ label: 'Save to chat album', onClick: () => saveToChatAlbum(null, src) }])]);
+    }, 480);
+  });
+  pv.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { clearTimeout(timer); timer = null; } });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) pv.addEventListener(ev, () => { clearTimeout(timer); timer = null; });
+  pv.addEventListener('contextmenu', e => e.preventDefault());
+})();
+$('attachPv').onclick = e => { if (wasLongPress()) return; if (attached && !e.target.closest('#attachRm')) openLightbox(attached); };
+function wasLongPress() { const pv = $('attachPv'); if (!pv.dataset.long) return false; delete pv.dataset.long; return true; }
 // Unsent text stays with its chat (leaving the chat, closing the app, switching chats)
 let draftTimer = null;
 const saveDraft = () => { if (!cur) return; const t = input.value; if ((cur.chat.draft || '') === t) return; if (t.trim()) cur.chat.draft = t; else delete cur.chat.draft; store.set('chats', chats); };
