@@ -5068,9 +5068,8 @@ async function send(text, img, forceImage, doc, imgPrompt) {
   if (forceImage) msg.wantsImage = true;
   if (img) { msg.img = 'img_' + uid(); await idb.put(msg.img, img).catch(() => { delete msg.img; toast('Could not store the image'); }); if (msg.img && imgPrompt) msg.imgPrompt = imgPrompt; }
   if (doc) { msg.file = { name: doc.name, key: 'file_' + uid(), chars: doc.text.length }; await idb.put(msg.file.key, doc.text).catch(() => { delete msg.file; toast('Could not store the file'); }); }
-  const settled = lockReplies(hist);
+  lockReplies(hist);
   hist.push(msg); saveMsgs(s.chat, hist);
-  if (settled && cur?.chat.id === s.chat.id) render(); // the arrows and the other versions go from the screen at once
   const usedOnce = s.chat.authorOnce && !s.chat.authorOff && s.chat.authorNote?.trim();
   for (const b of $('log').querySelectorAll('.alts .cont')) b.remove(); // Continue only under the newest reply
   const mine = addBubble('me', text); mine.dataset.i = hist.length - 1;
@@ -5320,21 +5319,9 @@ function addAltNav(bubble, m, i) {
   addStamp(nav, m);
   bubble.append(nav);
 }
-// Once you answer, the versions of the replies before it are settled: the one showing stays, the others (and their pictures) go
-function lockReplies(hist) {
-  let changed = false;
-  for (const m of hist) {
-    if (m.alts) {
-      changed = true;
-      const keep = m.alts[m.sel || 0], info = sentLog.get(keep);
-      for (const a of m.alts) if (a !== keep && a.img && a.img !== m.img) idb.del(a.img).catch(() => {});
-      delete m.alts; delete m.sel;
-      if (info) logSent(m, info); // What was sent still finds it
-    }
-    delete m.via;
-  }
-  return changed;
-}
+// Every version of a reply is kept (‹ › flip between them on any reply); only the one showing is sent to the AI.
+// Answering just drops the "Written with…" marker of the replies before it.
+function lockReplies(hist) { for (const m of hist) delete m.via; }
 // real time on: the opening is told the current date and time, so it fits the moment (morning, late night, weekend…)
 const openingTime = chat => chat?.realTime ? BP('openings.opening-time')` It is now ${clockText()} (the real current date and time): let it shape the opening naturally (time of day, day of the week, season) without announcing it.` : '';
 // Openings in a chat follow the selected system prompt (point of view, style); only Generate sets its own rules
@@ -11946,17 +11933,6 @@ renderHome();
   const fonts = document.fonts ? Promise.all(["300 40px 'Fraunces'", "400 17px 'Fraunces'", "400 16px 'Inter'"].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve();
   Promise.race([fonts, new Promise(r => setTimeout(r, 400))]).then(() => requestAnimationFrame(show));
 })();
-// Once: chats from before versions were settled on reply get settled now. Every reply you already answered keeps
-// the version that was showing; the newest replies after your last message keep theirs (you haven't answered yet)
-function settleOldChats() {
-  if (store.get('mig_settleVersions')) return;
-  for (const ch of chats) {
-    const hist = msgGet(ch.id); let last = -1;
-    for (let i = hist.length - 1; i >= 0; i--) if (hist[i].role === 'user') { last = i; break; }
-    if (last > 0 && lockReplies(hist.slice(0, last))) msgSet(ch.id, hist);
-  }
-  store.set('mig_settleVersions', 1);
-}
 // The spacing dot (Settings → Debug): drag it around the chat; press and hold for a slider that sets the space between messages
 (() => {
   const dot = $('gapDot'), pop = $('gapPop'), rng = $('gapRange'), val = $('gapVal');
@@ -11987,7 +11963,7 @@ function settleOldChats() {
   rng.addEventListener('input', () => { cfg.msgGap = +rng.value; val.textContent = rng.value + 'px'; applyGap(); saveCfg(); });
   document.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('#gapDot')) pop.hidden = true; }, true);
 })();
-loadMsgs().then(() => { settleOldChats(); deliverReach(); renderChats(); renderHome(); step('started'); });
+loadMsgs().then(() => { deliverReach(); renderChats(); renderHome(); step('started'); });
 if (sessionStorage.getItem('restored')) {
   const r = sessionStorage.getItem('restored'); sessionStorage.removeItem('restored');
   setTimeout(() => toast(r.startsWith('left:') ? `Backup restored. ${r.slice(5)} old items could not be removed; they only take up space (Settings → Debug).` : 'Backup restored'), 0);
