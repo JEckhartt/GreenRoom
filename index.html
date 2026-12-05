@@ -4293,18 +4293,20 @@ function mdBlocks(el, src) {
 function colorQuotes(root) {
   const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), nodes = [];
   while (w.nextNode()) nodes.push(w.currentNode);
-  let inQ = false, block = null;
+  let inQ = false, block = null, prev = '';
   for (const n of nodes) {
     if (n.parentElement.closest('pre')) continue; // code blocks keep their own look; inline code in quotes follows the quote
     const b = n.parentElement.closest('p, li, .h, td, pre, blockquote');
-    if (b !== block) { block = b; inQ = false; }
+    if (b !== block) { block = b; inQ = false; prev = ''; }
     const frag = document.createDocumentFragment();
     let seg = '', segQ = inQ;
     const flush = () => { if (!seg) return; if (segQ) { const q = document.createElement('span'); q.className = 'q'; q.textContent = seg; frag.append(q); } else frag.append(seg); seg = ''; };
     for (const ch of n.data) {
-      if (!inQ && (ch === '"' || ch === '“')) { flush(); inQ = segQ = true; seg = ch; }
+      // a straight " right after a digit is an inch mark (6'5"), not an opening quote
+      if (!inQ && (ch === '“' || ch === '"' && !/\d/.test(prev))) { flush(); inQ = segQ = true; seg = ch; }
       else if (inQ && (ch === '"' || ch === '”')) { seg += ch; flush(); inQ = segQ = false; }
       else seg += ch;
+      prev = ch;
     }
     flush();
     n.replaceWith(frag);
@@ -4931,7 +4933,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   if (via) msg.via = via;
   if (lastThink.text) { msg.thinking = lastThink.text; msg.thinkSecs = lastThink.secs; }
   setText(bubble, msg.content);
-  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...(msg.usage ? { usage: msg.usage } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
+  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, t: msg.t, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...(msg.usage ? { usage: msg.usage } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
   else hist.push(msg);
   logSent(msg, sent);
   saveMsgs(s.chat, hist);
@@ -5283,10 +5285,10 @@ async function resendFrom(i, text) {
 }
 
 // ---------- Alternative replies: ‹ › under every reply of the character ----------
-function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.via ? { via: m.via } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
+function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.t ? { t: m.t } : {}), ...(m.via ? { via: m.via } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
 function selectAlt(m, k) {
   m.sel = k; const a = m.alts[k];
-  m.content = a.content;
+  m.content = a.content; if (a.t) m.t = a.t; // old versions without a time keep the message's
   for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
 }
 const imagesOf = m => [m.img, ...(m.alts || []).map(a => a.img)].filter((x, i, arr) => x && arr.indexOf(x) === i);
@@ -5333,7 +5335,7 @@ async function anotherReply(i, bubble, direction = '', override = null) {
   if (s.chat.group) s.c = speakerChar(m, s.c);
   turnOverride = override ? { chat: s.chat, ...override } : null;
   setBusy(true, true);
-  bubble.querySelector('.alts')?.remove(); bubble.querySelector(':scope > .via')?.remove(); bubble.querySelector('figure')?.remove();
+  bubble.querySelector('.alts')?.remove(); bubble.querySelector(':scope > .via')?.remove(); bubble.querySelector('figure')?.remove(); bubble.querySelector(':scope > details.think')?.remove();
   setText(bubble, '');
   try {
     const messages = i === 0 && s.chat.group && !direction ? await buildMessages(s.c, s.p, [], s.chat.memory)
