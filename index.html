@@ -3649,11 +3649,14 @@ function loreFor(c, p, chat, hist) {
       if (e.on === false || !e.content?.trim() || seen.has(e.id)) continue;
       const title = e.title || 'Untitled entry';
       let key = e.always ? '' : (e.keys || '').split(',').map(k => k.trim()).find(k => k && keyHit(text, k)) || '';
-      // second keywords: one of them must also be there (or, with "not", none of them may be)
+      // second keywords (SillyTavern's logic): and = one of them must also be there, all = every one of them,
+      // not = none of them may be, notall = it stops only when every one of them is there
       if (key && e.keys2?.trim()) {
-        const k2 = e.keys2.split(',').map(k => k.trim()).find(k => k && keyHit(text, k));
-        if (e.logic2 === 'not' ? k2 : !k2) key = '';
-        else if (k2 && e.logic2 !== 'not') key = `${key}” + “${k2}`;
+        const ks = e.keys2.split(',').map(k => k.trim()).filter(Boolean), hits = ks.filter(k => keyHit(text, k)), every = hits.length === ks.length;
+        const L = e.logic2 || 'and';
+        const pass = L === 'not' ? !hits.length : L === 'notall' ? !every : L === 'all' ? every : hits.length > 0;
+        if (!pass) key = '';
+        else if (L === 'and' || L === 'all') key = `${key}” + “${(L === 'all' ? hits : hits.slice(0, 1)).join('” + “')}`;
       }
       const last = T[e.id], stickyEnd = last != null && e.sticky ? last + e.sticky : null;
       const inRun = stickyEnd != null && now > last && now <= stickyEnd; // within a sticky run (keyword or not)
@@ -6860,14 +6863,14 @@ async function importCardInto(f) {
     $('edNote').value = c.note || ''; $('edSysPrompt').value = c.sysPrompt || ''; $('edPostHist').value = c.postHistory || '';
     document.querySelector('#editor [data-f=overrides]').open = !!(c.sysPrompt || c.postHistory); $('edNoteDepth').value = [1, 2, 4, 6, 10].includes(c.noteDepth) ? String(c.noteDepth) : '4';
     edit.greets = c.firstMessages.length ? c.firstMessages : ['']; edit.gi = 0; $('edFirst').value = edit.greets[0]; renderTabs();
-    const book = loreFromJson(card, `${c.name || 'Character'} lore`), approx = book?.approx;
-    if (book) { delete book.approx; edit.pendingLore = book; renderEdLore(); }
+    const book = loreFromJson(card, `${c.name || 'Character'} lore`);
+    if (book) { edit.pendingLore = book; renderEdLore(); }
     syncFirst(); autosizeAll($('editor')); renderCounts();
     if (isPng) {
       edit.img = await readImage(f);
       const th = $('edThumb'); th.style.backgroundImage = `url("${edit.img}")`; th.textContent = ''; $('edNoImg').hidden = $('edFrame').hidden = false; edit.frame = null;
     }
-    toast(`Imported ${c.name || 'character'}${book ? ` with a lorebook (${book.entries.length} entries)` : ''}. Check the fields, then Save.${approx ? ` ${approx} lorebook entr${approx === 1 ? 'y uses' : 'ies use'} AND ALL or NOT ALL logic, imported as AND ANY / NOT ANY.` : ''}`);
+    toast(`Imported ${c.name || 'character'}${book ? ` with a lorebook (${book.entries.length} entries)` : ''}. Check the fields, then Save.`);
   } catch (e) { toast('Could not read that card: ' + (e.message || e)); }
 }
 
@@ -7563,7 +7566,7 @@ function renderLore() {
       if (e.on === false) { const t = document.createElement('span'); t.className = 'tag off'; t.textContent = 'off'; sm.append(t); }
       for (const [k, w] of [['sticky', 'sticky'], ['cooldown', 'cooldown'], ['delay', 'delay']]) if (e[k]) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = `${w} ${e[k]}`; sm.append(t); }
       if (e.prob) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = `${e.prob}%`; sm.append(t); }
-      if (e.keys2?.trim()) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = e.logic2 === 'not' ? 'not if…' : '+ second key'; sm.append(t); }
+      if (e.keys2?.trim()) { const t = document.createElement('span'); t.className = 'tag'; t.textContent = { not: 'not if any…', notall: 'not if all…', all: '+ all second keys' }[e.logic2] || '+ second key'; sm.append(t); }
     };
     label();
     d.append(sm);
@@ -7606,12 +7609,12 @@ function renderLore() {
     const k2 = document.createElement('input'); k2.type = 'text'; k2.value = e.keys2 || ''; k2.placeholder = 'e.g. football, game, knee';
     k2.oninput = () => { if (k2.value.trim()) e.keys2 = k2.value; else delete e.keys2; saveLore(); label(); };
     const seg = document.createElement('div'); seg.className = 'seg'; seg.style.marginTop = '8px';
-    for (const [v, t] of [['and', 'Also needs one of these'], ['not', 'Not if any of these']]) {
+    for (const [v, t] of [['and', 'And any'], ['all', 'And all'], ['not', 'Not any'], ['notall', 'Not all']]) {
       const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = t; bt.classList.toggle('on', (e.logic2 || 'and') === v);
-      bt.onclick = () => { if (v === 'and') delete e.logic2; else e.logic2 = v; delete e.stLogic; saveLore(); for (const x of seg.children) x.classList.toggle('on', x === bt); label(); };
+      bt.onclick = () => { if (v === 'and') delete e.logic2; else e.logic2 = v; saveLore(); for (const x of seg.children) x.classList.toggle('on', x === bt); label(); };
       seg.append(bt);
     }
-    const h2 = document.createElement('div'); h2.className = 'hint'; h2.textContent = 'Empty: the keywords above are enough. Otherwise one of these must also be in the recent messages (or, with "Not if", none of them may be).';
+    const h2 = document.createElement('div'); h2.className = 'hint'; h2.textContent = 'Empty: the keywords above are enough. Otherwise, And any: one of these must also be in the recent messages. And all: every one of them. Not any: none of them may be. Not all: it stays out only when every one of them is there.';
     const pr = document.createElement('div'); pr.className = 'line';
     const prl = document.createElement('span'); prl.textContent = 'Chance it fires (%)';
     const pri = document.createElement('input'); pri.type = 'number'; pri.min = 1; pri.max = 100; pri.inputMode = 'numeric'; pri.placeholder = '100'; pri.value = e.prob && e.prob < 100 ? e.prob : ''; pri.style.width = '84px'; pri.style.textAlign = 'center';
@@ -7654,6 +7657,8 @@ $('loreMenu').onclick = () => {
   ]);
 };
 
+// SillyTavern's selectiveLogic numbers, as GreenRoom's logic2
+const ST_LOGIC = ['and', 'notall', 'not', 'all'];
 // Import: SillyTavern world info, character_book (V2/Chub), or a whole character card
 function loreFromJson(j, fallbackName) {
   const d = j?.data || j;
@@ -7662,7 +7667,6 @@ function loreFromJson(j, fallbackName) {
   const raw = Array.isArray(book.entries) ? book.entries : Object.values(book.entries || {});
   const list = v => (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []).map(k => String(k).trim()).filter(Boolean).join(', ');
   const int = v => { const n = parseInt(v, 10); return n > 0 ? n : undefined; };
-  let approx = 0;
   const entries = raw.map(x => {
     // SillyTavern world info keeps these on the entry; a character_book (V2) keeps them in extensions
     const X = x.extensions || {}, pick = k => x[k] ?? X[k];
@@ -7672,11 +7676,8 @@ function loreFromJson(j, fallbackName) {
     const k2 = list(x.keysecondary ?? x.secondary_keys);
     if (k2 && x.selective !== false) {
       e.keys2 = k2;
-      // SillyTavern logic: 0 AND ANY, 1 NOT ALL, 2 NOT ANY, 3 AND ALL. GreenRoom has AND ANY ('and') and NOT ANY ('not');
-      // AND ALL is imported as AND ANY and NOT ALL as NOT ANY (the original is kept, so export writes it back)
-      const L = +pick('selectiveLogic') || 0;
-      if (L === 1 || L === 2) e.logic2 = 'not';
-      if (L === 1 || L === 3) { e.stLogic = L; approx++; }
+      // SillyTavern logic: 0 AND ANY, 1 NOT ALL, 2 NOT ANY, 3 AND ALL
+      const L = ST_LOGIC[+pick('selectiveLogic') || 0]; if (L && L !== 'and') e.logic2 = L;
     }
     const prob = pick('probability');
     if (pick('useProbability') !== false && prob != null && prob !== '' && +prob < 100) e.prob = Math.max(1, Math.round(+prob) || 1);
@@ -7684,7 +7685,7 @@ function loreFromJson(j, fallbackName) {
     return e;
   }).filter(e => e.content || e.keys);
   if (!entries.length) return null;
-  return { id: uid(), name: book.name || fallbackName || 'Imported lorebook', global: false, depth: Math.min(20, book.scan_depth || 4), entries, ...(approx ? { approx } : {}) };
+  return { id: uid(), name: book.name || fallbackName || 'Imported lorebook', global: false, depth: Math.min(20, book.scan_depth || 4), entries };
 }
 $('loreFile').onchange = async () => {
   const f = $('loreFile').files[0]; $('loreFile').value = ''; if (!f) return;
@@ -7693,14 +7694,12 @@ $('loreFile').onchange = async () => {
     const j = isPng ? readCardPng(await f.arrayBuffer()) : JSON.parse(await f.text());
     const b = loreFromJson(j, f.name.replace(/\.(json|png)$/i, ''));
     if (!b) throw new Error('No lorebook entries found in this file.');
-    const approx = b.approx; delete b.approx;
-    lorebooks.unshift(b); saveLore(); renderLoreList();
-    toast(`Imported ${b.entries.length} entr${b.entries.length === 1 ? 'y' : 'ies'}` + (approx ? `. ${approx} use${approx === 1 ? 's' : ''} AND ALL or NOT ALL second-keyword logic, which GreenRoom doesn't have: imported as AND ANY / NOT ANY.` : ''));
+    lorebooks.unshift(b); saveLore(); renderLoreList(); toast(`Imported ${b.entries.length} entr${b.entries.length === 1 ? 'y' : 'ies'}`);
   } catch (e) { toast('Could not import: ' + e.message); }
 };
 // The second keywords, logic, chance and timing as SillyTavern writes them (on a world info entry, or in a character_book entry's extensions)
 const splitKeys = t => (t || '').split(',').map(k => k.trim()).filter(Boolean);
-const stLoreExtras = e => ({ selectiveLogic: e.stLogic ?? (e.logic2 === 'not' ? 2 : 0), probability: e.prob && e.prob < 100 ? e.prob : 100, useProbability: true,
+const stLoreExtras = e => ({ selectiveLogic: Math.max(0, ST_LOGIC.indexOf(e.logic2 || 'and')), probability: e.prob && e.prob < 100 ? e.prob : 100, useProbability: true,
   sticky: e.sticky || 0, cooldown: e.cooldown || 0, delay: e.delay || 0 });
 async function exportLore(b) {
   const entries = {};
