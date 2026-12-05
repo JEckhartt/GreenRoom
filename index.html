@@ -3642,12 +3642,13 @@ const addUsage = (a, b) => b ? { in: (a?.in || 0) + (b.in || 0), out: (a?.out ||
 let lastVecInfo = null; // what vector storage did in the last request (shown in What was sent)
 // Timing (sticky / cooldown / delay) counts messages: "now" is how many messages the chat has before the reply.
 // chat.loreT[entryId] = the message count when its keyword last triggered it. Regenerating doesn't move "now".
-function loreFor(c, p, chat, hist) {
+// idea: text that isn't a message yet (Write for me's idea) is searched for keywords too
+function loreFor(c, p, chat, hist, idea = '') {
   const out = [], seen = new Set(), budget = loreBudget(); let used = 0, stateChanged = false;
   lastLoreHits = [];
   const now = hist.length, T = chat ? (chat.loreT ||= {}) : {};
   for (const b of activeBooks(c, chat)) {
-    const recent = hist.slice(-(b.depth || 4)), text = recent.map(m => m.content || '').join('\n');
+    const recent = hist.slice(-(b.depth || 4)), text = recent.map(m => m.content || '').join('\n') + (idea ? '\n' + idea : '');
     for (const e of b.entries || []) {
       if (e.on === false || !e.content?.trim() || seen.has(e.id)) continue;
       const title = e.title || 'Untitled entry';
@@ -3677,7 +3678,7 @@ function loreFor(c, p, chat, hist) {
       // where the keyword was found: the newest message that has it
       const k1 = (key || '').split('” + “')[0];
       const m = key ? [...recent].reverse().find(x => keyHit(String(x.content || ''), k1)) : null;
-      const where = e.always ? 'always on' : sticky ? `sticky (${stickyEnd - now ? `${stickyEnd - now} more after this` : 'last one'})` : m?.role === 'user' ? 'your message' : m ? `${cn(speakerChar(m, c))}'s reply` : 'recent messages';
+      const where = e.always ? 'always on' : sticky ? `sticky (${stickyEnd - now ? `${stickyEnd - now} more after this` : 'last one'})` : !m && key && idea ? 'your idea (Write for me)' : m?.role === 'user' ? 'your message' : m ? `${cn(speakerChar(m, c))}'s reply` : 'recent messages';
       const t = fill(e.content.trim(), c, p), cost = tokCount(t);
       if (used + cost > budget) { lastLoreHits.push({ book: b.name, title, key, where, skipped: 'lorebook budget full', budget }); continue; }
       used += cost; seen.add(e.id); out.push(t);
@@ -4033,7 +4034,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
     else lastUser.content += note0;
   }
   const authorNote = chat?.authorNote?.trim() && !chat.authorOff ? fill(chat.authorNote.trim(), c, p) : '';
-  const T = blockTexts(c, p, memory, loreFor(c, p, chat, hist), chat), L = layoutFor(chat);
+  const T = blockTexts(c, p, memory, loreFor(c, p, chat, hist, opts.loreIdea || ''), chat), L = layoutFor(chat);
   const B0 = L?.blocks || DEFAULT_BLOCKS(), B = (B0.some(b => b.key === 'charpost') ? B0 : [...B0, { id: 'b_charpost', key: 'charpost', on: true, role: 'system', place: 'order' }]).filter(b => b.on !== false || b.key === 'group'); // the group block follows the chat (it's empty outside groups)
   const chatAt = B.findIndex(b => b.key === 'chat');
   const textOf = b => b.key ? (T[b.key] || '') : fill((b.text || '').trim(), c, p);
@@ -9934,7 +9935,7 @@ async function runHelper(mode, original) {
     const pics = (await Promise.all(sent.map(m => idb.get(m.img).catch(() => null)))).filter(Boolean);
     const withPics = pics.length ? [{ type: 'text', text: `${ask}\n\n(Attached: the last ${pics.length === 1 ? 'picture' : pics.length + ' pictures'} ${cn(c)} sent in this chat${pics.length > 1 ? ', oldest first' : ''}.)` },
       ...pics.map(url => ({ type: 'image_url', image_url: { url } }))] : ask;
-    const base = await buildMessages(c, p, history, s.chat.memory, s.chat, { nudge: false, extra: [{ role: 'user', content: withPics }] });
+    const base = await buildMessages(c, p, history, s.chat.memory, s.chat, { nudge: false, extra: [{ role: 'user', content: withPics }], ...(mode === 'write' && original.trim() ? { loreIdea: original.trim() } : {}) });
     // in a group every message starts with its name; the AI copies that, so "Wyatt:" is taken off
     const noName = t => dropName(t, userName(p)) ?? t;
     const show = r => { input.value = noName(visible(r)); input.dispatchEvent(new Event('input')); };
