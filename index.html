@@ -1758,7 +1758,7 @@
       </div>
       <div class="card" style="margin-top:8px">
         <div class="line"><span>Repeat the character card near the latest message</span><input type="checkbox" class="tgl" id="csCardRepeat"></div>
-        <div class="hint">Every reply already ends with a short reminder to stay true to the character card. This also sends the whole personality again right at your latest message, for a character that drifts in a long chat. Stronger, but it costs the card's tokens with every message. Follows Settings → Prompt until you change it here.</div>
+        <div class="hint">With the character card reminder on (Settings → Built-in prompts), every reply ends with a short reminder to stay true to the card. This sends the whole personality there instead, for a character that drifts in a long chat. Stronger, but it costs the card's tokens with every message. Follows Settings → Prompt until you change it here.</div>
       </div>
     </details>
     <details class="sec" data-f="reach"><summary class="group-title"><span class="gt">Notifications from the character</span></summary>
@@ -2050,7 +2050,7 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
     </details>
     <div class="card" style="margin-top:8px">
       <div class="line"><span>Repeat the character card near the latest message</span><input type="checkbox" class="tgl" data-k="cardRepeat"></div>
-      <div class="hint">Every reply already ends with a short reminder to stay true to the character card. This also sends the whole personality again right at your latest message, for characters that drift in long chats. Stronger, but it costs the card's tokens with every message. A chat can have its own setting (Chat settings → Prompt).</div>
+      <div class="hint">With the character card reminder on (Settings → Built-in prompts), every reply ends with a short reminder to stay true to the card. This sends the whole personality there instead, for characters that drift in long chats. Stronger, but it costs the card's tokens with every message. A chat can have its own setting (Chat settings → Prompt).</div>
     </div>
     </details>
 
@@ -2280,6 +2280,10 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
     <summary class="group-title">Built-in prompts</summary>
     <div class="card">
       <div class="hint" style="padding-top:12px;margin-top:0">Every prompt the app writes and sends on its own: around your chats, for pictures, memory, stories, character and lorebook tools.</div>
+      <div class="line"><span>Character card reminder</span><input type="checkbox" class="tgl" data-k="cardReminder"></div>
+      <div class="hint">Adds "stay true to the character card" to your last message (or the whole card, with Repeat the character card on). Fights a character drifting into a generic voice. Importing a SillyTavern preset switches this off, since the preset brings its own instructions.</div>
+      <div class="line"><span>Length note on your last message</span><input type="checkbox" class="tgl" data-k="lengthNote"></div>
+      <div class="hint">When a maximum reply length is set, adds "keep your reply under N words" to your last message, so replies end before they're cut off. The Reply length block in the prompt layout is switched separately.</div>
       <div class="actions"><button class="btn" type="button" id="bpOpen">See built-in prompts</button></div>
     </div>
     </details>
@@ -2657,7 +2661,7 @@ const LOOK_DEFAULTS = {
 const DEFAULTS = {
   proxyUrl: '', apiKey: '', model: '',
   imgUrl: '', imgKey: '', imgModel: '',
-  systemPrompt: '', forbidden: '', imgPrompt: '', contextSize: '', loreBudget: 3000, genImages: true, showThinking: true, presets: [], presetId: '',
+  systemPrompt: '', forbidden: '', cardReminder: true, lengthNote: true, imgPrompt: '', contextSize: '', loreBudget: 3000, genImages: true, showThinking: true, presets: [], presetId: '',
   proxies: [], proxyId: '', imgProxies: [], imgProxyId: '',
   ...LOOK_DEFAULTS,
 };
@@ -2681,11 +2685,11 @@ const BUILTIN_PROMPTS = [
     ["World info", "Lorebook entries that triggered", [["chat-replies.world-info", "`--- World info"]]],
     ["Memory", "The chat's Memory", [["chat-replies.memory", "`--- Memory (things"]]],
     ["Example dialogue", "The character's example dialogue", [["chat-replies.example-dialogue", "`--- Example dialogue"]]],
-    ["Reply length", "When a maximum reply length is set: in the system prompt and on your last message", [["chat-replies.reply-length.1", "`--- Reply length"], ["chat-replies.reply-length.2", "`\\n\\n[Length: keep"]]],
+    ["Reply length", "When a maximum reply length is set: in the system prompt (a layout block) and on your last message (Length note switch above)", [["chat-replies.reply-length.1", "`--- Reply length"], ["chat-replies.reply-length.2", "`\\n\\n[Length: keep"]]],
     ["Forbidden words", "When forbidden words are set", [["chat-replies.forbidden-words", "`--- Forbidden words"]]],
     ["Real time", "When Real time is on: in the system prompt, and a note on each of your messages", [["chat-replies.real-time.1", "`--- Real time ---"], ["chat-replies.real-time.2", "`[Time: ${clockText(m.t)}"], ["chat-replies.real-time.3", "' Right after the previous message"], ["chat-replies.real-time.4", "` ${gapText(ms)} after the previous message${was}: the moment"], ["chat-replies.real-time.5", "` ${gapText(ms)} after the previous message${was}: time has passed"], ["chat-replies.real-time.6", "` It is now the next day"], ["chat-replies.real-time.7", "` It is now ${days} days later."]]],
     ["Pictures", "When the image proxy is on: in the system prompt, and on your message when it asks for a picture", [["chat-replies.pictures.1", "'--- Images ---"], ["chat-replies.pictures.2", "'\\n\\n[Note from the app: the user is asking"]]],
-    ["Character card reminder", "On your last message: the short reminder, or the whole card when Repeat character card is on", [["chat-replies.character-card-reminder.1", "`\\n\\n[Stay true to ${cn(c)}"], ["chat-replies.character-card-reminder.2", "`\\n\\n[Character card reminder"]]],
+    ["Character card reminder", "On your last message, when its switch is on: the short reminder, or the whole card when Repeat character card is on", [["chat-replies.character-card-reminder.1", "`\\n\\n[Stay true to ${cn(c)}"], ["chat-replies.character-card-reminder.2", "`\\n\\n[Character card reminder"]]],
     ["Character's note", "The character's note, a few messages back", [["chat-replies.character-s-note", "`[${cn(c)}'s note:"]]],
     ["Author's note", "The chat's author's note", [["chat-replies.author-s-note", "`--- Author's note ---"]]],
     ["Recalled moments", "Vector storage: earlier moments that relate to now", [["chat-replies.recalled-moments", "`--- Earlier moments from this chat"]]],
@@ -3918,9 +3922,10 @@ $('stImport').onclick = () => {
       const name = f.name.replace(/\.json$/i, '').trim() || 'SillyTavern preset';
       const { layout, preset } = stPresetToGreenRoom(JSON.parse(await f.text()), name);
       layoutList().push(layout); cfg.presets.push(preset);
+      cfg.cardReminder = false; // the preset brings its own instructions; GreenRoom's card reminder would be sent on top of them
       const own = layout.blocks.filter(b => !b.key).length;
-      if (confirm(`Imported "${name}": a layout with ${layout.blocks.length} blocks (${own} of the preset's own) and a generation preset.\n\nUse both now?`)) { cfg.layoutId = layout.id; cfg.presetId = preset.id; }
-      saveCfg(); renderLayoutBox($('gLayoutBox'), 'global'); renderProxyBoxes(); if (cur) renderLayoutBox($('cLayoutBox'), 'chat');
+      if (confirm(`Imported "${name}": a layout with ${layout.blocks.length} blocks (${own} of the preset's own) and a generation preset. The character card reminder is now off (Settings → Built-in prompts).\n\nUse both now?`)) { cfg.layoutId = layout.id; cfg.presetId = preset.id; }
+      saveCfg(); syncControls(); renderLayoutBox($('gLayoutBox'), 'global'); renderProxyBoxes(); if (cur) renderLayoutBox($('cLayoutBox'), 'chat');
     } catch (e) { toast('Could not import it: ' + e.message); }
   };
   inp.click();
@@ -4012,11 +4017,11 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
   const lastUser = hist.at(-1)?.role === 'user' ? base.at(-1) : null;
   const maxT = gen(chat).maxTokens;
   // Close to the newest message (where models look most): stay true to the character card, or the whole card again
-  const cardNote = lastUser ? ((chat?.cardRepeat ?? cfg.cardRepeat) && fill(c.personality || '', c, p).trim()
+  const cardNote = lastUser && cfg.cardReminder !== false ? ((chat?.cardRepeat ?? cfg.cardRepeat) && fill(c.personality || '', c, p).trim()
     ? BP('chat-replies.character-card-reminder.2')`\n\n[Character card reminder: stay true to ${cn(c)} as described here: personality, way of speaking, habits and reactions.\n${fill(c.personality, c, p).trim()}]`
     : BP('chat-replies.character-card-reminder.1')`\n\n[Stay true to ${cn(c)} as described in the character card: personality, way of speaking, habits and reactions. Don't drift into a generic voice.]`) : '';
   const note0 = cardNote + (lastUser && wantsImage(hist.at(-1)) ? (imageEnabled(chat) ? BPS('chat-replies.pictures.2', IMG_NOTE) : '') : '')
-    + (lastUser && maxT ? BP('chat-replies.reply-length.2')`\n\n[Length: keep your reply under ${Math.max(15, Math.round(maxT * 0.6))} words.]` : '');
+    + (lastUser && maxT && cfg.lengthNote !== false ? BP('chat-replies.reply-length.2')`\n\n[Length: keep your reply under ${Math.max(15, Math.round(maxT * 0.6))} words.]` : '');
   if (note0) {
     if (Array.isArray(lastUser.content)) lastUser.content = lastUser.content.map(x => x.type === 'text' ? { ...x, text: x.text + note0 } : x);
     else lastUser.content += note0;
@@ -5700,11 +5705,15 @@ $('chatFile').onchange = async () => {
 // Reads a chat file into messages
 function parseChat(text, c) {
   const time = v => { const t = typeof v === 'number' ? v : Date.parse(String(v || '').replace(/(\d)(am|pm)$/i, '$1 $2')); return isNaN(t) ? undefined : t; };
-  const out = [], add = (user, content, t, alts) => {
+  const out = [], add = (user, content, t, alts, swipeId) => {
     content = String(content ?? '').trim(); if (!content) return;
     const m = { role: user ? 'user' : 'assistant', content };
     if (t) m.t = t;
-    if (!user && Array.isArray(alts) && alts.length > 1) { m.alts = alts.map(a => ({ content: String(a) })); m.sel = Math.max(0, alts.indexOf(content)); }
+    if (!user && Array.isArray(alts) && alts.length > 1) {
+      m.alts = alts.map(a => ({ content: String(a ?? '') }));
+      const i = Number.isInteger(swipeId) && swipeId >= 0 && swipeId < alts.length ? swipeId : alts.findIndex(a => String(a ?? '').trim() === content);
+      m.sel = Math.max(0, i); m.content = m.alts[m.sel].content.trim() || content;
+    }
     out.push(m);
   };
   const t = text.trim();
@@ -5712,7 +5721,7 @@ function parseChat(text, c) {
   if (t.startsWith('{') && t.includes('\n')) {
     const rows = t.split('\n').map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
     if (rows.some(r => 'mes' in r)) {
-      for (const r of rows) if ('mes' in r && !r.is_system) add(r.is_user, r.mes, time(r.send_date), r.swipes);
+      for (const r of rows) if ('mes' in r && !r.is_system) add(r.is_user, r.mes, time(r.send_date), r.swipes, r.swipe_id);
       return out;
     }
   }
@@ -5720,7 +5729,7 @@ function parseChat(text, c) {
   if (/^[[{]/.test(t)) {
     let j; try { j = JSON.parse(t); } catch { throw new Error('This file is not valid JSON.'); }
     const arr = Array.isArray(j) ? j : j.messages || j.chat || j.history || [];
-    for (const m of arr) add(m.role ? m.role === 'user' : m.is_user, m.content ?? m.mes ?? m.text, time(m.t ?? m.send_date ?? m.timestamp), m.swipes);
+    for (const m of arr) add(m.role ? m.role === 'user' : m.is_user, m.content ?? m.mes ?? m.text, time(m.t ?? m.send_date ?? m.timestamp), m.swipes, m.swipe_id);
     return out;
   }
   // Text export: "Name:" on its own line, then the message
@@ -5999,9 +6008,17 @@ async function exportChat(ch, c, fmt) {
     const rows = [['time', 'name', 'role', 'message'], ...msgs.map(m => [m.t ? new Date(m.t).toISOString() : '', nameOf(m), m.role, m.content || ''])];
     blob = new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n')], { type: 'text/csv' });
   } else {
+    // SillyTavern: a header line, then one line per message, named after who wrote it (the speaking character in a group),
+    // with its own time (a message without one takes the one before it) and, for a reply that still has versions, its swipes
     const t = d => new Date(d).toISOString();
+    let last = ch.created || ch.updated || Date.now();
     const rows = [{ user_name: pn, character_name: who, create_date: t(ch.created || Date.now()), chat_metadata: {} },
-      ...msgs.map(m => ({ name: m.role === 'user' ? pn : who, is_user: m.role === 'user', is_system: false, send_date: t(ch.updated || Date.now()), mes: m.content || '' }))];
+      ...msgs.map(m => {
+        if (m.t) last = m.t;
+        const r = { name: nameOf(m), is_user: m.role === 'user', is_system: false, send_date: t(last), mes: m.content || '', extra: {} };
+        if (m.alts?.length > 1) { r.swipes = m.alts.map(a => a.content || ''); r.swipe_id = Math.min(m.sel || 0, m.alts.length - 1); r.swipe_info = m.alts.map(() => ({ send_date: t(last), extra: {} })); }
+        return r;
+      })];
     blob = new Blob([rows.map(r => JSON.stringify(r)).join('\n')], { type: 'application/jsonl' });
   }
   try { await shareFile(`${base}.${fmt}`, blob); }
@@ -6843,14 +6860,14 @@ async function importCardInto(f) {
     $('edNote').value = c.note || ''; $('edSysPrompt').value = c.sysPrompt || ''; $('edPostHist').value = c.postHistory || '';
     document.querySelector('#editor [data-f=overrides]').open = !!(c.sysPrompt || c.postHistory); $('edNoteDepth').value = [1, 2, 4, 6, 10].includes(c.noteDepth) ? String(c.noteDepth) : '4';
     edit.greets = c.firstMessages.length ? c.firstMessages : ['']; edit.gi = 0; $('edFirst').value = edit.greets[0]; renderTabs();
-    const book = loreFromJson(card, `${c.name || 'Character'} lore`);
-    if (book) { edit.pendingLore = book; renderEdLore(); }
+    const book = loreFromJson(card, `${c.name || 'Character'} lore`), approx = book?.approx;
+    if (book) { delete book.approx; edit.pendingLore = book; renderEdLore(); }
     syncFirst(); autosizeAll($('editor')); renderCounts();
     if (isPng) {
       edit.img = await readImage(f);
       const th = $('edThumb'); th.style.backgroundImage = `url("${edit.img}")`; th.textContent = ''; $('edNoImg').hidden = $('edFrame').hidden = false; edit.frame = null;
     }
-    toast(`Imported ${c.name || 'character'}${book ? ` with a lorebook (${book.entries.length} entries)` : ''}. Check the fields, then Save.`);
+    toast(`Imported ${c.name || 'character'}${book ? ` with a lorebook (${book.entries.length} entries)` : ''}. Check the fields, then Save.${approx ? ` ${approx} lorebook entr${approx === 1 ? 'y uses' : 'ies use'} AND ALL or NOT ALL logic, imported as AND ANY / NOT ANY.` : ''}`);
   } catch (e) { toast('Could not read that card: ' + (e.message || e)); }
 }
 
@@ -7591,7 +7608,7 @@ function renderLore() {
     const seg = document.createElement('div'); seg.className = 'seg'; seg.style.marginTop = '8px';
     for (const [v, t] of [['and', 'Also needs one of these'], ['not', 'Not if any of these']]) {
       const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = t; bt.classList.toggle('on', (e.logic2 || 'and') === v);
-      bt.onclick = () => { if (v === 'and') delete e.logic2; else e.logic2 = v; saveLore(); for (const x of seg.children) x.classList.toggle('on', x === bt); label(); };
+      bt.onclick = () => { if (v === 'and') delete e.logic2; else e.logic2 = v; delete e.stLogic; saveLore(); for (const x of seg.children) x.classList.toggle('on', x === bt); label(); };
       seg.append(bt);
     }
     const h2 = document.createElement('div'); h2.className = 'hint'; h2.textContent = 'Empty: the keywords above are enough. Otherwise one of these must also be in the recent messages (or, with "Not if", none of them may be).';
@@ -7643,13 +7660,31 @@ function loreFromJson(j, fallbackName) {
   const book = d?.character_book || j?.character_book || (j?.entries ? j : null);
   if (!book) return null;
   const raw = Array.isArray(book.entries) ? book.entries : Object.values(book.entries || {});
-  const entries = raw.map(x => ({
-    id: uid(), title: x.comment || x.name || '',
-    keys: [...(x.keys || x.key || []), ...(x.secondary_keys || [])].map(k => String(k).trim()).filter(Boolean).join(', '),
-    content: htmlToText(x.content || ''), always: !!x.constant, on: !(x.enabled === false || x.disable === true),
-  })).filter(e => e.content || e.keys);
+  const list = v => (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []).map(k => String(k).trim()).filter(Boolean).join(', ');
+  const int = v => { const n = parseInt(v, 10); return n > 0 ? n : undefined; };
+  let approx = 0;
+  const entries = raw.map(x => {
+    // SillyTavern world info keeps these on the entry; a character_book (V2) keeps them in extensions
+    const X = x.extensions || {}, pick = k => x[k] ?? X[k];
+    const e = { id: uid(), title: x.comment || x.name || '', keys: list(x.key ?? x.keys),
+      content: htmlToText(x.content || ''), always: !!x.constant, on: !(x.enabled === false || x.disable === true) };
+    // second keywords only count when the entry is selective (SillyTavern ignores them otherwise)
+    const k2 = list(x.keysecondary ?? x.secondary_keys);
+    if (k2 && x.selective !== false) {
+      e.keys2 = k2;
+      // SillyTavern logic: 0 AND ANY, 1 NOT ALL, 2 NOT ANY, 3 AND ALL. GreenRoom has AND ANY ('and') and NOT ANY ('not');
+      // AND ALL is imported as AND ANY and NOT ALL as NOT ANY (the original is kept, so export writes it back)
+      const L = +pick('selectiveLogic') || 0;
+      if (L === 1 || L === 2) e.logic2 = 'not';
+      if (L === 1 || L === 3) { e.stLogic = L; approx++; }
+    }
+    const prob = pick('probability');
+    if (pick('useProbability') !== false && prob != null && prob !== '' && +prob < 100) e.prob = Math.max(1, Math.round(+prob) || 1);
+    for (const k of ['sticky', 'cooldown', 'delay']) { const v = int(pick(k)); if (v) e[k] = v; }
+    return e;
+  }).filter(e => e.content || e.keys);
   if (!entries.length) return null;
-  return { id: uid(), name: book.name || fallbackName || 'Imported lorebook', global: false, depth: Math.min(20, book.scan_depth || 4), entries };
+  return { id: uid(), name: book.name || fallbackName || 'Imported lorebook', global: false, depth: Math.min(20, book.scan_depth || 4), entries, ...(approx ? { approx } : {}) };
 }
 $('loreFile').onchange = async () => {
   const f = $('loreFile').files[0]; $('loreFile').value = ''; if (!f) return;
@@ -7658,12 +7693,18 @@ $('loreFile').onchange = async () => {
     const j = isPng ? readCardPng(await f.arrayBuffer()) : JSON.parse(await f.text());
     const b = loreFromJson(j, f.name.replace(/\.(json|png)$/i, ''));
     if (!b) throw new Error('No lorebook entries found in this file.');
-    lorebooks.unshift(b); saveLore(); renderLoreList(); toast(`Imported ${b.entries.length} entr${b.entries.length === 1 ? 'y' : 'ies'}`);
+    const approx = b.approx; delete b.approx;
+    lorebooks.unshift(b); saveLore(); renderLoreList();
+    toast(`Imported ${b.entries.length} entr${b.entries.length === 1 ? 'y' : 'ies'}` + (approx ? `. ${approx} use${approx === 1 ? 's' : ''} AND ALL or NOT ALL second-keyword logic, which GreenRoom doesn't have: imported as AND ANY / NOT ANY.` : ''));
   } catch (e) { toast('Could not import: ' + e.message); }
 };
+// The second keywords, logic, chance and timing as SillyTavern writes them (on a world info entry, or in a character_book entry's extensions)
+const splitKeys = t => (t || '').split(',').map(k => k.trim()).filter(Boolean);
+const stLoreExtras = e => ({ selectiveLogic: e.stLogic ?? (e.logic2 === 'not' ? 2 : 0), probability: e.prob && e.prob < 100 ? e.prob : 100, useProbability: true,
+  sticky: e.sticky || 0, cooldown: e.cooldown || 0, delay: e.delay || 0 });
 async function exportLore(b) {
   const entries = {};
-  b.entries.forEach((e, i) => { entries[i] = { uid: i, key: (e.keys || '').split(',').map(k => k.trim()).filter(Boolean), keysecondary: [], comment: e.title || '', content: e.content || '', constant: !!e.always, disable: e.on === false, order: 100, position: 0, selective: false }; });
+  b.entries.forEach((e, i) => { const k2 = splitKeys(e.keys2); entries[i] = { uid: i, key: splitKeys(e.keys), keysecondary: k2, comment: e.title || '', content: e.content || '', constant: !!e.always, disable: e.on === false, order: 100, position: 0, selective: k2.length > 0, ...stLoreExtras(e) }; });
   const blob = new Blob([JSON.stringify({ name: b.name, entries }, null, 2)], { type: 'application/json' });
   try { await shareFile(`${(b.name || 'lorebook').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'lorebook'}.json`, blob); }
   catch (e) { if (!(isAbort(e) || /cancel/i.test(e?.message || ''))) toast('Export failed: ' + e.message); }
@@ -7869,7 +7910,7 @@ async function exportCard(c) {
       ...(() => {
         const books = lorebooks.filter(b => c.lorebooks?.includes(b.id));
         if (!books.length) return {};
-        const entries = books.flatMap(b => b.entries).map((e, i) => ({ id: i, keys: (e.keys || '').split(',').map(k => k.trim()).filter(Boolean), content: e.content || '', enabled: e.on !== false, constant: !!e.always, comment: e.title || '', insertion_order: 100, extensions: {} }));
+        const entries = books.flatMap(b => b.entries).map((e, i) => { const k2 = splitKeys(e.keys2); return { id: i, keys: splitKeys(e.keys), secondary_keys: k2, selective: k2.length > 0, content: e.content || '', enabled: e.on !== false, constant: !!e.always, comment: e.title || '', insertion_order: 100, extensions: stLoreExtras(e) }; });
         return { character_book: { name: books.map(b => b.name).join(' + '), entries, extensions: {} } };
       })(),
       extensions: { ...(c.note?.trim() ? { depth_prompt: { prompt: c.note, depth: c.noteDepth ?? 4, role: 'system' } } : {}), greenroom: { version: 2, description: c.description || '', personality: c.personality || '', chatName: c.chatName || '', firstMessages: gs, aiFirst: !!c.aiFirst, images } },
