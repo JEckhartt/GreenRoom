@@ -1655,7 +1655,7 @@
     <button type="button" data-t="5" id="csGroupTab" hidden>Group</button>
   </div>
   <div class="page-body" id="csBody"><div class="page-inner cs-pane" data-t="5" hidden id="grpPane"></div><div class="page-inner cs-pane" data-t="0">
-    <details class="sec" id="memFold" open>
+    <details class="sec" id="memFold">
     <summary class="group-title">Memory</summary>
     <div class="card">
       <div class="tokbar" id="tokBar"></div>
@@ -5520,7 +5520,7 @@ const afterSlide = (id, fn) => setTimeout(() => { if (!$(id).classList.contains(
 function closeView(id) {
   document.activeElement?.blur(); $(id).classList.remove('open');
   { const i = viewStack.indexOf(id); if (i >= 0) viewStack.splice(i, 1); } // it keeps its layer while it slides away
-  if (!document.querySelector('.view.open')) renderHome();
+  if (!document.querySelector('.view.open')) { renderHome(); setTimeout(() => { if (!document.querySelector('.view.open')) foldSettings(); }, 340); } // (once the screen has slid away)
   if (id === 'chats') { $('chatSearch').value = ''; expanded.clear(); afterSlide('chats', renderChats); } // leaving: everything folds again
   if (id === 'chars') { openCharRow = null; gridOpen.clear(); afterSlide('chars', () => renderList('char')); }
   if (id === 'personas') { gridOpen.clear(); afterSlide('personas', () => renderList('persona')); }
@@ -8119,7 +8119,7 @@ function albumOptions(a) {
 function openChatSettings() {
   $('memory').value = cur.chat.memory || ''; syncMemSum();
   $('sumPrompt').value = cfg.summaryPrompt || '';
-  $('sumFold').open = !cfg.summaryPrompt?.trim();
+  if (cfg.summaryPrompt?.trim()) $('sumFold').open = false;
   syncSummary();
   renderProxyBoxes(); syncChatGen();
   $('csAutoPics').checked = cur.chat.autoPics !== false;
@@ -8276,12 +8276,7 @@ for (const d of document.querySelectorAll('#chatset details.gsec')) {
     store.set('chats', chats); if (k === 'proxyId' || k === 'imgProxyId') clearErrs(); refreshChatSettings();
   };
 }
-// sections remember whether they're open
-for (const d of document.querySelectorAll('#chatset details[data-g], #chatset details[data-f]')) {
-  const key = d.dataset.g || d.dataset.f;
-  d.open = !!store.get('csFolds', {})[key];
-  d.addEventListener('toggle', () => { const f = store.get('csFolds', {}); f[key] = d.open; store.set('csFolds', f); if (d.open) autosizeAll?.(d); });
-}
+for (const d of document.querySelectorAll('#chatset details[data-g], #chatset details[data-f]')) d.addEventListener('toggle', () => { if (d.open) autosizeAll?.(d); });
 
 // ---------- Proxy lists: tap one to make it active; + New adds one ----------
 const PROXY_HINT = {
@@ -8594,6 +8589,7 @@ function renderProxyBox(box, kind, scope) {
   box.innerHTML = '';
   for (const pr of list) {
     const d = document.createElement('details'); d.className = 'pitem'; d.open = !moving && openProx.has(okey(pr.id)); d.dataset.id = pr.id;
+    d.addEventListener('toggle', () => { if (!d.open) openProx.delete(okey(pr.id)); });
     const sm = document.createElement('summary');
     if (moving) sm.append(moveGrip(d, box, 'details.pitem', ids => { reorderBy(list, ids); saveCfg(); }));
     const dot = document.createElement('span'); dot.className = 'pdot' + (pr.id === selId ? ' on' : '');
@@ -8812,19 +8808,14 @@ $('sumBtn').onclick = async () => {
   } finally { setBusy(false); syncSummary(); }
 };
 $('memory').addEventListener('input', () => syncSummary());
-// the memory text folds away (remembered); its heading says how long it is
+// the memory text folds away; its heading says how long it is
 const syncMemSum = () => { const w = ($('memory').value.trim().match(/\S+/g) || []).length; $('memTextSum').textContent = w ? `Memory text · ${w.toLocaleString()} words` : 'Memory text · empty'; };
-$('memTextFold').open = store.get('memTextOpen', true);
 $('memTextFold').addEventListener('toggle', () => { if ($('memTextFold').open) { $('sumFold').open = false; toFoldTop($('memTextFold')); } });
 $('sumFold').addEventListener('toggle', () => { if ($('sumFold').open) { $('memTextFold').open = false; toFoldTop($('sumFold')); } });
-$('memTextFold').addEventListener('toggle', () => { store.set('memTextOpen', $('memTextFold').open); if ($('memTextFold').open) autosize($('memory')); });
+$('memTextFold').addEventListener('toggle', () => { if ($('memTextFold').open) autosize($('memory')); });
 $('memory').addEventListener('input', syncMemSum);
-$('memFold').open = store.get('memFoldOpen', true);
-for (const [id, key] of [['bgFold', 'bgFoldOpen']]) {
-  $(id).open = store.get(key, false);
-  $(id).addEventListener('toggle', () => store.set(key, $(id).open));
-}
-$('memFold').addEventListener('toggle', () => { store.set('memFoldOpen', $('memFold').open); if ($('memFold').open) autosizeAll($('memFold')); });
+// no memory prompt yet: opening Memory opens its Memory prompt too (unless the memory text is open)
+$('memFold').addEventListener('toggle', () => { if (!$('memFold').open) return; if (!cfg.summaryPrompt?.trim() && !$('memTextFold').open) $('sumFold').open = true; autosizeAll($('memFold')); });
 $('sumFold').addEventListener('toggle', () => { if ($('sumFold').open) autosizeAll($('sumFold')); });
 
 function renderCsLore() {
@@ -9106,12 +9097,30 @@ function styleMenu(st, scope) {
 
 // Collapsible sections remember their state
 function initFolds() {
-  const saved = store.get('folds', {});
+  // every fold starts closed, as on Home (Proxy is open while no proxy is set up); open folds aren't remembered any more
+  for (const k of ['folds', 'csFolds', 'memFoldOpen', 'memTextOpen', 'bgFoldOpen']) store.del(k);
   for (const d of document.querySelectorAll('#settings details[data-sec]')) {
-    const k = d.dataset.sec;
-    d.open = k in saved ? saved[k] : (k === 'proxy' && !(api().url && api().model));
-    d.addEventListener('toggle', () => { const f = store.get('folds', {}); f[k] = d.open; store.set('folds', f); if (d.open) autosizeAll(d); });
+    d.open = d.dataset.sec === 'proxy' && !(api().url && api().model);
+    d.addEventListener('toggle', () => { if (d.open) autosizeAll(d); });
   }
+}
+// Settings, Chat settings and Built-in prompts: one fold open at a time. Opening one (a section, a prompt, a proxy, a
+// preset's row, a layout block…) closes every other open fold on that screen, except the ones it sits in; the heading
+// you tapped stays where it was on the screen
+const FOLD_VIEWS = ['settings', 'chatset', 'builtins'];
+document.addEventListener('toggle', e => {
+  const d = e.target;
+  if (!(d instanceof HTMLDetailsElement) || !d.open) return;
+  const v = d.closest('.view'); if (!v || !FOLD_VIEWS.includes(v.id)) return;
+  const others = [...v.querySelectorAll('details[open]')].filter(o => !o.contains(d) && !d.contains(o)); if (!others.length) return;
+  const box = d.closest('.page-body'), y = d.getBoundingClientRect().top;
+  for (const o of others) o.open = false;
+  if (box) box.scrollTop += d.getBoundingClientRect().top - y;
+}, true);
+// Back on Home: every fold on those screens closes, and the lists forget which item was open
+function foldSettings() {
+  for (const id of FOLD_VIEWS) for (const o of $(id).querySelectorAll('details[open]')) o.open = false;
+  openPrompts.clear(); openProx.clear(); openBlocks.clear();
 }
 
 $('bkExport').onclick = exportBackup;
