@@ -591,6 +591,7 @@
   #chatimgs .grid { gap: 4px; margin-top: 14px; }
   #chatimgs .grid button { border-radius: 6px; }
   #chatimgs .grid .list-empty { padding: 30px 0; }
+  #chatimgs #ciSaved[hidden] { display: none; }
   #chatimgs .ci-hint { margin: 12px 2px 30px; }
   /* every place you can type: a faint grey fill, so it's clear where to write (not the chat box, nor the names that are titles) */
   :is(input[type=text], input[type=url], input[type=password], input[type=number], input[type=search], textarea, select, .rte):not(#input):not(#edName):not(#edChatName):not(#lbName) { background-color: color-mix(in srgb, var(--ink) 5%, var(--bg)) !important; }
@@ -1640,7 +1641,9 @@
     <div class="items" id="ciPins"></div>
     <p class="group-title">Pictures</p>
     <div class="grid" id="chatImgGrid"></div>
-    <div class="hint ci-hint">Tap a picture to go to its message; long press for more.</div>
+    <p class="group-title" id="ciSavedTitle">Saved pictures</p>
+    <div class="grid" id="ciSaved"></div>
+    <div class="hint ci-hint">Tap a picture to go to its message; long press for more. Save the good ones to the chat album: they stay when the picture is deleted or replaced.</div>
   </div></div>
 </section>
 
@@ -5110,7 +5113,7 @@ function showMsgMenu(el, anchor = el, onImage = false, at = null) {
   const pin = ['pin', m.pinned ? 'Unpin' : 'Pin'], branch = ['branch', 'Branch from here'];
   const regen = imagesOn() && (m.role === 'assistant' || m.imgPrompt);
   // '|' starts a new group
-  const acts = onImage ? [...(regen ? [['imgregen', 'Regenerate image']] : []), '|', ['imgdel', 'Delete image']]
+  const acts = onImage ? [...(regen ? [['imgregen', 'Regenerate image']] : []), ...(chatSaved(m.img) ? [] : [['imgsave', 'Save to chat album']]), '|', ['imgdel', 'Delete image']]
     : m.role === 'user' ? [['copy', 'Copy'], ['edit', 'Edit'], ['resend', 'Resend'], '|', pin, branch, ['npc', 'Describe a character…'], '|', ['delete', 'Delete']]
     : [['copy', 'Copy'], ['aedit', 'Edit'], '|', ['other', 'Version with…'], ...(i === 0 ? [['direct', 'Rewrite with a prompt']] : []), ...(imagesOn() ? [['image', 'Create image']] : []), '|',
        pin, branch, ['sent', 'What was sent'], ['npc', 'Describe a character…'], '|', ['delete', 'Delete']];
@@ -5181,6 +5184,7 @@ $('msgMenu').onclick = e => {
   if (act === 'npc') npcMenu(i);
   if (act === 'other') versionWith(i, el);
   if (act === 'imgdel') deleteImage(i);
+  if (act === 'imgsave') saveToChatAlbum(m.img);
   if (act === 'imgregen') m.role === 'user' ? regenUserImage(i) : imageForReply(i, true);
 };
 // Edit the character's reply in place (nothing is resent)
@@ -5492,6 +5496,7 @@ $('bgRm').onclick = () => { const ch = cur?.chat; if (!ch?.bg) return; idb.del(c
 $('bgDim').oninput = () => { if (!cur) return; cur.chat.bgDim = +$('bgDim').value; store.set('chats', chats); $('bgDimOut').textContent = Math.round(cur.chat.bgDim * 100) + '%'; applyChatBg(); };
 function deleteChat(id) {
   const gone = chats.find(x => x.id === id); if (gone?.bg) idb.del(gone.bg).catch(() => {});
+  for (const it of gone?.saved || []) idb.del(it.k).catch(() => {});
   if (cur?.chat.id === id) { cur = null; history = []; $('chat').classList.remove('open'); }
   for (const m of msgGet(id)) for (const k of imagesOf(m)) idb.del(k).catch(() => {});
   msgDel(id); idb.del('vec_' + id).catch(() => {});
@@ -9327,6 +9332,7 @@ async function branchFrom(i) {
   }
   const copy = { ...JSON.parse(JSON.stringify(src)), id: uid(), created: Date.now(), updated: Date.now(), branchOf: src.id, preview: lastText(msgs) };
   if (copy.bg) copy.bg = await copyKey(copy.bg);
+  delete copy.saved; // the chat album belongs to the original chat
   copy.summarizedUpTo = Math.min(src.summarizedUpTo || 0, msgs.length);
   chats.push(copy); msgSet(copy.id, msgs); saveChats();
   openChat(copy.id); toast('Branched into a new chat. The original is unchanged.');
@@ -9385,6 +9391,7 @@ function renderPanel() {
     pressable(r, () => gotoMsg(i), () => { navigator.vibrate?.(12); showSheet('', [{ label: 'Unpin', onClick: () => { delete m.pinned; saveMsgs(cur.chat, history, true); render(); renderPanel(); toast('Unpinned'); } }]); });
     return r;
   }));
+  renderSaved();
   // images: every version of every message, with the message they belong to
   const items = [];
   history.forEach((m, i) => { for (const k of imagesOf(m)) items.push({ k, i }); });
@@ -9399,11 +9406,49 @@ function renderPanel() {
       showSheet('Image', [
         { label: 'View full screen', onClick: async () => { const src = await idb.get(k).catch(() => null); if (src) openLightbox(src, { keys, i: n }); } },
         { label: 'Go to message', onClick: () => gotoMsg(i) },
+        ...(chatSaved(k) ? [] : [{ label: 'Save to chat album', onClick: () => saveToChatAlbum(k) }]),
         { label: 'Delete from chat', onClick: () => deleteChatImage(i, k) },
       ]);
     });
     grid.append(b);
   });
+}
+// ---------- Chat album: pictures saved from this chat, kept as their own copy ----------
+// chat.saved = [{ k: 'sv_…' (own copy), from: the picture's key, t }]. Never used as a reference picture,
+// and it stays when the message, version or picture is deleted.
+const chatSaved = (k, ch = cur?.chat) => !!k && !!ch?.saved?.some(x => x.from === k);
+async function saveToChatAlbum(k) {
+  const ch = cur?.chat; if (!ch || !k) return;
+  if (chatSaved(k, ch)) return toast('Already in the chat album');
+  const src = await idb.get(k).catch(() => null); if (!src) return toast('Could not read the image');
+  const nk = 'sv_' + uid();
+  try { await idb.put(nk, src); } catch { return toast('Could not save the image'); }
+  (ch.saved ||= []).push({ k: nk, from: k, t: Date.now() }); saveChats();
+  if ($('chatimgs').classList.contains('open')) renderPanel();
+  toast('Saved to the chat album. Swipe left to see it.');
+}
+function unsaveChatImage(n) {
+  const ch = cur?.chat, it = ch?.saved?.[n]; if (!it || !confirm('Remove this picture from the chat album? It is deleted for good if it\'s no longer in the chat.')) return;
+  ch.saved.splice(n, 1); if (!ch.saved.length) delete ch.saved;
+  idb.del(it.k).catch(() => {}); saveChats(); renderPanel();
+}
+function renderSaved() {
+  const list = cur?.chat.saved || [], box = $('ciSaved');
+  $('ciSavedTitle').hidden = box.hidden = !list.length;
+  const keys = list.map(x => x.k);
+  box.replaceChildren(...list.map((it, n) => {
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Saved picture ' + (n + 1));
+    idb.get(it.k).then(src => { if (src) b.style.backgroundImage = `url("${src}")`; }).catch(() => {});
+    const view = async () => { const src = await idb.get(it.k).catch(() => null); if (src) openLightbox(src, { keys, i: n }); };
+    const at = history.findIndex(m => imagesOf(m).includes(it.from));
+    pressable(b, view, () => {
+      navigator.vibrate?.(12);
+      showSheet('', [{ label: 'View full screen', onClick: view },
+        ...(at >= 0 ? [{ label: 'Go to message', onClick: () => gotoMsg(at) }] : []),
+        { label: 'Remove from chat album', onClick: () => unsaveChatImage(n) }]);
+    });
+    return b;
+  }));
 }
 function deleteChatImage(i, k) {
   const m = history[i]; if (!m || !confirm('Delete this image from the chat? The message stays.')) return;
