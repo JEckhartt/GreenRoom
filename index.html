@@ -1754,11 +1754,11 @@
     <details class="sec gsec" data-g="prompt"><summary class="group-title"><span class="gt">System prompt</span><label class="glob"><span>Global</span><input type="checkbox" class="tgl"></label></summary>
       <button type="button" id="csCardMain" aria-expanded="false" aria-controls="csCardMainBox" hidden><span id="csCardMainLabel"></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
       <div class="card" id="csCardMainBox" hidden><textarea id="csCardMainText" class="locked" readonly></textarea></div>
-      <div class="gbody"><div class="card" id="cPromptBox"></div></div><div class="hint gnote"></div>
+      <div class="gbody"><div class="card" id="cPromptBox"></div>
       <div class="card" style="margin-top:8px">
         <label class="f" style="margin-top:12px">Prompt layout</label>
         <div id="cLayoutBox"></div>
-      </div>
+      </div></div><div class="hint gnote"></div>
       <div class="card" style="margin-top:8px">
         <div class="line"><span>Repeat the character card near the latest message</span><input type="checkbox" class="tgl" id="csCardRepeat"></div>
         <div class="hint">With the character card reminder on (Settings → Built-in prompts), every reply ends with a short reminder to stay true to the card. This sends the whole personality there instead, for a character that drifts in a long chat. Stronger, but it costs the card's tokens with every message. Follows Settings → Prompt until you change it here.</div>
@@ -3742,9 +3742,15 @@ const BLOCK_INFO = Object.fromEntries(PROMPT_BLOCKS.map(([k, n, d]) => [k, { nam
 const DEFAULT_BLOCKS = () => PROMPT_BLOCKS.map(([key]) => ({ id: 'b_' + key, key, on: true, role: 'system', place: 'order' }));
 const layoutList = () => cfg.layouts || (cfg.layouts = []);
 // the layout a chat uses: its own choice, or Settings'; null = Standard (the app's own, fixed)
+// A chat with its own system prompt (Global off in Chat settings → Prompt) also has its own layout and its own
+// block switches (chat.blockOn[layoutId][blockId]); with Global on it uses Settings' layout as it is
 function layoutFor(chat) {
-  const id = chat && 'layoutId' in chat ? chat.layoutId : cfg.layoutId;
+  const id = chat && 'layoutId' in chat ? chat.layoutId : cfg.layoutId; // only set while Global is off (switching it on puts it aside)
   return layoutList().find(l => l.id === id) || null;
+}
+function blockIsOn(b, chat, L) {
+  const o = chat && L ? chat.blockOn?.[L.id] : null;
+  return o && b.id in o ? o[b.id] : b.on !== false;
 }
 // the text of every built-in block (empty when it has nothing to say)
 function blockTexts(c, p, memory, lore, chat = cur?.chat) {
@@ -3794,7 +3800,7 @@ function renderLayoutBox(box, scope) {
   const menu = l => showSheet(l.name || 'Layout', [
     { label: 'Duplicate', onClick: () => { const n = { ...JSON.parse(JSON.stringify(l)), id: uid(), name: `${l.name} copy` }; list.push(n); save(); pick(n.id); } },
     { label: 'Rename', onClick: () => { const t = prompt('Name', l.name); if (t?.trim()) { l.name = t.trim(); save(); rerender(); } } },
-    { label: 'Delete', onClick: () => { if (!confirm(`Delete "${l.name}"? Chats that use it go back to Standard.`)) return; list.splice(list.indexOf(l), 1); if (cfg.layoutId === l.id) cfg.layoutId = ''; for (const ch of chats) if (ch.layoutId === l.id) delete ch.layoutId; save(); rerender(); } },
+    { label: 'Delete', onClick: () => { if (!confirm(`Delete "${l.name}"? Chats that use it go back to Standard.`)) return; list.splice(list.indexOf(l), 1); if (cfg.layoutId === l.id) cfg.layoutId = ''; for (const ch of chats) { if (ch.layoutId === l.id) ch.layoutId = 'builtin'; if (ch.layoutIdStash === l.id) ch.layoutIdStash = 'builtin'; if (ch.blockOn) delete ch.blockOn[l.id]; } save(); rerender(); } },
   ]);
   // the chip that's on is the layout in use (a chat that never picked one uses Settings')
   chip('Standard', !L, () => pick(chat ? 'builtin' : ''));
@@ -3812,7 +3818,8 @@ function renderLayoutBox(box, scope) {
   const OFF_WHY = { time: 'Real time is off', images: 'Pictures are off', recall: 'Vector storage is off', charpost: 'This character has no text for after the chat' };
   blocks.forEach((b, k) => {
     const fOff = featureOff(b);
-    const off = b.key === 'group' ? !chat?.group : fOff || b.on === false;
+    const isOn = blockIsOn(b, chat, L);
+    const off = b.key === 'group' ? !chat?.group : fOff || !isOn;
     const d = document.createElement('details'); d.className = 'lay-row' + (b.key === 'chat' ? ' chatb' : '') + (off ? ' off' : '');
     d.open = !fixed && openBlocks.has(b.id);
     // opened: its text box grows to show the whole text
@@ -3824,10 +3831,16 @@ function renderLayoutBox(box, scope) {
     const sml = document.createElement('small'); sml.textContent = fOff ? OFF_WHY[b.key] : where(b); n.append(sml);
     sm.append(mv('↑', -1, 'Move up'), mv('↓', 1, 'Move down'), n);
     if (b.key !== 'chat') {
-      const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'tgl'; on.checked = b.on !== false; on.disabled = fixed;
+      const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'tgl'; on.checked = isOn; on.disabled = fixed;
       if (b.key === 'group') { on.checked = !!chat?.group; on.disabled = true; } // automatic: on in a group chat, off otherwise
       if (fOff) { on.checked = false; on.disabled = true; } // its feature is off: nothing to send
-      on.onclick = e => e.stopPropagation(); on.onchange = () => { b.on = on.checked; save(); rerender(); };
+      on.onclick = e => e.stopPropagation();
+      // in a chat: only this chat (the same as Settings' switch is forgotten); in Settings: every chat that hasn't set its own
+      on.onchange = () => {
+        if (chat) { const o = ((chat.blockOn ||= {})[L.id] ||= {}); if (on.checked === (b.on !== false)) delete o[b.id]; else o[b.id] = on.checked; if (!Object.keys(o).length) delete chat.blockOn[L.id]; if (!Object.keys(chat.blockOn).length) delete chat.blockOn; }
+        else b.on = on.checked;
+        save(); rerender();
+      };
       sm.append(on);
     }
     // a block you added: long press its row to remove it
@@ -3876,7 +3889,7 @@ function renderLayoutBox(box, scope) {
   const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '10px';
   h.textContent = (fixed ? 'Standard is the app\'s own layout and can\'t be changed: tap + New for an editable copy. ' : '')
     + 'System blocks above Chat form the system prompt; other roles there become messages before the chat. Blocks below Chat come after it (system text is added to your last message). "Inside the chat" puts a block that many messages from the end. The card reminder, author\'s note and character\'s note keep their own places.'
-    + (chat ? ' Layouts are shared with Settings and other chats.' : ' Long press a layout to duplicate, rename or delete it.');
+    + (chat ? ' Switching a block on or off here only changes this chat; the blocks themselves (text, order, place) are shared with Settings and other chats.' : ' Long press a layout to duplicate, rename or delete it. A block switched on or off here changes every chat, except chats that switched it themselves.');
   box.append(h);
 }
 
@@ -4035,7 +4048,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
   }
   const authorNote = chat?.authorNote?.trim() && !chat.authorOff ? fill(chat.authorNote.trim(), c, p) : '';
   const T = blockTexts(c, p, memory, loreFor(c, p, chat, hist, opts.loreIdea || ''), chat), L = layoutFor(chat);
-  const B0 = L?.blocks || DEFAULT_BLOCKS(), B = (B0.some(b => b.key === 'charpost') ? B0 : [...B0, { id: 'b_charpost', key: 'charpost', on: true, role: 'system', place: 'order' }]).filter(b => b.on !== false || b.key === 'group'); // the group block follows the chat (it's empty outside groups)
+  const B0 = L?.blocks || DEFAULT_BLOCKS(), B = (B0.some(b => b.key === 'charpost') ? B0 : [...B0, { id: 'b_charpost', key: 'charpost', on: true, role: 'system', place: 'order' }]).filter(b => blockIsOn(b, chat, L) || b.key === 'group'); // the group block follows the chat (it's empty outside groups)
   const chatAt = B.findIndex(b => b.key === 'chat');
   const textOf = b => b.key ? (T[b.key] || '') : fill((b.text || '').trim(), c, p);
   const zone = b => b.key === 'chat' ? 'chat' : b.place === 'depth' ? 'depth' : chatAt < 0 || B.indexOf(b) < chatAt ? 'before' : 'after';
@@ -5375,7 +5388,8 @@ function saveMsgs(chat, hist, quiet = false) {
 }
 // A new chat starts with the chat settings of the chat used last (not its memory, author's note or lorebooks)
 const CHAT_SETTINGS = ['look', 'lookGlobal', 'lookStash', 'proxyId', 'presetId', 'contextSize', 'prompt', 'promptSel', 'forbidden', 'fbOwn',
-  'imgProxyId', 'imgPrompt', 'autoPics', 'genImages', 'realTime', 'cardRepeat', 'vec', 'reachOut', 'reachAfter', 'reachRandom', 'bgDim'];
+  'imgProxyId', 'imgPrompt', 'autoPics', 'genImages', 'realTime', 'cardRepeat', 'vec', 'reachOut', 'reachAfter', 'reachRandom', 'bgDim',
+  'promptStash', 'layoutId', 'layoutIdStash', 'blockOn', 'blockOnStash'];
 async function newChat(charId, personaId) {
   const p = personas.find(x => x.id === personaId);
   const chat = { id: uid(), charId, personaId: p?.id || '', personaName: p?.name || '', created: Date.now(), updated: Date.now(), preview: '' };
@@ -8188,7 +8202,7 @@ function gsum(g) {
   if (g === 'img') return nm(cfg.imgProxies, cfg.imgProxyId);
   if (g === 'gen') return cfg.presets.length ? nm(cfg.presets, cfg.presetId) : 'model defaults';
   if (g === 'ctx') return cfg.contextSize ? Number(cfg.contextSize).toLocaleString() + ' tokens' : 'no limit';
-  if (g === 'prompt') { const t = globalPromptText().trim(), lp = promptLib().find(x => x.id === cfg.promptSel); return `${lp ? lp.name : 'None'}${t ? ` ("${t.slice(0, 60)}${t.length > 60 ? '…' : ''}")` : ' (empty)'}`; }
+  if (g === 'prompt') { const lp = promptLib().find(x => x.id === cfg.promptSel), L = layoutFor(null); return `prompt ${lp ? `"${lp.name}"` : 'none'} · layout "${L ? L.name || 'Layout' : 'Standard'}"`; }
   const n = (cfg.forbidden || '').split(/[\n,]+/).filter(w => w.trim()).length; return n ? `${n} word${n === 1 ? '' : 's'}` : 'none';
 }
 // System prompts: "Default" plus your own saved ones (shared). In a chat, Default is the chat's own copy:
@@ -8271,7 +8285,7 @@ function syncGsecs() {
     d.querySelector('summary input').checked = !own;
     d.querySelector('.gbody').hidden = !own;
     const gv = d.querySelector('.gview'); if (gv) { gv.hidden = own; gv.querySelector('textarea').value = cfg.forbidden || ''; }
-    const n = d.querySelector('.gnote'); n.hidden = own; n.textContent = 'Uses the global setting: ' + gsum(d.dataset.g) + '. Turn off Global to set this chat\'s own.';
+    const n = d.querySelector('.gnote'); n.hidden = own; n.textContent = (d.dataset.g === 'prompt' ? 'Uses the global settings: ' : 'Uses the global setting: ') + gsum(d.dataset.g) + '. Turn off Global to set this chat\'s own.';
   }
 }
 function refreshChatSettings() {
@@ -8304,10 +8318,13 @@ for (const d of document.querySelectorAll('#chatset details.gsec')) {
   inp.onchange = () => {
     if (!cur) return;
     const ch = cur.chat, [k, start] = GSECS[d.dataset.g];
-    if (inp.checked) { if (k in ch) ch[k + 'Stash'] = ch[k]; delete ch[k]; }
+    const extra = k === 'prompt' ? ['layoutId', 'blockOn'] : []; // the layout and its block switches go with the system prompt
+    if (inp.checked) { for (const x of [k, ...extra]) { if (x in ch) ch[x + 'Stash'] = ch[x]; delete ch[x]; } }
     else {
       ch[k] = (k + 'Stash') in ch ? ch[k + 'Stash'] : start(); delete ch[k + 'Stash']; d.open = true;
       if (k === 'prompt' && !('promptSel' in ch)) ch.promptSel = cfg.promptSel || ''; // starts with the prompt Settings uses
+      for (const x of extra) if ((x + 'Stash') in ch) { ch[x] = ch[x + 'Stash']; delete ch[x + 'Stash']; }
+      if (k === 'prompt' && !('layoutId' in ch)) ch.layoutId = cfg.layoutId || 'builtin'; // starts with the layout Settings uses
     }
     store.set('chats', chats); if (k === 'proxyId' || k === 'imgProxyId') clearErrs(); refreshChatSettings();
   };
@@ -10400,6 +10417,13 @@ document.addEventListener('click', e => { const h = e.target.closest('.page-head
   }
   if (cfg.spacing === 'custom') { if (cfg.msgGap == null) cfg.msgGap = typeof cfg.gap === 'number' ? cfg.gap : parseFloat(cfg.gap) || 16; cfg.spacing = 'normal'; cc = true; }
   for (const k of ['gap', 'autoPics', 'charMain', 'charPost', 'realTime']) if (k in cfg) { delete cfg[k]; cc = true; }
+  // the layout now goes with the chat's own system prompt: a chat that picked another layout but kept the global
+  // prompt gets its own prompt setting (the same prompt), so nothing it sends changes
+  for (const ch of chats) if ('layoutId' in ch && !('prompt' in ch)) {
+    if (ch.layoutId === (cfg.layoutId || '') || (ch.layoutId === 'builtin' && !cfg.layoutId)) delete ch.layoutId;
+    else { ch.prompt = cfg.systemPrompt || ''; ch.promptSel = cfg.promptSel || ''; }
+    hc = true;
+  }
   store.del('mig_follow'); store.del('mig_charMain');
   if (cc) saveCfg();
   if (hc) store.set('chats', chats);
