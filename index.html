@@ -130,7 +130,6 @@
   .msg.err { align-self: center; color: var(--accent-ink); font-size: 14px; max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere;
     -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   .msg.err .retry { display: block; margin: 8px auto 0; padding: 6px 18px; font-size: 14px; color: var(--ink); }
-  .empty .open-start { margin-top: 18px; padding: 12px 34px; border: 0; background: var(--accent); color: var(--on-accent); font-family: var(--me-font); font-size: 16px; font-weight: 600; }
   .empty .hint { font-family: var(--me-font); margin-top: 10px; }
   .empty { text-align: center; color: var(--ink-soft); font-family: var(--ai-font); font-weight: 300; font-size: 22px; margin-top: 18vh; padding: 0 16px; }
 
@@ -2064,14 +2063,6 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
     <div class="card" style="margin-top:8px">
       <div class="line"><span>Repeat the character card near the latest message</span><input type="checkbox" class="tgl" data-k="cardRepeat"></div>
       <div class="hint">With the character card reminder on (Settings → Built-in prompts), every reply ends with a short reminder to stay true to the card. This sends the whole personality there instead, for characters that drift in long chats. Stronger, but it costs the card's tokens with every message. A chat can have its own setting (Chat settings → AI → Prompt &amp; layout).</div>
-    </div>
-    </details>
-
-    <details class="sec" data-sec="chats">
-    <summary class="group-title">New chats</summary>
-    <div class="card">
-      <div class="line"><span>Wait before the AI writes the opening</span><input type="checkbox" class="tgl" id="openWait" data-k="openWait"></div>
-      <div class="hint">For characters whose opening the AI writes. Off: it starts writing as soon as the chat opens. On: the chat opens with a Start button, so you can change Chat settings first.</div>
     </div>
     </details>
 
@@ -4450,14 +4441,7 @@ function renderLog() {
       e.textContent = g.opening !== false ? 'Tap a character above the text box to have them write the opening.' : 'Write the first message to set the scene.';
       const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Group settings: tap the name at the top.'; e.append(h);
     }
-    if (!busy && !g && cur?.c.aiFirst && cfg.openWait) {
-      // waiting to write the opening: time to change Chat settings first
-      e.textContent = `${cn(cur.c)} writes the opening.`;
-      const go = document.createElement('button'); go.type = 'button'; go.className = 'btn primary open-start'; go.textContent = 'Start';
-      go.onclick = () => writeOpening();
-      const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Change Chat settings first if you like: tap the name at the top.';
-      e.append(document.createElement('br'), go, h);
-    }
+    if (!busy && !g && cur?.c.aiFirst && waitOpening === cur.chat.id) e.textContent = `${cn(cur.c)} writes the opening when you close Chat settings.`;
     $('log').appendChild(e);
   }
   for (let i = shownFrom; i < history.length; i++) {
@@ -5396,10 +5380,13 @@ function saveMsgs(chat, hist, quiet = false) {
   saveChats();
 }
 // A new chat starts on the global settings (Settings), and opens on its Chat settings so you can change them for it
+// A new chat opens on its Chat settings; an opening the AI writes waits until you close them (so it's written with your choices)
+let waitOpening = null;
 async function newChat(charId, personaId) {
   const p = personas.find(x => x.id === personaId);
   const chat = { id: uid(), charId, personaId: p?.id || '', personaName: p?.name || '', created: Date.now(), updated: Date.now(), preview: '' };
   chats.push(chat); store.set('chats', chats);
+  waitOpening = chat.id;
   openChat(chat.id);
   openChatSettings(); setCsTab(23); // Prompt & layout: what a new story is most often set up with
 }
@@ -5444,7 +5431,7 @@ function openChat(id) {
 function leaveChat(lookLater = false) {
   $('floatPic').hidden = true;
   clearTimeout(draftTimer); saveDraft();
-  const s = cur; cur = null;
+  const s = cur; cur = null; if (s && waitOpening === s.chat.id) waitOpening = null;
   if (s) setTimeout(() => queueReachOut(s.chat), 400);
   if (!lookLater) applyLook(); // when the chat slides away, the app's own look comes back once it's gone
   if (s && !busy && !history.length && !s.chat.group && !s.chat.draft) deleteChat(s.chat.id); // only chats with nothing in them go (a set-up group stays)
@@ -5452,7 +5439,7 @@ function leaveChat(lookLater = false) {
 function startChat() {
   const { c, p } = cur;
   if (cur.chat.group) return render(); // a group starts empty: tap a character for the opening
-  if (c.aiFirst) return cfg.openWait ? render() : writeOpening();
+  if (c.aiFirst) return waitOpening === cur.chat.id ? render() : writeOpening();
   const gs = greetingsOf(c);
   if (gs.length) {
     const alts = gs.map(g => ({ content: fill(g.trim(), c, p) }));
@@ -5540,6 +5527,7 @@ const afterSlide = (id, fn) => setTimeout(() => { if (!$(id).classList.contains(
 function closeView(id) {
   if (id === 'chatset' && csPane(csTab)?.dataset.up != null) { document.activeElement?.blur(); return setCsTab(+csPane(csTab).dataset.up); } // a Chat settings page: back to its tab
   document.activeElement?.blur(); $(id).classList.remove('open');
+  if (id === 'chatset' && waitOpening) { const w = waitOpening; waitOpening = null; if (cur?.chat.id === w && !history.length && !busy && cur.c.aiFirst && !cur.chat.group) writeOpening(); else if (cur) render(); }
   { const i = viewStack.indexOf(id); if (i >= 0) viewStack.splice(i, 1); } // it keeps its layer while it slides away
   if (!document.querySelector('.view.open')) { renderHome(); setTimeout(() => { if (!document.querySelector('.view.open')) foldSettings(); }, 340); } // (once the screen has slid away)
   if (id === 'chats') { $('chatSearch').value = ''; expanded.clear(); afterSlide('chats', renderChats); } // leaving: everything folds again
@@ -10466,6 +10454,7 @@ initFolds();
 applyLook();
 renderList('char');
 renderList('persona');
+delete cfg.openWait; // the opening now waits for Chat settings to close by itself
 // Forbidden words and replace rules are Settings only now: a chat's own list and its rule switches go
 { let ch2 = false; for (const ch of chats) for (const k of ['forbidden', 'forbiddenStash', 'fbOwn', 'rulesOff']) if (k in ch) { delete ch[k]; ch2 = true; } if (ch2) store.set('chats', chats); }
 { let ch3 = false; for (const ch of chats) if ('textOnly' in ch) { if (ch.textOnly) ch.genImages = false; delete ch.textOnly; ch3 = true; } if (ch3) store.set('chats', chats); }
