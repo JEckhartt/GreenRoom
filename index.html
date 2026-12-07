@@ -1762,6 +1762,8 @@
       <div id="bgDimRow"><div class="line"><span>Dim the image</span><output id="bgDimOut"></output></div>
       <input type="range" id="bgDim" min="0" max="0.9" step="0.05"></div>
       <div class="hint">Shown behind this chat only. Dim it so the text stays readable.</div>
+      <div id="bgBlackRow"><div class="line"><span>Black background</span><input type="checkbox" class="tgl" id="bgBlack"></div>
+      <div class="hint">Pure black behind this chat, like an OLED screen. An image replaces it.</div></div>
     </div>
     </details>
     <div class="cs-stylehead"><p class="group-title">Style for this chat</p><label class="glob"><span>Same as Settings</span><input type="checkbox" class="tgl" id="csGlobalLook"></label></div>
@@ -5483,17 +5485,19 @@ async function applyChatBg() {
   const el = $('chat'), ch = cur?.chat;
   const src = ch?.bg ? await idb.get(ch.bg).catch(() => null) : null;
   if (cur?.chat !== ch) return;
-  el.classList.toggle('has-bg', !!src);
+  const black = !src && !!ch?.bgBlack; // Black background: pure black behind the chat (OLED), no image
+  el.classList.toggle('has-bg', !!src || black);
   if (src) { el.style.setProperty('--chatbg', `url("${src}")`); el.style.setProperty('--bgdim', Math.round((ch.bgDim ?? 0.4) * 100) + '%'); }
+  else if (black) { el.style.setProperty('--chatbg', 'linear-gradient(#000, #000)'); el.style.setProperty('--bgdim', '0%'); }
   else el.style.removeProperty('--chatbg');
-  paintBgPreviews(src, ch?.bgDim ?? 0.4);
+  paintBgPreviews(src, ch?.bgDim ?? 0.4, black);
 }
 // the thumbnail under Background, and the text preview while this chat's style is open
-function paintBgPreviews(src, dim) {
-  const d = Math.round(dim * 100) + '%';
-  for (const [el, on] of [[$('bgThumb'), !!src], [$('preview'), !!src && lookCtx === 'chat']]) {
+function paintBgPreviews(src, dim, black = false) {
+  const d = black ? '0%' : Math.round(dim * 100) + '%', bg = black ? 'linear-gradient(#000, #000)' : `url("${src}")`;
+  for (const [el, on] of [[$('bgThumb'), !!src], [$('preview'), (!!src || black) && lookCtx === 'chat']]) {
     el.classList.toggle(el.id === 'bgThumb' ? 'has-img' : 'has-bg', on);
-    if (on) { el.style.setProperty('--chatbg', `url("${src}")`); el.style.setProperty('--bgdim', d); } else { el.style.removeProperty('--chatbg'); el.style.removeProperty('--bgdim'); }
+    if (on) { el.style.setProperty('--chatbg', bg); el.style.setProperty('--bgdim', d); } else { el.style.removeProperty('--chatbg'); el.style.removeProperty('--bgdim'); }
   }
 }
 // the screen's full height before any keyboard (the background is sized to it)
@@ -5503,8 +5507,9 @@ async function syncBgControls() {
   const ch = cur?.chat; if (!ch) return;
   const src = ch.bg ? await idb.get(ch.bg).catch(() => null) : null;
   const th = $('bgThumb'); th.style.backgroundImage = ''; th.textContent = src ? '' : '+';
-  paintBgPreviews(src, ch.bgDim ?? 0.4);
+  paintBgPreviews(src, ch.bgDim ?? 0.4, !src && !!ch.bgBlack);
   $('bgRm').hidden = !src; $('bgDimRow').hidden = !src;
+  $('bgBlackRow').hidden = !!src; $('bgBlack').checked = !!ch.bgBlack;
   $('bgDim').value = ch.bgDim ?? 0.4; $('bgDimOut').textContent = Math.round((ch.bgDim ?? 0.4) * 100) + '%';
 }
 $('bgPick').onclick = $('bgThumb').onclick = () => $('bgFile').click();
@@ -5518,6 +5523,7 @@ $('bgFile').onchange = async () => {
   } catch (e) { toast(e.message); }
 };
 $('bgRm').onclick = () => { const ch = cur?.chat; if (!ch?.bg) return; idb.del(ch.bg).catch(() => {}); delete ch.bg; store.set('chats', chats); syncBgControls(); applyChatBg(); };
+$('bgBlack').onchange = () => { const ch = cur?.chat; if (!ch) return; if ($('bgBlack').checked) ch.bgBlack = true; else delete ch.bgBlack; store.set('chats', chats); syncBgControls(); applyChatBg(); };
 $('bgDim').oninput = () => { if (!cur) return; cur.chat.bgDim = +$('bgDim').value; store.set('chats', chats); $('bgDimOut').textContent = Math.round(cur.chat.bgDim * 100) + '%'; applyChatBg(); };
 function deleteChat(id) {
   const gone = chats.find(x => x.id === id); if (gone?.bg) idb.del(gone.bg).catch(() => {});

@@ -157,7 +157,7 @@ Tabs: **Story**, **AI**, **Look** (and **Group** in a group chat). Story and AI 
 
 - **Story**: **Memory** (memory sent with every message, the memory prompt and **Summarize**), **Lorebooks** (this chat's own; **Make a lorebook from this chat**), **Real time** (a switch: sends the date and time, marks when messages were sent and whether time passed), **Messages you first** (a notification after 30 minutes to 3 days) and, under **More**, **Vector storage**.
 - **AI**: **Proxy**, **Context** (context size), **Generation** (preset), **Prompt & layout** (system prompt and layout, **Repeat the character card near the latest message**, and the chat's **Variables**) and **Images** (on/off, image proxy, image prompt, make images automatically). When the character's own main prompt replaces your system prompt, Prompt & layout says so in a line ("[Name]'s card replaces your system prompt"); a tap shows the card's prompt. A dot on a row = set for this chat only.
-- **Look**: this chat's background and style (with **Same as Settings**). The theme (colours and accent) always comes from Settings.
+- **Look**: this chat's background (an image, or **Black background**: pure black for OLED screens) and style (with **Same as Settings**). The theme (colours and accent) always comes from Settings.
 
 Each AI page starts with **Same as Settings**: on, the chat uses Settings and the page says what that is; off, the chat gets its own value, starting from the one in Settings and kept when you switch back and forth. Proxies, presets and prompts can be edited and deleted from a chat too (they're shared with Settings). Forbidden words and replace rules are in Settings only.
 
