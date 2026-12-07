@@ -1326,6 +1326,11 @@
   #settings .st-adv > summary { justify-content: flex-start; gap: 8px; padding: 16px 2px 10px; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
   #settings .st-adv > summary::after { width: 5px; height: 5px; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin-top: -3px; }
   #settings .st-adv[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+  .pfold > summary { justify-content: flex-start; gap: 8px; padding: 20px 2px 10px; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  .pfold > summary::after { width: 5px; height: 5px; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin-top: -3px; }
+  .pfold[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+  .pfold > summary .pf-now { order: 2; margin-left: auto; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-soft); max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pfold > summary::after { order: 3; }
   #settings .st-pane > .group-title:first-child { padding-top: 20px; }
   #vecMore[hidden] { display: none; }
   #chatset #csTabs { gap: 0; padding: 12px 0 0; } #chatset #csTabs button { flex: 1; text-align: center; }
@@ -1777,7 +1782,7 @@
   <div class="page-inner cs-pane" data-t="23" data-up="2" data-title="Prompt &amp; layout" hidden>
     <button type="button" id="csCardMain" aria-expanded="false" aria-controls="csCardMainBox" hidden><span id="csCardMainLabel"></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="card" id="csCardMainBox" hidden><textarea id="csCardMainText" class="locked" readonly></textarea></div>
-    <div class="gsec" data-g="prompt"><div class="line gsame"><span>Same as Settings</span><input type="checkbox" class="tgl"></div><div class="gbody"><p class="group-title">System prompt</p><div class="card" id="cPromptBox"></div>
+    <div class="gsec" data-g="prompt"><div class="line gsame"><span>Same as Settings</span><input type="checkbox" class="tgl"></div><div class="gbody"><details class="pfold"><summary>System prompts<span class="pf-now"></span></summary><div class="card" id="cPromptBox"></div></details>
       <p class="group-title">Layout</p><div class="card"><div id="cLayoutBox"></div></div></div><div class="hint gnote"></div></div>
     <div class="card cs-gap">
       <div class="line"><span>Repeat the character card near the latest message</span><input type="checkbox" class="tgl" id="csCardRepeat"></div>
@@ -2014,10 +2019,11 @@ Empty = send everything.</div>
     </div>
   </div>
   <div class="page-inner st-pane" data-p="prompt" data-title="Prompt &amp; layout" hidden>
-    <p class="group-title">System prompts</p>
+    <details class="pfold"><summary>System prompts<span class="pf-now"></span></summary>
     <div class="card">
       <div id="gPromptBox"></div>
     </div>
+    </details>
     <div class="card" style="margin-top:8px">
       <label class="f" style="margin-top:12px">Prompt layout</label>
       <div class="hint" style="margin-top:0">The order of everything a request is made of. Drag blocks up or down with the arrows, switch them off, add your own text, or put a block after the chat or inside it. Standard is GreenRoom's own layout and can't be changed; + New makes an editable copy.</div>
@@ -8216,6 +8222,7 @@ function renderPromptBox(box, scope) {
   const items = promptLib(), moving = moveMode.has('prompts');
   const rerenderAll = () => { renderPromptBox($('gPromptBox'), 'global'); if (cur) renderPromptBox($('cPromptBox'), 'chat'); };
   box.innerHTML = '';
+  const now = box.closest('details.pfold')?.querySelector('.pf-now'); if (now) now.textContent = items.find(x => x.id === sel)?.name || 'None';
   for (const it of items) {
     if (it.id && !promptLib().includes(it)) continue;
     const d = document.createElement('details'); d.className = 'pitem'; d.open = !moving && openPrompts.has(scope + it.id); d.dataset.id = it.id;
@@ -8233,7 +8240,7 @@ function renderPromptBox(box, scope) {
     const body = document.createElement('div'); body.className = 'pbody';
     {
       const ni = document.createElement('input'); ni.type = 'text'; ni.value = it.name; ni.placeholder = 'Name';
-      ni.oninput = () => { it.name = ni.value; nm.textContent = ni.value + (sel === it.id ? ' · in use' : ''); persist(); };
+      ni.oninput = () => { it.name = ni.value; nm.textContent = ni.value + (sel === it.id ? ' · in use' : ''); if (sel === it.id && now) now.textContent = ni.value; persist(); };
       body.append(ni);
     }
     const ta = document.createElement('textarea'); ta.className = 'big';
