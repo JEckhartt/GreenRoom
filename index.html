@@ -508,7 +508,7 @@
   .ed-form .ss-chat .ed-pick { border-top: 1px solid var(--line); }
   .ed-form .ss-chat .hint:empty { display: none; }
   .ed-pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ed-pick svg { flex: none; color: var(--accent-ink); }
+  .ed-pick svg { flex: none; color: var(--ink-soft); }
   .ed-form .save-bar { margin-top: 28px; }
   .ed-form .save-bar .btn.primary { width: 100%; background: var(--accent); color: var(--on-accent); border: 0; font-weight: 600; padding: 14px; }
   /* a story's book page */
@@ -1460,6 +1460,12 @@
   label.f, .lb-t, .lb-form .lb-t, .jan-f > small, .jan-f .jan-fh small, #chatset .gsame > span {
     font-family: 'Inter', system-ui, sans-serif !important; font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
   label.f, .ed-form label.f, #editor label.f, :is(#chatset, #settings) label.f { margin: 18px 2px 4px; }
+  /* one chevron everywhere a fold opens: thin, grey, on the right; it points right when closed and down when open */
+  details > summary::after { width: 7px !important; height: 7px !important; border-style: solid !important; border-color: var(--ink-soft) !important; border-width: 0 1.5px 1.5px 0 !important;
+    transform: rotate(-45deg) !important; margin: 0 5px 0 auto !important; opacity: 1 !important; flex: none; order: 9; }
+  details[open] > summary::after { transform: rotate(45deg) translate(-2px, -2px) !important; }
+  .pfold > summary::after { margin-left: 12px !important; }
+  :is(#chatset, #settings) .csrow .cr-chev { width: 15px; height: 15px; margin-right: 1px; opacity: 1; }
   /* a fold that opens a group of settings reads like a row you tap (Background, Saved styles, Theme, Font…), as on the Settings list */
   :is(#settings, #chatset) details.fold > summary.sub, #chatset #bgFold > summary.group-title {
     font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
