@@ -1460,6 +1460,9 @@
   label.f, .lb-t, .lb-form .lb-t, .jan-f > small, .jan-f .jan-fh small, #chatset .gsame > span {
     font-family: 'Inter', system-ui, sans-serif !important; font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
   label.f, .ed-form label.f, #editor label.f, :is(#chatset, #settings) label.f { margin: 18px 2px 4px; }
+  /* a fold that opens a group of settings reads like a row you tap (Background, Saved styles, Theme, Font…), as on the Settings list */
+  :is(#settings, #chatset) details.fold > summary.sub, #chatset #bgFold > summary.group-title {
+    font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
   #storyEdit .actions .btn:not(.primary) { border: 0; background: none; padding: 6px 0; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 </style>
 </head>
@@ -1766,8 +1769,9 @@
       <div class="hint">Pure black behind this chat, like an OLED screen. An image replaces it.</div></div>
     </div>
     </details>
-    <div class="cs-stylehead"><p class="group-title">Style for this chat</p><label class="glob"><span>Same as Settings</span><input type="checkbox" class="tgl" id="csGlobalLook"></label></div>
-    <div class="hint" id="chatLookState" style="margin:-4px 4px 10px"></div>
+    <p class="group-title">Style for this chat</p>
+    <div class="line gsame"><span>Same as Settings</span><input type="checkbox" class="tgl" id="csGlobalLook"></div>
+    <div class="hint" id="chatLookState" style="margin:8px 2px 4px"></div>
     <details class="card fold" data-f="styles">
       <summary class="sub">Saved styles</summary>
       <div id="cStylesBox"></div>
