@@ -1997,6 +1997,7 @@
     <button type="button" class="csrow" data-go="look"><span class="cr-n">Look</span><span class="cr-v" id="srLook"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button type="button" class="csrow" data-go="backup"><span class="cr-n">Import &amp; backup</span><span class="cr-v" id="srBackup"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button type="button" class="csrow" data-go="app"><span class="cr-n">App</span><span class="cr-v" id="srApp"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="docs"><span class="cr-n">Documentation</span><span class="cr-v" id="srDocs"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
   <div class="page-inner st-pane" data-p="proxy" data-title="Proxy" hidden>
     <p class="group-title">Proxies</p>
@@ -2033,43 +2034,16 @@ Empty = send everything.</div>
     </div>
     <div class="card" style="margin-top:8px">
       <div class="line"><span>Repeat the character card near the latest message</span><input type="checkbox" class="tgl" data-k="cardRepeat"></div>
-      <div class="hint">With the character card reminder on (Advanced, below), every reply ends with a short reminder to stay true to the card. This sends the whole personality there instead, for characters that drift in long chats. Stronger, but it costs the card's tokens with every message. A chat can have its own setting (Chat settings → AI → Prompt &amp; layout).</div>
+      <div class="hint">With the character card reminder on (Advanced → Built-in prompts), every reply ends with a short reminder to stay true to the card. This sends the whole personality there instead, for characters that drift in long chats. Stronger, but it costs the card's tokens with every message. A chat can have its own setting (Chat settings → AI → Prompt &amp; layout).</div>
     </div>
     <details class="st-adv"><summary>Advanced</summary>
-    <p class="group-title">Built-in prompts</p>
+    <button type="button" class="csrow" id="bpOpen"><span class="cr-n">Built-in prompts</span><span class="cr-v"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <p class="group-title">Shared variables</p>
     <div class="card">
-      <div class="hint" style="padding-top:12px;margin-top:0">Every prompt the app writes and sends on its own: around your chats, for images, memory, stories, character and lorebook tools.</div>
-      <div class="line"><span>Character card reminder</span><input type="checkbox" class="tgl" data-k="cardReminder"></div>
-      <div class="hint">Adds "stay true to the character card" to your last message (or the whole card, with Repeat the character card on). Fights a character drifting into a generic voice. Importing a SillyTavern preset switches this off, since the preset brings its own instructions.</div>
-      <div class="line"><span>Length note on your last message</span><input type="checkbox" class="tgl" data-k="lengthNote"></div>
-      <div class="hint">When a maximum reply length is set, adds "keep your reply under N words" to your last message, so replies end before they're cut off. The Reply length block in the prompt layout is switched separately.</div>
-      <div class="actions"><button class="btn" type="button" id="bpOpen">See built-in prompts</button></div>
-    </div>
-    <details class="card fold" style="margin-top:10px"><summary class="sub" style="padding:14px 0">Macros you can use</summary>
-      <div class="hint" style="margin-top:0;white-space:pre-line">In prompts, layout blocks, cards, notes, persona, lorebook entries, prefill and stop strings:
-{{char}} · {{user}}: the names
-{{random:rain,sun,fog}}: one at random, each time
-{{pick:calm,grumpy,silly}}: one at random, but the same for the whole chat
-{{roll:d20}} · {{roll:2d6+1}}: dice
-{{time}} · {{date}} · {{weekday}}: now
-{{idle_duration}}: how long since your previous message
-{{lastMessage}} · {{lastUserMessage}} · {{lastCharMessage}}
-{{group}}: everyone in a group chat · {{charIfNotGroup}}
-{{model}}: the model's name
-{{newline}} · {{trim}} (removes the spaces and lines around it) · {{// a note to yourself}} (removed)
-Variables (per chat, see Chat settings → AI → Prompt &amp; layout): {{getvar::mood}} · {{setvar::mood::angry}} · {{addvar::points::5}} · {{incvar::turn}} · {{decvar::turn}}
-Shared by all chats: {{getglobalvar::x}} · {{setglobalvar::x::y}} · {{addglobalvar::x::n}} · {{incglobalvar::x}} · {{decglobalvar::x}}
-The card as text: {{description}} (the personality field) · {{scenario}} · {{mesExamples}} · {{charDepthPrompt}} (character's note) · {{charPrompt}} · {{charInstruction}} · {{persona}}
-{{notChar}}: everyone but the one replying · {{groupNotMuted}}
-{{isodate}} · {{isotime}} · {{noop}} · {{reverse:text}}
-{{summary}}: the chat's Memory
-Old placeholders work too: &lt;USER&gt; · &lt;BOT&gt; / &lt;CHAR&gt; · &lt;GROUP&gt;
-Switches (newer SillyTavern presets): {{if .x}}…{{else}}…{{/if}} · {{#if .x}} keeps the spaces · {{if !.x}} · {{if {{getvar::x}}}}
-Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}} · {{.x == on}} (also != &gt; &lt;) · {{$x}} = shared · {{setvar::x}}longer text{{/setvar}}</div>
-      <label class="f">Shared variables</label>
       <div id="gVars"></div>
       <div class="actions"><button class="btn" type="button" id="gVarAdd">+ Add variable</button></div>
-    </details>
+      <div class="hint">Values every chat can read and change with macros, like {{getglobalvar::name}}. The full list is in Settings → Documentation.</div>
+    </div>
     </details>
   </div>
   <div class="page-inner st-pane" data-p="memory" data-title="Memory" hidden>
@@ -2285,6 +2259,31 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <div class="hint">Export saves all characters, personas, chats, images and settings (API keys included) in one file. Keep it in Files or iCloud Drive. Import restores it after reinstalling or on another phone, and replaces everything currently in the app.</div>
     </div>
   </div>
+  <div class="page-inner st-pane" data-p="docs" data-title="Documentation" hidden>
+    <p class="group-title">Macros you can use</p>
+    <div class="card">
+      <div class="hint" style="margin-top:12px;white-space:pre-line">In prompts, layout blocks, cards, notes, persona, lorebook entries, prefill and stop strings:
+{{char}} · {{user}}: the names
+{{random:rain,sun,fog}}: one at random, each time
+{{pick:calm,grumpy,silly}}: one at random, but the same for the whole chat
+{{roll:d20}} · {{roll:2d6+1}}: dice
+{{time}} · {{date}} · {{weekday}}: now
+{{idle_duration}}: how long since your previous message
+{{lastMessage}} · {{lastUserMessage}} · {{lastCharMessage}}
+{{group}}: everyone in a group chat · {{charIfNotGroup}}
+{{model}}: the model's name
+{{newline}} · {{trim}} (removes the spaces and lines around it) · {{// a note to yourself}} (removed)
+Variables (per chat, see Chat settings → AI → Prompt &amp; layout): {{getvar::mood}} · {{setvar::mood::angry}} · {{addvar::points::5}} · {{incvar::turn}} · {{decvar::turn}}
+Shared by all chats: {{getglobalvar::x}} · {{setglobalvar::x::y}} · {{addglobalvar::x::n}} · {{incglobalvar::x}} · {{decglobalvar::x}}
+The card as text: {{description}} (the personality field) · {{scenario}} · {{mesExamples}} · {{charDepthPrompt}} (character's note) · {{charPrompt}} · {{charInstruction}} · {{persona}}
+{{notChar}}: everyone but the one replying · {{groupNotMuted}}
+{{isodate}} · {{isotime}} · {{noop}} · {{reverse:text}}
+{{summary}}: the chat's Memory
+Old placeholders work too: &lt;USER&gt; · &lt;BOT&gt; / &lt;CHAR&gt; · &lt;GROUP&gt;
+Switches (newer SillyTavern presets): {{if .x}}…{{else}}…{{/if}} · {{#if .x}} keeps the spaces · {{if !.x}} · {{if {{getvar::x}}}}
+Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}} · {{.x == on}} (also != &gt; &lt;) · {{$x}} = shared · {{setvar::x}}longer text{{/setvar}}</div>
+    </div>
+  </div>
   <div class="page-inner st-pane" data-p="app" data-title="App" hidden>
     <div id="privacySec">
     <p class="group-title">Privacy</p>
@@ -2468,6 +2467,12 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
   <div class="page-head"><button class="back" data-close="builtins" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Built-in prompts</h1><button class="act" id="bpEdit" type="button">Edit</button></div>
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
     <div class="hint" style="margin:0 2px 6px">Every instruction the app writes itself, around what you write. Read straight from the app's code, so this is exactly what is sent. Colored words are filled in when it's sent: {{char}} is the character's name, {{user}} your persona's name.</div>
+    <div class="card" id="bpSwitches" style="margin-bottom:10px">
+      <div class="line"><span>Character card reminder</span><input type="checkbox" class="tgl" data-k="cardReminder"></div>
+      <div class="hint">Adds "stay true to the character card" to your last message (or the whole card, with Repeat the character card on). Fights a character drifting into a generic voice. Importing a SillyTavern preset switches this off, since the preset brings its own instructions.</div>
+      <div class="line"><span>Length note on your last message</span><input type="checkbox" class="tgl" data-k="lengthNote"></div>
+      <div class="hint">When a maximum reply length is set, adds "keep your reply under N words" to your last message, so replies end before they're cut off. The Reply length block in the prompt layout is switched separately.</div>
+    </div>
     <div id="bpBox"></div>
     <button class="btn" type="button" id="bpResetAll" hidden style="width:100%;margin-top:18px"></button>
   </div></div>
@@ -2858,7 +2863,7 @@ function bpApply(id, text, vals) {
 }
 // ---------- the page ----------
 let bpEditing = false;
-function openBuiltins() { bpEditing = false; bpRender(); $('builtins').querySelector('.page-body').scrollTop = 0; openView('builtins'); }
+function openBuiltins() { bpEditing = false; bpRender(); syncControls(); $('builtins').querySelector('.page-body').scrollTop = 0; openView('builtins'); }
 function bpRender() {
   const box = $('bpBox'), E = bpEdits(), open = new Set([...box.querySelectorAll('details[open]')].map(d => d.dataset.k));
   box.innerHTML = '';
@@ -8934,7 +8939,7 @@ let styleTarget = 'ai';
 const sk = k => styleTarget === 'me' && STYLE_KEYS.includes(k) ? 'u_' + k : k;
 const fontKey = () => styleTarget === 'me' ? 'meFont' : 'aiFont';
 
-const CONTROLS = '#settings [data-k], #lookBlock [data-k], #themeBlock [data-k]';
+const CONTROLS = '#settings [data-k], #builtins [data-k], #lookBlock [data-k], #themeBlock [data-k]';
 const editLook = () => lookCtx === 'chat' && cur ? chatLook() : cfg;
 let lastAnim = null;
 function syncControls() {
