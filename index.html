@@ -8915,8 +8915,8 @@ function syncCsRows() {
   const after = $('csReachAfter').querySelector(`option[value="${ch.reachAfter || 180}"]`)?.textContent || '';
   set('crReach', ch.reachOut ? (ch.reachRandom ? 'within ' : 'after ') + after : 'off', false);
   set('crVec', vecOnFor(ch) ? 'on' : 'off', 'vec' in ch && ch.vec !== !!cfg.vecOn);
-  const pr = proxyFor('chat', ch), model = (pr.model || '').split('/').pop();
-  set('crModel', [pr.name, model].filter(Boolean).join(' · ') || 'none set', 'proxyId' in ch);
+  const pr = proxyFor('chat', ch), model = (pr.model || '').split('/').pop(), pn = (pr.name || '').trim();
+  set('crModel', (pn && (pn === pr.model || pn === model) ? [pn] : [pn, model]).filter(Boolean).join(' · ') || 'none set', 'proxyId' in ch);
   const cs = parseInt('contextSize' in ch ? ch.contextSize : cfg.contextSize, 10) || 0;
   set('crCtx', cs ? k(cs) + ' tokens' : 'no limit', 'contextSize' in ch);
   set('crGen', cfg.presets.length ? presetFor(ch).name || 'none' : 'model defaults', 'presetId' in ch);
@@ -9565,29 +9565,30 @@ $('chatSearch').addEventListener('input', () => {
 
 // ---------- Swipe from the left edge to go back ----------
 (() => {
-  let v = null, x0 = 0, y0 = 0, dx = 0, t0 = 0, active = false;
+  let v = null, el = null, x0 = 0, y0 = 0, dx = 0, t0 = 0, active = false;
   document.addEventListener('touchstart', e => {
     v = null;
     if (e.touches.length !== 1 || lb.classList.contains('open') || $('sheet').classList.contains('open')) return;
     const t = e.touches[0]; if (t.clientX > 28) return;
     v = topView(); if (!v) return;
+    el = v.id === 'chatset' && csPane(csTab)?.dataset.up != null ? csPane(csTab) : v; // a Chat settings page: only the page slides
     x0 = t.clientX; y0 = t.clientY; dx = 0; t0 = Date.now(); active = false;
   }, { passive: true });
   document.addEventListener('touchmove', e => {
     if (!v) return;
     const t = e.touches[0], mx = t.clientX - x0, my = t.clientY - y0;
     if (!active) {
-      if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) { active = true; v.style.transition = 'none'; document.activeElement?.blur?.(); }
+      if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) { active = true; el.style.transition = 'none'; document.activeElement?.blur?.(); }
       else if (Math.abs(my) > 10) { v = null; return; }
       else return;
     }
     e.preventDefault();
-    dx = Math.max(0, mx); v.style.transform = `translateX(${dx}px)`;
+    dx = Math.max(0, mx); el.style.transform = `translateX(${dx}px)`;
   }, { passive: false });
   const end = () => {
     if (!v) return;
     const view = v; v = null; if (!active) return;
-    view.style.transition = ''; view.style.transform = '';
+    el.style.transition = ''; el.style.transform = '';
     if (dx > innerWidth * 0.33 || (dx > 40 && dx / (Date.now() - t0) > 0.5)) closeView(view.id);
   };
   document.addEventListener('touchend', end);
