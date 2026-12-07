@@ -52,6 +52,13 @@
     --accent: #ff6a4d; --accent-soft: #2a1510;
     --bubble-me: #161616; --line: #222222; --field: #0c0c0c; --card: #0c0c0c;
   }
+  /* Dim: dark grey instead of black, softer than Dark */
+  [data-theme="dim"] {
+    color-scheme: dark;
+    --bg: #1e1e21; --bg-2: #252529; --ink: #ececef; --ink-soft: #9b9ba3;
+    --accent: #ff7656; --accent-soft: #3d2620;
+    --bubble-me: #2e2e33; --line: #38383e; --field: #26262a; --card: #26262a;
+  }
 
   /* ---------- Text style variables (set from JS) ---------- */
   :root {
@@ -1025,7 +1032,7 @@
   /* ---------- Menus that stand out: the screen behind dims and blurs; the menu is a lighter layer in your theme ---------- */
   :root { --menu-bg: color-mix(in srgb, #fff 88%, var(--bg)); --menu-edge: rgba(0,0,0,.09); --menu-press: rgba(0,0,0,.06); }
   @media (prefers-color-scheme: dark) { [data-theme="original"] { --menu-bg: color-mix(in srgb, var(--ink) 16%, var(--bg)); --menu-edge: rgba(255,255,255,.26); --menu-press: rgba(255,255,255,.1); } }
-  [data-theme="dark"], [data-theme="green"] { --menu-bg: color-mix(in srgb, var(--ink) 16%, var(--bg)); --menu-edge: rgba(255,255,255,.26); --menu-press: rgba(255,255,255,.1); }
+  [data-theme="dark"], [data-theme="dim"], [data-theme="green"] { --menu-bg: color-mix(in srgb, var(--ink) 16%, var(--bg)); --menu-edge: rgba(255,255,255,.26); --menu-press: rgba(255,255,255,.1); }
   html #sheet { background: rgba(0,0,0,.42); -webkit-backdrop-filter: blur(2.5px); backdrop-filter: blur(2.5px); }
   /* in a chat the screen behind isn't dimmed or blurred… */
   html #sheet.in-chat { background: rgba(0,0,0,.22); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -2131,6 +2138,7 @@ Empty = send everything.</div>
         <button type="button" data-v="original">Default</button>
         <button type="button" data-v="light">Light</button>
         <button type="button" data-v="dark">Dark</button>
+        <button type="button" data-v="dim">Dim</button>
         <button type="button" data-v="green">Green</button>
       </div>
       <div class="line"><span>Accent color</span><span style="display:flex;gap:8px;align-items:center">
@@ -3288,7 +3296,7 @@ const chatLook = () => {
 };
 const lookToChat = () => lookCtx === 'chat' && !!cur && !followsGlobal(cur.chat);
 const activeLook = () => lookCtx === 'global' && $('settings').classList.contains('open') ? cfg : chatLook();
-function isDark() { const t = activeLook().theme; return t === 'dark' || t === 'green' || (t === 'original' && darkMQ.matches); }
+function isDark() { const t = activeLook().theme; return t === 'dark' || t === 'dim' || t === 'green' || (t === 'original' && darkMQ.matches); }
 
 // Markdown elements that can get their own color (chat messages + settings preview only)
 const MD_ELS = [
@@ -3346,7 +3354,7 @@ function applyLook(force = false) {
   $('chat').classList.toggle('nohead', L.chatHead === false);
   const root = document.documentElement, s = root.style;
   root.dataset.theme = L.theme;
-  document.querySelector('meta[name=color-scheme]').content = L.theme === 'original' ? 'light dark' : L.theme === 'green' ? 'dark' : L.theme;
+  document.querySelector('meta[name=color-scheme]').content = L.theme === 'original' ? 'light dark' : L.theme === 'green' || L.theme === 'dim' ? 'dark' : L.theme;
   L.accent ? s.setProperty('--accent', L.accent) : s.removeProperty('--accent');
   syncAccentInk();
 
@@ -9273,7 +9281,7 @@ function syncStRows() {
   const w = String(cfg.forbidden || '').split(/[\n,]+/).filter(x => x.trim()).length, r = ruleList().length;
   set('srFilters', w || r ? [w && `${w} word${w === 1 ? '' : 's'}`, r && `${r} rule${r === 1 ? '' : 's'}`].filter(Boolean).join(' · ') : 'none');
   const ip = proxyFor('img', null); set('srImages', cfg.genImages === false ? 'off' : ip.name || 'no image proxy');
-  set('srLook', { original: 'Default', light: 'Light', dark: 'Dark', green: 'Green' }[cfg.theme || 'original'] || '');
+  set('srLook', { original: 'Default', light: 'Light', dark: 'Dark', dim: 'Dim', green: 'Green' }[cfg.theme || 'original'] || '');
   set('srBackup', ''); set('srApp', '');
 }
 function openSettings(page = 'main') {

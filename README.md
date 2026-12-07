@@ -167,7 +167,7 @@ Settings → Look, and per chat under Chat settings → Look.
 
 - **Saved styles** at the top: **+ Save current style**; tap one to use it (the dot shows which one is in use); ⋯ or long press to update, rename or delete.
 - The mock-up with **AI / You / Both**: which side a change applies to. Under Both, a setting that differs between the sides shows as mixed until you change it.
-- **Theme**: Default / Light / Dark / Green (the start-up screen's colours) and accent colour. Every chat uses this theme.
+- **Theme**: Default / Light / Dark (black) / Dim (dark grey) / Green (the start-up screen's colours) and accent colour. Every chat uses this theme.
 - **Layout**: per side: bubble on/off, bubble shape and full width (with a bubble), names, profile pictures (circle or rounded square; tap one in a chat to float it), timestamps. **Picture in the chat header** on or off. For all messages: where they sit (left & right, all left, centered, all right), space between them, and how new messages appear:
   - **Appear**: typing dots while the AI writes, then the whole reply at once
   - **Fade in**: it starts showing once the AI is a little ahead, each new bit fading in, while the AI keeps writing ahead
