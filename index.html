@@ -1309,10 +1309,10 @@
   details.sec > summary > .gt { flex: 1; }
   .gsec .gnote { margin: 0 4px; }
   /* Chat settings: one row per setting with what it's set to now; a tap opens its page */
-  #chatset .csrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-  #chatset .csrow .cr-n { flex: none; font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
-  #chatset .csrow .cr-v { flex: 1; min-width: 0; text-align: right; color: var(--ink-soft); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #chatset .csrow .cr-chev { flex: none; color: var(--ink-soft); opacity: .7; }
+  :is(#chatset, #settings) .csrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  :is(#chatset, #settings) .csrow .cr-n { flex: none; font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+  :is(#chatset, #settings) .csrow .cr-v { flex: 1; min-width: 0; text-align: right; color: var(--ink-soft); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :is(#chatset, #settings) .csrow .cr-chev { flex: none; color: var(--ink-soft); opacity: .7; }
   #chatset .csrow.cs-tglrow { justify-content: space-between; cursor: default; border-bottom: 0; padding-bottom: 2px; }
   #chatset .cs-rowhint { margin: 0 2px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
   #chatset .cr-dot { flex: none; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-ink); }
@@ -1329,6 +1329,12 @@
   #chatset .gsec .gbody > .group-title:first-child { padding-top: 20px; }
   #chatset .cs-gap { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 4px; }
   #csTabs[hidden] { display: none; }
+  #settings .st-adv { margin-top: 14px; border-top: 1px solid var(--line); }
+  #settings .st-adv > summary { justify-content: flex-start; gap: 8px; padding: 16px 2px 10px; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  #settings .st-adv > summary::after { width: 5px; height: 5px; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin-top: -3px; }
+  #settings .st-adv[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+  #settings .st-pane > .group-title:first-child { padding-top: 20px; }
+  #vecMore[hidden] { display: none; }
   #chatset #csTabs { gap: 0; padding: 12px 0 0; } #chatset #csTabs button { flex: 1; text-align: center; }
   /* a character's own main prompt replaces yours: one line on Prompt & layout, tap to read the card's prompt */
   #csCardMain { display: flex; align-items: center; gap: 6px; width: 100%; margin: -4px 0 10px; padding: 2px 2px; border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
@@ -1980,30 +1986,22 @@
     <h1>Settings</h1>
     <span></span>
   </div>
-  <div class="page-body"><div class="page-inner" style="padding-top:12px">
+  <div class="page-body" id="stBody">
+  <div class="page-inner st-pane" data-p="main" style="padding-top:12px">
     <h2 class="ed-title">Settings</h2>
-
-    <details class="sec" data-sec="proxy">
-    <summary class="group-title">Proxy</summary>
+    <button type="button" class="csrow" data-go="proxy"><span class="cr-n">Proxy</span><span class="cr-v" id="srProxy"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="prompt"><span class="cr-n">Prompt &amp; layout</span><span class="cr-v" id="srPrompt"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="memory"><span class="cr-n">Memory</span><span class="cr-v" id="srMemory"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="filters"><span class="cr-n">Filters</span><span class="cr-v" id="srFilters"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="images"><span class="cr-n">Images</span><span class="cr-v" id="srImages"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="look"><span class="cr-n">Look</span><span class="cr-v" id="srLook"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="backup"><span class="cr-n">Import &amp; backup</span><span class="cr-v" id="srBackup"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="app"><span class="cr-n">App</span><span class="cr-v" id="srApp"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div class="page-inner st-pane" data-p="proxy" data-title="Proxy" hidden>
+    <p class="group-title">Proxies</p>
     <div class="card" id="gProxyBox"></div>
-    </details>
-
-    <details class="sec" data-sec="image-proxy">
-    <summary class="group-title">Image proxy</summary>
-    <div class="card" style="margin-bottom:10px">
-      <div class="line" style="padding-top:12px"><span>Enable</span><input type="checkbox" class="tgl" data-k="genImages"></div>
-      <div class="hint">On: the character can send images, made with the image proxy below. Off: a regular chat: no images made or sent to the AI, image buttons hidden. Can be changed per chat in Chat settings → AI → Images.</div>
-    </div>
-    <div class="card" style="margin-bottom:10px">
-      <div class="line" style="padding-top:12px"><span>Image prompt</span></div>
-      <textarea id="imgPrompt" data-k="imgPrompt" placeholder="e.g. Realistic 4K photo. Natural light."></textarea>
-      <div class="hint">Sent to the image proxy with every image, before the description of the image. {{char}} and {{user}} are filled in. Empty: nothing extra is sent. A chat can have its own (Chat settings → AI → Images).</div>
-    </div>
-    <div class="card" id="gImgBox"></div>
-    </details>
-
-    <details class="sec" data-sec="generation">
-    <summary class="group-title">Generation</summary>
+    <p class="group-title">Generation</p>
     <div class="card" id="gPresetBox"></div>
     <div class="card prows" style="margin-top:10px">
       <details class="prow" data-sec="gen-thinking">
@@ -2021,12 +2019,10 @@ Empty = send everything.</div>
         <input id="contextSize" data-k="contextSize" type="number" inputmode="numeric" min="0" step="1000" placeholder="No limit">
       </details>
     </div>
-    </details>
-
-    <details class="sec" data-sec="prompt">
-    <summary class="group-title">Prompt</summary>
+  </div>
+  <div class="page-inner st-pane" data-p="prompt" data-title="Prompt &amp; layout" hidden>
+    <p class="group-title">System prompts</p>
     <div class="card">
-      <label class="f">System prompts</label>
       <div id="gPromptBox"></div>
     </div>
     <div class="card" style="margin-top:8px">
@@ -2034,6 +2030,20 @@ Empty = send everything.</div>
       <div class="hint" style="margin-top:0">The order of everything a request is made of. Drag blocks up or down with the arrows, switch them off, add your own text, or put a block after the chat or inside it. Standard is GreenRoom's own layout and can't be changed; + New makes an editable copy.</div>
       <div id="gLayoutBox"></div>
       <div class="actions"><button class="btn" type="button" id="stImport">Import SillyTavern preset</button></div>
+    </div>
+    <div class="card" style="margin-top:8px">
+      <div class="line"><span>Repeat the character card near the latest message</span><input type="checkbox" class="tgl" data-k="cardRepeat"></div>
+      <div class="hint">With the character card reminder on (Advanced, below), every reply ends with a short reminder to stay true to the card. This sends the whole personality there instead, for characters that drift in long chats. Stronger, but it costs the card's tokens with every message. A chat can have its own setting (Chat settings → AI → Prompt &amp; layout).</div>
+    </div>
+    <details class="st-adv"><summary>Advanced</summary>
+    <p class="group-title">Built-in prompts</p>
+    <div class="card">
+      <div class="hint" style="padding-top:12px;margin-top:0">Every prompt the app writes and sends on its own: around your chats, for images, memory, stories, character and lorebook tools.</div>
+      <div class="line"><span>Character card reminder</span><input type="checkbox" class="tgl" data-k="cardReminder"></div>
+      <div class="hint">Adds "stay true to the character card" to your last message (or the whole card, with Repeat the character card on). Fights a character drifting into a generic voice. Importing a SillyTavern preset switches this off, since the preset brings its own instructions.</div>
+      <div class="line"><span>Length note on your last message</span><input type="checkbox" class="tgl" data-k="lengthNote"></div>
+      <div class="hint">When a maximum reply length is set, adds "keep your reply under N words" to your last message, so replies end before they're cut off. The Reply length block in the prompt layout is switched separately.</div>
+      <div class="actions"><button class="btn" type="button" id="bpOpen">See built-in prompts</button></div>
     </div>
     <details class="card fold" style="margin-top:10px"><summary class="sub" style="padding:14px 0">Macros you can use</summary>
       <div class="hint" style="margin-top:0;white-space:pre-line">In prompts, layout blocks, cards, notes, persona, lorebook entries, prefill and stop strings:
@@ -2060,22 +2070,60 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <div id="gVars"></div>
       <div class="actions"><button class="btn" type="button" id="gVarAdd">+ Add variable</button></div>
     </details>
-    <div class="card" style="margin-top:8px">
-      <div class="line"><span>Repeat the character card near the latest message</span><input type="checkbox" class="tgl" data-k="cardRepeat"></div>
-      <div class="hint">With the character card reminder on (Settings → Built-in prompts), every reply ends with a short reminder to stay true to the card. This sends the whole personality there instead, for characters that drift in long chats. Stronger, but it costs the card's tokens with every message. A chat can have its own setting (Chat settings → AI → Prompt &amp; layout).</div>
-    </div>
     </details>
-
-    <details class="sec" data-sec="forbidden">
-    <summary class="group-title">Forbidden words</summary>
+  </div>
+  <div class="page-inner st-pane" data-p="memory" data-title="Memory" hidden>
     <div class="card">
+      <label class="f" for="gSumPrompt" style="margin-top:12px">Memory prompt</label>
+      <textarea id="gSumPrompt" data-k="summaryPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
+      <div class="hint">Used by Summarize in every chat (Chat settings → Story → Memory).</div>
+      <div class="actions"><button class="btn" type="button" id="gSumExample">Use the GreenRoom memory prompt</button></div>
+    </div>
+    <div class="card" style="margin-top:8px">
+      <label class="f" style="margin-top:12px">Vector storage</label>
+      <div class="hint" style="margin-top:0">A long-term memory that searches by meaning: with every message, the moments from long ago in the same chat that fit what you write now are given to the AI again. Works with any chat model; the searching is done by an embedding model through OpenRouter.</div>
+      <div class="line"><span>On for all chats</span><input type="checkbox" class="tgl" data-k="vecOn"></div>
+      <div class="hint">A chat can be switched on or off by itself in Chat settings → Story → Vector storage.</div>
+      <div id="vecMore">
+      <label class="f" for="vecProxy">Proxy for the search</label>
+      <select id="vecProxy" class="ss-select"></select>
+      <div class="hint">Your OpenRouter proxy (its key is used). Proxies that only pass on chat, like LoreBary, can't do this.</div>
+      <label class="f" for="vecModel">Embedding model</label>
+      <input type="text" id="vecModel" data-k="vecModel" placeholder="openai/text-embedding-3-small" autocapitalize="off" autocorrect="off">
+      <label class="f" for="vecCount">Moments recalled per message</label>
+      <input type="number" id="vecCount" data-k="vecCount" min="1" max="12" inputmode="numeric" placeholder="4">
+      <div class="hint">Only moments that are no longer in what the AI sees are recalled: messages your context size left out. Without a context size the AI sees the whole chat, so nothing is recalled. The first time in a long chat, its messages are indexed once (a few cents for a very long chat).</div>
+      <div class="actions"><button class="btn" type="button" id="vecTest">Test</button></div>
+      <div class="hint" id="vecState"></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-inner st-pane" data-p="filters" data-title="Filters" hidden>
+    <div class="card">
+      <label class="f" style="margin-top:12px">Forbidden words</label>
       <textarea id="forbidden" data-k="forbidden" placeholder="One per line or comma separated, e.g.&#10;shivers down the spine, ministrations"></textarea>
       <div class="hint">The AI is told never to use these words or phrases. Models follow this well, but it's an instruction, not a hard filter.</div>
     </div>
-    </details>
-
-    <details class="sec" data-sec="style">
-    <summary class="group-title">Style</summary>
+    <div class="card" style="margin-top:8px">
+      <label class="f" style="margin-top:12px">Replace rules</label>
+      <div class="hint" style="margin-top:0">Find and replace that runs by itself on messages: delete a model's pet phrases, swap words, fix formatting. Plain text works; a pattern (regex) is optional.</div>
+      <div id="ruleList"></div>
+      <div class="actions"><button class="btn" type="button" id="ruleAdd">+ Add rule</button><button class="btn" type="button" id="ruleDescribe">Describe it…</button></div>
+    </div>
+  </div>
+  <div class="page-inner st-pane" data-p="images" data-title="Images" hidden>
+    <div class="card" style="margin-bottom:10px">
+      <div class="line" style="padding-top:12px"><span>Enable</span><input type="checkbox" class="tgl" data-k="genImages"></div>
+      <div class="hint">On: the character can send images, made with the image proxy below. Off: a regular chat: no images made or sent to the AI, image buttons hidden. Can be changed per chat in Chat settings → AI → Images.</div>
+    </div>
+    <div class="card" style="margin-bottom:10px">
+      <div class="line" style="padding-top:12px"><span>Image prompt</span></div>
+      <textarea id="imgPrompt" data-k="imgPrompt" placeholder="e.g. Realistic 4K photo. Natural light."></textarea>
+      <div class="hint">Sent to the image proxy with every image, before the description of the image. {{char}} and {{user}} are filled in. Empty: nothing extra is sent. A chat can have its own (Chat settings → AI → Images).</div>
+    </div>
+    <div class="card" id="gImgBox"></div>
+  </div>
+  <div class="page-inner st-pane" data-p="look" data-title="Look" hidden>
     <details class="card fold" data-sec="style-saved">
       <summary class="sub">Saved styles</summary>
       <div id="gStylesBox"></div>
@@ -2220,55 +2268,14 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
     </details>
     <div class="actions" id="resetRow"><button class="btn" type="button" id="resetLook">Reset style</button></div>
     </div></div>
-    </details>
-
-    <details class="sec" data-sec="extras">
-    <summary class="group-title">Extras</summary>
-    <div class="card">
-      <label class="f" style="margin-top:12px">Vector storage</label>
-      <div class="hint" style="margin-top:0">A long-term memory that searches by meaning: with every message, the moments from long ago in the same chat that fit what you write now are given to the AI again. Works with any chat model; the searching is done by an embedding model through OpenRouter.</div>
-      <div class="line"><span>On for all chats</span><input type="checkbox" class="tgl" data-k="vecOn"></div>
-      <div class="hint">A chat can be switched on or off by itself in Chat settings → Story → Vector storage.</div>
-      <label class="f" for="vecProxy">Proxy for the search</label>
-      <select id="vecProxy" class="ss-select"></select>
-      <div class="hint">Your OpenRouter proxy (its key is used). Proxies that only pass on chat, like LoreBary, can't do this.</div>
-      <label class="f" for="vecModel">Embedding model</label>
-      <input type="text" id="vecModel" data-k="vecModel" placeholder="openai/text-embedding-3-small" autocapitalize="off" autocorrect="off">
-      <label class="f" for="vecCount">Moments recalled per message</label>
-      <input type="number" id="vecCount" data-k="vecCount" min="1" max="12" inputmode="numeric" placeholder="4">
-      <div class="hint">Only moments that are no longer in what the AI sees are recalled: messages your context size left out. Without a context size the AI sees the whole chat, so nothing is recalled. The first time in a long chat, its messages are indexed once (a few cents for a very long chat).</div>
-      <div class="actions"><button class="btn" type="button" id="vecTest">Test</button></div>
-      <div class="hint" id="vecState"></div>
-    </div>
-    <div class="card" style="margin-top:8px">
-      <label class="f" style="margin-top:12px">Replace rules</label>
-      <div class="hint" style="margin-top:0">Find and replace that runs by itself on messages: delete a model's pet phrases, swap words, fix formatting. Plain text works; a pattern (regex) is optional.</div>
-      <div id="ruleList"></div>
-      <div class="actions"><button class="btn" type="button" id="ruleAdd">+ Add rule</button><button class="btn" type="button" id="ruleDescribe">Describe it…</button></div>
-    </div>
-    </details>
-
-    <details class="sec" data-sec="janitor">
-    <summary class="group-title">JanitorAI</summary>
+  </div>
+  <div class="page-inner st-pane" data-p="backup" data-title="Import &amp; backup" hidden>
+    <p class="group-title">JanitorAI</p>
     <div class="card" style="padding-top:14px">
       <button class="btn" type="button" id="goJanitor" style="width:100%">Connect to JanitorAI</button>
       <div class="hint">Import chats, characters and custom prompts, find missing definitions on JannyAI, open the site or log out.</div>
     </div>
-    </details>
-
-    <details class="sec" data-sec="privacy" id="privacySec">
-    <summary class="group-title">Privacy</summary>
-    <div class="card">
-      <div class="line"><span>Activate dummy account</span><input type="checkbox" class="tgl" id="dummyOn"></div>
-      <div class="hint">A second account with its own characters, personas and chats; your settings (proxies, prompts, styles, lorebooks) are copied into it once. Long press the title on the title screen to switch; in the dummy account it says Switch back.</div>
-      <div class="line"><span>Launch app into dummy account</span><input type="checkbox" class="tgl" id="dummyLaunch"></div>
-      <div class="hint">When the app starts, it opens in the dummy account. Switching back lasts until the app is closed.</div>
-      <div class="actions"><button class="btn" type="button" id="dummyReset">Reset dummy account</button></div>
-    </div>
-    </details>
-
-    <details class="sec" data-sec="backup">
-    <summary class="group-title">Backup</summary>
+    <p class="group-title">Backup</p>
     <div class="card">
       <div class="actions">
         <button class="btn" type="button" id="bkExport">Export backup</button>
@@ -2277,22 +2284,19 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <input type="file" id="bkFile" accept="application/json,.json" hidden>
       <div class="hint">Export saves all characters, personas, chats, images and settings (API keys included) in one file. Keep it in Files or iCloud Drive. Import restores it after reinstalling or on another phone, and replaces everything currently in the app.</div>
     </div>
-    </details>
-
-    <details class="sec" data-sec="builtins">
-    <summary class="group-title">Built-in prompts</summary>
+  </div>
+  <div class="page-inner st-pane" data-p="app" data-title="App" hidden>
+    <div id="privacySec">
+    <p class="group-title">Privacy</p>
     <div class="card">
-      <div class="hint" style="padding-top:12px;margin-top:0">Every prompt the app writes and sends on its own: around your chats, for images, memory, stories, character and lorebook tools.</div>
-      <div class="line"><span>Character card reminder</span><input type="checkbox" class="tgl" data-k="cardReminder"></div>
-      <div class="hint">Adds "stay true to the character card" to your last message (or the whole card, with Repeat the character card on). Fights a character drifting into a generic voice. Importing a SillyTavern preset switches this off, since the preset brings its own instructions.</div>
-      <div class="line"><span>Length note on your last message</span><input type="checkbox" class="tgl" data-k="lengthNote"></div>
-      <div class="hint">When a maximum reply length is set, adds "keep your reply under N words" to your last message, so replies end before they're cut off. The Reply length block in the prompt layout is switched separately.</div>
-      <div class="actions"><button class="btn" type="button" id="bpOpen">See built-in prompts</button></div>
+      <div class="line"><span>Activate dummy account</span><input type="checkbox" class="tgl" id="dummyOn"></div>
+      <div class="hint">A second account with its own characters, personas and chats; your settings (proxies, prompts, styles, lorebooks) are copied into it once. Long press the title on the title screen to switch; in the dummy account it says Switch back.</div>
+      <div class="line"><span>Launch app into dummy account</span><input type="checkbox" class="tgl" id="dummyLaunch"></div>
+      <div class="hint">When the app starts, it opens in the dummy account. Switching back lasts until the app is closed.</div>
+      <div class="actions"><button class="btn" type="button" id="dummyReset">Reset dummy account</button></div>
     </div>
-    </details>
-
-    <details class="sec" data-sec="debug">
-    <summary class="group-title">Debug</summary>
+    </div>
+    <p class="group-title">Debug</p>
     <div class="card">
       <div class="line" style="padding-top:12px"><span>Spacing dot in chats</span><input type="checkbox" class="tgl" id="gapDotOn"></div>
       <div class="hint">A small dot in every chat: drag it anywhere, press and hold it for a slider that sets the space between messages, live.</div>
@@ -2303,9 +2307,8 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       </div>
       <div class="hint">For when the app crashes or something goes wrong: share this file when you report it. It holds errors, crashes, storage use and chat sizes, but no messages, prompts or API keys.</div>
     </div>
-    </details>
-
-  </div></div>
+  </div>
+  </div>
 </section>
 
 <section id="janHub" class="view" aria-label="JanitorAI">
@@ -2637,7 +2640,7 @@ const store = {
   set(k, v) {
     if (restoring) return;
     try { localStorage.setItem(GR_PREFIX + k, JSON.stringify(v)); }
-    catch (e) { dbg('error', `Saving "${k}" failed: ${e.message}`); if (!storeWarned) { storeWarned = true; setTimeout(() => toast('Storage is full: some changes could not be saved. See Settings → Debug.'), 0); } }
+    catch (e) { dbg('error', `Saving "${k}" failed: ${e.message}`); if (!storeWarned) { storeWarned = true; setTimeout(() => toast('Storage is full: some changes could not be saved. See Settings → App → Debug.'), 0); } }
   },
   del(k) { try { localStorage.removeItem(GR_PREFIX + k); } catch {} }
 };
@@ -2961,7 +2964,7 @@ let msgWarned = false;
 function msgSet(id, arr) {
   MSG.set(id, arr);
   if (restoring) return;
-  idb.put('m.' + id, arr).catch(e => { dbg('error', `Saving chat ${id} failed: ${e?.message || e}`); if (!msgWarned) { msgWarned = true; toast('A chat could not be saved. See Settings → Debug.'); } });
+  idb.put('m.' + id, arr).catch(e => { dbg('error', `Saving chat ${id} failed: ${e?.message || e}`); if (!msgWarned) { msgWarned = true; toast('A chat could not be saved. See Settings → App → Debug.'); } });
 }
 function msgDel(id) { MSG.delete(id); idb.del('m.' + id).catch(() => {}); }
 async function loadMsgs() {
@@ -3183,7 +3186,7 @@ async function importBackup(file) {
   const keep = Object.entries(b.storage).filter(([k, v]) => typeof v === 'string' && !NOT_RESTORED.includes(k));
   const stop = (what, undo) => {
     restoring = false;
-    const msg = `The backup was not restored: ${what}\n\n${undo.length ? `Putting your data back also failed for ${undo.length} item${undo.length === 1 ? '' : 's'} (${undo.slice(0, 3).join('; ')}). See Settings → Debug.` : 'Your data is as it was before.'}`;
+    const msg = `The backup was not restored: ${what}\n\n${undo.length ? `Putting your data back also failed for ${undo.length} item${undo.length === 1 ? '' : 's'} (${undo.slice(0, 3).join('; ')}). See Settings → App → Debug.` : 'Your data is as it was before.'}`;
     dbg('error', msg); for (const u of undo) dbg('error', 'Restore: putting back failed for ' + u);
     alert(msg);
   };
@@ -3723,7 +3726,7 @@ function timeNote(hist, i) {
 // into the system prompt), blocks below it after it; a block can also go into the chat at a depth. The built-in layout
 // is exactly what GreenRoom sent before layouts existed.
 const PROMPT_BLOCKS = [
-  ['main', 'Main prompt', 'The system prompt you select (Settings → Prompt, or per chat).'],
+  ['main', 'Main prompt', 'The system prompt you select (Settings → Prompt & layout, or per chat).'],
   ['char', 'Character', 'Who the character is: name, personality and scenario.'],
   ['group', 'Group', 'Who is in the chat and that each writes their own replies. On by itself in group chats, off in other chats.'],
   ['persona', 'Persona', 'Your persona: name and description.'],
@@ -3944,7 +3947,7 @@ $('stImport').onclick = () => {
       layoutList().push(layout); cfg.presets.push(preset);
       cfg.cardReminder = false; // the preset brings its own instructions; GreenRoom's card reminder would be sent on top of them
       const own = layout.blocks.filter(b => !b.key).length;
-      if (confirm(`Imported "${name}": a layout with ${layout.blocks.length} blocks (${own} of the preset's own) and a generation preset. The character card reminder is now off (Settings → Built-in prompts).\n\nUse both now?`)) { cfg.layoutId = layout.id; cfg.presetId = preset.id; }
+      if (confirm(`Imported "${name}": a layout with ${layout.blocks.length} blocks (${own} of the preset's own) and a generation preset. The character card reminder is now off (Settings → Prompt & layout → Advanced → Built-in prompts).\n\nUse both now?`)) { cfg.layoutId = layout.id; cfg.presetId = preset.id; }
       saveCfg(); syncControls(); renderLayoutBox($('gLayoutBox'), 'global'); renderProxyBoxes(); if (cur) renderLayoutBox($('cLayoutBox'), 'chat');
     } catch (e) { toast('Could not import it: ' + e.message); }
   };
@@ -4719,7 +4722,7 @@ const gen = (chat = cur?.chat) => {
 function ready() {
   const a = api();
   if (a.url && a.model) return true;
-  toast('Set up a proxy and model first'); openSettings(); return false;
+  toast('Set up a proxy and model first'); openSettings('proxy'); return false;
 }
 // While the AI writes, the send button is a stop button; abortCtl cancels the running request
 let abortCtl = null, giCtl = null; // giCtl: the picture you're making to send (its square stops it)
@@ -4965,7 +4968,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   if (s.chat.autoPics === false) { if (imgPrompt && !into) { msg.pendingImg = imgPrompt; saveMsgs(s.chat, hist); } return; }
   // asked, but the model forgot the tag: describe it separately
   if (!imgPrompt && asked) {
-    if (!imageEnabled()) { if (here()) addBubble('err', 'An image was asked for or sent, but no image proxy is active. Add one in Settings → Image proxy (or in this chat\'s settings).'); return; }
+    if (!imageEnabled()) { if (here()) addBubble('err', 'An image was asked for or sent, but no image proxy is active. Add one in Settings → Images (or in this chat\'s settings).'); return; }
     try { imgPrompt = await describeImage(s, hist[idx - 1]?.role === 'user' ? hist[idx - 1].content : '', msg.content); } catch (e) { if (!isAbort(e) && here()) addBubble('err', 'Could not work out the image: ' + e.message); return; }
   }
   if (imgPrompt) await attachImage(s, hist, msg, into, bubble, imgPrompt);
@@ -4994,7 +4997,7 @@ async function describeImage(s, userText, replyText, scene = false) {
 async function attachImage(s, hist, msg, into, bubble, imgPrompt) {
   const here = () => cur?.chat.id === s.chat.id;
   const fig = addFigure(bubble);
-  if (!imageEnabled()) { fig.remove(); if (here()) addBubble('err', 'Image requested, but no image proxy is active (Settings → Image proxy).'); return; }
+  if (!imageEnabled()) { fig.remove(); if (here()) addBubble('err', 'Image requested, but no image proxy is active (Settings → Images).'); return; }
   try {
     // the character's most recent picture before this message (not the one being replaced)
     const at = hist.indexOf(into || msg), before = at >= 0 ? hist.slice(0, at) : hist;
@@ -5052,7 +5055,7 @@ async function continueReply(i) {
 // Long press → Create image on a reply
 async function imageForReply(i, again = false, scene = true) {
   if (busy || !ready()) return;
-  if (!imageEnabled()) return toast('No image proxy is active (Settings → Image proxy)');
+  if (!imageEnabled()) return toast('No image proxy is active (Settings → Images)');
   const s = cur, hist = history, m = hist[i]; if (!m) return;
   const bubble = [...$('log').querySelectorAll('.msg.ai')].find(b => +b.dataset.i === i); if (!bubble) return;
   setBusy(true, true);
@@ -5224,7 +5227,7 @@ function deleteImage(i) {
 }
 async function regenUserImage(i) {
   const m = history[i]; if (!m?.imgPrompt || busy) return;
-  if (!imageProxyOk()) return toast('No image proxy is active (Settings → Image proxy)');
+  if (!imageProxyOk()) return toast('No image proxy is active (Settings → Images)');
   const s = cur, bubble = [...$('log').querySelectorAll('.msg.me')].find(b => +b.dataset.i === i);
   setBusy(true);
   const fig = bubble?.querySelector('figure'); if (fig) fig.innerHTML = '<div class="wait">Making an image…</div>';
@@ -5525,6 +5528,7 @@ function openView(id) {
 // Work that redraws a screen waits until it has slid away (so the slide stays smooth); skipped if it was opened again
 const afterSlide = (id, fn) => setTimeout(() => { if (!$(id).classList.contains('open')) fn(); }, 340);
 function closeView(id) {
+  if (id === 'settings' && stPage !== 'main') { document.activeElement?.blur(); return setStPage('main'); } // a Settings page: back to the list
   if (id === 'chatset' && csPane(csTab)?.dataset.up != null) { document.activeElement?.blur(); return setCsTab(+csPane(csTab).dataset.up); } // a Chat settings page: back to its tab
   document.activeElement?.blur(); $(id).classList.remove('open');
   if (id === 'chatset' && waitOpening) { const w = waitOpening; waitOpening = null; if (cur?.chat.id === w && !history.length && !busy && cur.c.aiFirst && !cur.chat.group) writeOpening(); else if (cur) render(); }
@@ -5766,7 +5770,7 @@ new ResizeObserver(() => $('chats').style.setProperty('--search-h', $('chatSearc
 // the big "Chats" title gone from view: the bar shows the title instead
 for (const id of ['chats', 'chatimgs', 'settings', 'chars', 'personas', 'lorebooks', 'albums', 'stories', 'storyEdit', 'storySetup', 'lorebook']) $(id).querySelector('.page-body').addEventListener('scroll', e => {
   const t = $(id).querySelector('.ed-title, #lbName').getBoundingClientRect(), top = e.target.getBoundingClientRect().top;
-  $(id).classList.toggle('titled', t.bottom < top + 8);
+  $(id).classList.toggle('titled', t.bottom < top + 8 || id === 'settings' && stPage !== 'main');
 }, { passive: true });
 const groupSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5M14.8 14.6c2.6-.4 4.9 1 5.7 4.4"/></svg>';
 const expanded = new Set();
@@ -6795,7 +6799,7 @@ $('rteSrc').onclick = () => {
 $('edGenImg').onclick = async () => {
   const pers = $('edPers').value.trim(), desc = edit.kind === 'char' ? descPlain($('edDesc').value) : '';
   if (!pers && !desc) return toast('Fill in the personality first');
-  if (!imageProxyOk()) return toast('No image proxy is set up (Settings → Image proxy)');
+  if (!imageProxyOk()) return toast('No image proxy is set up (Settings → Images)');
   if (busy || !ready()) return;
   const style = askImageStyle(); if (style === null) return;
   const btn = $('edGenImg'); btn.disabled = true; btn.textContent = 'Making image…'; setBusy(true);
@@ -7336,7 +7340,7 @@ function janPromptsPage() {
       const add = list.filter(p => p.on);
       for (const p of add) promptLib().push({ id: uid(), name: p.name, text: p.text });
       saveCfg(); renderPromptBox($('gPromptBox'), 'global');
-      toast(`Added ${add.length} prompt${add.length === 1 ? '' : 's'} to Settings → Prompt`);
+      toast(`Added ${add.length} prompt${add.length === 1 ? '' : 's'} to Settings → Prompt & layout`);
       closeView('janItem');
     };
     count();
@@ -9233,11 +9237,41 @@ async function debugReport() {
   ];
   return L.join('\n');
 }
-function openSettings() {
+// Settings: one row per group (Proxy, Prompt & layout, Memory, Filters, Images, Look, Import & backup, App); a tap
+// opens its page, back (or a swipe from the edge) returns to the list
+let stPage = 'main';
+const stPane = p => document.querySelector(`#stBody .st-pane[data-p="${p}"]`);
+function setStPage(p) {
+  if (!stPane(p)) p = 'main';
+  stPage = p;
+  const pane = stPane(p), sub = p !== 'main';
+  $('settings').querySelector('.page-head h1').textContent = sub ? pane.dataset.title.replace('&amp;', '&') : 'Settings';
+  for (const x of document.querySelectorAll('#stBody .st-pane')) x.hidden = x !== pane;
+  $('settings').classList.toggle('titled', sub); // a page has no big title: its name sits in the bar
+  if (!sub) syncStRows();
+  $('stBody').scrollTop = 0;
+  requestAnimationFrame(() => autosizeAll(pane));
+}
+$('stBody').addEventListener('click', e => { const r = e.target.closest('.csrow[data-go]'); if (r && stPage === 'main') setStPage(r.dataset.go); });
+function syncStRows() {
+  const set = (id, v) => { $(id).textContent = v; };
+  const pr = proxyFor('chat', null), m = (pr.model || '').split('/').pop(), pn = (pr.name || '').trim();
+  set('srProxy', (pn && (pn === pr.model || pn === m) ? [pn] : [pn, m]).filter(Boolean).join(' · ') || 'none set');
+  const L = layoutFor(null); set('srPrompt', `${promptNameFor(null)} · ${L ? L.name || 'Layout' : 'Standard'}`);
+  set('srMemory', 'vector storage ' + (cfg.vecOn ? 'on' : 'off'));
+  const w = String(cfg.forbidden || '').split(/[\n,]+/).filter(x => x.trim()).length, r = ruleList().length;
+  set('srFilters', w || r ? [w && `${w} word${w === 1 ? '' : 's'}`, r && `${r} rule${r === 1 ? '' : 's'}`].filter(Boolean).join(' · ') : 'none');
+  const ip = proxyFor('img', null); set('srImages', cfg.genImages === false ? 'off' : ip.name || 'no image proxy');
+  set('srLook', { original: 'Default', light: 'Light', dark: 'Dark', green: 'Green' }[cfg.theme || 'original'] || '');
+  set('srBackup', ''); set('srApp', '');
+}
+function openSettings(page = 'main') {
   syncVecSettings(); renderRules(); renderLayoutBox($('gLayoutBox'), 'global'); renderCsVars(true);
   syncDebug(); renderStyles(); renderPromptBox($('gPromptBox'), 'global');
   loadFonts(Object.keys(FONTS));
   renderProxyBoxes(); syncGenSummaries();
+  $('gSumPrompt').value = cfg.summaryPrompt || '';
+  setStPage(page);
   openView('settings');
   setLookCtx('global');
 }
@@ -9559,7 +9593,7 @@ $('chatSearch').addEventListener('input', () => {
     if (e.touches.length !== 1 || lb.classList.contains('open') || $('sheet').classList.contains('open')) return;
     const t = e.touches[0]; if (t.clientX > 28) return;
     v = topView(); if (!v) return;
-    el = v.id === 'chatset' && csPane(csTab)?.dataset.up != null ? csPane(csTab) : v; // a Chat settings page: only the page slides
+    el = v.id === 'chatset' && csPane(csTab)?.dataset.up != null ? csPane(csTab) : v.id === 'settings' && stPage !== 'main' ? stPane(stPage) : v; // a (Chat) settings page: only the page slides
     x0 = t.clientX; y0 = t.clientY; dx = 0; t0 = Date.now(); active = false;
   }, { passive: true });
   document.addEventListener('touchmove', e => {
@@ -10154,7 +10188,7 @@ let giBusy = false;
 $('giGo').onclick = async () => {
   if (giBusy) { giCtl?.abort(); return; } // the pulsing square: stop making the picture
   if (!cur || busy) return;
-  if (!imageProxyOk()) return toast('No image proxy is active (Settings → Image proxy)');
+  if (!imageProxyOk()) return toast('No image proxy is active (Settings → Images)');
   const s = cur, { c, p } = s, extra = $('giText').value.trim(), match = $('giMatch').checked, typed = input.value.trim();
   if (match && !typed) return toast('Type your message first, or turn off "Match what I wrote"');
   if (!match && !extra) return $('giText').focus();
@@ -11858,7 +11892,7 @@ function vecUnits(hist, c, p) {
   return out;
 }
 async function vecEmbed(texts) {
-  const pr = vecProxy(); if (!pr?.url) throw new Error('No proxy for vector storage (Settings → Extras).');
+  const pr = vecProxy(); if (!pr?.url) throw new Error('No proxy for vector storage (Settings → Memory).');
   const model = vecModelName(), base = pr.url.trim().replace(/\/+$/, '').replace(/\/chat\/completions$/, '');
   const body = { model, input: texts }; if (/text-embedding-3/.test(model)) body.dimensions = 512;
   const res = await pfetch(pr, base + '/embeddings', { method: 'POST', headers: authHeaders((pr.key || '').trim()), body: JSON.stringify(body) });
@@ -11930,11 +11964,18 @@ async function vecRecall(chat, c, p, hist, cutoff) {
     .map(u => (u.t ? `[${shortClock(u.t)}]\n` : '') + u.text).join('\n\n');
 }
 function syncVecSettings() {
+  $('vecMore').hidden = !cfg.vecOn;
   const sel = $('vecProxy'); sel.innerHTML = '';
   for (const pr of cfg.proxies) { const o = document.createElement('option'); o.value = pr.id; o.textContent = pr.name || 'Unnamed'; sel.append(o); }
   sel.value = vecProxy()?.id || '';
 }
 $('vecProxy').onchange = () => { cfg.vecProxyId = $('vecProxy').value; saveCfg(); };
+document.querySelector('#settings [data-k=vecOn]').addEventListener('change', () => setTimeout(syncVecSettings));
+$('gSumExample').onclick = () => {
+  if ($('gSumPrompt').value.trim() && !confirm('Replace your memory prompt with the GreenRoom one?')) return;
+  $('gSumPrompt').value = BPS('memory.summary-prompt-example', MEMORY_PROMPT);
+  $('gSumPrompt').dispatchEvent(new Event('input', { bubbles: true }));
+};
 $('vecTest').onclick = async () => {
   $('vecState').textContent = 'Testing…';
   try { const [v] = await vecEmbed(['A quiet evening on the porch, talking about old times.']); $('vecState').textContent = `It works: ${vecModelName()} through ${vecProxy()?.name || 'the proxy'} (${v.length} numbers per fingerprint).`; }
@@ -12067,7 +12108,7 @@ renderHome();
 loadMsgs().then(() => { deliverReach(); renderChats(); renderHome(); step('started'); });
 if (sessionStorage.getItem('restored')) {
   const r = sessionStorage.getItem('restored'); sessionStorage.removeItem('restored');
-  setTimeout(() => toast(r.startsWith('left:') ? `Backup restored. ${r.slice(5)} old items could not be removed; they only take up space (Settings → Debug).` : 'Backup restored'), 0);
+  setTimeout(() => toast(r.startsWith('left:') ? `Backup restored. ${r.slice(5)} old items could not be removed; they only take up space (Settings → App → Debug).` : 'Backup restored'), 0);
 }
 // Clean up the automatic-backup copy an earlier build wrote
 if (FS && store.get('bk.seeded', false)) { FS.rmdir({ path: 'GreenRoom', directory: 'LIBRARY', recursive: true }).catch(() => {}); store.del('bk.seeded'); }
