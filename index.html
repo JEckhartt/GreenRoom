@@ -1303,7 +1303,7 @@
   .gsec .gnote { margin: 0 4px; }
   /* Chat settings: one row per setting with what it's set to now; a tap opens its page */
   :is(#chatset, #settings) .csrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-  :is(#chatset, #settings) .csrow .cr-n { flex: none; font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+  :is(#chatset, #settings) .csrow .cr-n { flex: none; font-size: 15px; font-weight: 400; }
   :is(#chatset, #settings) .csrow .cr-v { flex: 1; min-width: 0; text-align: right; color: var(--ink-soft); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   :is(#chatset, #settings) .csrow .cr-chev { flex: none; color: var(--ink-soft); opacity: .7; }
   #chatset .csrow.cs-tglrow { justify-content: space-between; cursor: default; border-bottom: 0; padding-bottom: 2px; }
@@ -1445,6 +1445,15 @@
   .btn.danger { color: var(--accent-ink); }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
   [hidden] { display: none !important; }
+  /* ---------- One type system for every form: section headings are small white capitals (a fold only adds its chevron),
+     field labels read like the rows (15px, regular, white), explanations stay small and grey; accent is for things you tap ---------- */
+  .group-title, details.sec > summary.group-title, details.edf > summary, :is(#settings, #chatset, #profile) .sub:not(.entry > summary),
+  .pfold > summary, #settings .st-adv > summary, #chatset .csmore > summary, .lb-form .lb-more > summary, .jan-h, .ed-form .jan-h, .bp-group span {
+    font-family: 'Inter', system-ui, sans-serif !important; font-size: 10.5px !important; font-weight: 600 !important; letter-spacing: .16em !important; text-transform: uppercase !important; color: var(--ink) !important; }
+  label.f, .lb-t, .lb-form .lb-t, .jan-f > small, .jan-f .jan-fh small, #chatset .gsame > span {
+    font-family: 'Inter', system-ui, sans-serif !important; font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
+  label.f, .ed-form label.f, #editor label.f, :is(#chatset, #settings) label.f { margin: 18px 2px 4px; }
+  #storyEdit .actions .btn:not(.primary) { border: 0; background: none; padding: 6px 0; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 </style>
 </head>
 <body data-color="theme">
