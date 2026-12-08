@@ -228,6 +228,24 @@
   #giPanel { max-width: 760px; width: 100%; margin: 0 auto; padding: 8px 16px 0; animation: anIn .22s cubic-bezier(.2,.8,.2,1); }
   #anPanel { max-width: 760px; width: 100%; margin: 0 auto; padding: 8px 16px 0; animation: anIn .22s cubic-bezier(.2,.8,.2,1); }
   @keyframes anIn { from { opacity: 0; transform: translateY(14px); } }
+  /* New version with a note (long press ›) and Steer the next reply (+): both for one reply only */
+  #nvPanel, #steerPanel { max-width: 760px; width: 100%; margin: 0 auto; padding: 8px 16px 0; animation: anIn .22s cubic-bezier(.2,.8,.2,1); }
+  #nvText { display: block; width: 100%; min-height: 44px; max-height: 120px; margin: 6px 0 4px; resize: none; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; outline: none; }
+  .nv-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+  .nv-chips button, .nv-chips input { position: relative; border: 1px solid var(--line); background: none; color: var(--ink-soft); border-radius: 999px; padding: 5px 12px; font: 13px 'Inter', system-ui, sans-serif; cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .nv-chips button.held { color: var(--ink); border-color: var(--ink-soft); background: color-mix(in srgb, var(--ink) 7%, transparent); }
+  .nv-chips .nv-add { color: var(--accent-ink); border-color: var(--accent); min-width: 34px; }
+  .nv-chips input { width: 160px; color: var(--ink); border: 1px dashed var(--accent); font-size: 16px; padding: 3px 12px; outline: none; cursor: text; -webkit-user-select: text; user-select: text; }
+  .nv-del { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 3; white-space: nowrap; border: 1px solid var(--menu-edge, transparent); background: var(--menu-bg, #2a2a2a); color: #e5484d; border-radius: 10px; padding: 7px 14px; font: 14px 'Inter', system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.3); cursor: pointer; }
+  .nv-go { display: block; width: 100%; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font: 600 15px 'Inter', system-ui, sans-serif; padding: 11px; margin-top: 10px; cursor: pointer; }
+  .steer { display: flex; align-items: flex-start; gap: 10px; border-left: 2px solid var(--accent); border-radius: 0 12px 12px 0; background: color-mix(in srgb, var(--accent) 8%, transparent); padding: 7px 10px 7px 12px; }
+  .steer .k { flex: none; padding-top: 4px; font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
+  #steerText { flex: 1; min-width: 0; resize: none; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; outline: none; padding: 0; max-height: 120px; }
+  #steerText { background: none !important; }
+  #steerRm { flex: none; border: 0; background: none; color: var(--ink-soft); font-size: 14px; padding: 3px 2px; cursor: pointer; }
+  .msg > .vnote { font: 11px/1.4 'Inter', system-ui, sans-serif; color: var(--ink-soft); margin: 6px 0 0 4px; }
+  .msg > .vnote .k { font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 10px; }
+  .msg > .vnote .t { color: var(--accent-ink); font-size: 12.5px; }
   .anbox { border: 1px solid var(--accent); border-radius: 16px; background: var(--card); padding: 10px 12px; }
   .anrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); }
   .anrow b { color: var(--ink); font-size: 14px; }
@@ -1630,6 +1648,18 @@
       <div class="anrow" style="margin-top:8px"><span id="giState"></span><button type="button" id="giGo">Generate</button></div>
     </div>
   </div>
+  <div id="nvPanel" hidden>
+    <div class="anbox">
+      <div class="anrow"><b>New version</b><button type="button" id="nvClose">Cancel</button></div>
+      <textarea id="nvText" rows="2" placeholder="How should it be different?" aria-label="How should the new version be different?"></textarea>
+      <div class="nv-chips" id="nvChips"></div>
+      <div class="hint">Only this version gets it; nothing stays in the chat or in later replies. Long press an option to delete it.</div>
+      <button type="button" class="nv-go" id="nvGo">Write</button>
+    </div>
+  </div>
+  <div id="steerPanel" hidden>
+    <div class="steer"><span class="k">Next reply</span><textarea id="steerText" rows="1" placeholder="What should happen in the next reply?" aria-label="Steer the next reply"></textarea><button type="button" id="steerRm" aria-label="Remove steering">✕</button></div>
+  </div>
   <div id="toolsRow">
     <div id="chipsRow">
       <div class="pv" id="attachPv" hidden><button type="button" id="attachRm" aria-label="Remove image">✕</button></div>
@@ -1663,6 +1693,7 @@
   <button type="button" data-act="image">Upload image <span class="sub-chev">›</span></button>
   <button type="button" data-act="genimg">Generate image</button>
   <button type="button" data-act="file">Upload file <small>text, PDF…</small></button>
+  <button type="button" data-act="steer">Steer the next reply</button>
   <button type="button" data-act="note">Author's note</button>
 </div>
 <div id="plusSub" hidden>
@@ -2741,6 +2772,7 @@ const BUILTIN_PROMPTS = [
     ["Character card reminder", "On your last message, when its switch is on: the short reminder, or the whole card when Repeat character card is on", [["chat-replies.character-card-reminder.1", "`\\n\\n[Stay true to ${cn(c)}"], ["chat-replies.character-card-reminder.2", "`\\n\\n[Character card reminder"]]],
     ["Character's note", "The character's note, a few messages back", [["chat-replies.character-s-note", "`[${cn(c)}'s note:"]]],
     ["Author's note", "The chat's author's note", [["chat-replies.author-s-note", "`--- Author's note ---"]]],
+    ["One-time note", "A note for one reply: New version with a note (long press ›) or Steer the next reply (+)", [["chat-replies.one-time-note", "`[For this reply only"]]],
     ["Recalled moments", "Vector storage: earlier moments that relate to now", [["chat-replies.recalled-moments", "`--- Earlier moments from this chat"]]],
     ["Continue", "Continue under the newest reply", [["chat-replies.continue", "'[Continue your last message"]]],
   ]],
@@ -4093,6 +4125,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
     else lastUser.content += note0;
   }
   const authorNote = chat?.authorNote?.trim() && !chat.authorOff ? fill(chat.authorNote.trim(), c, p) : '';
+  const steer = turnSteer && turnSteer.chat === chat && turnSteer.text?.trim() ? fill(turnSteer.text.trim(), c, p) : '';
   const T = blockTexts(c, p, memory, loreFor(c, p, chat, hist, opts.loreIdea || ''), chat), L = layoutFor(chat);
   const B0 = L?.blocks || DEFAULT_BLOCKS(), B = (B0.some(b => b.key === 'charpost') ? B0 : [...B0, { id: 'b_charpost', key: 'charpost', on: true, role: 'system', place: 'order' }]).filter(b => blockIsOn(b, chat, L) || b.key === 'group'); // the group block follows the chat (it's empty outside groups)
   const chatAt = B.findIndex(b => b.key === 'chat');
@@ -4165,7 +4198,14 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
       else msgs.splice(Math.min(at, msgs.length), 0, { role, content: t });
       info.push({ name, where: `in the chat, ${b.depth || 1} back (${role})` });
     }
-    return { list: [system, ...head, ...msgs, ...(opts.extra || [])], info };
+    const all = [system, ...head, ...msgs, ...(opts.extra || []).map(x => ({ ...x }))];
+    // a one-time note (new version with a note, or Steer the next reply): the very last thing before the reply
+    if (steer) {
+      const t = BP('chat-replies.one-time-note')`[For this reply only: ${steer}]`, last = all.at(-1);
+      if (last?.role === 'user') addTo(last, t); else all.push({ role: 'user', content: t });
+      info.push({ name: 'One-time note', where: 'on the last message' });
+    }
+    return { list: all, info };
   };
   // Context size: the whole request is counted as it is sent (GPT-4o tokenizer, or ~4 characters per token
   // until it's loaded; ~800 per picture), with 5% to spare because other models count differently. Only the
@@ -4726,6 +4766,7 @@ const proxyList = kind => kind === 'img' ? cfg.imgProxies : cfg.proxies;
 const proxyKey = kind => kind === 'img' ? 'imgProxyId' : 'proxyId';
 // While one version is written with another proxy or prompt ("Version with…"); only for that chat
 let turnOverride = null; // { chat, proxyId, promptSel }
+let turnSteer = null; // { chat, text, label }: a note for this reply only (label: shown under the version it made)
 function proxyFor(kind, chat = cur?.chat) {
   const list = proxyList(kind), k = proxyKey(kind);
   if (kind === 'chat' && turnOverride?.proxyId && chat === turnOverride.chat) { const o = list.find(x => x.id === turnOverride.proxyId); if (o) return o; }
@@ -4995,6 +5036,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   const pr = proxyFor('chat', s.chat);
   const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptNameFor(s.chat), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo, vec: lastVecInfo, ctx: lastCtxInfo };
   const via = turnOverride ? `${pr.name || 'Proxy'} · ${promptNameFor(s.chat)}` : '';
+  const vnote = turnSteer?.label && turnSteer.chat === s.chat ? turnSteer.text.trim() : '';
   clearErrs(); startFollow();
   // How new messages appear: Slide up = you watch it being written; Appear / Fade in = written out of sight
   // (typing dots), then shown all at once or faded in when it's finished
@@ -5023,9 +5065,10 @@ async function aiTurn(s, hist, messages, bubble, into) {
   if (lastUsage) { msg.usage = lastUsage; sent.usage = lastUsage; }
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
   if (via) msg.via = via;
+  if (vnote) msg.note = vnote;
   if (lastThink.text) { msg.thinking = lastThink.text; msg.thinkSecs = lastThink.secs; }
   setText(bubble, msg.content);
-  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, t: msg.t, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...(msg.usage ? { usage: msg.usage } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
+  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, t: msg.t, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...(vnote ? { note: vnote } : {}), ...(msg.usage ? { usage: msg.usage } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
   else hist.push(msg);
   logSent(msg, sent);
   saveMsgs(s.chat, hist);
@@ -5106,7 +5149,7 @@ async function continueReply(i) {
     return before + sep + t;
   };
   setBusy(true, true);
-  bubble.querySelector('.alts')?.remove(); bubble.querySelector(':scope > .via')?.remove();
+  bubble.querySelector('.alts')?.remove(); bubble.querySelector(':scope > .via')?.remove(); bubble.querySelector(':scope > .vnote')?.remove();
   try {
     const ask = BPS('chat-replies.continue', '[Continue your last message exactly where it stopped. Do not repeat anything you already wrote and do not start over; write only what comes next.]');
     const messages = await buildMessages(s.c, s.p, hist.slice(0, i + 1), s.chat.memory, s.chat, { nudge: false, extra: [{ role: 'user', content: ask }] });
@@ -5166,13 +5209,14 @@ async function send(text, img, forceImage, doc, imgPrompt) {
   lockReplies(hist);
   hist.push(msg); saveMsgs(s.chat, hist);
   const usedOnce = s.chat.authorOnce && !s.chat.authorOff && s.chat.authorNote?.trim();
+  const steer = takeSteer(s);
   for (const b of $('log').querySelectorAll('.alts .cont')) b.remove(); // Continue only under the newest reply
   const mine = addBubble('me', text); mine.dataset.i = hist.length - 1;
   if (msg.img) showImage(addFigure(mine), img);
   if (msg.file) addFileChip(mine, msg.file);
   addStamp(mine, msg);
   if (s.chat.group) {
-    try { await groupRun(s, hist, pickSpeakers(s.chat, hist)); } finally { setBusy(false); if (usedOnce) { s.chat.authorOff = true; store.set('chats', chats); syncTools(); } }
+    try { await groupRun(s, hist, pickSpeakers(s.chat, hist)); } finally { turnSteer = null; setBusy(false); if (usedOnce) { s.chat.authorOff = true; store.set('chats', chats); syncTools(); } }
     return groupAuto(s);
   }
   const bubble = addBubble('ai', '');
@@ -5184,9 +5228,11 @@ async function send(text, img, forceImage, doc, imgPrompt) {
     else {
       // a failed request never deletes your message: it stays, and Retry asks for the reply again
       if (!bubble.textContent) bubble.remove();
+      if (steer && !s.chat.steer) { s.chat.steer = steer; store.set('chats', chats); syncTools(); } // the steering is kept for the next try
       if (cur?.chat.id === s.chat.id) errNote('Something went wrong: ' + e.message, retryFrom(s.chat.id, msg.t));
     }
   } finally {
+    turnSteer = null;
     setBusy(false);
     const i = bubble.dataset.i; if (i !== undefined && bubble.isConnected && !bubble.querySelector('.alts')) addAltNav(bubble, hist[+i], +i);
   }
@@ -5379,11 +5425,11 @@ async function resendFrom(i, text) {
 }
 
 // ---------- Alternative replies: ‹ › under every reply of the character ----------
-function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.t ? { t: m.t } : {}), ...(m.via ? { via: m.via } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
+function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.t ? { t: m.t } : {}), ...(m.via ? { via: m.via } : {}), ...(m.note ? { note: m.note } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
 function selectAlt(m, k) {
   m.sel = k; const a = m.alts[k];
   m.content = a.content; if (a.t) m.t = a.t; // old versions without a time keep the message's
-  for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
+  for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via', 'note']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
 }
 const imagesOf = m => [m.img, ...(m.alts || []).map(a => a.img)].filter((x, i, arr) => x && arr.indexOf(x) === i);
 function addAltNav(bubble, m, i) {
@@ -5396,8 +5442,11 @@ function addAltNav(bubble, m, i) {
   const next = document.createElement('button'); next.type = 'button'; next.textContent = '›';
   next.setAttribute('aria-label', k < n - 1 ? 'Next reply' : 'Write another reply'); next.disabled = busy;
   if (k === n - 1 && i !== history.length - 1) next.hidden = true; // a new version only of the newest message
-  next.onclick = () => { if (busy) return; if (k < n - 1) { selectAlt(m, k + 1); saveMsgs(cur.chat, history, true); render(); } else anotherReply(i, bubble); };
+  next.onclick = () => { if (next.dataset.long) return delete next.dataset.long; if (busy) return; if (k < n - 1) { selectAlt(m, k + 1); saveMsgs(cur.chat, history, true); render(); } else anotherReply(i, bubble); };
+  if (k === n - 1) holdToOpen(next, () => { if (!busy && i === history.length - 1) openNewVersion(i, bubble); }); // long press: a new version with a note
   nav.append(prev, lab, next);
+  const vn = (m.alts?.[k] || m).note;
+  if (vn) { const d = document.createElement('div'); d.className = 'vnote'; d.innerHTML = '<span class="k">With note</span> · <span class="t"></span>'; d.querySelector('.t').textContent = vn; bubble.append(d); }
   // Continue: under the newest reply
   if (i === history.length - 1 && i > 0) {
     const go = document.createElement('button'); go.type = 'button'; go.className = 'cont'; go.textContent = 'Continue';
@@ -5423,13 +5472,14 @@ const openingTime = chat => chat?.realTime ? BP('openings.opening-time')` It is 
 // Openings in a chat follow the selected system prompt (point of view, style); only Generate sets its own rules
 const openingAsk = (c, p, chat = cur?.chat) => BP('openings.opening')`[Write ${cn(c)}'s opening message to start the roleplay with ${userName(p)}. Stay fully in character, based on ${cn(c)}'s personality${c.scenario?.trim() ? BPS('openings.opening/4', ' and the scenario') : ''}. Reply with the message only.${openingTime(chat)}]`;
 // Writes another version of reply i, using only the conversation before it
-async function anotherReply(i, bubble, direction = '', override = null) {
+async function anotherReply(i, bubble, direction = '', override = null, note = '') {
   if (busy || !ready()) return;
   const s = cur, hist = history, m = hist[i]; if (!m) return;
   if (s.chat.group) s.c = speakerChar(m, s.c);
   turnOverride = override ? { chat: s.chat, ...override } : null;
+  turnSteer = note.trim() ? { chat: s.chat, text: note.trim(), label: true } : null;
   setBusy(true, true);
-  bubble.querySelector('.alts')?.remove(); bubble.querySelector(':scope > .via')?.remove(); bubble.querySelector('figure')?.remove(); bubble.querySelector(':scope > details.think')?.remove();
+  bubble.querySelector('.alts')?.remove(); bubble.querySelector(':scope > .via')?.remove(); bubble.querySelector(':scope > .vnote')?.remove(); bubble.querySelector('figure')?.remove(); bubble.querySelector(':scope > details.think')?.remove();
   setText(bubble, '');
   try {
     const messages = i === 0 && s.chat.group && !direction ? await buildMessages(s.c, s.p, [], s.chat.memory)
@@ -5440,7 +5490,7 @@ async function anotherReply(i, bubble, direction = '', override = null) {
       : await buildMessages(s.c, s.p, hist.slice(0, i), s.chat.memory);
     await aiTurn(s, hist, messages, bubble, m);
   } catch (e) { if (!isAbort(e) && cur?.chat.id === s.chat.id) toast('Could not write another reply: ' + e.message); }
-  finally { turnOverride = null; setBusy(false); groupSync(s); if (cur?.chat.id === s.chat.id) render(); }
+  finally { turnOverride = null; turnSteer = null; setBusy(false); groupSync(s); if (cur?.chat.id === s.chat.id) render(); }
 }
 
 async function writeOpening() {
@@ -5620,7 +5670,7 @@ function closeView(id) {
   if (id === 'chats') { $('chatSearch').value = ''; expanded.clear(); afterSlide('chats', renderChats); } // leaving: everything folds again
   if (id === 'chars') { openCharRow = null; gridOpen.clear(); afterSlide('chars', () => renderList('char')); }
   if (id === 'personas') { gridOpen.clear(); afterSlide('personas', () => renderList('persona')); }
-  if (id === 'chat') { leaveChat(true); setAttached(null); setDoc(null); clearHelper(); hideSendMenu(); hidePlus(); $('anPanel').hidden = true;
+  if (id === 'chat') { leaveChat(true); setAttached(null); setDoc(null); clearHelper(); hideSendMenu(); hidePlus(); $('anPanel').hidden = true; $('nvPanel').hidden = true;
     afterSlide('chat', () => { $('chat').classList.remove('has-bg'); if (!cur) applyLook(); }); }
   if (id === 'settings') afterSlide('settings', () => applyLook());
   if (id === 'chars' || id === 'personas') { endSelect(); closeSwipe(); }
@@ -10134,6 +10184,9 @@ function syncTools() {
   $('anChip').hidden = !cur?.chat.authorNote?.trim() || !!cur?.chat.authorOff || !$('anPanel').hidden;
   $('anChip').textContent = cur?.chat.authorOnce ? "Author's note · next message" : "Author's note";
   $('plusBtn').classList.toggle('has', !!(attached || attachedDoc));
+  const st = cur?.chat.steer;
+  $('steerPanel').hidden = st == null;
+  if (st != null && document.activeElement !== $('steerText')) { $('steerText').value = st; fitSteer(); }
 }
 function setAttached(src, prompt = null) {
   attached = src; attachedPrompt = src ? prompt : null;
@@ -10187,6 +10240,7 @@ $('plusMenu').onclick = e => {
   hidePlus();
   if (act === 'file') $('attachDoc').click();
   if (act === 'note') openNote();
+  if (act === 'steer') openSteer();
   if (act === 'genimg') openGenImg();
 };
 $('plusSub').onclick = e => {
@@ -10383,6 +10437,119 @@ $('anOn').onchange = () => { if (!cur) return; if ($('anOn').checked) delete cur
 $('anKeep').onchange = () => { if (!cur) return; if ($('anKeep').value === 'once') cur.chat.authorOnce = true; else delete cur.chat.authorOnce; store.set('chats', chats); };
 $('anDepth').onchange = () => { if (!cur) return; cur.chat.authorDepth = +$('anDepth').value; store.set('chats', chats); };
 
+// ---------- One reply only: a new version with a note (long press ›), and Steer the next reply (+) ----------
+// Long press: the action runs after ~half a second; the tap that ends it does nothing
+function holdToOpen(el, fn) {
+  let timer = null, x0 = 0, y0 = 0;
+  el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; clearTimeout(timer); timer = setTimeout(() => { timer = null; el.dataset.long = '1'; navigator.vibrate?.(12); fn(); }, 480); });
+  el.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { clearTimeout(timer); timer = null; } });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { clearTimeout(timer); timer = null; });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+const QUICK_NOTES = ['Shorter', 'Longer', 'More dialogue', 'Less narration', 'Softer', 'Angrier', 'Slower', 'Move the story on'];
+const quickNotes = () => Array.isArray(cfg.quickNotes) ? cfg.quickNotes : QUICK_NOTES;
+let nvFor = null; // { i, bubble, chatId }
+function openNewVersion(i, bubble) {
+  if (!cur) return;
+  $('anPanel').hidden = true; $('giPanel').hidden = true;
+  nvFor = { i, bubble, chatId: cur.chat.id };
+  $('nvText').value = ''; renderQuickNotes();
+  $('nvPanel').hidden = false; syncTools();
+  requestAnimationFrame(() => $('nvText').focus());
+}
+function closeNewVersion() { $('nvPanel').hidden = true; nvFor = null; document.activeElement?.blur(); syncTools(); }
+function renderQuickNotes() {
+  const box = $('nvChips'); box.replaceChildren();
+  for (const q of quickNotes()) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = q;
+    b.onclick = () => {
+      if (b.dataset.long) return delete b.dataset.long;
+      const t = $('nvText'), v = t.value.trim();
+      t.value = v ? `${v.replace(/[.,;]$/, '')}, ${q.toLowerCase()}` : q; t.focus();
+    };
+    holdToOpen(b, () => {
+      for (const x of box.querySelectorAll('.nv-del')) x.remove();
+      for (const x of box.querySelectorAll('.held')) x.classList.remove('held');
+      b.classList.add('held');
+      const d = document.createElement('span'); d.className = 'nv-del'; d.textContent = 'Delete'; d.setAttribute('role', 'button');
+      d.onclick = e => { e.stopPropagation(); cfg.quickNotes = quickNotes().filter(x => x !== q); saveCfg(); renderQuickNotes(); };
+      b.append(d);
+    });
+    box.append(b);
+  }
+  const add = document.createElement('button'); add.type = 'button'; add.className = 'nv-add'; add.textContent = '+'; add.setAttribute('aria-label', 'Add an option');
+  add.onclick = () => {
+    const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = 'New option'; inp.setAttribute('aria-label', 'New option'); inp.enterKeyHint = 'done';
+    let done = false;
+    const finish = keep => {
+      if (done) return; done = true;
+      const v = inp.value.trim().replace(/\s+/g, ' ');
+      if (keep && v && !quickNotes().some(x => x.toLowerCase() === v.toLowerCase())) { cfg.quickNotes = [...quickNotes(), v]; saveCfg(); }
+      renderQuickNotes();
+    };
+    inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); finish(true); } if (e.key === 'Escape') finish(false); };
+    inp.onblur = () => finish(true);
+    add.replaceWith(inp); inp.focus();
+  };
+  box.append(add);
+}
+// a tap anywhere else closes an option's Delete
+document.addEventListener('pointerdown', e => {
+  if (e.target.closest('.nv-del')) return;
+  for (const x of document.querySelectorAll('#nvChips .nv-del')) { x.parentElement?.classList.remove('held'); x.remove(); }
+}, true);
+$('nvClose').onclick = closeNewVersion;
+$('nvGo').onclick = () => {
+  const note = $('nvText').value.trim(), f = nvFor;
+  if (!note) return $('nvText').focus();
+  closeNewVersion();
+  if (!f || cur?.chat.id !== f.chatId || busy) return;
+  const bubble = f.bubble.isConnected ? f.bubble : $('log').querySelector(`.msg[data-i="${f.i}"]`);
+  if (bubble && history[f.i]) anotherReply(f.i, bubble, '', null, note);
+};
+$('nvText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); $('nvGo').click(); } });
+
+// Steer the next reply: goes with your next message once (or on its own, sent with nothing typed), then it's gone
+function fitSteer() { const t = $('steerText'); t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; }
+function openSteer() {
+  if (!cur) return;
+  if (cur.chat.steer == null) { cur.chat.steer = ''; store.set('chats', chats); }
+  syncTools(); requestAnimationFrame(() => { fitSteer(); $('steerText').focus(); });
+}
+$('steerText').addEventListener('input', () => { if (!cur) return; cur.chat.steer = $('steerText').value; store.set('chats', chats); fitSteer(); });
+$('steerText').addEventListener('blur', () => { if (cur && cur.chat.steer != null && !cur.chat.steer.trim()) { delete cur.chat.steer; store.set('chats', chats); syncTools(); } });
+$('steerRm').onclick = () => { if (!cur) return; delete cur.chat.steer; store.set('chats', chats); syncTools(); };
+// Takes the chat's steering for the reply about to be written (cleared from the bar straight away)
+function takeSteer(s) {
+  const t = s.chat.steer?.trim();
+  if (s.chat.steer != null) { delete s.chat.steer; store.set('chats', chats); syncTools(); }
+  turnSteer = t ? { chat: s.chat, text: t } : null;
+  return t || '';
+}
+// Send with nothing typed and steering set: the character (in a group: whoever is next) replies with just that
+async function steerReply() {
+  if (busy || !ready()) return;
+  const s = cur, hist = history;
+  setBusy(true, true); clearErrs();
+  const steer = takeSteer(s);
+  lockReplies(hist);
+  for (const b of $('log').querySelectorAll('.alts .cont')) b.remove();
+  try {
+    if (s.chat.group) {
+      const ids = pickSpeakers(s.chat, hist), last = [...hist].reverse().find(m => m.role === 'assistant')?.char;
+      await groupRun(s, hist, ids.length ? ids : [last && s.chat.group.members.includes(last) ? last : s.chat.group.members[0]]);
+    } else {
+      const bubble = addBubble('ai', '');
+      try { await aiTurn(s, hist, await buildMessages(s.c, s.p, hist, s.chat.memory), bubble); }
+      catch (e) {
+        if (!bubble.textContent) bubble.remove();
+        if (!isAbort(e)) { if (!s.chat.steer) { s.chat.steer = steer; store.set('chats', chats); syncTools(); } if (cur?.chat.id === s.chat.id) errNote('Something went wrong: ' + e.message); }
+      }
+    }
+  } finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
+  if (s.chat.group) groupAuto(s);
+}
+
 for (const id of ['attachFile', 'attachCam']) $(id).onchange = async () => {
   const f = $(id).files[0]; $(id).value = '';
   if (!f) return;
@@ -10416,6 +10583,7 @@ $('composer').onsubmit = e => {
   e.preventDefault();
   if (busy) { if (e.submitter === $('send')) abortCtl?.abort(); return; }
   const t = input.value.trim();
+  if (!t && !attached && !attachedDoc && cur?.chat.steer?.trim() && !busy) return steerReply(); // nothing typed: the character replies with just the steering
   if ((!t && !attached && !attachedDoc) || busy) return;
   const img = attached, doc = attachedDoc, ip = attachedPrompt;
   input.value = ''; fitInput(); setAttached(null); setDoc(null); clearHelper();
@@ -10482,13 +10650,13 @@ $('scroller').addEventListener('scroll', syncToBottom, { passive: true });
   const row = $('toolsRow'), chat = $('chat');
   const sync = () => {
     // it floats only on its own: with the author's note, a picture to send or the writing-help bar open, it sits below them as before
-    const on = (!$('grpBar').hidden || [...$('chipsRow').children].some(x => !x.hidden)) && $('anPanel').hidden && $('giPanel').hidden && $('helpBar').hidden, h = on ? row.offsetHeight : 0, atEnd = nearBottom();
+    const on = (!$('grpBar').hidden || [...$('chipsRow').children].some(x => !x.hidden)) && $('anPanel').hidden && $('giPanel').hidden && $('helpBar').hidden && $('nvPanel').hidden && $('steerPanel').hidden, h = on ? row.offsetHeight : 0, atEnd = nearBottom();
     row.classList.toggle('float', on); chat.classList.toggle('tools-float', on);
     chat.style.setProperty('--tools-h', h + 'px'); row.style.setProperty('--tools-h', h + 'px');
     if (atEnd) scrollDown();
   };
   new ResizeObserver(sync).observe(row);
-  for (const id of ['grpBar', 'anPanel', 'giPanel', 'helpBar', 'chipsRow']) new MutationObserver(sync).observe($(id), { attributes: true, subtree: id === 'chipsRow', attributeFilter: ['hidden'] });
+  for (const id of ['grpBar', 'anPanel', 'giPanel', 'helpBar', 'nvPanel', 'steerPanel', 'chipsRow']) new MutationObserver(sync).observe($(id), { attributes: true, subtree: id === 'chipsRow', attributeFilter: ['hidden'] });
 }
 new ResizeObserver(syncToBottom).observe($('log'));
 new ResizeObserver(syncToBottom).observe($('scroller'));

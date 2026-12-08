@@ -4,7 +4,7 @@ A character chat app: create characters and personas and chat with them. Built o
 
 On start, iOS shows a plain launch screen (black with the logo in dark mode, cream in light mode), then the app shows the logo in your theme's colours and fades into the title screen. Fonts, the token counter and the PDF reader are inside the app; the internet is only used for your proxies, image proxies, Chub and JanitorAI.
 
-The title screen lists **Chats**, **Stories**, **Characters**, **Personas**, **Lorebooks** and **Albums** as big words near the bottom (the one you opened last in your accent colour, with counts for chats and stories). Under them: **Continue chat**, your last five chats side by side (name, persona and when, with **Group** above a group chat's name; swipe sideways for the others), and **Settings** at the very bottom. A new chat starts from **Characters** (tap a character, then **+ Start new chat**); **+ → Start new chat** on the Chats screen takes you there too, always as a grid of pictures. Swipe from the left edge to go back.
+The title screen lists **Chats**, **Stories**, **Characters**, **Personas**, **Lorebooks** and **Albums** as big words near the bottom (the one you opened last in your accent colour, with counts for chats and stories). Under them: **Continue chat**, your last five chats side by side (name, then "Group · as persona · when" for a group chat or persona and when for the others; swipe sideways for the others), and **Settings** at the very bottom. A new chat starts from **Characters** (tap a character, then **+ Start new chat**); **+ → Start new chat** on the Chats screen takes you there too, always as a grid of pictures. Swipe from the left edge to go back.
 
 ## Chats
 
@@ -27,12 +27,13 @@ The title screen lists **Chats**, **Stories**, **Characters**, **Personas**, **L
 - With timestamps off (Style → Layout), the time shows as a divider ("TODAY · 7:48 PM") at the start and wherever half an hour or more passed; the space between messages stays the same as with timestamps on.
 - Swipe left in a chat for its search, pinned messages and images; long press a pinned message there to unpin it.
 - Under the newest reply: **›** writes another version, **‹ ›** flip between versions; the one showing is the one the AI remembers. Every version is kept, also after you answer: flip back on any reply. A new version can only be written for the newest reply. Several first messages appear the same way. **Continue** under the newest reply carries on where it stopped.
+- Long press **›** for **New version** with a note: say how it should be different (or tap quick options like Shorter, More dialogue, Move the story on; **+** adds your own, long press one to delete it). Only that version gets the note; it shows under it ("With note · …").
 - Long press a message:
   - yours: **Edit** (then Send), **Resend**, **Copy**, **Pin**, **Branch from here**, **Delete**
   - the character's: **Edit** (saved in place), **Rewrite with a prompt** (first message only), **Create image**, **Copy**, **Pin**, **Branch from here**, **Delete**
   - Deleting removes everything after it; resending asks the AI again from there. Branch makes a new chat that continues from that message.
 - Long press the send button: **Enhance my message** (the AI rewrites what you typed) and **Write for me** (the AI writes your message), each with its own saved prompt. The result lands in the text box with **Retry** and **Delete**.
-- The **+** above the text field: **Upload image** › **Photos** (opens your photo library straight away), **Camera** (opens the camera) or **From album** (the character sees it; needs a chat model that accepts images), **Generate image** (a picture you send), **Upload file** (text, Markdown, JSON, CSV, HTML, PDF) and **Author's note** (a short instruction kept close to the newest messages).
+- The **+** above the text field: **Upload image** › **Photos** (opens your photo library straight away), **Camera** (opens the camera) or **From album** (the character sees it; needs a chat model that accepts images), **Generate image** (a picture you send), **Upload file** (text, Markdown, JSON, CSV, HTML, PDF) **Steer the next reply** (a one-time instruction in a strip above the text box: it goes with your next message and is then gone; send with nothing typed and the character replies with just that; ✕ removes it) and **Author's note** (a short instruction kept close to the newest messages).
 - Swipe right-to-left: search in this chat, pinned messages and all images.
 - Tap the character at the top for **Chat settings** (see below).
 
