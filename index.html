@@ -1161,6 +1161,7 @@
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
   .grid button { aspect-ratio: 1; border: 0; padding: 0; border-radius: 10px; background: var(--accent-soft) center / cover no-repeat; cursor: pointer; }
   .prof-body img { display: block; max-width: 100%; border-radius: 12px; margin: 8px 0; cursor: zoom-in; }
+  :is(.rte, .prof-body, .html) img[data-remote]:not([src]) { width: 100%; height: 56px; border: 1px dashed var(--line); border-radius: 10px; cursor: pointer; background: no-repeat center / 22px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.6'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.8'/%3E%3Cpath d='m4 18 5-5 4 4 3-3 4 4'/%3E%3C/svg%3E"); }
 
   /* ---------- Chat settings ---------- */
   button.chat-who { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: inherit; }
@@ -1822,7 +1823,7 @@
   </div>
   <div class="page-inner cs-pane" data-t="23" data-up="2" data-title="Prompt &amp; layout" hidden>
     <button type="button" id="csCardMain" aria-expanded="false" aria-controls="csCardMainBox" hidden><span id="csCardMainLabel"></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-    <div class="card" id="csCardMainBox" hidden><textarea id="csCardMainText" class="locked" readonly></textarea></div>
+    <div class="card" id="csCardMainBox" hidden><textarea id="csCardMainText" class="locked" readonly aria-label="The character's own system prompt"></textarea></div>
     <div class="gsec" data-g="prompt"><div class="line gsame"><span>Same as Settings</span><input type="checkbox" class="tgl"></div><div class="gbody"><details class="pfold"><summary>System prompts<span class="pf-now"></span></summary><div class="card" id="cPromptBox"></div></details>
       <p class="group-title">Layout</p><div class="card"><div id="cLayoutBox"></div></div></div><div class="hint gnote"></div></div>
     <div class="card cs-gap">
@@ -4286,13 +4287,49 @@ function decorate(el, role, c, p = cur?.p) {
 // leading spaces some models put before every reply aren't shown
 const setText = (bubble, text) => rich(bubble.querySelector('.txt'), applyRules(String(text ?? '').replace(/^[ \t]+/, ''), cur?.chat, bubble.classList.contains('me') ? 'me' : 'ai', 'screen'));
 
+// ---------- VoiceOver names: a switch, slider, picker or field without one takes the text it sits beside ----------
+const NAMEABLE = 'input:not([type=hidden]):not([type=file]), select, textarea';
+function nameOf(el) {
+  if (el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.title || el.placeholder) return true;
+  return [...(el.labels || [])].some(l => l.textContent.trim());
+}
+function textNear(el) {
+  const txt = n => { const c = n.cloneNode(true); c.querySelectorAll('input, select, textarea, button, .hint, small, svg').forEach(x => x.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+  const own = [...(el.labels || [])].map(l => l.getAttribute('aria-label')).find(Boolean);
+  if (own) return own;
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    for (let p = n.previousElementSibling; p; p = p.previousElementSibling) {
+      if (p.matches('.hint, small, button, svg')) continue;
+      const t = txt(p); if (t) return t.slice(0, 80);
+    }
+    if (n.matches('.card, section, details, .page')) break;
+  }
+  return '';
+}
+function headingOf(el) { // the nearest heading above a control
+  for (let n = el; n && n !== document.body; n = n.parentElement)
+    for (let p = n.previousElementSibling; p; p = p.previousElementSibling)
+      if (p.matches('.group-title, summary, h2, h3')) return p.textContent.replace(/\s+/g, ' ').trim();
+  return el.closest('[data-title]')?.dataset.title || '';
+}
+function autoName(root = document.body) {
+  for (const el of root.querySelectorAll(NAMEABLE)) {
+    if (nameOf(el)) continue;
+    let t = textNear(el); if (!t) continue;
+    const sec = t === 'Same as Settings' && headingOf(el);
+    if (sec) t = `${sec}: same as Settings`; // several of these on one page
+    el.setAttribute('aria-label', el.type === 'color' && !/colou?r$/i.test(t) ? t + ' color' : t);
+  }
+}
+let autoNameQ = 0;
+new MutationObserver(() => { if (!autoNameQ) autoNameQ = requestAnimationFrame(() => { autoNameQ = 0; autoName(); }); }).observe(document.documentElement, { childList: true, subtree: true });
 // ---------- Markdown (safe: builds DOM nodes, never injects HTML) + coloured "quotes" ----------
 const MD_INLINE = [
   ['code', /`([^`\n]+)`/],
   ['img', /gr:\/\/img\/([A-Za-z0-9_-]+)/],
   ['bi', /\*\*\*(?=\S)([\s\S]*?\S)\*\*\*/],
   ['b', /\*\*(?=\S)([\s\S]*?\S)\*\*/],
-  ['b', /__(?=\S)([\s\S]*?\S)__/],
+  ['b', /(?<![\w])__(?=\S)([\s\S]*?\S)__(?![\w])/], // not inside a word: my__name__here stays as written
   ['i', /\*(?=[^\s*])([^*]*?[^\s*])\*/],
   ['i', /(?<![\w])_(?=\S)([^_]*?\S)_(?![\w])/],
   ['s', /~~(?=\S)([\s\S]*?\S)~~/],
@@ -5656,12 +5693,6 @@ function hideSheet() { $('sheet').classList.remove('open'); }
 $('sheetCancel').onclick = hideSheet;
 $('sheet').onclick = e => { if (e.target === $('sheet')) hideSheet(); };
 
-function charActions(c) {
-  showSheet(c.name, [
-    { label: 'Character profile', onClick: () => openProfile(c.id) },
-    { label: 'Chat', onClick: () => pickPersona(c) },
-  ]);
-}
 // Tapping a persona unfolds its description with a button to go ahead; No persona goes straight on
 function pickPersona(c, then = null) {
   const go = then || (pid => newChat(c.id, pid));
@@ -6784,17 +6815,18 @@ let descDirty = false, descRange = null;
 const descEd = $('descEd');
 function descLoad() {
   const v = $('edDesc').value;
-  descEd.innerHTML = isHtml(v) ? descHtml(v) : sanitizeHtml(mdToHtml(v)); // always cleaned: a card's text must never run code in the editor
+  descEd.innerHTML = isHtml(v) ? descHtml(v) : holdRemote(sanitizeHtml(mdToHtml(v))); // always cleaned: a card's text must never run code in the editor
   for (const img of descEd.querySelectorAll('img')) {
     const gm = /^gr:\/\/img\/([A-Za-z0-9_-]+)/.exec(img.getAttribute('src'));
     if (gm) { img.dataset.gr = gm[1]; img.removeAttribute('src'); idb.get('alb_' + gm[1]).then(src => { if (src) img.src = src; }).catch(() => {}); }
+    else if (img.dataset.remote) img.onclick = () => { if (!img.getAttribute('src')) loadRemote(img); };
   }
   descDirty = false;
 }
 function descSerialize() {
   const c = descEd.cloneNode(true);
   for (const img of c.querySelectorAll('img[data-gr]')) { img.setAttribute('src', 'gr://img/' + img.dataset.gr); img.removeAttribute('data-gr'); }
-  const html = sanitizeHtml(c.innerHTML);
+  const html = sanitizeHtml(releaseRemote(c.innerHTML));
   return c.textContent.trim() || c.querySelector('img, hr') ? html : '';
 }
 descEd.addEventListener('input', () => { descDirty = true; $('edDesc').value = descSerialize(); renderCounts?.(); });
@@ -7875,7 +7907,27 @@ function mixMarkdown(html) {
   src = src.replace(/<[^>]+>|&#?\w+;/g, m => { keep.push(m); return '\u0001' + (keep.length - 1) + '\u0002'; });
   return mdToHtml(src, true).replace(/\u0001(\d+)\u0002/g, (_, k) => keep[+k]);
 }
-const descHtml = t => sanitizeHtml(mixMarkdown(t)).replace(/<p>\s*<\/p>/g, ''); // a description as clean HTML, Markdown in it applied
+const descHtml = t => holdRemote(sanitizeHtml(mixMarkdown(t)).replace(/<p>\s*<\/p>/g, '')); // a description as clean HTML, Markdown in it applied
+// Images that link to websites don't load until tapped (the site would otherwise see the card being opened).
+// Parsed inertly, so nothing is fetched here; data-remote keeps the address
+function holdRemote(html) {
+  if (!/<img/i.test(html)) return html;
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  for (const img of doc.querySelectorAll('img[src]')) {
+    const u = img.getAttribute('src'); if (!/^https?:\/\//i.test(u)) continue;
+    img.dataset.remote = u; img.removeAttribute('src');
+    let host = ''; try { host = new URL(u).hostname.replace(/^www\./, ''); } catch {}
+    img.setAttribute('alt', `Image from ${host || 'a website'}, tap to load`);
+  }
+  return doc.body.innerHTML;
+}
+function releaseRemote(html) {
+  if (!/data-remote/.test(html)) return html;
+  const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  for (const img of doc.querySelectorAll('img[data-remote]')) { img.setAttribute('src', img.dataset.remote); img.removeAttribute('data-remote'); img.setAttribute('alt', ''); }
+  return doc.body.innerHTML;
+}
+const loadRemote = img => { img.referrerPolicy = 'no-referrer'; img.src = img.dataset.remote; };
 const descPlain = t => isHtml(t) ? htmlToText(t.replace(/<img[^>]*>/gi, '')) : stripMd(t);
 // Shows a description: formatted HTML, or Markdown for older ones. Album pictures load from storage
 function renderDesc(el, t) {
@@ -7884,6 +7936,7 @@ function renderDesc(el, t) {
   for (const img of el.querySelectorAll('img')) {
     const gm = /^gr:\/\/img\/([A-Za-z0-9_-]+)/.exec(img.getAttribute('src'));
     if (gm) { img.removeAttribute('src'); idb.get('alb_' + gm[1]).then(src => { if (src) { img.src = src; img.onclick = () => openLightbox(src); } else img.replaceWith('[missing image]'); }).catch(() => {}); }
+    else if (img.dataset.remote) img.onclick = e => { e.stopPropagation(); if (img.getAttribute('src')) openLightbox(img.src); else loadRemote(img); };
     else img.onclick = () => openLightbox(img.src);
   }
 }
@@ -9132,6 +9185,7 @@ function buildSettings() {
     const hint = document.createElement('code'); hint.textContent = m.hint; nm.append(hint);
     const col = document.createElement('input'); col.type = 'color'; col.dataset.k = m.key + 'Color'; col.dataset.mdc = m.key;
     const tg = document.createElement('input'); tg.type = 'checkbox'; tg.className = 'tgl'; tg.dataset.k = m.key + 'On';
+    col.setAttribute('aria-label', m.name + ' color'); tg.setAttribute('aria-label', m.name);
     row.append(nm, col, tg); $('mdRows').append(row);
   }
   // generic bindings
