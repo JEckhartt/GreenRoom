@@ -1530,7 +1530,7 @@
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
     <h2 class="ed-title">Lorebooks</h2>
     <input type="file" id="loreFile" accept=".json,application/json" hidden>
-    <div class="hint lore-intro">World info for your stories: places, people, rules. Each entry has keywords; it is only sent to the AI when a keyword comes up in the recent messages, so it doesn't fill up the context. Link a lorebook to a character (in the character editor), to a chat (Chat settings → Prompt), or use it everywhere.</div>
+    <div class="hint lore-intro">World info for your stories: places, people, rules. Each entry has keywords; it is only sent to the AI when a keyword comes up in the recent messages, so it doesn't fill up the context. Link a lorebook to a character (in the character editor), to a chat (Chat settings → Story → Lorebooks), or use it everywhere.</div>
     <div class="card lb-budget">
       <div class="line"><label for="loreBudget">Budget per reply</label><span class="lb-num"><input id="loreBudget" type="number" inputmode="numeric" min="1" step="500" placeholder="3000"> tokens</span></div>
       <div class="hint">The most lorebook entries may take up in one request, all lorebooks together. Entries that don't fit are left out; What was sent lists them. Counted with the GPT-4o tokenizer (100 tokens ≈ 75 words). Empty = 3000.</div>
@@ -2369,7 +2369,7 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
     </div>
     <div class="jan-h">Custom prompts</div>
     <div class="card">
-      <div class="hint" style="padding-top:12px;margin-top:0">JanitorAI opens: go to a chat → Using proxy → edit a proxy → Custom prompt and open the list, then tap Done. You choose which prompts to add to Settings → Prompt.</div>
+      <div class="hint" style="padding-top:12px;margin-top:0">JanitorAI opens: go to a chat → Using proxy → edit a proxy → Custom prompt and open the list, then tap Done. You choose which prompts to add to Settings → Prompt &amp; layout.</div>
       <button class="btn" type="button" id="janPrompts" style="width:100%;margin-top:14px">Import custom prompts</button>
     </div>
     <div class="jan-h">Website</div>
