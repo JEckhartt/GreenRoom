@@ -52,7 +52,7 @@ Chats → + → New group chat: pick two or more characters (tap a character to 
 Long press a character's reply:
 - **What was sent**: the exact request behind it: proxy, model, prompt name, size in characters, the estimated token total (and the context size, how many older messages it left out, and the proxy's own prompt token count when it reports one, with how far off the estimate was), and every part (system prompt with card, lorebook entries and memories; the messages; your last message with the notes added to it). Lorebook entries that went along are listed at the top, each with the keyword and the message that triggered it. **Copy** copies it all. Replies written since the app was opened are shown exactly; older ones are rebuilt from the chat as it is now.
 - **Describe a character…**: type the name of a side character. Every message that mentions them (with the one before it) goes to the AI, which writes one paragraph about only that character (looks, voice, personality, role; nothing about the others or the story). **Copy** it and paste it into the generator as the idea.
-- **Version with…**: another version of that reply with another proxy and/or prompt, without changing the chat's settings. It's added as a version (‹ ›), with "Written with *proxy · prompt*" under it, so you can compare.
+- **Different proxy…**: another version of that reply with another proxy and/or prompt, without changing the chat's settings. It's added as a version (‹ ›), so you can flip between them and compare.
 
 ### Images
 

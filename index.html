@@ -4769,7 +4769,7 @@ async function requestImageOnce(prompt, modalities, a = imgApi(), aspect = '') {
 // Saved proxies; the open chat may pick its own, otherwise the globally active one is used
 const proxyList = kind => kind === 'img' ? cfg.imgProxies : cfg.proxies;
 const proxyKey = kind => kind === 'img' ? 'imgProxyId' : 'proxyId';
-// While one version is written with another proxy or prompt ("Version with…"); only for that chat
+// While one version is written with another proxy or prompt ("Different proxy…"); only for that chat
 let turnOverride = null; // { chat, proxyId, promptSel }
 let turnSteer = null; // { chat, text, label }: a note for this reply only (label: shown under the version it made)
 function proxyFor(kind, chat = cur?.chat) {
@@ -5065,7 +5065,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   }
   const dropped = lastDropped; // read now: later requests (pictures) reset it
   let imgPrompt = tagPrompt(reply);
-  if (lastFilter && here()) addBubble('err', `Cut off by the provider's filter (${lastFilter}): what was written before that is kept. Try again, or long press → Version with… to use another model.`);
+  if (lastFilter && here()) addBubble('err', `Cut off by the provider's filter (${lastFilter}): what was written before that is kept. Try again, or long press → Different proxy… to use another model.`);
   let msg = { role: 'assistant', content: applyRules(visible(reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
   if (lastUsage) { msg.usage = lastUsage; sent.usage = lastUsage; }
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
@@ -5254,7 +5254,7 @@ function showMsgMenu(el, anchor = el, onImage = false, at = null) {
   // '|' starts a new group
   const acts = onImage ? [...(regen ? [['imgregen', 'Regenerate image']] : []), ...(chatSaved(m.img) ? [] : [['imgsave', 'Save to chat album']]), '|', ['imgdel', 'Delete image']]
     : m.role === 'user' ? [['copy', 'Copy'], ['edit', 'Edit'], ['resend', 'Resend'], '|', pin, branch, ['npc', 'Describe a character…'], '|', ['delete', 'Delete']]
-    : [['copy', 'Copy'], ['aedit', 'Edit'], '|', ['other', 'Version with…'], ...(i === 0 ? [['direct', 'Rewrite with a prompt']] : []), ...(imagesOn() ? [['image', 'Create image']] : []), '|',
+    : [['copy', 'Copy'], ['aedit', 'Edit'], '|', ['other', 'Different proxy…'], ...(i === 0 ? [['direct', 'Rewrite with a prompt']] : []), ...(imagesOn() ? [['image', 'Create image']] : []), '|',
        pin, branch, ['sent', 'What was sent'], ['npc', 'Describe a character…'], '|', ['delete', 'Delete']];
   const box = $('msgMenu'); box.innerHTML = '';
   for (const it of acts) {
@@ -11565,7 +11565,7 @@ async function openSent(i) {
 }
 $('sentCopy').onclick = () => navigator.clipboard?.writeText(sentText).then(() => toast('Copied'), () => toast('Could not copy'));
 
-// ---------- Version with…: another version of a reply with another proxy and/or prompt ----------
+// ---------- Different proxy…: another version of a reply with another proxy and/or prompt ----------
 // The chat's own settings stay; the version shows which proxy · prompt made it next to ‹ 2/3 ›
 function versionWith(i, bubble) {
   if (!cur) return;
@@ -11577,7 +11577,7 @@ function versionWith(i, bubble) {
       ...promptLib().filter(x => x.id !== curPrompt).map(x => ({ label: x.name || 'Unnamed prompt', onClick: () => anotherReply(i, bubble, '', { proxyId, promptSel: x.id }) })),
     ]);
   };
-  showSheet('Another version with…', list.map(x => ({ label: (x.name || 'Unnamed') + (x.model ? ` · ${x.model}` : '') + (x.id === curProxy ? ' (this chat)' : ''), onClick: () => setTimeout(() => pickPrompt(x.id), 250) })));
+  showSheet('Different proxy…', list.map(x => ({ label: (x.name || 'Unnamed') + (x.model ? ` · ${x.model}` : '') + (x.id === curProxy ? ' (this chat)' : ''), onClick: () => setTimeout(() => pickPrompt(x.id), 250) })));
 }
 
 // ---------- Edit a story: title, names, cover style and the text of every chapter ----------
