@@ -2485,13 +2485,6 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
   </div></div>
 </section>
 
-<section id="npcView" class="view" aria-label="Character description">
-  <div class="page-head"><button class="back" data-close="npcView" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="npcTitle"></h1><button class="act" id="npcCopy" type="button">Copy</button></div>
-  <div class="page-body"><div class="page-inner" style="padding-top:12px">
-    <div class="card" style="padding:14px 16px"><div id="npcBody" style="white-space:pre-wrap;line-height:1.55;-webkit-user-select:text;user-select:text"></div></div>
-    <div class="hint" style="margin:10px 4px">Only about this character, nothing about the others or the story. Copy it and paste it into Characters → Generate as the idea.</div>
-  </div></div>
-</section>
 
 <section id="lfc" class="view" aria-label="Lorebook from chat">
   <div class="page-head"><button class="back" data-close="lfc" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Lorebook from chat</h1><span></span></div>
@@ -2819,7 +2812,6 @@ const BUILTIN_PROMPTS = [
     ["Character template (default)", "Used when you have not written your own", [["characters.character-template-default", "\"Public description:"]]],
     ["Shorten a card", "When a card is over 2,000 tokens", [["characters.shorten-a-card.1", "'You edit character cards"], ["characters.shorten-a-card.2", "`These three parts of a character card"]]],
     ["Description", "Generate description in the editor", [["characters.description.1", "'You write short, inviting introductions"], ["characters.description.2", "`Write the description shown on the character list"]]],
-    ["Describe a character", "Long press a message → Describe a character…", [["characters.describe-a-character", "`From the roleplay chat below, write a description of ${name}"]]],
   ]],
   ["Lorebooks", "Lorebook from a chat", [
     ["Lorebook from a chat", "One request per part of the chat", [["lorebooks.lorebook-from-a-chat.1", "`You build a lorebook (world info)"], ["lorebooks.lorebook-from-a-chat.2", "`Entries so far:"]]],
@@ -5253,9 +5245,9 @@ function showMsgMenu(el, anchor = el, onImage = false, at = null) {
   const regen = imagesOn() && (m.role === 'assistant' || m.imgPrompt);
   // '|' starts a new group
   const acts = onImage ? [...(regen ? [['imgregen', 'Regenerate image']] : []), ...(chatSaved(m.img) ? [] : [['imgsave', 'Save to chat album']]), '|', ['imgdel', 'Delete image']]
-    : m.role === 'user' ? [['copy', 'Copy'], ['edit', 'Edit'], ['resend', 'Resend'], '|', pin, branch, ['npc', 'Describe a character…'], '|', ['delete', 'Delete']]
+    : m.role === 'user' ? [['copy', 'Copy'], ['edit', 'Edit'], ['resend', 'Resend'], '|', pin, branch, '|', ['delete', 'Delete']]
     : [['copy', 'Copy'], ['aedit', 'Edit'], '|', ['other', 'Different proxy…'], ...(i === 0 ? [['direct', 'Rewrite with a prompt']] : []), ...(imagesOn() ? [['image', 'Create image']] : []), '|',
-       pin, branch, ['sent', 'What was sent'], ['npc', 'Describe a character…'], '|', ['delete', 'Delete']];
+       pin, branch, ['sent', 'What was sent'], '|', ['delete', 'Delete']];
   const box = $('msgMenu'); box.innerHTML = '';
   for (const it of acts) {
     if (it === '|') { if (box.lastChild && !box.lastChild.classList.contains('sep')) { const d = document.createElement('div'); d.className = 'sep'; box.append(d); } continue; }
@@ -5320,7 +5312,6 @@ $('msgMenu').onclick = e => {
   if (act === 'direct') directOpening(el);
   if (act === 'aedit') editReply(el, i);
   if (act === 'sent') openSent(i);
-  if (act === 'npc') npcMenu(i);
   if (act === 'other') versionWith(i, el);
   if (act === 'imgdel') deleteImage(i);
   if (act === 'imgsave') saveToChatAlbum(m.img);
@@ -11278,41 +11269,6 @@ Answer with JSON: {"name": "short name", "find": "...", "replace": "replacement,
   finally { setBusy(false); }
 };
 
-// ---------- Describe a character: one paragraph about a side character, from the chat ----------
-// Long press a message → Describe a character…: type the name. Every message that mentions them (with the one
-// before it) goes to the AI; it writes one paragraph about only that character, to copy into the generator.
-function npcMenu() {
-  if (!cur) return;
-  setTimeout(() => { const n = prompt('Describe which character? (the name as it appears in the chat)'); if (n?.trim()) npcDescribe(n.trim()); }, 50);
-}
-let npcText = '';
-async function npcDescribe(name) {
-  if (busy || !cur || !ready()) return;
-  const s = cur, hits = [];
-  history.forEach((m, k) => { if (keyHit(String(m.content || ''), name)) { if (k && !hits.includes(k - 1)) hits.push(k - 1); if (!hits.includes(k)) hits.push(k); } });
-  if (!hits.length) return toast(`${name} isn't mentioned in this chat`);
-  const line = k => `${history[k].role === 'user' ? userName(s.p) : cn(speakerChar(history[k], s.c))}: ${String(history[k].content || '').replace(TAG, '')}`;
-  let pick = hits, size = () => pick.reduce((n, k) => n + line(k).length, 0);
-  while (size() > 40000 && pick.length > 4) { const keep = new Set([pick[0], pick[1], pick.at(-2), pick.at(-1)]); pick = pick.filter((k, j) => keep.has(k) || j % 2 === 0); }
-  const scenes = pick.sort((x, y) => x - y).map(line).join('\n\n').slice(0, 45000);
-  const others = [...(s.chat.group ? groupMembers(s.chat.group).map(cn) : [cn(s.c)]), userName(s.p)];
-  setBusy(true); toast(`Describing ${name} from ${hits.length} messages…`);
-  try {
-    const ask = BP('characters.describe-a-character')`From the roleplay chat below, write a description of ${name} as one paragraph of 5 to 8 sentences, to be used as the idea for a new character card.
-
-Describe only ${name} as a person: looks and build, age, clothing, voice and way of speaking, personality, habits, job or role, likes and dislikes, and anything else the chat shows about who ${name} is. Where the chat says nothing, leave it out rather than invent it.
-Do not mention ${others.join(' or ')}, their relationship with ${name}, or what happened in the story. Write it in the third person, present tense. Output only the paragraph.
-
-THE CHAT (only the parts where ${name} appears, in order)
-${scenes}`;
-    const out = await streamChat([{ role: 'user', content: ask }], () => {}, { chat: s.chat, free: true, signal: abortCtl?.signal });
-    npcText = out.trim();
-    $('npcTitle').textContent = name; $('npcBody').textContent = npcText;
-    openView('npcView');
-  } catch (e) { toast(isAbort(e) ? 'Stopped' : 'Could not describe them: ' + e.message); }
-  finally { setBusy(false); }
-}
-
 // ---------- Lorebook from chat: the AI reads the chat in parts and writes entries ----------
 // Each request gets one part of the chat (~30,000 characters) plus the entries found so far, and answers with
 // new or updated entries as JSON. Nothing is saved until you check them and tap Make the lorebook.
@@ -11357,7 +11313,6 @@ function openLfc() {
   openView('lfc');
 }
 $('lfcOpen').onclick = openLfc;
-$('npcCopy').onclick = () => navigator.clipboard?.writeText(npcText).then(() => toast('Copied'), () => toast('Could not copy'));
 function lfcAsk(job, k) {
   const names = job.chat.group ? job.chat.group.members.map(id => chars.find(x => x.id === id)).filter(Boolean).map(cn) : [cn(job.c)];
   const known = job.entries.length ? job.entries.map(e => `- ${e.title} [${e.keys}]: ${e.content}`).join('\n') : '(none yet)';
