@@ -11962,7 +11962,8 @@ $('input').addEventListener('input', () => {
 async function forceTalk(id) {
   if (busy || !cur?.chat.group || !ready()) return;
   const s = cur; setBusy(true, true); clearTimeout(groupAutoTimer);
-  try { await groupRun(s, history, [id]); } finally { setBusy(false); if (cur?.chat.id === s.chat.id && !history.length) render(); }
+  takeSteer(s); // Steer the next reply goes with the character you tapped
+  try { await groupRun(s, history, [id]); } finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id && !history.length) render(); }
   groupAuto(s);
 }
 function renderGroupBar(talking = null) {
