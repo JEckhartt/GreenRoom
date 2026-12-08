@@ -1619,13 +1619,6 @@
       <textarea id="anText" placeholder="e.g. Keep replies under 150 words. It is midnight and raining. Never speak for {{user}}."></textarea>
       <div class="anrow"><span>On</span><input type="checkbox" class="tgl" id="anOn"></div>
       <div class="anrow" style="margin-top:8px">
-        <label for="anKeep">Keep it</label>
-        <select id="anKeep">
-          <option value="on">until I turn it off</option>
-          <option value="once">for my next message only</option>
-        </select>
-      </div>
-      <div class="anrow" style="margin-top:8px">
         <label for="anDepth">Placed</label>
         <select id="anDepth">
           <option value="1">with your latest message</option>
@@ -3003,6 +2996,14 @@ for (const k of ['showNames', 'nameMode', 'nameC', 'showAvatars', 'avShape', 'bu
 let chars = store.get('chars', []);
 let personas = store.get('personas', []);
 let chats = store.get('chats', []);  // { id, charId, personaId, personaName, created, updated, preview }
+// an author's note set to "for my next message only" (that option is gone) becomes Steer the next reply
+if (chats.some(c => c.authorOnce)) {
+  for (const c of chats) if (c.authorOnce) {
+    if (!c.authorOff && c.authorNote?.trim() && !c.steer?.trim()) { c.steer = c.authorNote.trim(); c.authorOff = true; }
+    delete c.authorOnce;
+  }
+  store.set('chats', chats);
+}
 // Chats no longer have a theme of their own: they always use the one from Settings (the old per-chat theme is dropped)
 if (chats.some(ch => ch.themeGlobal !== undefined || ch.themeStash || ch.look?.theme !== undefined || ch.look?.accent !== undefined || ch.lookStash?.theme !== undefined || ch.lookStash?.accent !== undefined)) {
   for (const ch of chats) {
@@ -5208,7 +5209,6 @@ async function send(text, img, forceImage, doc, imgPrompt) {
   if (doc) { msg.file = { name: doc.name, key: 'file_' + uid(), chars: doc.text.length }; await idb.put(msg.file.key, doc.text).catch(() => { delete msg.file; toast('Could not store the file'); }); }
   lockReplies(hist);
   hist.push(msg); saveMsgs(s.chat, hist);
-  const usedOnce = s.chat.authorOnce && !s.chat.authorOff && s.chat.authorNote?.trim();
   const steer = takeSteer(s);
   for (const b of $('log').querySelectorAll('.alts .cont')) b.remove(); // Continue only under the newest reply
   const mine = addBubble('me', text); mine.dataset.i = hist.length - 1;
@@ -5216,12 +5216,11 @@ async function send(text, img, forceImage, doc, imgPrompt) {
   if (msg.file) addFileChip(mine, msg.file);
   addStamp(mine, msg);
   if (s.chat.group) {
-    try { await groupRun(s, hist, pickSpeakers(s.chat, hist)); } finally { turnSteer = null; setBusy(false); if (usedOnce) { s.chat.authorOff = true; store.set('chats', chats); syncTools(); } }
+    try { await groupRun(s, hist, pickSpeakers(s.chat, hist)); } finally { turnSteer = null; setBusy(false); }
     return groupAuto(s);
   }
   const bubble = addBubble('ai', '');
   const sendMsgs = await buildMessages(s.c, s.p, hist, s.chat.memory);
-  if (usedOnce) { s.chat.authorOff = true; store.set('chats', chats); syncTools(); }
   try { await aiTurn(s, hist, sendMsgs, bubble); }
   catch (e) {
     if (isAbort(e)) bubble.remove(); // stopped before anything was written: your message stays
@@ -10182,7 +10181,6 @@ function syncTools() {
   $('attachPv').hidden = !attached;
   $('fileChip').hidden = !attachedDoc;
   $('anChip').hidden = !cur?.chat.authorNote?.trim() || !!cur?.chat.authorOff || !$('anPanel').hidden;
-  $('anChip').textContent = cur?.chat.authorOnce ? "Author's note · next message" : "Author's note";
   $('plusBtn').classList.toggle('has', !!(attached || attachedDoc));
   const st = cur?.chat.steer;
   $('steerPanel').hidden = st == null;
@@ -10420,7 +10418,6 @@ function openNote() {
   $('anText').value = cur.chat.authorNote || '';
   $('anDepth').value = String(cur.chat.authorDepth || 1);
   $('anOn').checked = !cur.chat.authorOff;
-  $('anKeep').value = cur.chat.authorOnce ? 'once' : 'on';
   $('anPanel').hidden = false; syncTools();
   requestAnimationFrame(() => { $('anText').style.height = 'auto'; $('anText').style.height = Math.min(160, $('anText').scrollHeight) + 'px'; });
 }
@@ -10434,7 +10431,6 @@ $('anText').addEventListener('input', () => {
   store.set('chats', chats);
 });
 $('anOn').onchange = () => { if (!cur) return; if ($('anOn').checked) delete cur.chat.authorOff; else cur.chat.authorOff = true; store.set('chats', chats); };
-$('anKeep').onchange = () => { if (!cur) return; if ($('anKeep').value === 'once') cur.chat.authorOnce = true; else delete cur.chat.authorOnce; store.set('chats', chats); };
 $('anDepth').onchange = () => { if (!cur) return; cur.chat.authorDepth = +$('anDepth').value; store.set('chats', chats); };
 
 // ---------- One reply only: a new version with a note (long press ›), and Steer the next reply (+) ----------
