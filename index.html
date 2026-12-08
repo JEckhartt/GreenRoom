@@ -246,10 +246,13 @@
   .msg.narr { align-self: stretch; max-width: none; margin: 10px 8px; padding: 12px 18px; text-align: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: none !important; box-shadow: none !important; }
   .msg.narr .txt { font-family: var(--ai-font); font-style: italic; color: color-mix(in srgb, var(--ink) 82%, transparent); }
   .msg.narr .txt p { margin: 0; }
-  #narrBar { max-width: 760px; width: 100%; margin: 0 auto; padding: 6px 26px 4px; display: flex; align-items: center; gap: 10px; animation: anIn .22s cubic-bezier(.2,.8,.2,1); }
+  /* in narrator mode the bar takes the place of + and your persona, under the text; the group faces step aside */
+  #narrBar { grid-area: 3 / 1 / 4 / 3; align-self: center; display: flex; align-items: center; gap: 10px; min-width: 0; height: 34px; margin: 4px 0 6px 16px; }
+  #narrBar[hidden] { display: none; }
+  #chat.narr-mode #plusBtn, #chat.narr-mode #personaPill, #chat.narr-mode #toolsRow { display: none !important; }
   #narrBar .k { font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
-  #narrBar label { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; color: var(--ink-soft); }
-  #narrBar .tgl { transform: scale(.8); transform-origin: right center; }
+  #narrBar label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+  #narrBar .tgl { transform: scale(.75); transform-origin: left center; margin-right: -10px; }
   #narrX { border: 0; background: none; color: var(--ink-soft); font-size: 14px; padding: 4px 2px; cursor: pointer; }
   #chat.narr-mode form#composer .field { border-color: var(--accent) !important; }
   #chat.narr-mode #input { font-family: var(--ai-font); font-style: italic; }
@@ -1684,12 +1687,12 @@
   <input type="file" id="attachFile" accept="image/*" hidden>
   <input type="file" id="attachCam" accept="image/*" capture="environment" hidden>
   <input type="file" id="attachDoc" accept=".txt,.md,.markdown,.json,.csv,.tsv,.xml,.html,.htm,.yaml,.yml,.log,.srt,.pdf,text/*,application/pdf,application/json" hidden>
-  <div id="narrBar" hidden><span class="k">Narrator</span><label for="narrReact"><span id="narrWho">They react</span><input type="checkbox" class="tgl" id="narrReact"></label><button type="button" id="narrX" aria-label="Stop writing as the narrator">✕</button></div>
   <form id="composer">
     <div class="field">
     <span class="grip" id="inputGrip" aria-hidden="true"></span>
     <button id="plusBtn" type="button" aria-label="Add"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5v11M1.5 7h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
     <button id="personaPill" type="button" aria-label="Change persona"><span class="av"></span><span class="pp-name"></span></button>
+    <div id="narrBar" hidden><span class="k">Narrator</span><label for="narrReact"><span id="narrWho">They react</span><input type="checkbox" class="tgl" id="narrReact"></label><button type="button" id="narrX" aria-label="Stop writing as the narrator">✕</button></div>
     <textarea id="input" rows="1" enterkeyhint="enter" placeholder="Say something…" autocomplete="off"></textarea>
     <button id="send" type="submit" aria-label="Send"><svg class="i-send" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><svg class="i-stop" width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2.5" fill="currentColor"/></svg></button>
     </div>
@@ -10093,7 +10096,7 @@ const input = $('input');
 // Left with text in it, it shows up to 10 lines, scrolled to where you stopped.
 let inputH = null; // a height you dragged the box to (until it's empty again)
 function fitInput(e) {
-  const f = input.parentElement, focused = document.activeElement === input, open = focused || !!input.value;
+  const f = input.parentElement, focused = document.activeElement === input, open = focused || !!input.value || $('chat').classList.contains('narr-mode');
   if (!input.value) inputH = null;
   f.classList.toggle('has-text', !!input.value);
   const atEnd = input.scrollTop + input.clientHeight >= input.scrollHeight - 24 || e?.type === 'blur' || !f.classList.contains('open');
@@ -10587,12 +10590,14 @@ function setNarr(on) {
   narrMode = !!on && !!cur;
   $('chat').classList.toggle('narr-mode', narrMode);
   $('narrBar').hidden = !narrMode;
+  if (narrMode) hidePlus();
   if (narrMode) {
     $('narrWho').textContent = cur.chat.group ? 'They react' : `${cn(cur.c)} reacts`;
     $('narrReact').checked = cfg.narrReact !== false;
     if (!input.dataset.ph) input.dataset.ph = input.placeholder;
     input.placeholder = NARR_PH; input.focus();
   } else if (input.dataset.ph) { input.placeholder = input.dataset.ph; delete input.dataset.ph; }
+  fitInput();
 }
 $('narrX').onclick = () => setNarr(false);
 $('narrReact').onchange = () => { cfg.narrReact = $('narrReact').checked; saveCfg(); };
@@ -10711,13 +10716,13 @@ $('scroller').addEventListener('scroll', syncToBottom, { passive: true });
   const row = $('toolsRow'), chat = $('chat');
   const sync = () => {
     // it floats only on its own: with the author's note, a picture to send or the writing-help bar open, it sits below them as before
-    const on = (!$('grpBar').hidden || [...$('chipsRow').children].some(x => !x.hidden)) && $('anPanel').hidden && $('giPanel').hidden && $('helpBar').hidden && $('nvPanel').hidden && $('steerPanel').hidden, h = on ? row.offsetHeight : 0, atEnd = nearBottom();
+    const on = (!$('grpBar').hidden || [...$('chipsRow').children].some(x => !x.hidden)) && $('anPanel').hidden && $('giPanel').hidden && $('helpBar').hidden && $('nvPanel').hidden && $('steerPanel').hidden && $('narrBar').hidden, h = on ? row.offsetHeight : 0, atEnd = nearBottom();
     row.classList.toggle('float', on); chat.classList.toggle('tools-float', on);
     chat.style.setProperty('--tools-h', h + 'px'); row.style.setProperty('--tools-h', h + 'px');
     if (atEnd) scrollDown();
   };
   new ResizeObserver(sync).observe(row);
-  for (const id of ['grpBar', 'anPanel', 'giPanel', 'helpBar', 'nvPanel', 'steerPanel', 'chipsRow']) new MutationObserver(sync).observe($(id), { attributes: true, subtree: id === 'chipsRow', attributeFilter: ['hidden'] });
+  for (const id of ['grpBar', 'anPanel', 'giPanel', 'helpBar', 'nvPanel', 'steerPanel', 'narrBar', 'chipsRow']) new MutationObserver(sync).observe($(id), { attributes: true, subtree: id === 'chipsRow', attributeFilter: ['hidden'] });
 }
 new ResizeObserver(syncToBottom).observe($('log'));
 new ResizeObserver(syncToBottom).observe($('scroller'));
