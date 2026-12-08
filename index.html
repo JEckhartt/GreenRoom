@@ -238,36 +238,26 @@
   .nv-chips input { width: 160px; color: var(--ink); border: 1px dashed var(--accent); font-size: 16px; padding: 3px 12px; outline: none; cursor: text; -webkit-user-select: text; user-select: text; }
   .nv-del { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 3; white-space: nowrap; border: 1px solid var(--menu-edge, transparent); background: var(--menu-bg, #2a2a2a); color: #e5484d; border-radius: 10px; padding: 7px 14px; font: 14px 'Inter', system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.3); cursor: pointer; }
   .nv-go { display: block; width: 100%; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font: 600 15px 'Inter', system-ui, sans-serif; padding: 11px; margin-top: 10px; cursor: pointer; }
-  .steer { display: flex; align-items: flex-start; gap: 10px; border-left: 2px solid var(--accent); border-radius: 0 12px 12px 0; background: color-mix(in srgb, var(--accent) 8%, transparent); padding: 7px 10px 7px 12px; }
-  .steer .k { flex: none; padding-top: 4px; font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
-  #steerText { flex: 1; min-width: 0; resize: none; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; outline: none; padding: 0; max-height: 120px; }
   #steerText { background: none !important; }
   /* Narrator: a line from the story itself, centered between two dividers; the text box shows when you write one */
   .msg.narr { align-self: stretch; max-width: none; margin: 10px 8px; padding: 12px 18px; text-align: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: none !important; box-shadow: none !important; }
   .msg.narr .txt { font-family: var(--ai-font); font-style: italic; color: color-mix(in srgb, var(--ink) 82%, transparent); }
   .msg.narr .txt p { margin: 0; }
   /* in narrator mode the bar takes the place of + and your persona, under the text; the group faces step aside */
-  #narrBar { grid-area: 3 / 1 / 4 / 3; align-self: center; display: flex; align-items: center; gap: 10px; min-width: 0; height: 34px; margin: 4px 0 6px 16px; }
-  #narrBar[hidden] { display: none; }
-  #chat.narr-mode #plusBtn, #chat.narr-mode #personaPill, #chat.narr-mode #toolsRow { display: none !important; }
-  #narrBar .k { font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
-  #narrBar label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
-  #narrBar .tgl { transform: scale(.75); transform-origin: left center; margin-right: -10px; }
-  #narrX { position: absolute; top: 4px; right: 6px; width: 32px; height: 32px; border: 0; background: none; color: var(--ink-soft); font-size: 14px; padding: 0; cursor: pointer; }
-  #chat.narr-mode form#composer .field { position: relative; }
-  #chat.narr-mode form#composer .field.open #input { padding-right: 38px; }
+  #narrBar { animation: anIn .22s cubic-bezier(.2,.8,.2,1); }
+  #chat.narr-mode #plusBtn, #chat.narr-mode #personaPill { display: none !important; }
+  #chat.narr-mode form#composer .field.open #input { padding-bottom: 12px; }
   #chat.narr-mode form#composer .field { border-color: var(--accent) !important; }
   #chat.narr-mode #input { font-family: var(--ai-font); font-style: italic; }
   /* while New version is open its own field has the keyboard: the text box and group bar step aside */
   #chat.nv-open #toolsRow, #chat.nv-open #composer { display: none; }
   /* New version runs edge to edge: one card from the left edge to the right and down to the bottom */
-  #nvPanel, #anPanel, #giPanel { max-width: none; padding: 0; }
-  #nvPanel .anbox, #anPanel .anbox, #giPanel .anbox { border: 0; border-top: 1px solid var(--accent); border-radius: 0; padding: 12px 16px; }
-  #anPanel .anbox, #giPanel .anbox { border-bottom: 1px solid var(--line); }
+  #nvPanel, #anPanel, #giPanel, #steerPanel, #narrBar { max-width: none; padding: 0; }
+  #nvPanel .anbox, #anPanel .anbox, #giPanel .anbox, #steerPanel .anbox, #narrBar .anbox { border: 0; border-top: 1px solid var(--accent); border-radius: 0; padding: 12px 16px; }
+  #anPanel .anbox, #giPanel .anbox, #steerPanel .anbox, #narrBar .anbox { border-bottom: 1px solid var(--line); }
   #nvPanel .anbox { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
-  :is(#nvPanel, #anPanel, #giPanel) .anbox > * { max-width: 728px; margin-left: auto; margin-right: auto; }
+  :is(#nvPanel, #anPanel, #giPanel, #steerPanel, #narrBar) .anbox > * { max-width: 728px; margin-left: auto; margin-right: auto; }
   body.kb-open #nvPanel .anbox { padding-bottom: 10px; }
-  #steerRm { flex: none; border: 0; background: none; color: var(--ink-soft); font-size: 14px; padding: 3px 2px; cursor: pointer; }
   .msg > .vnote { font: 11px/1.4 'Inter', system-ui, sans-serif; color: var(--ink-soft); margin: 6px 0 0 4px; }
   .msg > .vnote .k { font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 10px; }
   .msg > .vnote .t { color: var(--accent-ink); font-size: 12.5px; }
@@ -281,7 +271,7 @@
   #giGo.busy::before { content: ''; position: absolute; inset: 0; margin: auto; width: 12px; height: 12px; border-radius: 3px; background: var(--accent); animation: pulse 1.4s ease-out infinite; }
   .anrow select { font: inherit; font-size: 14px; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
   #log figure.gen img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
-  #giText, #anText { display: block; width: 100%; min-height: 64px; max-height: 160px; margin: 6px 0; resize: none; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; outline: none; }
+  #giText, #anText, #steerText { display: block; width: 100%; min-height: 64px; max-height: 160px; margin: 6px 0; resize: none; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; outline: none; }
   .fbub { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 5px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, transparent); font: 13px 'Inter', system-ui, sans-serif; }
   .msg.me .txt:not(:empty) ~ .fbub { margin-top: 8px; }
   #send { flex: none; width: 34px; height: 34px; margin: 0 6px 6px 0; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent); cursor: pointer; display: grid; place-items: center; padding: 0; }
@@ -1638,9 +1628,17 @@
   <main id="scroller"><div id="log"></div></main>
   <div class="tb-wrap"><button type="button" id="toBottom" aria-label="Scroll to the newest message" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button></div>
   <div id="helpBar" hidden><span id="helpState"></span><button type="button" id="helpRetry">Retry</button><button type="button" id="helpUndo">Delete</button></div>
+  <div id="toolsRow">
+    <div id="chipsRow">
+      <div class="pv" id="attachPv" hidden><button type="button" id="attachRm" aria-label="Remove image">✕</button></div>
+      <div class="fchip" id="fileChip" hidden><span id="fileName"></span><button type="button" id="fileRm" aria-label="Remove file">✕</button></div>
+      <button type="button" class="anchip" id="anChip" hidden>Author's note</button>
+    </div>
+    <div id="grpBar" hidden></div>
+  </div>
   <div id="anPanel" hidden>
     <div class="anbox">
-      <div class="anrow"><b>Author's note</b><button type="button" id="anClose" aria-label="Close author's note">Done</button></div>
+      <div class="anrow"><b>Author's note</b><button type="button" id="anClose" aria-label="Close author's note">Close</button></div>
       <textarea id="anText" placeholder="e.g. Keep replies under 150 words. It is midnight and raining. Never speak for {{user}}."></textarea>
       <div class="anrow"><span>On</span><input type="checkbox" class="tgl" id="anOn"></div>
       <div class="anrow" style="margin-top:8px">
@@ -1668,7 +1666,7 @@
   </div>
   <div id="nvPanel" hidden>
     <div class="anbox">
-      <div class="anrow"><b>New version</b><button type="button" id="nvClose">Cancel</button></div>
+      <div class="anrow"><b>New version</b><button type="button" id="nvClose">Close</button></div>
       <textarea id="nvText" rows="2" placeholder="How should it be different?" aria-label="How should the new version be different?"></textarea>
       <div class="nv-chips" id="nvChips"></div>
       <div class="hint">Only this version gets it; nothing stays in the chat or in later replies. Long press an option to delete it.</div>
@@ -1676,15 +1674,18 @@
     </div>
   </div>
   <div id="steerPanel" hidden>
-    <div class="steer"><span class="k">Next reply</span><textarea id="steerText" rows="1" placeholder="What should happen in the next reply?" aria-label="Steer the next reply"></textarea><button type="button" id="steerRm" aria-label="Remove steering">✕</button></div>
-  </div>
-  <div id="toolsRow">
-    <div id="chipsRow">
-      <div class="pv" id="attachPv" hidden><button type="button" id="attachRm" aria-label="Remove image">✕</button></div>
-      <div class="fchip" id="fileChip" hidden><span id="fileName"></span><button type="button" id="fileRm" aria-label="Remove file">✕</button></div>
-      <button type="button" class="anchip" id="anChip" hidden>Author's note</button>
+    <div class="anbox">
+      <div class="anrow"><b>Steer the next reply</b><button type="button" id="steerRm" aria-label="Remove steering">Close</button></div>
+      <textarea id="steerText" rows="2" placeholder="What should happen in the next reply?" aria-label="Steer the next reply"></textarea>
+      <div class="hint">Goes with your next message, then it's gone. Send with nothing typed and the character replies with just this.</div>
     </div>
-    <div id="grpBar" hidden></div>
+  </div>
+  <div id="narrBar" hidden>
+    <div class="anbox">
+      <div class="anrow"><b>Narrator</b><button type="button" id="narrX" aria-label="Stop writing as the narrator">Close</button></div>
+      <div class="anrow" style="margin-top:6px"><label for="narrReact" id="narrWho">They react</label><input type="checkbox" class="tgl" id="narrReact"></div>
+      <div class="hint" style="margin-top:6px">Write what happens in the box below. It shows centered between two dividers.</div>
+    </div>
   </div>
   <input type="file" id="attachFile" accept="image/*" hidden>
   <input type="file" id="attachCam" accept="image/*" capture="environment" hidden>
@@ -1694,7 +1695,6 @@
     <span class="grip" id="inputGrip" aria-hidden="true"></span>
     <button id="plusBtn" type="button" aria-label="Add"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1.5v11M1.5 7h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
     <button id="personaPill" type="button" aria-label="Change persona"><span class="av"></span><span class="pp-name"></span></button>
-    <div id="narrBar" hidden><span class="k">Narrator</span><label for="narrReact"><span id="narrWho">They react</span><input type="checkbox" class="tgl" id="narrReact"></label><button type="button" id="narrX" aria-label="Stop writing as the narrator">✕</button></div>
     <textarea id="input" rows="1" enterkeyhint="enter" placeholder="Say something…" autocomplete="off"></textarea>
     <button id="send" type="submit" aria-label="Send"><svg class="i-send" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><svg class="i-stop" width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2.5" fill="currentColor"/></svg></button>
     </div>
@@ -10603,8 +10603,8 @@ function setNarr(on) {
 }
 $('narrX').onclick = () => setNarr(false);
 $('narrReact').onchange = () => { cfg.narrReact = $('narrReact').checked; saveCfg(); };
-async function sendNarr(text) {
-  if (!cur || busy) return;
+// posts the narrator's line; sendNarr then lets the character react (a tapped face in a group reacts on its own)
+function postNarr(text) {
   const s = cur, hist = history;
   const msg = { role: 'user', narr: true, content: text, t: Date.now() };
   lockReplies(hist);
@@ -10612,9 +10612,12 @@ async function sendNarr(text) {
   hist.push(msg); saveMsgs(s.chat, hist);
   input.value = ''; fitInput(); clearTimeout(draftTimer); if (s.chat.draft) { delete s.chat.draft; store.set('chats', chats); }
   setNarr(false);
-  if (cfg.narrReact === false) return render();
   render();
-  await replyNow();
+}
+async function sendNarr(text) {
+  if (!cur || busy) return;
+  postNarr(text);
+  if (cfg.narrReact !== false) await replyNow();
 }
 
 for (const id of ['attachFile', 'attachCam']) $(id).onchange = async () => {
@@ -11993,6 +11996,7 @@ $('input').addEventListener('input', () => {
 // Force talk: tap a member (also when muted); long press: mute or unmute
 async function forceTalk(id) {
   if (busy || !cur?.chat.group || !ready()) return;
+  if (narrMode && input.value.trim()) postNarr(input.value.trim()); // writing as the narrator: the line goes first, the tapped character reacts
   const s = cur; setBusy(true, true); clearTimeout(groupAutoTimer);
   takeSteer(s); // Steer the next reply goes with the character you tapped
   try { await groupRun(s, history, [id]); } finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id && !history.length) render(); }
