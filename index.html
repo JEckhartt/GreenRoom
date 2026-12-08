@@ -231,6 +231,7 @@
   .anbox { border: 1px solid var(--accent); border-radius: 16px; background: var(--card); padding: 10px 12px; }
   .anrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); }
   .anrow b { color: var(--ink); font-size: 14px; }
+  .anrow > span:not(#giState), .anrow > label { font-size: 15px; color: var(--ink); }
   .anrow button { border: 0; background: none; color: var(--accent-ink); font-weight: 600; font-size: 14px; cursor: pointer; }
   /* while the picture is being made, Generate becomes a pulsing square; tap it to stop */
   #giGo.busy { font-size: 0; width: 34px; height: 34px; position: relative; opacity: 1; }
@@ -318,7 +319,6 @@
   .h-card { flex: none; width: 64%; scroll-snap-align: start; padding: 14px 22px 16px; border: 0; border-radius: 0; background: none; text-align: left; cursor: pointer; color: var(--ink); font: inherit; min-width: 0; }
   .h-card > span { display: block; }
   .h-card { display: flex; flex-direction: column; justify-content: flex-end; }
-  .h-tag2 { display: block; font-size: 12px; color: var(--ink); margin-bottom: 2px; }
   .h-card + .h-card { border-left: 1px solid var(--line); }
   .h-card:active { background: var(--bg-2); }
   .h-big { display: block; font-family: 'Inter', system-ui, sans-serif; font-size: 19px; font-weight: 500; letter-spacing: -.01em; color: var(--ink); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -329,6 +329,7 @@
 
   /* ---------- Character / persona lists ---------- */
   .create { position: sticky; top: 0; z-index: 2; padding: 12px 0; background: var(--bg); }
+  .alb-add button { width: auto !important; padding: 8px 2px !important; border: 0 !important; border-radius: 0 !important; background: none !important; font: 700 10.5px 'Inter', system-ui, sans-serif !important; letter-spacing: .16em; text-transform: uppercase; }
   .create button { width: 100%; padding: 15px; border-radius: 16px; border: 1.5px dashed var(--accent); background: var(--field); color: var(--accent-ink); font-size: 16px; font-weight: 600; cursor: pointer; }
   .items { display: flex; flex-direction: column; gap: 8px; }
   /* description editor: formatting toolbar + what you see is what the card shows */
@@ -1281,11 +1282,11 @@
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .folder-items { border-top: 1px solid var(--line); padding: 14px 0 6px; gap: 24px 14px; }
   :is(#chars, #personas, #lorebooks, #albums) .items.gridview .grid-chat { margin-top: 10px; }
   .lore-intro { margin: -4px 2px 16px; }
-  .lb-budget { margin: 0 0 18px; }
+  .lb-budget { margin: 6px 0 18px; background: none !important; border: 0 !important; border-top: 1px solid var(--line) !important; border-bottom: 1px solid var(--line) !important; border-radius: 0 !important; padding: 12px 2px 14px !important; }
   .lb-budget .line { padding-top: 0; }
   .lb-budget .line > label { font-size: 15px; }
   .lb-budget .lb-num { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink-soft); }
-  .lb-budget .lb-num input { width: 96px; text-align: right; padding: 6px 8px; }
+  .lb-budget .lb-num input { width: 96px; text-align: right; }
   #lorebooks .items .item .info p, #albums .items .item .info p { font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
   #lorebooks .swipe .folder-icon { color: var(--accent-ink); }
   #albums .items:not(.gridview) .thumb.sm { width: 52px; aspect-ratio: 1; }
@@ -1565,7 +1566,7 @@
 <section id="album" class="view" aria-label="Album">
   <div class="page-head"><button class="back" data-close="album" type="button" aria-label="Albums"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="albumTitle"></h1><span></span></div>
   <div class="page-body"><div class="page-inner">
-    <div class="create"><button type="button" id="albumAdd">+ Add images</button></div>
+    <div class="create alb-add"><button type="button" id="albumAdd">+ Add images</button></div>
     <div class="hint" style="margin:0 4px 10px">Tap an image to view it and copy its link; paste the link in a character's description to show it on the card. Long press to select several.</div>
     <div class="grid" id="albumGrid"></div>
     <input type="file" id="albumFile" accept="image/*" multiple hidden>
@@ -12098,8 +12099,7 @@ function renderHome() {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'h-card';
     const t = document.createElement('span');
     const big = document.createElement('span'); big.className = 'h-big'; big.textContent = ch.group ? (ch.group.name || 'Group chat') : c.name;
-    const sub = document.createElement('span'); sub.className = 'h-sub'; sub.textContent = [pn && 'as ' + pn, ch.updated && when(ch.updated)].filter(Boolean).join(' · ');
-    if (ch.group) { const tag = document.createElement('span'); tag.className = 'h-tag2'; tag.textContent = 'Group'; t.append(tag); }
+    const sub = document.createElement('span'); sub.className = 'h-sub'; sub.textContent = [ch.group && 'Group', pn && 'as ' + pn, ch.updated && when(ch.updated)].filter(Boolean).join(' · ');
     t.append(big, sub);
     // a group: everyone's picture in one round picture, as in the Chats list
     if (pics) { const av = document.createElement('span'); av.className = 'av h-av'; ch.group ? groupRing(av, ch.group) : setThumb(av, c); b.classList.add('with-pic'); b.append(av); }
