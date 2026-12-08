@@ -242,6 +242,17 @@
   .steer .k { flex: none; padding-top: 4px; font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
   #steerText { flex: 1; min-width: 0; resize: none; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; outline: none; padding: 0; max-height: 120px; }
   #steerText { background: none !important; }
+  /* Narrator: a line from the story itself, centered between two dividers; the text box shows when you write one */
+  .msg.narr { align-self: stretch; max-width: none; margin: 10px 8px; padding: 12px 18px; text-align: center; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: none !important; box-shadow: none !important; }
+  .msg.narr .txt { font-family: var(--ai-font); font-style: italic; color: color-mix(in srgb, var(--ink) 82%, transparent); }
+  .msg.narr .txt p { margin: 0; }
+  #narrBar { max-width: 760px; width: 100%; margin: 0 auto; padding: 6px 26px 4px; display: flex; align-items: center; gap: 10px; animation: anIn .22s cubic-bezier(.2,.8,.2,1); }
+  #narrBar .k { font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
+  #narrBar label { display: flex; align-items: center; gap: 8px; margin-left: auto; font-size: 13px; color: var(--ink-soft); }
+  #narrBar .tgl { transform: scale(.8); transform-origin: right center; }
+  #narrX { border: 0; background: none; color: var(--ink-soft); font-size: 14px; padding: 4px 2px; cursor: pointer; }
+  #chat.narr-mode form#composer .field { border-color: var(--accent) !important; }
+  #chat.narr-mode #input { font-family: var(--ai-font); font-style: italic; }
   /* while New version is open its own field has the keyboard: the text box and group bar step aside */
   #chat.nv-open #toolsRow, #chat.nv-open #composer { display: none; }
   #chat.nv-open #nvPanel { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
@@ -1668,6 +1679,7 @@
   <input type="file" id="attachFile" accept="image/*" hidden>
   <input type="file" id="attachCam" accept="image/*" capture="environment" hidden>
   <input type="file" id="attachDoc" accept=".txt,.md,.markdown,.json,.csv,.tsv,.xml,.html,.htm,.yaml,.yml,.log,.srt,.pdf,text/*,application/pdf,application/json" hidden>
+  <div id="narrBar" hidden><span class="k">Narrator</span><label for="narrReact"><span id="narrWho">They react</span><input type="checkbox" class="tgl" id="narrReact"></label><button type="button" id="narrX" aria-label="Stop writing as the narrator">✕</button></div>
   <form id="composer">
     <div class="field">
     <span class="grip" id="inputGrip" aria-hidden="true"></span>
@@ -1690,6 +1702,7 @@
   <button type="button" data-act="image">Upload image <span class="sub-chev">›</span></button>
   <button type="button" data-act="genimg">Generate image</button>
   <button type="button" data-act="file">Upload file <small>text, PDF…</small></button>
+  <button type="button" data-act="narr">Narrator</button>
   <button type="button" data-act="steer">Steer the next reply</button>
   <button type="button" data-act="note">Author's note</button>
 </div>
@@ -2763,6 +2776,7 @@ const BUILTIN_PROMPTS = [
     ["Character's note", "The character's note, a few messages back", [["chat-replies.character-s-note", "`[${cn(c)}'s note:"]]],
     ["Author's note", "The chat's author's note", [["chat-replies.author-s-note", "`--- Author's note ---"]]],
     ["One-time note", "A note for one reply: New version with a note (long press ›) or Steer the next reply (+)", [["chat-replies.one-time-note", "`[For this reply only"]]],
+    ["Narration", "A narrator line you wrote (+ → Narrator), as the AI gets it", [["chat-replies.narration", "`[Narration: ${text}]"]]],
     ["Recalled moments", "Vector storage: earlier moments that relate to now", [["chat-replies.recalled-moments", "`--- Earlier moments from this chat"]]],
     ["Continue", "Continue under the newest reply", [["chat-replies.continue", "'[Continue your last message"]]],
   ]],
@@ -4089,6 +4103,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
         ? [{ type: 'image_url', image_url: { url: src } }, { type: 'text', text: text || '(image)' }]
         : `${text}\n[an image was attached here]`.trim() });
     } else if (m.role === 'user' && m.file) base.push({ role: 'user', content: text });
+    else if (m.narr) base.push({ role: 'user', content: m.content, narr: true });
     else base.push({ role: m.role, content: m.content }); // old image tags are left out: the model would copy them
   }
   // Replace rules for what is sent (only the chat's own text, before the app's notes are added)
@@ -4097,11 +4112,13 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
     if (Array.isArray(x.content)) x.content = x.content.map(y => y.type === 'text' ? { ...y, text: applyRules(y.text, chat, side, 'sent') } : y);
     else x.content = applyRules(x.content, chat, side, 'sent');
   });
+  // narrator lines: marked as narration (not something you said or did)
+  base.forEach(x => { if (!x.narr) return; const text = x.content; x.content = BP('chat-replies.narration')`[Narration: ${text}]`; delete x.narr; });
   // Real time: the newest user message (and earlier ones after a long break) say when they were sent
   if (chat?.realTime) {
     const lastU = hist.map(m => m.role).lastIndexOf('user');
     hist.forEach((m, i) => {
-      if (m.role !== 'user' || !m.t) return;
+      if (m.role !== 'user' || m.narr || !m.t) return;
       const prev = hist.slice(0, i).reverse().find(x => x.t);
       if (i !== lastU && !(prev && m.t - prev.t >= 30 * 60000)) return;
       const tn = timeNote(hist, i) + '\n', x = base[i];
@@ -4166,7 +4183,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
     // Group chat: every message carries its speaker's name, and the last instruction says who writes now
     if (chat?.group) {
       msgs.forEach((x, k) => {
-        const m = hist[from + k]; if (!m) return;
+        const m = hist[from + k]; if (!m || m.narr) return; // narration carries no name
         const name = m.role === 'user' ? userName(p) : cn(speakerChar(m, c)), pre = `${name}: `;
         if (Array.isArray(x.content)) x.content = x.content.map(y => y.type === 'text' ? { ...y, text: pre + y.text } : y);
         else x.content = pre + (x.content || '');
@@ -4308,6 +4325,16 @@ function addBubble(role, text, who) {
     const t = document.createElement('span'); t.className = 'txt'; rich(t, applyRules(String(text ?? '').replace(/^[ \t]+/, ''), cur?.chat, role === 'me' ? 'me' : 'ai', 'screen')); el.appendChild(t);
   }
   if (!rendering && role !== 'err') el.classList.add('new');
+  $('log').appendChild(el);
+  if (!rendering && !holdFollow) scrollDown();
+  return el;
+}
+// A narrator line: no name, picture or time; centered between two dividers
+function addNarr(text) {
+  $('log').querySelector('.empty')?.remove();
+  const el = document.createElement('div'); el.className = 'msg narr';
+  const t = document.createElement('span'); t.className = 'txt'; rich(t, String(text ?? '').trim()); el.append(t);
+  if (!rendering) el.classList.add('new');
   $('log').appendChild(el);
   if (!rendering && !holdFollow) scrollDown();
   return el;
@@ -4566,6 +4593,7 @@ function renderLog() {
   for (let i = shownFrom; i < history.length; i++) {
     const m = history[i];
     timeDivider(m, history[i - 1]);
+    if (m.narr) { addNarr(m.content).dataset.i = i; continue; }
     const b = addBubble(m.role === 'user' ? 'me' : 'ai', m.content, m.role === 'assistant' ? speakerChar(m) : undefined);
     b.dataset.i = i;
     if (m.img) { const f = addFigure(b); idb.get(m.img).then(src => { if (!src) return f.remove(); showImage(f, src); addFold(f, m); }).catch(() => f.remove()); }
@@ -5245,6 +5273,7 @@ function showMsgMenu(el, anchor = el, onImage = false, at = null) {
   const regen = imagesOn() && (m.role === 'assistant' || m.imgPrompt);
   // '|' starts a new group
   const acts = onImage ? [...(regen ? [['imgregen', 'Regenerate image']] : []), ...(chatSaved(m.img) ? [] : [['imgsave', 'Save to chat album']]), '|', ['imgdel', 'Delete image']]
+    : m.narr ? [['copy', 'Copy'], ['aedit', 'Edit'], '|', ['delete', 'Delete']]
     : m.role === 'user' ? [['copy', 'Copy'], ['edit', 'Edit'], ['resend', 'Resend'], '|', pin, branch, '|', ['delete', 'Delete']]
     : [['copy', 'Copy'], ['aedit', 'Edit'], '|', ['other', 'Different proxy…'], ...(i === 0 ? [['direct', 'Rewrite with a prompt']] : []), ...(imagesOn() ? [['image', 'Create image']] : []), '|',
        pin, branch, ['sent', 'What was sent'], '|', ['delete', 'Delete']];
@@ -5282,7 +5311,7 @@ function showMsgMenu(el, anchor = el, onImage = false, at = null) {
       return;
     }
     if (e.target.closest('button, a, img, .alts, .mav')) return;
-    const el = e.target.closest('.msg.me, .msg.ai'); if (!el || el.dataset.i === undefined || el.classList.contains('editing')) return;
+    const el = e.target.closest('.msg.me, .msg.ai, .msg.narr'); if (!el || el.dataset.i === undefined || el.classList.contains('editing')) return;
     x0 = e.clientX; y0 = e.clientY;
     timer = setTimeout(() => showMsgMenu(el, el, false, { x: x0, y: y0 }), 480);
   });
@@ -5664,7 +5693,7 @@ function closeView(id) {
   if (id === 'chats') { $('chatSearch').value = ''; expanded.clear(); afterSlide('chats', renderChats); } // leaving: everything folds again
   if (id === 'chars') { openCharRow = null; gridOpen.clear(); afterSlide('chars', () => renderList('char')); }
   if (id === 'personas') { gridOpen.clear(); afterSlide('personas', () => renderList('persona')); }
-  if (id === 'chat') { leaveChat(true); setAttached(null); setDoc(null); clearHelper(); hideSendMenu(); hidePlus(); $('anPanel').hidden = true; $('nvPanel').hidden = true; $('chat').classList.remove('nv-open');
+  if (id === 'chat') { leaveChat(true); setAttached(null); setDoc(null); clearHelper(); hideSendMenu(); hidePlus(); $('anPanel').hidden = true; $('nvPanel').hidden = true; $('chat').classList.remove('nv-open'); setNarr(false);
     afterSlide('chat', () => { $('chat').classList.remove('has-bg'); if (!cur) applyLook(); }); }
   if (id === 'settings') afterSlide('settings', () => applyLook());
   if (id === 'chars' || id === 'personas') { endSelect(); closeSwipe(); }
@@ -6111,7 +6140,7 @@ async function exportChat(ch, c, fmt) {
   const stamp = new Date(ch.updated || Date.now()).toISOString().slice(0, 10);
   const base = `${who} - ${pn}${label ? ' - ' + label : ''} - ${stamp}`.replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
   const head = ch.group ? `${who} as ${pn}` : `Chat with ${who} as ${pn}`, title = label ? `${head} · ${label}` : head;
-  const nameOf = m => m.role === 'user' ? pn : cn(speakerChar(m, c)), timeOf = m => m.t ? new Date(m.t).toLocaleString() : '';
+  const nameOf = m => m.narr ? 'Narrator' : m.role === 'user' ? pn : cn(speakerChar(m, c)), timeOf = m => m.t ? new Date(m.t).toLocaleString() : '';
   let blob;
   if (fmt === 'txt') {
     const lines = [title, `Exported ${new Date().toLocaleString()}`, ''];
@@ -8947,7 +8976,7 @@ $('csRealTime').onchange = () => { if (!cur) return; if ($('csRealTime').checked
 
 // ---------- Summaries ----------
 const estTokens = t => Math.ceil((t || '').length / 4);
-const transcriptOf = (hist, c, p) => hist.map(m => `${m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${m.content || ''}${m.img ? ' [image]' : ''}`).join('\n\n');
+const transcriptOf = (hist, c, p) => hist.map(m => `${m.narr ? 'Narration' : m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${m.content || ''}${m.img ? ' [image]' : ''}`).join('\n\n');
 function unsummarized() {
   if (!cur) return [];
   const from = Math.min(cur.chat.summarizedUpTo || 0, history.length);
@@ -10234,6 +10263,7 @@ $('plusMenu').onclick = e => {
   if (act === 'file') $('attachDoc').click();
   if (act === 'note') openNote();
   if (act === 'steer') openSteer();
+  if (act === 'narr') setNarr(true);
   if (act === 'genimg') openGenImg();
 };
 $('plusSub').onclick = e => {
@@ -10518,7 +10548,9 @@ function takeSteer(s) {
   return t || '';
 }
 // Send with nothing typed and steering set: the character (in a group: whoever is next) replies with just that
-async function steerReply() {
+const steerReply = () => replyNow();
+// The character (in a group: whoever is next) replies now, with nothing new from you; Steer goes along if it's set
+async function replyNow() {
   if (busy || !ready()) return;
   const s = cur, hist = history;
   setBusy(true, true); clearErrs();
@@ -10539,6 +10571,38 @@ async function steerReply() {
     }
   } finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
   if (s.chat.group) groupAuto(s);
+}
+
+// ---------- Narrator: + → Narrator; the text box writes a line from the story itself ----------
+// It's kept in the chat (centered, between two dividers) and the AI gets it as narration. "… reacts" on: the
+// character (in a group: whoever is next) replies right after; off: it's just posted and you write next
+let narrMode = false;
+const NARR_PH = 'What happens…';
+function setNarr(on) {
+  narrMode = !!on && !!cur;
+  $('chat').classList.toggle('narr-mode', narrMode);
+  $('narrBar').hidden = !narrMode;
+  if (narrMode) {
+    $('narrWho').textContent = cur.chat.group ? 'They react' : `${cn(cur.c)} reacts`;
+    $('narrReact').checked = cfg.narrReact !== false;
+    if (!input.dataset.ph) input.dataset.ph = input.placeholder;
+    input.placeholder = NARR_PH; input.focus();
+  } else if (input.dataset.ph) { input.placeholder = input.dataset.ph; delete input.dataset.ph; }
+}
+$('narrX').onclick = () => setNarr(false);
+$('narrReact').onchange = () => { cfg.narrReact = $('narrReact').checked; saveCfg(); };
+async function sendNarr(text) {
+  if (!cur || busy) return;
+  const s = cur, hist = history;
+  const msg = { role: 'user', narr: true, content: text, t: Date.now() };
+  lockReplies(hist);
+  for (const b of $('log').querySelectorAll('.alts .cont')) b.remove();
+  hist.push(msg); saveMsgs(s.chat, hist);
+  input.value = ''; fitInput(); clearTimeout(draftTimer); if (s.chat.draft) { delete s.chat.draft; store.set('chats', chats); }
+  setNarr(false);
+  if (cfg.narrReact === false) return render();
+  render();
+  await replyNow();
 }
 
 for (const id of ['attachFile', 'attachCam']) $(id).onchange = async () => {
@@ -10574,6 +10638,7 @@ $('composer').onsubmit = e => {
   e.preventDefault();
   if (busy) { if (e.submitter === $('send')) abortCtl?.abort(); return; }
   const t = input.value.trim();
+  if (narrMode) { if (t && !busy) sendNarr(t); return; }
   if (!t && !attached && !attachedDoc && cur?.chat.steer?.trim() && !busy) return steerReply(); // nothing typed: the character replies with just the steering
   if ((!t && !attached && !attachedDoc) || busy) return;
   const img = attached, doc = attachedDoc, ip = attachedPrompt;
@@ -10808,7 +10873,7 @@ $('ssChat').onclick = () => pickChar('Story from a chat with…', c => {
 
 // The chat as plain messages (the versions that show, no picture tags)
 function storyMessages(s) {
-  return msgGet(s.ch.id).map(m => ({ who: m.role === 'user' ? userName(s.p) : cn(speakerChar(m, s.c)), text: String(m.content || '').replace(TAG, '').trim(), t: m.t || 0 })).filter(m => m.text);
+  return msgGet(s.ch.id).map(m => ({ who: m.narr ? 'Narration' : m.role === 'user' ? userName(s.p) : cn(speakerChar(m, s.c)), text: String(m.content || '').replace(TAG, '').trim(), t: m.t || 0 })).filter(m => m.text);
 }
 // Parts of about STORY_PART characters, cut where there's a long pause between messages if one is near
 function storyParts(msgs, chapters) {
@@ -11277,7 +11342,7 @@ let lfc = null; // { chat, c, p, parts, entries, ctl }
 function lfcParts(hist, c, p) {
   const parts = []; let cur = '';
   for (const m of hist) {
-    const line = `${m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${String(m.content || '').replace(TAG, '')}\n\n`;
+    const line = `${m.narr ? 'Narration' : m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${String(m.content || '').replace(TAG, '')}\n\n`;
     if (cur && cur.length + line.length > LFC_PART) { parts.push(cur); cur = ''; }
     cur += line.length > LFC_PART ? line.slice(0, LFC_PART) : line;
   }
@@ -12181,7 +12246,7 @@ async function vecRecall(chat, c, p, hist, cutoff) {
   lastVecInfo = { state: 'on', model: vecModelName(), searched: old.length, min: 0.2, hits: [] };
   if (!old.length) return '';
   // what is happening now: the newest exchange (your message and the reply before it)
-  const recent = hist.slice(-2).map(m => `${m.role === 'user' ? userName(p) : cn(c)}: ${String(m.content || '').replace(TAG, '').slice(0, 1500)}`).join('\n');
+  const recent = hist.slice(-2).map(m => `${m.narr ? 'Narration' : m.role === 'user' ? userName(p) : cn(c)}: ${String(m.content || '').replace(TAG, '').slice(0, 1500)}`).join('\n');
   const [q] = await vecEmbed([recent]);
   const scored = old.map(u => { const v = vecUnpack(idx.v[u.key]); let d = 0; for (let i = 0; i < v.length && i < q.length; i++) d += v[i] * q[i]; return { u, d }; })
     .filter(x => x.d > 0.2).sort((a, b) => b.d - a.d).slice(0, Math.max(1, Math.min(12, +cfg.vecCount || 4)));
