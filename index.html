@@ -6783,7 +6783,7 @@ let descDirty = false, descRange = null;
 const descEd = $('descEd');
 function descLoad() {
   const v = $('edDesc').value;
-  descEd.innerHTML = isHtml(v) ? descHtml(v) : mdToHtml(v);
+  descEd.innerHTML = isHtml(v) ? descHtml(v) : sanitizeHtml(mdToHtml(v)); // always cleaned: a card's text must never run code in the editor
   for (const img of descEd.querySelectorAll('img')) {
     const gm = /^gr:\/\/img\/([A-Za-z0-9_-]+)/.exec(img.getAttribute('src'));
     if (gm) { img.dataset.gr = gm[1]; img.removeAttribute('src'); idb.get('alb_' + gm[1]).then(src => { if (src) img.src = src; }).catch(() => {}); }
@@ -7841,7 +7841,7 @@ function sanitizeHtml(html) {
 }
 // Markdown / plain text → HTML (for descriptions written before the editor, or by the AI)
 function mdToHtml(t, mixed = false) {
-  const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); // quotes too: a link can't break out of its attribute
   const inl = x => esc(x)
     .replace(/gr:\/\/img\/([A-Za-z0-9_-]+)/g, '<img src="gr://img/$1" alt="">')
     .replace(/!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g, '<img src="$2" alt="$1">')
