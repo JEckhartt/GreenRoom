@@ -242,6 +242,10 @@
   .steer .k { flex: none; padding-top: 4px; font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
   #steerText { flex: 1; min-width: 0; resize: none; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; outline: none; padding: 0; max-height: 120px; }
   #steerText { background: none !important; }
+  /* while New version is open its own field has the keyboard: the text box and group bar step aside */
+  #chat.nv-open #toolsRow, #chat.nv-open #composer { display: none; }
+  #chat.nv-open #nvPanel { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  body.kb-open #chat.nv-open #nvPanel { padding-bottom: 10px; }
   #steerRm { flex: none; border: 0; background: none; color: var(--ink-soft); font-size: 14px; padding: 3px 2px; cursor: pointer; }
   .msg > .vnote { font: 11px/1.4 'Inter', system-ui, sans-serif; color: var(--ink-soft); margin: 6px 0 0 4px; }
   .msg > .vnote .k { font-weight: 600; letter-spacing: .14em; text-transform: uppercase; font-size: 10px; }
@@ -5669,7 +5673,7 @@ function closeView(id) {
   if (id === 'chats') { $('chatSearch').value = ''; expanded.clear(); afterSlide('chats', renderChats); } // leaving: everything folds again
   if (id === 'chars') { openCharRow = null; gridOpen.clear(); afterSlide('chars', () => renderList('char')); }
   if (id === 'personas') { gridOpen.clear(); afterSlide('personas', () => renderList('persona')); }
-  if (id === 'chat') { leaveChat(true); setAttached(null); setDoc(null); clearHelper(); hideSendMenu(); hidePlus(); $('anPanel').hidden = true; $('nvPanel').hidden = true;
+  if (id === 'chat') { leaveChat(true); setAttached(null); setDoc(null); clearHelper(); hideSendMenu(); hidePlus(); $('anPanel').hidden = true; $('nvPanel').hidden = true; $('chat').classList.remove('nv-open');
     afterSlide('chat', () => { $('chat').classList.remove('has-bg'); if (!cur) applyLook(); }); }
   if (id === 'settings') afterSlide('settings', () => applyLook());
   if (id === 'chars' || id === 'personas') { endSelect(); closeSwipe(); }
@@ -10450,10 +10454,10 @@ function openNewVersion(i, bubble) {
   $('anPanel').hidden = true; $('giPanel').hidden = true;
   nvFor = { i, bubble, chatId: cur.chat.id };
   $('nvText').value = ''; renderQuickNotes();
-  $('nvPanel').hidden = false; syncTools();
+  $('nvPanel').hidden = false; $('chat').classList.add('nv-open'); syncTools();
   requestAnimationFrame(() => $('nvText').focus());
 }
-function closeNewVersion() { $('nvPanel').hidden = true; nvFor = null; document.activeElement?.blur(); syncTools(); }
+function closeNewVersion() { $('nvPanel').hidden = true; $('chat').classList.remove('nv-open'); nvFor = null; document.activeElement?.blur(); syncTools(); }
 function renderQuickNotes() {
   const box = $('nvChips'); box.replaceChildren();
   for (const q of quickNotes()) {
