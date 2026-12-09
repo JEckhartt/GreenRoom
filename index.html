@@ -1819,7 +1819,7 @@
         <textarea id="memory" placeholder="A summary of what happened so far, or things the character should always remember."></textarea>
       </details>
       <div class="hint">Sent with every message in this chat. Summarize fills it; Update memory adds what happened since. Edit it freely.</div>
-      <div class="actions" id="sumActs" hidden><button class="btn primary" type="button" id="sumBtn" style="padding:10px 18px">Summarize</button><button class="btn" type="button" id="memUndo" hidden>Undo</button><span class="hint" id="memUndoWhen" style="margin:0"></span></div>
+      <div class="actions" id="sumActs" style="align-items:center" hidden><button class="btn primary" type="button" id="sumBtn" style="padding:10px 18px">Summarize</button><button class="btn" type="button" id="memUndo" hidden>Undo</button><span class="hint" id="memUndoWhen" style="margin:0;white-space:nowrap"></span></div>
       <details class="edf" id="sumFold">
         <summary>Memory prompt</summary>
         <textarea id="sumPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
@@ -9218,7 +9218,7 @@ function syncAutoMem() {
     : `Next update in ${Math.max(1, N - rest)} message${Math.max(1, N - rest) === 1 ? '' : 's'}.`;
   const P = ch.memPrev;
   $('memUndo').hidden = !P;
-  $('memUndoWhen').textContent = !P ? '' : !P.text.trim() ? 'back to empty' : P.t ? `back to ${hhmm(P.t)}` : 'back to the memory before';
+  $('memUndoWhen').textContent = !P ? '' : !P.text.trim() ? 'back to empty' : P.t ? `back to ${hhmm(P.t)}` : '';
 }
 $('csAutoMem').onchange = () => { if (!cur) return; cur.chat.autoMem = $('csAutoMem').checked; store.set('chats', chats); syncAutoMem(); };
 $('csAutoWhen').onchange = () => { if (!cur) return; cur.chat.autoMemWhen = $('csAutoWhen').value; store.set('chats', chats); syncAutoMem(); };
