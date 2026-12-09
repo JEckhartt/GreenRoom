@@ -5472,6 +5472,7 @@ function deleteMessage(i) {
   const later = history.length - i - 1;
   if (!confirm(later ? `Delete this message and the ${later} after it?` : 'Delete this message?')) return;
   for (const m of history.splice(i)) for (const k of imagesOf(m)) idb.del(k).catch(() => {});
+  memRewind(cur.chat, i);
   saveMsgs(cur.chat, history); render();
 }
 // The AI writes a new first message (everything after it goes)
@@ -5480,6 +5481,7 @@ async function rewriteOpening() {
   const later = history.length - 1;
   if (later > 0 && !confirm(`Write a new first message? The ${later} message${later === 1 ? '' : 's'} after it will be removed.`)) return;
   for (const m of history.splice(0)) for (const k of imagesOf(m)) idb.del(k).catch(() => {});
+  memRewind(cur.chat, 0);
   saveMsgs(cur.chat, history);
   await writeOpening();
 }
@@ -5503,6 +5505,7 @@ async function resendFrom(i, text) {
   if (later > 1 && !confirm(`Resend from here? The ${later} messages after it will be removed.`)) return render();
   for (const m of hist.splice(i + 1)) for (const k of imagesOf(m)) idb.del(k).catch(() => {});
   hist[i].content = text;
+  memRewind(s.chat, i);
   saveMsgs(s.chat, hist); render(); scrollDown();
   setBusy(true, true);
   if (s.chat.group) { try { await groupRun(s, hist, pickSpeakers(s.chat, hist)); } finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); } return; }
@@ -8422,7 +8425,7 @@ function openChatSettings() {
   $('chatset').querySelector('.page-body').scrollTop = 0;
   openView('chatset');
 }
-$('memory').addEventListener('input', () => { if (!cur) return; cur.chat.memory = $('memory').value; store.set('chats', chats); });
+$('memory').addEventListener('input', () => { if (!cur) return; cur.chat.memory = $('memory').value; cur.chat.memEdited = true; store.set('chats', chats); });
 
 // "Same as Settings" switches on the Chat settings pages (Model, Context, Generation, Prompt & layout, Pictures): on = the chat uses Settings and the controls hide;
 // off = the chat's own value (it starts from the global one, and comes back as it was after switching on and off)
@@ -9088,9 +9091,11 @@ async function runSummary(s, auto = false) {
     const out = await streamChat([{ role: 'system', content: fill(cfg.summaryPrompt, s.c, s.p) }, { role: 'user', content: ask }],
       r => { if (cur === s) $('sumBtn').textContent = `${prev ? 'Updating' : 'Summarizing'}… ${r.length.toLocaleString()} characters`; }, { free: true, chat: s.chat, proxy: memProxy(s.chat) });
     if (!out.trim()) throw new Error('the reply was empty');
-    // one step back: Undo puts this memory (and how far it went) back
-    s.chat.memPrev = { text: s.chat.memory || '', upTo: s.chat.summarizedUpTo || 0, t: s.chat.memT || 0 };
-    s.chat.memory = out.trim(); s.chat.summarizedUpTo = upTo; s.chat.memT = Date.now();
+    // the memory before this update is kept (the last 10), with the message it was written at: Undo, and going
+    // back by itself when messages it covers are deleted
+    const H = memVersions(s.chat); H.push({ text: s.chat.memory || '', upTo: s.chat.summarizedUpTo || 0, t: s.chat.memT || 0 });
+    if (H.length > 10) H.splice(0, H.length - 10);
+    s.chat.memory = out.trim(); s.chat.summarizedUpTo = upTo; s.chat.memT = Date.now(); delete s.chat.memEdited; delete s.chat.memUndone;
     s.chat.memLast = { before: prev, from, to: upTo, n: upTo - from, t: s.chat.memT };
     store.set('chats', chats);
     if (cur === s) { $('memory').value = s.chat.memory; autosize($('memory')); syncMemSum(); }
@@ -9106,11 +9111,35 @@ async function runSummary(s, auto = false) {
 $('sumBtn').onclick = () => runSummary(cur);
 // Undo: the memory as it was before the last Summarize / Update memory (one step)
 function memUndo() {
-  const ch = cur?.chat, P = ch?.memPrev; if (!P || busy) return;
-  ch.memory = P.text; ch.summarizedUpTo = P.upTo; ch.memT = P.t;
-  delete ch.memPrev; delete ch.memLast; store.set('chats', chats);
+  const ch = cur?.chat; if (!ch || busy || !memVersions(ch).length) return;
+  memRestore(ch, memVersions(ch).length - 1); ch.memUndone = true; // one step: Undo shows again after the next update
   $('memory').value = ch.memory; autosize($('memory')); syncMemSum(); syncSummary(); render();
   toast('Memory put back');
+}
+// Earlier versions of the memory, oldest first: { text, upTo (how far it went), t (when it was written) }
+function memVersions(chat) {
+  if (!chat.memHist) { chat.memHist = chat.memPrev ? [chat.memPrev] : []; delete chat.memPrev; }
+  return chat.memHist;
+}
+// Back to version k (it and everything newer leave the list)
+function memRestore(chat, k) {
+  const H = memVersions(chat), v = H[k];
+  chat.memory = v.text; chat.summarizedUpTo = v.upTo; chat.memT = v.t;
+  H.splice(k); delete chat.memLast; delete chat.memEdited; store.set('chats', chats);
+}
+// Messages from `from` on are deleted or changed: a memory that covers them goes back to the newest version that
+// doesn't (it was written before them), so it never holds what no longer happened. Your own changes to the
+// memory are asked about first. A memory that isn't from an update (typed in, imported) is kept.
+function memRewind(chat, from) {
+  if ((chat.summarizedUpTo || 0) <= from) return;
+  const H = memVersions(chat);
+  let k = H.length - 1; while (k >= 0 && H[k].upTo > from) k--;
+  if (k < 0 || (chat.memEdited && !confirm('The memory covers messages that are going, and you changed it yourself. Go back to the memory from before those messages?'))) {
+    chat.summarizedUpTo = Math.min(chat.summarizedUpTo, from); if (chat.memLast?.to > from) delete chat.memLast; store.set('chats', chats); return;
+  }
+  memRestore(chat, k);
+  if (cur?.chat === chat) { $('memory').value = chat.memory; syncMemSum(); }
+  toast(chat.memory.trim() ? `Memory went back to ${chat.memT ? hhmm(chat.memT) : 'the version before'}` : 'Memory went back to empty');
 }
 $('memUndo').onclick = memUndo;
 const hhmm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -9222,12 +9251,12 @@ function openMemDiff() {
   const box = wrap.querySelector('.ms-box'); box.innerHTML = d.html || '<div>(empty)</div>';
   wrap.querySelector('.ms-n').textContent = `+ ${d.added} added · − ${d.removed} removed`;
   const [undo, done] = wrap.querySelectorAll('.ms-b button');
-  undo.hidden = !ch.memPrev;
+  undo.hidden = !memVersions(ch).length || !!ch.memUndone;
   undo.onclick = () => { hideSheet(); memUndo(); };
   done.onclick = () => hideSheet();
   const edit = () => {
     const ta = document.createElement('textarea'); ta.className = 'ms-box'; ta.value = ch.memory || '';
-    ta.oninput = () => { ch.memory = ta.value; store.set('chats', chats); $('memory').value = ta.value; syncMemSum(); syncSummary(); };
+    ta.oninput = () => { ch.memory = ta.value; ch.memEdited = true; store.set('chats', chats); $('memory').value = ta.value; syncMemSum(); syncSummary(); };
     box.replaceWith(ta); wrap.querySelector('.ms-n').hidden = true;
     ta.style.height = Math.min(innerHeight * 0.46, Math.max(160, ta.scrollHeight)) + 'px'; ta.focus();
   };
@@ -9248,7 +9277,7 @@ function syncAutoMem() {
     : ctxMode && !limit ? `This chat has no context size, so it updates every ${N} messages instead.`
     : ctxMode ? `Updates when the context is almost full${ci?.budget ? ` (now about ${Math.min(100, Math.round(ci.tokens / ci.budget * 100))}% full)` : ''}.`
     : `Next update in ${Math.max(1, N - rest)} message${Math.max(1, N - rest) === 1 ? '' : 's'}.`;
-  const P = ch.memPrev;
+  const P = !ch.memUndone && memVersions(ch).at(-1);
   $('memUndo').hidden = !P;
   $('memUndoWhen').textContent = !P ? '' : !P.text.trim() ? 'back to empty' : P.t ? `back to ${hhmm(P.t)}` : '';
 }
