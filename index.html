@@ -9241,12 +9241,13 @@ const TRK_FIELDS = [
   { name: 'Location', hint: 'where exactly they are' },
   { name: 'Weather', hint: 'weather and temperature, if it matters' },
   { name: 'Present', hint: 'everyone in the scene' },
-  { name: 'Outfits', hint: 'what each one is wearing', per: true },
+  { name: 'Outfits', hint: 'every piece each one has on, comma-separated: top, bottom, underwear, shoes, and accessories when known', per: true, list: true },
   { name: 'Positions', hint: 'where each one is and their posture', per: true },
   { name: 'Mood', hint: 'how each one feels', per: true },
 ];
 const trkOn = chat => !!(chat?.trk ?? cfg.trkOn);
-const trkFields = chat => chat?.trkFields || TRK_FIELDS.map(f => ({ ...f, on: true }));
+// the built-in fields always take their hint and kind from the app (a chat only keeps their switch); your own keep theirs
+const trkFields = chat => chat?.trkFields ? chat.trkFields.map(f => { const d = !f.own && TRK_FIELDS.find(x => x.name === f.name); return d ? { ...d, on: f.on } : f; }) : TRK_FIELDS.map(f => ({ ...f, on: true }));
 const trkProxyOn = chat => !!(chat?.trkProxyOn ?? cfg.trkProxyOn);
 function trkProxy(chat) {
   if (!trkProxyOn(chat)) return null;
@@ -9282,8 +9283,8 @@ async function trkRun(chat, force = false) {
   const fields = trkFields(chat).filter(f => f.on !== false && f.name?.trim()); if (!fields.length) return;
   const prevL = trkLatest(hist.slice(0, at)), prev = (force && m.trk ? m.trk : prevL?.m.trk)?.fields || null;
   const people = trkPeople(s);
-  const sys = BPS('tracker.system', `You keep track of the current scene in a roleplay. You get the fields to track, the scene as it was, and the newest messages. Write the scene as it is now, after the last message.\n\nRules:\n- Exactly one line per field, in the order given, as "Field: value". Nothing else.\n- Short values: a few words, at most one short sentence.\n- Change a value only when the story changed it. Otherwise repeat it exactly as it was.\n- Fields marked "per person": one entry for each person in the scene, as "Name: value; Name: value".\n- When the story doesn't say, make a sensible guess from what you know, or write "unknown".`);
-  const ask = BP('tracker.ask')`Fields:\n${fields.map(f => `- ${f.name}${f.per ? ' (per person)' : ''}${f.hint?.trim() ? `: ${f.hint.trim()}` : ''}`).join('\n')}\n\nPeople: ${people.join(', ')}\n\nThe scene as it was:\n${prev ? fields.map(f => `${f.name}: ${prev[f.name] || 'unknown'}`).join('\n') : '(nothing yet: work it out from the messages)'}\n\nThe newest messages:\n\n${transcriptOf(hist.slice(Math.max(0, at - 5), at + 1), s.c, s.p)}\n\n---\n\nWrite the scene as it is now.`;
+  const sys = BPS('tracker.system', `You keep track of the current scene in a roleplay. You get the fields to track, the scene as it was, and the newest messages. Write the scene as it is now, after the last message.\n\nRules:\n- Exactly one line per field, in the order given, as "Field: value". Nothing else.\n- Short values: a few words, at most one short sentence. Except fields marked "full list": list every item, comma-separated.\n- Change a value only when the story changed it. Otherwise repeat it exactly as it was.\n- Fields marked "per person": one entry for each person in the scene, as "Name: value; Name: value".\n- When the story doesn't say, make a sensible guess from what you know, or write "unknown".`);
+  const ask = BP('tracker.ask')`Fields:\n${fields.map(f => `- ${f.name}${[f.per && 'per person', f.list && 'full list'].filter(Boolean).map(x => ` (${x})`).join('')}${f.hint?.trim() ? `: ${f.hint.trim()}` : ''}`).join('\n')}\n\nPeople: ${people.join(', ')}\n\nThe scene as it was:\n${prev ? fields.map(f => `${f.name}: ${prev[f.name] || 'unknown'}`).join('\n') : '(nothing yet: work it out from the messages)'}\n\nThe newest messages:\n\n${transcriptOf(hist.slice(Math.max(0, at - 5), at + 1), s.c, s.p)}\n\n---\n\nWrite the scene as it is now.`;
   const ctl = trkCtl = new AbortController(), alt = m.alts?.[m.sel || 0];
   syncTrkPin();
   try {
@@ -9325,7 +9326,11 @@ function trkValueHtml(v, was, changed) {
   return String(v).split(/\s*;\s*/).map(x => {
     const k = x.indexOf(':'), key = k > 0 ? x.slice(0, k).trim().toLowerCase() : x;
     if (old[key] === x) return escHtml(x);
-    return k > 0 ? `${escHtml(x.slice(0, k + 1))} <span class="nw">${escHtml(x.slice(k + 1).trim())}</span>` : `<span class="nw">${escHtml(x)}</span>`;
+    if (k <= 0) return `<span class="nw">${escHtml(x)}</span>`;
+    // a list (an outfit): only the pieces that are new go gold
+    const val = x.slice(k + 1).trim(), ow = old[key], before = ow ? ow.slice(ow.indexOf(':') + 1).split(',').map(y => y.trim().toLowerCase()) : null;
+    const body = before && /,/.test(val + ow) ? val.split(/\s*,\s*/).map(y => before.includes(y.toLowerCase()) ? escHtml(y) : `<span class="nw">${escHtml(y)}</span>`).join(', ') : `<span class="nw">${escHtml(val)}</span>`;
+    return `${escHtml(x.slice(0, k + 1))} ${body}`;
   }).join('\n');
 }
 function openTracker() {
