@@ -27,7 +27,7 @@ The title screen lists **Chats**, **Stories**, **Characters**, **Personas**, **L
 - With timestamps off (Style → Layout), the time shows as a divider ("TODAY · 7:48 PM") at the start and wherever half an hour or more passed; the space between messages stays the same as with timestamps on.
 - Swipe left in a chat for its search, pinned messages and images; long press a pinned message there to unpin it.
 - Under the newest reply: **›** writes another version, **‹ ›** flip between versions; the one showing is the one the AI remembers. Every version is kept, also after you answer: flip back on any reply. A new version can only be written for the newest reply. Several first messages appear the same way. **Continue** under the newest reply carries on where it stopped.
-- Long press **›** for **New version** with a note: say how it should be different (or tap quick options like Shorter, More dialogue, Move the story on; **+** adds your own, long press one to delete it). Only that version gets the note; it shows under it ("With note · …").
+- Long press **›** for **New version** with a note: say how it should be different (or tap quick options like Shorter, More dialogue, Move the story on; **+** adds your own, long press one to delete it). Only that version gets the note; it shows under it ("With note · …"). **Proxy** and **Prompt** in the same card write that version with another proxy and/or prompt (a note is optional then), without changing the chat's settings; flip between versions with ‹ › to compare.
 - Long press a message:
   - yours: **Edit** (then Send), **Resend**, **Copy**, **Pin**, **Branch from here**, **Delete**
   - the character's: **Edit** (saved in place), **Rewrite with a prompt** (first message only), **Create image**, **Copy**, **Pin**, **Branch from here**, **Delete**
@@ -51,7 +51,6 @@ Chats → + → New group chat: pick two or more characters (tap a character to 
 
 Long press a character's reply:
 - **What was sent**: the exact request behind it: proxy, model, prompt name, size in characters, the estimated token total (and the context size, how many older messages it left out, and the proxy's own prompt token count when it reports one, with how far off the estimate was), and every part (system prompt with card, lorebook entries and memories; the messages; your last message with the notes added to it). Lorebook entries that went along are listed at the top, each with the keyword and the message that triggered it. **Copy** copies it all. Replies written since the app was opened are shown exactly; older ones are rebuilt from the chat as it is now.
-- **Different proxy…**: another version of that reply with another proxy and/or prompt, without changing the chat's settings. It's added as a version (‹ ›), so you can flip between them and compare.
 
 ### Images
 
