@@ -1819,7 +1819,6 @@
         <textarea id="memory" placeholder="A summary of what happened so far, or things the character should always remember."></textarea>
       </details>
       <div class="actions" id="sumActs" style="align-items:center" hidden><button class="btn primary" type="button" id="sumBtn" style="padding:10px 18px">Summarize</button><button class="btn" type="button" id="memUndo" hidden>Undo</button><span class="hint" id="memUndoWhen" style="margin:0;white-space:nowrap"></span></div>
-      <div class="line"><span>Proxy</span><select id="csMemProxy" class="pick-sel"></select></div>
       <details class="edf" id="sumFold">
         <summary>Memory prompt</summary>
         <textarea id="sumPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
@@ -1833,6 +1832,10 @@
         <select id="csAutoWhen" class="pick-sel"><option value="ctx">When the context is almost full</option><option value="n">Every few messages</option></select></div>
       <div class="line" id="csAutoNRow"><span>Every</span><span class="auto-n"><input id="csAutoN" type="number" inputmode="numeric" min="2" step="1"><span>messages</span></span></div>
       <div class="hint" id="csAutoState" hidden></div>
+    </div>
+    <div class="card" style="margin-top:8px">
+      <div class="line"><span>Use another proxy</span><input type="checkbox" class="tgl" id="csMemProxyOn"></div>
+      <div class="line" id="csMemProxyRow"><span>Proxy</span><select id="csMemProxy" class="pick-sel"></select></div>
     </div>
   </div>
   <div class="page-inner cs-pane" data-t="11" data-up="0" data-title="Lorebooks" hidden>
@@ -2181,7 +2184,6 @@ Empty = send everything.</div>
     <div class="card">
       <div class="line" style="margin-top:4px"><span>Update memory by itself in all chats</span><input type="checkbox" class="tgl" data-k="autoMem"></div>
       <div class="hint">When the context is almost full (or every few messages); per chat in Chat settings → Story → Memory.</div>
-      <div class="line"><span>Proxy</span><select id="gMemProxy" class="pick-sel"></select></div>
       <label class="f" for="gSumPrompt" style="margin-top:12px">Memory prompt</label>
       <textarea id="gSumPrompt" data-k="summaryPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
       <div class="hint">Used by Summarize in every chat (Chat settings → Story → Memory).</div>
@@ -2203,6 +2205,10 @@ Empty = send everything.</div>
       <div class="actions"><button class="btn" type="button" id="vecTest">Test</button></div>
       <div class="hint" id="vecState"></div>
       </div>
+    </div>
+    <div class="card" style="margin-top:8px">
+      <div class="line"><span>Use another proxy for memory</span><input type="checkbox" class="tgl" id="gMemProxyOn"></div>
+      <div class="line" id="gMemProxyRow"><span>Proxy</span><select id="gMemProxy" class="pick-sel"></select></div>
     </div>
   </div>
   <div class="page-inner st-pane" data-p="filters" data-title="Filters" hidden>
@@ -9109,25 +9115,30 @@ function memUndo() {
 $('memUndo').onclick = memUndo;
 const hhmm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-// Memory can use its own proxy (a cheaper or faster model): Settings → Memory for all chats, or per chat.
-// chat.memProxyId: '' = as in Settings, '=' = the chat's own proxy, or a proxy id. null = the chat's proxy.
+// Memory can use another proxy (a cheaper or faster model); optional, off by default. Settings → Memory for all
+// chats; a chat can switch it on or off and pick its own (chat.memProxyOn / chat.memProxyId). null = the chat's proxy.
+const memProxyOn = chat => !!(chat?.memProxyOn ?? cfg.memProxyOn);
 function memProxy(chat) {
-  const id = chat?.memProxyId || cfg.memProxyId || '';
-  return id && id !== '=' ? cfg.proxies.find(x => x.id === id) || null : null;
+  if (!memProxyOn(chat)) return null;
+  const id = (chat?.memProxyOn != null && chat.memProxyId) || cfg.memProxyId;
+  return cfg.proxies.find(x => x.id === id) || cfg.proxies[0] || null;
 }
-function fillMemProxy(sel, val, first) {
+function fillMemProxy(sel, val) {
   sel.innerHTML = '';
-  for (const [v, t] of [...first, ...cfg.proxies.map(pr => [pr.id, pr.name || 'Unnamed'])]) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); }
-  sel.value = [...sel.options].some(o => o.value === val) ? val : first[0][0];
+  for (const pr of cfg.proxies) { const o = document.createElement('option'); o.value = pr.id; o.textContent = pr.name || 'Unnamed'; sel.append(o); }
+  sel.value = cfg.proxies.some(x => x.id === val) ? val : cfg.proxies[0]?.id || '';
 }
 function syncMemProxy() {
-  fillMemProxy($('gMemProxy'), cfg.memProxyId || '', [['', 'Same as the chat']]);
+  $('gMemProxyOn').checked = !!cfg.memProxyOn; $('gMemProxyRow').hidden = !cfg.memProxyOn;
+  fillMemProxy($('gMemProxy'), cfg.memProxyId);
   const ch = cur?.chat; if (!ch) return;
-  const g = cfg.proxies.find(x => x.id === cfg.memProxyId);
-  fillMemProxy($('csMemProxy'), ch.memProxyId || '', g ? [['', `${g.name || 'Unnamed'} (Settings)`], ['=', 'Same as the chat']] : [['', 'Same as the chat']]);
+  $('csMemProxyOn').checked = memProxyOn(ch); $('csMemProxyRow').hidden = !memProxyOn(ch);
+  fillMemProxy($('csMemProxy'), memProxy(ch)?.id);
 }
-$('gMemProxy').onchange = () => { cfg.memProxyId = $('gMemProxy').value; saveCfg(); syncMemProxy(); };
-$('csMemProxy').onchange = () => { if (!cur) return; cur.chat.memProxyId = $('csMemProxy').value; store.set('chats', chats); };
+$('gMemProxyOn').onchange = () => { cfg.memProxyOn = $('gMemProxyOn').checked; if (cfg.memProxyOn && !cfg.memProxyId) cfg.memProxyId = $('gMemProxy').value; saveCfg(); syncMemProxy(); };
+$('gMemProxy').onchange = () => { cfg.memProxyId = $('gMemProxy').value; saveCfg(); };
+$('csMemProxyOn').onchange = () => { if (!cur) return; const ch = cur.chat; ch.memProxyOn = $('csMemProxyOn').checked; if (ch.memProxyOn && !ch.memProxyId) ch.memProxyId = memProxy({ memProxyOn: true })?.id || ''; store.set('chats', chats); syncMemProxy(); };
+$('csMemProxy').onchange = () => { if (!cur) return; cur.chat.memProxyId = $('csMemProxy').value; cur.chat.memProxyOn = true; store.set('chats', chats); };
 
 // ---------- Automatic memory ----------
 // On per chat (or for all chats in Settings → Memory). When: the context is almost full (the default: only once
