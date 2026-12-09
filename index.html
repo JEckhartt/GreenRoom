@@ -11606,7 +11606,7 @@ $('sentCopy').onclick = () => navigator.clipboard?.writeText(sentText).then(() =
 // The chat's own settings stay; the version shows which proxy · prompt made it next to ‹ 2/3 ›
 function versionWith(i, bubble) {
   if (!cur) return;
-  const curProxy = proxyFor('chat', cur.chat).id, list = proxyList('chat');
+  const list = proxyList('chat');
   const pickPrompt = proxyId => {
     const curPrompt = cur.chat && 'prompt' in cur.chat ? cur.chat.promptSel : cfg.promptSel;
     showSheet('…and the prompt', [
@@ -11614,7 +11614,7 @@ function versionWith(i, bubble) {
       ...promptLib().filter(x => x.id !== curPrompt).map(x => ({ label: x.name || 'Unnamed prompt', onClick: () => anotherReply(i, bubble, '', { proxyId, promptSel: x.id }) })),
     ]);
   };
-  showSheet('Different proxy…', list.map(x => ({ label: (x.name || 'Unnamed') + (x.model ? ` · ${x.model}` : '') + (x.id === curProxy ? ' (this chat)' : ''), onClick: () => setTimeout(() => pickPrompt(x.id), 250) })));
+  showSheet('Different proxy…', list.map(x => ({ label: x.name || 'Unnamed', onClick: () => setTimeout(() => pickPrompt(x.id), 250) })));
 }
 
 // ---------- Edit a story: title, names, cover style and the text of every chapter ----------
