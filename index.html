@@ -245,10 +245,11 @@
   .msg.narr .txt p { margin: 0; }
   /* in narrator mode the bar takes the place of + and your persona, under the text; the group faces step aside */
   #narrBar { max-width: 760px; width: 100%; margin: 0 auto; padding: 8px 16px 0; animation: anIn .22s cubic-bezier(.2,.8,.2,1); }
-  #chat.narr-mode #plusBtn, #chat.narr-mode #personaPill { display: none !important; }
-  #chat.narr-mode form#composer .field.open #input { padding-bottom: 12px; }
-  #chat.narr-mode form#composer .field { border-color: var(--accent) !important; }
-  #chat.narr-mode #input { font-family: var(--ai-font); font-style: italic; }
+  /* Narrator: you write in its own card (like New version); the text box steps aside, the group faces stay on top */
+  #chat.narr-mode #composer { display: none; }
+  #chat.narr-mode #narrBar { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
+  body.kb-open #chat.narr-mode #narrBar { padding-bottom: 10px; }
+  #narrText { display: block; width: 100%; min-height: 48px; max-height: 160px; margin: 6px 0 8px; resize: none; border: 0; background: none !important; color: var(--ink); font-family: var(--ai-font); font-style: italic; font-size: 16px; outline: none; padding: 0; }
   /* while New version is open its own field has the keyboard: the text box and group bar step aside */
   #chat.nv-open #toolsRow, #chat.nv-open #composer { display: none; }
   /* New version sits at the bottom, above the safe area */
@@ -1679,8 +1680,9 @@
   <div id="narrBar" hidden>
     <div class="anbox">
       <div class="anrow"><b>Narrator</b><button type="button" id="narrX" aria-label="Stop writing as the narrator">Close</button></div>
-      <div class="anrow" style="margin-top:6px"><label for="narrReact" id="narrWho">They react</label><input type="checkbox" class="tgl" id="narrReact"></div>
-      <div class="hint" style="margin-top:6px">Write what happens in the box below. It shows centered between two dividers.</div>
+      <textarea id="narrText" rows="2" placeholder="What happens…" aria-label="What happens"></textarea>
+      <div class="anrow"><label for="narrReact" id="narrWho">They react</label><input type="checkbox" class="tgl" id="narrReact"></div>
+      <button type="button" class="nv-go" id="narrGo">Post</button>
     </div>
   </div>
   <input type="file" id="attachFile" accept="image/*" hidden>
@@ -10096,7 +10098,7 @@ const input = $('input');
 // Left with text in it, it shows up to 10 lines, scrolled to where you stopped.
 let inputH = null; // a height you dragged the box to (until it's empty again)
 function fitInput(e) {
-  const f = input.parentElement, focused = document.activeElement === input, open = focused || !!input.value || $('chat').classList.contains('narr-mode');
+  const f = input.parentElement, focused = document.activeElement === input, open = focused || !!input.value;
   if (!input.value) inputH = null;
   f.classList.toggle('has-text', !!input.value);
   const atEnd = input.scrollTop + input.clientHeight >= input.scrollHeight - 24 || e?.type === 'blur' || !f.classList.contains('open');
@@ -10585,7 +10587,6 @@ async function replyNow() {
 // It's kept in the chat (centered, between two dividers) and the AI gets it as narration. "… reacts" on: the
 // character (in a group: whoever is next) replies right after; off: it's just posted and you write next
 let narrMode = false;
-const NARR_PH = 'What happens…';
 function setNarr(on) {
   narrMode = !!on && !!cur;
   $('chat').classList.toggle('narr-mode', narrMode);
@@ -10594,11 +10595,14 @@ function setNarr(on) {
   if (narrMode) {
     $('narrWho').textContent = cur.chat.group ? 'They react' : `${cn(cur.c)} reacts`;
     $('narrReact').checked = cfg.narrReact !== false;
-    if (!input.dataset.ph) input.dataset.ph = input.placeholder;
-    input.placeholder = NARR_PH; input.focus();
-  } else if (input.dataset.ph) { input.placeholder = input.dataset.ph; delete input.dataset.ph; }
-  fitInput();
+    fitNarr(); requestAnimationFrame(() => $('narrText').focus());
+  } else document.activeElement === $('narrText') && $('narrText').blur();
+  syncTools();
 }
+function fitNarr() { const t = $('narrText'); t.style.height = 'auto'; t.style.height = Math.min(160, Math.max(48, t.scrollHeight)) + 'px'; }
+$('narrText').addEventListener('input', fitNarr);
+$('narrText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); $('narrGo').click(); } });
+$('narrGo').onclick = () => { const t = $('narrText').value.trim(); if (!t) return $('narrText').focus(); if (!busy) sendNarr(t); };
 $('narrX').onclick = () => setNarr(false);
 $('narrReact').onchange = () => { cfg.narrReact = $('narrReact').checked; saveCfg(); };
 // posts the narrator's line; sendNarr then lets the character react (a tapped face in a group reacts on its own)
@@ -10608,7 +10612,7 @@ function postNarr(text) {
   lockReplies(hist);
   for (const b of $('log').querySelectorAll('.alts .cont')) b.remove();
   hist.push(msg); saveMsgs(s.chat, hist);
-  input.value = ''; fitInput(); clearTimeout(draftTimer); if (s.chat.draft) { delete s.chat.draft; store.set('chats', chats); }
+  $('narrText').value = '';
   setNarr(false);
   render();
 }
@@ -10651,7 +10655,6 @@ $('composer').onsubmit = e => {
   e.preventDefault();
   if (busy) { if (e.submitter === $('send')) abortCtl?.abort(); return; }
   const t = input.value.trim();
-  if (narrMode) { if (t && !busy) sendNarr(t); return; }
   if (!t && !attached && !attachedDoc && cur?.chat.steer?.trim() && !busy) return steerReply(); // nothing typed: the character replies with just the steering
   if ((!t && !attached && !attachedDoc) || busy) return;
   const img = attached, doc = attachedDoc, ip = attachedPrompt;
@@ -11994,7 +11997,7 @@ $('input').addEventListener('input', () => {
 // Force talk: tap a member (also when muted); long press: mute or unmute
 async function forceTalk(id) {
   if (busy || !cur?.chat.group || !ready()) return;
-  if (narrMode && input.value.trim()) postNarr(input.value.trim()); // writing as the narrator: the line goes first, the tapped character reacts
+  if (narrMode && $('narrText').value.trim()) postNarr($('narrText').value.trim()); // writing as the narrator: the line goes first, the tapped character reacts
   const s = cur; setBusy(true, true); clearTimeout(groupAutoTimer);
   takeSteer(s); // Steer the next reply goes with the character you tapped
   try { await groupRun(s, history, [id]); } finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id && !history.length) render(); }
