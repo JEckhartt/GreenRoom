@@ -2920,6 +2920,7 @@ const BUILTIN_PROMPTS = [
     ["In the prompt", "The current scene, sent with every reply", [["tracker.block", "`--- Current scene ---"]]],
     ["Instructions", "The system prompt of a tracker update", [["tracker.system", "`You keep track of the current scene"]]],
     ["Update", "The fields, the scene as it was and the newest messages", [["tracker.ask", "`Fields:\\n${fields"]]],
+    ["Scan", "Long press the pin: going back through the chat for fields still unknown", [["tracker.scan", "`You fill in the gaps"], ["tracker.scan-ask", "`Fields still unknown:"], ["tracker.scan-guess", "`The chat doesn't say these"]]],
   ]],
   ["Stories", "Turning a chat into a story", [
     ["Novelist", "The system prompt", [["stories.novelist", "'You are a skilled novelist."]]],
@@ -9292,12 +9293,7 @@ async function trkRun(chat, force = false) {
   try {
     const out = await streamChat([{ role: 'system', content: sys }, { role: 'user', content: ask }], () => {}, { free: true, chat, proxy: trkProxy(chat), signal: ctl.signal });
     if (ctl.signal.aborted) return;
-    const got = {};
-    for (const line of out.split('\n')) {
-      const x = line.replace(/^[\s>*\-•]+/, '').match(/^\**([^:*]{1,40}?)\**\s*:\s*\**\s*(.+)$/); if (!x) continue;
-      const f = fields.find(f => f.name.trim().toLowerCase() === x[1].trim().toLowerCase());
-      if (f && !(f.name in got)) got[f.name] = x[2].trim().replace(/\*+$/, '').trim();
-    }
+    const got = trkParse(out, fields);
     if (!Object.keys(got).length) throw new Error('the reply had none of the fields');
     const F = {}, was = {}, changed = [];
     for (const f of fields) {
@@ -9309,6 +9305,71 @@ async function trkRun(chat, force = false) {
     if (alt) alt.trk = v; if (!alt || m.alts[m.sel || 0] === alt) m.trk = v;
     saveMsgs(chat, hist);
   } catch (e) { if (!isAbort(e) && cur?.chat === chat) toast('Tracker update failed: ' + e.message); }
+  finally { if (trkCtl === ctl) trkCtl = null; syncTrkPin(); }
+}
+// Long press the pin → Scan: goes back through the chat, part by part, until every field has a value. Only fields
+// (or people in a per-person field) that are still empty or "unknown" are filled; what's known stays. Reached the
+// start with gaps left: one last pass makes a sensible guess for those.
+const TRK_UNKNOWN = /^(unknown|unclear|not (stated|mentioned|known|specified)|n\/?a|none given|\?+|-+|–)\.?$/i;
+const trkParts = v => String(v || '').split(/\s*;\s*/).filter(Boolean).map(x => { const k = x.indexOf(':'); return k > 0 ? [x.slice(0, k).trim(), x.slice(k + 1).trim()] : [null, x.trim()]; });
+function trkGap(f, v, people) {
+  if (!v?.trim() || TRK_UNKNOWN.test(v.trim())) return true;
+  if (!f.per) return false;
+  const P = trkParts(v); if (P.some(([n, x]) => n && (!x || TRK_UNKNOWN.test(x)))) return true;
+  return false;
+}
+// a per-person value: known parts stay, unknown ones are filled from the new value
+function trkMerge(f, old, nv) {
+  if (!old?.trim() || TRK_UNKNOWN.test(old.trim()) || !f.per) return nv;
+  const N = new Map(trkParts(nv).filter(([n]) => n).map(([n, x]) => [n.toLowerCase(), x]));
+  const out = trkParts(old).map(([n, x]) => n && (!x || TRK_UNKNOWN.test(x)) && N.get(n.toLowerCase()) && !TRK_UNKNOWN.test(N.get(n.toLowerCase())) ? `${n}: ${N.get(n.toLowerCase())}` : n ? `${n}: ${x}` : x);
+  for (const [k, x] of N) if (!trkParts(old).some(([n]) => n?.toLowerCase() === k) && !TRK_UNKNOWN.test(x)) out.push(`${trkParts(nv).find(([n]) => n?.toLowerCase() === k)[0]}: ${x}`);
+  return out.join('; ');
+}
+function trkParse(out, fields) {
+  const got = {};
+  for (const line of out.split('\n')) {
+    const x = line.replace(/^[\s>*\-•]+/, '').match(/^\**([^:*]{1,40}?)\**\s*:\s*\**\s*(.+)$/); if (!x) continue;
+    const f = fields.find(f => f.name.trim().toLowerCase() === x[1].trim().toLowerCase());
+    if (f && !(f.name in got)) got[f.name] = x[2].trim().replace(/\*+$/, '').trim();
+  }
+  return got;
+}
+async function trkScan(chat) {
+  const s = cur; if (!s || s.chat !== chat || !trkOn(chat) || busy || trkCtl) return;
+  const hist = history;
+  let at = hist.length - 1; while (at >= 0 && (hist[at].role !== 'assistant' || hist[at].narr)) at--;
+  if (at < 0) return toast('Nothing to scan yet');
+  const m = hist[at], fields = trkFields(chat).filter(f => f.on !== false && f.name?.trim()); if (!fields.length) return;
+  const start = (m.trk || trkLatest(hist.slice(0, at))?.m.trk)?.fields || {}, F = { ...start }, people = trkPeople(s);
+  const gaps = () => fields.filter(f => trkGap(f, F[f.name], people));
+  if (!gaps().length) return toast('Every field is filled in already');
+  const ctl = trkCtl = new AbortController(), alt = m.alts?.[m.sel || 0], CH = 16;
+  syncTrkPin(); toast('Scanning the chat…');
+  const fieldList = G => G.map(f => `- ${f.name}${[f.per && 'per person', f.list && 'full list'].filter(Boolean).map(x => ` (${x})`).join('')}${f.hint?.trim() ? `: ${f.hint.trim()}` : ''}${F[f.name]?.trim() && !TRK_UNKNOWN.test(F[f.name].trim()) ? ` [known so far: ${F[f.name]}]` : ''}`).join('\n');
+  const known = () => fields.filter(f => !trkGap(f, F[f.name], people)).map(f => `${f.name}: ${F[f.name]}`).join('\n') || '(nothing yet)';
+  const ask = async (sys, user) => {
+    const out = await streamChat([{ role: 'system', content: sys }, { role: 'user', content: user }], () => {}, { free: true, chat, proxy: trkProxy(chat), signal: ctl.signal });
+    if (ctl.signal.aborted) throw new DOMException('Stopped', 'AbortError');
+    const got = trkParse(out, fields);
+    for (const f of gaps()) { const v = got[f.name]; if (v && !TRK_UNKNOWN.test(v)) F[f.name] = trkMerge(f, F[f.name], v); }
+  };
+  const scanSys = BPS('tracker.scan', `You fill in the gaps of a roleplay's scene tracker. You get the fields that are still unknown, what is known about the scene now, and a part of the chat, which can be from long before now. For each field, write what this part of the chat says that is most likely still true at the end of the story. Use only what the chat says, unless you are asked to guess.\n\nRules:\n- One line per field, as "Field: value". Nothing else.\n- When this part says nothing about a field, write "Field: unknown".\n- Fields marked "per person": "Name: value; Name: value", with "unknown" for people this part says nothing about.\n- Fields marked "full list": list every item, comma-separated.`);
+  try {
+    for (let end = at + 1; end > 0 && gaps().length; end -= CH) {
+      const part = hist.slice(Math.max(0, end - CH), end), newest = end === at + 1;
+      await ask(scanSys,
+        BP('tracker.scan-ask')`Fields still unknown:\n${fieldList(gaps())}\n\nPeople: ${people.join(', ')}\n\nKnown about the scene now:\n${known()}\n\n${newest ? 'The newest messages' : 'An older part of the chat'}:\n\n${transcriptOf(part, s.c, s.p)}\n\n---\n\nFill in the fields still unknown.`);
+    }
+    if (gaps().length) await ask(scanSys, BP('tracker.scan-guess')`The chat doesn't say these, so make a sensible guess that fits the story (one line per field, as "Field: value"; "per person" fields as "Name: value; Name: value"):\n${fieldList(gaps())}\n\nPeople: ${people.join(', ')}\n\nKnown about the scene now:\n${known()}\n\nThe newest messages:\n\n${transcriptOf(hist.slice(Math.max(0, at - 5), at + 1), s.c, s.p)}`);
+    const filled = fields.filter(f => (F[f.name] || '') !== (start[f.name] || '')).map(f => f.name);
+    const was = Object.fromEntries(filled.map(n => [n, start[n] || '']));
+    const v = { fields: Object.fromEntries(Object.entries(F).filter(([, x]) => x)), changed: filled, was, t: Date.now() };
+    if (alt) alt.trk = v; if (!alt || m.alts[m.sel || 0] === alt) m.trk = v;
+    saveMsgs(chat, hist);
+    const left = gaps().map(f => f.name);
+    if (cur?.chat === chat) toast(left.length ? `Scan done: still unknown: ${left.join(', ')}` : `Scan done: filled in ${filled.length} field${filled.length === 1 ? '' : 's'}`);
+  } catch (e) { if (cur?.chat === chat) toast(isAbort(e) ? 'Scan stopped' : 'Scan failed: ' + e.message); }
   finally { if (trkCtl === ctl) trkCtl = null; syncTrkPin(); }
 }
 function syncTrkPin() {
@@ -9376,7 +9437,8 @@ function openTracker() {
   }
   o.append(wrap);
 }
-$('trkPin').onclick = openTracker;
+$('trkPin').onclick = () => { if ($('trkPin').dataset.long) return delete $('trkPin').dataset.long; openTracker(); };
+holdToOpen($('trkPin'), () => { if (!cur || busy || trkCtl) return; showSheet('', [{ label: 'Scan', onClick: () => trkScan(cur.chat) }]); });
 // Chat settings → Story → Tracker
 function syncTrkPage() {
   const ch = cur?.chat; if (!ch) return;
@@ -10975,7 +11037,8 @@ $('anDepth').onchange = () => { if (!cur) return; cur.chat.authorDepth = +$('anD
 // Long press: the action runs after ~half a second; the tap that ends it does nothing
 function holdToOpen(el, fn) {
   let timer = null, x0 = 0, y0 = 0;
-  el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; clearTimeout(timer); timer = setTimeout(() => { timer = null; el.dataset.long = '1'; navigator.vibrate?.(12); fn(); }, 480); });
+  // a new touch clears a long press whose tap never came (the menu it opened took it), so this tap isn't swallowed
+  el.addEventListener('pointerdown', e => { delete el.dataset.long; x0 = e.clientX; y0 = e.clientY; clearTimeout(timer); timer = setTimeout(() => { timer = null; el.dataset.long = '1'; navigator.vibrate?.(12); fn(); }, 480); });
   el.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { clearTimeout(timer); timer = null; } });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { clearTimeout(timer); timer = null; });
   el.addEventListener('contextmenu', e => e.preventDefault());
