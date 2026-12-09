@@ -252,6 +252,26 @@
   #sheet.bottom .dp-r { padding: 11px 18px; }
   #sheet.bottom .dp-go { width: calc(100% - 36px); margin: 16px 18px calc(14px + env(safe-area-inset-bottom)); }
   #sheet.bottom:has(.dp-go) #sheetCancel { display: none; }
+  /* Memory updated: a line in the chat; tapped, a sheet with what changed */
+  .memline { display: flex; align-items: center; gap: 10px; width: 100%; margin: 6px 0 14px; padding: 4px 0; background: none; border: 0; color: var(--ink-soft); font-family: inherit; font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+  .memline::before, .memline::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+  .memline b { color: var(--accent-ink); font-weight: 600; }
+  .memline.live b { animation: memblink 1.4s ease-in-out infinite; }
+  @keyframes memblink { 50% { opacity: .35; } }
+  #sheet.bottom:has(.ms) #sheetCancel { display: none; }
+  .ms { padding: 6px 18px calc(14px + env(safe-area-inset-bottom)); text-align: left; }
+  .ms-h { font-size: 17px; font-weight: 600; color: var(--ink); }
+  .ms-s { font-size: 13px; color: var(--ink-soft); margin: 2px 0 8px; }
+  .ms-box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px 10px; margin: 10px 0 8px; font-size: 14px; line-height: 1.5; color: var(--ink); max-height: 46vh; overflow-y: auto; cursor: text; white-space: pre-wrap; }
+  .ms-box h4 { margin: 8px 0 2px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
+  .ms-box ins { text-decoration: none; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-ink); }
+  .ms-box s { color: #c0675c; }
+  textarea.ms-box { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; resize: none; border-color: var(--accent); white-space: pre-wrap; }
+  .ms-b { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
+  .auto-n { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); }
+  #chatset .auto-n input#csAutoN { width: 64px; flex: none; text-align: center; padding: 6px 0; margin: 0; }
+  #sheet .ms textarea.ms-box { border: 1px solid var(--accent); background: var(--card); color: var(--ink); padding: 10px 14px; margin: 10px 0 8px; }
+  #sheet .ms .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .nv-go { display: block; width: 100%; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font: 600 15px 'Inter', system-ui, sans-serif; padding: 11px; margin-top: 10px; cursor: pointer; }
   #steerText { background: none !important; }
   /* Narrator: a line from the story itself, centered between two dividers; the text box shows when you write one */
@@ -1799,7 +1819,7 @@
         <textarea id="memory" placeholder="A summary of what happened so far, or things the character should always remember."></textarea>
       </details>
       <div class="hint">Sent with every message in this chat. Summarize fills it; Update memory adds what happened since. Edit it freely.</div>
-      <div class="actions" id="sumActs" hidden><button class="btn primary" type="button" id="sumBtn" style="padding:10px 18px">Summarize</button></div>
+      <div class="actions" id="sumActs" hidden><button class="btn primary" type="button" id="sumBtn" style="padding:10px 18px">Summarize</button><button class="btn" type="button" id="memUndo" hidden>Undo</button><span class="hint" id="memUndoWhen" style="margin:0"></span></div>
       <details class="edf" id="sumFold">
         <summary>Memory prompt</summary>
         <textarea id="sumPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
@@ -1807,7 +1827,14 @@
         <div class="actions"><button class="btn" type="button" id="sumExample">Use the GreenRoom memory prompt</button></div>
       </details>
     </div>
-    <div class="hint" style="margin:10px 4px 0">Long chat? Summarize now and then. Old messages fall out of what the AI sees; memory doesn't.</div>
+    <div class="group-title" style="padding:20px 2px 10px">Automatic</div>
+    <div class="card">
+      <div class="line"><span>Update memory by itself</span><input type="checkbox" class="tgl" id="csAutoMem"></div>
+      <div class="line" id="csAutoWhenRow"><span>When</span>
+        <select id="csAutoWhen" class="pick-sel"><option value="ctx">When the context is almost full</option><option value="n">Every few messages</option></select></div>
+      <div class="line" id="csAutoNRow"><span>Every</span><span class="auto-n"><input id="csAutoN" type="number" inputmode="numeric" min="2" step="1"><span>messages</span></span></div>
+      <div class="hint" id="csAutoState"></div>
+    </div>
   </div>
   <div class="page-inner cs-pane" data-t="11" data-up="0" data-title="Lorebooks" hidden>
     <div class="card" style="margin-top:12px">
@@ -2153,6 +2180,8 @@ Empty = send everything.</div>
   </div>
   <div class="page-inner st-pane" data-p="memory" data-title="Memory" hidden>
     <div class="card">
+      <div class="line" style="margin-top:4px"><span>Update memory by itself in all chats</span><input type="checkbox" class="tgl" data-k="autoMem"></div>
+      <div class="hint">When the context is almost full (or every few messages); per chat in Chat settings → Story → Memory.</div>
       <label class="f" for="gSumPrompt" style="margin-top:12px">Memory prompt</label>
       <textarea id="gSumPrompt" data-k="summaryPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
       <div class="hint">Used by Summarize in every chat (Chat settings → Story → Memory).</div>
@@ -2833,7 +2862,7 @@ const BUILTIN_PROMPTS = [
     ["Profile picture", "Generate image in the character or persona editor", [["pictures.profile-picture.1", "`Write a portrait prompt for ${name}"], ["pictures.profile-picture.2", "'Format: a portrait-orientation profile picture"], ["pictures.profile-picture.3", "'\\nA character portrait.'"], ["pictures.profile-picture.4", "`\\nStyle: ${style}.`"]]],
     ["Story cover", "The cover of a story", [["pictures.story-cover.1", "`The cover image for the novel"], ["pictures.story-cover.2", "'\\nFormat: a portrait-orientation book cover"]]],
   ]],
-  ["Memory", "Summarize in Chat settings → Story → Memory", [
+  ["Memory", "Summarize / Update memory (by tap or by itself) in Chat settings → Story → Memory", [
     ["Summary prompt (example)", "Put in by Use the example; yours is used when you have one", [["memory.summary-prompt-example", "\"You keep {{char}}'s long-term memory"]]],
     ["First summary", "With an empty memory", [["memory.first-summary", "`The chat so far:\\n\\n${transcriptOf"]]],
     ["Update", "With a memory already there", [["memory.update", "`Current memory:\\n\\n${prev}"]]],
@@ -4615,8 +4644,10 @@ function renderLog() {
     if (!busy && !g && cur?.c.aiFirst && waitOpening === cur.chat.id) e.textContent = `${cn(cur.c)} writes the opening when you close Chat settings.`;
     $('log').appendChild(e);
   }
+  const ml = cur?.chat.memLast && cur.chat.memLast.to <= history.length ? cur.chat.memLast : null;
   for (let i = shownFrom; i < history.length; i++) {
     const m = history[i];
+    if (ml && i === ml.to && i > shownFrom) addMemLine(ml);
     timeDivider(m, history[i - 1]);
     if (m.narr) { addNarr(m.content).dataset.i = i; continue; }
     const b = addBubble(m.role === 'user' ? 'me' : 'ai', m.content, m.role === 'assistant' ? speakerChar(m) : undefined);
@@ -4627,6 +4658,7 @@ function renderLog() {
     if (m.role === 'assistant' && m.thinking) setThink(b, m.thinking, true, m.thinkSecs);
     if (m.role === 'assistant') addAltNav(b, m, i);
   }
+  if (ml && ml.to === history.length && history.length) addMemLine(ml);
   for (const n of notes) $('log').append(n);
   const ms = Math.round(performance.now() - t0);
   if (ms > 400) dbg('slow', `Drawing ${history.length - shownFrom} messages took ${ms} ms`);
@@ -4904,6 +4936,7 @@ function setBusy(on, live = false) {
   $('send').classList.toggle('stop', on); $('send').disabled = false;
   $('send').setAttribute('aria-label', on ? 'Stop' : 'Send');
   if (!on && !matchMedia('(pointer: coarse)').matches) $('input').focus(); // no auto keyboard on phones
+  if (!on && autoMemDue) { const ch = autoMemDue; autoMemDue = null; setTimeout(() => maybeAutoMem(ch), 400); }
 }
 
 // Thinking of the last request (reasoning models): { text, secs }
@@ -5122,6 +5155,8 @@ async function aiTurn(s, hist, messages, bubble, into) {
   else hist.push(msg);
   logSent(msg, sent);
   saveMsgs(s.chat, hist);
+  if (sent.ctx) ctxSeen.set(s.chat.id, sent.ctx);
+  if (autoMemOn(s.chat)) autoMemDue = s.chat; // checked once the whole turn is done (setBusy(false))
   const idx = hist.indexOf(into || msg);
   bubble.dataset.i = idx;
   if (dropped) {
@@ -9022,6 +9057,7 @@ function syncSummary() {
   $('sumActs').hidden = !cfg.summaryPrompt?.trim();
   $('sumBtn').disabled = busy || !rest.length;
   if (!busy) $('sumBtn').textContent = (cur.chat.memory || '').trim() ? 'Update memory' : 'Summarize';
+  syncAutoMem();
 }
 $('sumPrompt').addEventListener('input', () => { cfg.summaryPrompt = $('sumPrompt').value; saveCfg(); syncSummary(); });
 const MEMORY_PROMPT = "You keep {{char}}'s long-term memory of this roleplay with {{user}}. You get the current memory and the newest part of the chat. Return the complete updated memory.\n\nRules:\n- Keep the headings below. Update facts that changed, add what is new, and remove what is no longer true or no longer matters. Never drop something that still matters just to save space.\n- Facts, not prose: short bullet points, third person. Present tense for how things are now, past tense for events.\n- Be specific: names, places, objects, dates, amounts, promises, plans, nicknames, running jokes, and words that were said and still matter.\n- Leave out small talk, blow-by-blow scene detail and anything that will never matter again.\n- Keep the whole memory under about 1,200 words. When it grows, compress older events into fewer lines instead of cutting important ones.\n\n## Right now\nWhere they are, the date and time, what is happening, what was about to happen.\n\n## {{char}} and {{user}}\nTheir relationship as it is now, how it changed, promises and plans, nicknames and inside jokes.\n\n## People\nOne line each: name: who they are, how they relate to {{char}} and {{user}}, where things stand.\n\n## Places and things\nOne line each: places that matter, important objects, gifts, money.\n\n## Story so far\nThe key events in order, one line each; the older, the shorter.\n\n## Recent events\nThe last few scenes in a little more detail (3 to 6 lines). Replace this part completely each time.\n\nOutput only the memory, nothing else.";
@@ -9030,26 +9066,164 @@ $('sumExample').onclick = () => {
   $('sumPrompt').value = BPS('memory.summary-prompt-example', MEMORY_PROMPT);
   $('sumPrompt').dispatchEvent(new Event('input', { bubbles: true }));
 };
-$('sumBtn').onclick = async () => {
-  if (busy || !cur || !ready()) return;
-  const s = cur, rest = unsummarized(); if (!rest.length) return;
-  const upTo = history.length, before = $('memory').value;
+// Summarize / Update memory, by tap or by itself (auto: a line in the chat says so instead of a toast)
+async function runSummary(s, auto = false) {
+  if (busy || !s || !ready()) return;
+  const rest = unsummarized(); if (!rest.length) return;
+  const from = Math.min(s.chat.summarizedUpTo || 0, history.length), upTo = history.length, before = $('memory').value;
   const prev = (s.chat.memory || '').trim();
   const ask = prev
     ? BP('memory.update')`Current memory:\n\n${prev}\n\n---\n\nThe chat since the memory was last updated:\n\n${transcriptOf(rest, s.c, s.p)}\n\n---\n\nUpdate the current memory with what happened since: change what changed, add what's new, keep what still matters. Output the complete updated memory only.`
     : BP('memory.first-summary')`The chat so far:\n\n${transcriptOf(rest, s.c, s.p)}\n\n---\n\nWrite the memory. Output the memory only.`;
   setBusy(true); $('sumBtn').textContent = prev ? 'Updating…' : 'Summarizing…'; syncSummary();
+  let live = null;
+  if (auto && cur === s) { live = addMemLine(null); if (nearBottom()) scrollDown(); }
   try {
     const out = await streamChat([{ role: 'system', content: fill(cfg.summaryPrompt, s.c, s.p) }, { role: 'user', content: ask }],
       r => { if (cur === s) $('sumBtn').textContent = `${prev ? 'Updating' : 'Summarizing'}… ${r.length.toLocaleString()} characters`; }, { free: true });
-    s.chat.memory = out.trim(); s.chat.summarizedUpTo = upTo; store.set('chats', chats);
+    if (!out.trim()) throw new Error('the reply was empty');
+    // one step back: Undo puts this memory (and how far it went) back
+    s.chat.memPrev = { text: s.chat.memory || '', upTo: s.chat.summarizedUpTo || 0, t: s.chat.memT || 0 };
+    s.chat.memory = out.trim(); s.chat.summarizedUpTo = upTo; s.chat.memT = Date.now();
+    s.chat.memLast = { before: prev, from, to: upTo, n: upTo - from, t: s.chat.memT };
+    store.set('chats', chats);
     if (cur === s) { $('memory').value = s.chat.memory; autosize($('memory')); syncMemSum(); }
-    toast(prev ? 'Memory updated' : 'Summary written to Memory');
+    if (!auto) toast(prev ? 'Memory updated' : 'Summary written to Memory');
   } catch (e) {
     if (cur === s) { $('memory').value = before; autosize($('memory')); }
-    toast(isAbort(e) ? 'Summarize stopped' : 'Summarize failed: ' + e.message);
-  } finally { setBusy(false); syncSummary(); }
-};
+    toast(isAbort(e) ? 'Memory update stopped' : (auto ? 'Automatic memory update failed: ' : 'Summarize failed: ') + e.message);
+  } finally {
+    live?.remove(); setBusy(false); syncSummary();
+    if (cur === s) render();
+  }
+}
+$('sumBtn').onclick = () => runSummary(cur);
+// Undo: the memory as it was before the last Summarize / Update memory (one step)
+function memUndo() {
+  const ch = cur?.chat, P = ch?.memPrev; if (!P || busy) return;
+  ch.memory = P.text; ch.summarizedUpTo = P.upTo; ch.memT = P.t;
+  delete ch.memPrev; delete ch.memLast; store.set('chats', chats);
+  $('memory').value = ch.memory; autosize($('memory')); syncMemSum(); syncSummary(); render();
+  toast('Memory put back');
+}
+$('memUndo').onclick = memUndo;
+const hhmm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+// ---------- Automatic memory ----------
+// On per chat (or for all chats in Settings → Memory). When: the context is almost full (the default: only once
+// the chat gets long; needs a context size, otherwise every N messages), or every N messages. Runs after a reply.
+const autoMemOn = chat => !!(chat?.autoMem ?? cfg.autoMem);
+const autoMemWhen = chat => chat?.autoMemWhen === 'n' ? 'n' : 'ctx';
+const autoMemN = chat => Math.max(2, parseInt(chat?.autoMemN ?? cfg.autoMemN, 10) || 20);
+const ctxSeen = new Map(); // chat id → the context of its newest reply ({ tokens, budget, dropped, kept })
+let autoMemDue = null;
+function autoMemNeeded(chat, hist) {
+  const from = Math.min(chat.summarizedUpTo || 0, hist.length), rest = hist.length - from;
+  const limit = gen(chat).contextSize, ci = ctxSeen.get(chat.id);
+  if (autoMemWhen(chat) === 'ctx' && limit) {
+    // almost full, and the oldest messages that aren't in the memory yet are about to be left out
+    if (!ci?.budget || rest < 4) return false;
+    const margin = Math.max(6, Math.round((ci.kept || 0) * 0.25));
+    return ci.tokens >= ci.budget * 0.85 && from - (ci.dropped || 0) <= margin;
+  }
+  return rest >= autoMemN(chat);
+}
+function maybeAutoMem(chat) {
+  if (busy || !cur || cur.chat !== chat || !autoMemOn(chat) || !cfg.summaryPrompt?.trim()) return;
+  if (autoMemNeeded(chat, history)) runSummary(cur, true);
+}
+// The line in the chat where the memory was last updated (null: while it's being written)
+function addMemLine(L) {
+  const d = document.createElement('button'); d.type = 'button'; d.className = 'memline' + (L ? '' : ' live');
+  const sp = document.createElement('span'), b = document.createElement('b');
+  b.textContent = L ? 'Memory updated' : 'Updating memory…'; sp.append(b);
+  if (L) { sp.append(` · ${L.n} message${L.n === 1 ? '' : 's'}`); d.onclick = openMemDiff; }
+  d.append(sp); $('log').append(d); return d;
+}
+// Word by word: what's new and what's gone, between the memory before and now
+function memDiff(a, b) {
+  const A = (a || '').match(/\S+\s*/g) || [], B = (b || '').match(/\S+\s*/g) || [];
+  const eq = (x, y) => x.trim() === y.trim();
+  let pre = 0; while (pre < A.length && pre < B.length && eq(A[pre], B[pre])) pre++;
+  let suf = 0; while (suf < A.length - pre && suf < B.length - pre && eq(A[A.length - 1 - suf], B[B.length - 1 - suf])) suf++;
+  const a2 = A.slice(pre, A.length - suf), b2 = B.slice(pre, B.length - suf), n = a2.length, m = b2.length;
+  const out = A.slice(0, pre).map(t => ['=', t]);
+  if (n * m > 4e6) { a2.forEach(t => out.push(['-', t])); b2.forEach(t => out.push(['+', t])); }
+  else {
+    const L = new Uint16Array((n + 1) * (m + 1)), W = m + 1;
+    for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--)
+      L[i * W + j] = eq(a2[i], b2[j]) ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+    let i = 0, j = 0;
+    while (i < n || j < m) {
+      if (i < n && j < m && eq(a2[i], b2[j])) { out.push(['=', b2[j]]); i++; j++; }
+      else if (j < m && (i >= n || L[i * W + j + 1] >= L[(i + 1) * W + j])) out.push(['+', b2[j++]]);
+      else out.push(['-', a2[i++]]);
+    }
+  }
+  B.slice(B.length - suf).forEach(t => out.push(['=', t]));
+  let added = 0, removed = 0, last = '';
+  for (const [k] of out) { if (k !== last) { if (k === '+') added++; if (k === '-') removed++; } last = k; }
+  // as lines; "## Heading" lines become small headings
+  const lines = [[]];
+  for (const [k, t] of out) {
+    const parts = t.split('\n');
+    parts.forEach((x, i) => { if (i) lines.push([]); if (x) lines.at(-1).push([k, x]); });
+  }
+  const html = lines.map(segs => {
+    if (!segs.length) return '';
+    const plain = segs.map(x => x[1]).join('');
+    const head = /^\s*#{1,6}\s/.test(plain);
+    if (head) segs = [[segs[0][0], segs[0][1].replace(/^\s*#{1,6}\s*/, '')], ...segs.slice(1)];
+    const inner = segs.map(([k, x]) => k === '+' ? `<ins>${escHtml(x)}</ins>` : k === '-' ? `<s>${escHtml(x)}</s>` : escHtml(x)).join('');
+    return head ? `<h4>${inner}</h4>` : `<div>${inner}</div>`;
+  }).join('');
+  return { html, added, removed };
+}
+// Tap the line: what changed; tap the text to change it; Undo puts the old memory back
+function openMemDiff() {
+  const ch = cur?.chat, L = ch?.memLast; if (!L || busy) return;
+  showSheet('', [], true);
+  const o = $('sheetOpts'); o.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'ms';
+  const d = memDiff(L.before, ch.memory || '');
+  wrap.innerHTML = `<div class="ms-h">Memory updated</div><div class="ms-s"></div><div class="ms-box" role="button" tabindex="0" aria-label="Edit the memory"></div><div class="ms-s ms-n"></div><div class="ms-b"><button class="btn" type="button">Undo</button><button class="btn primary" type="button">Done</button></div>`;
+  wrap.querySelector('.ms-s').textContent = `Messages ${L.from + 1}–${L.to} · ${hhmm(L.t)}`;
+  const box = wrap.querySelector('.ms-box'); box.innerHTML = d.html || '<div>(empty)</div>';
+  wrap.querySelector('.ms-n').textContent = `+ ${d.added} added · − ${d.removed} removed`;
+  const [undo, done] = wrap.querySelectorAll('.ms-b button');
+  undo.hidden = !ch.memPrev;
+  undo.onclick = () => { hideSheet(); memUndo(); };
+  done.onclick = () => hideSheet();
+  const edit = () => {
+    const ta = document.createElement('textarea'); ta.className = 'ms-box'; ta.value = ch.memory || '';
+    ta.oninput = () => { ch.memory = ta.value; store.set('chats', chats); $('memory').value = ta.value; syncMemSum(); syncSummary(); };
+    box.replaceWith(ta); wrap.querySelector('.ms-n').hidden = true;
+    ta.style.height = Math.min(innerHeight * 0.46, Math.max(160, ta.scrollHeight)) + 'px'; ta.focus();
+  };
+  box.onclick = edit; box.onkeydown = e => { if (e.key === 'Enter') edit(); };
+  o.append(wrap);
+}
+// Memory page: the Automatic section
+function syncAutoMem() {
+  const ch = cur?.chat; if (!ch) return;
+  const on = autoMemOn(ch), limit = gen(ch).contextSize, ctxMode = autoMemWhen(ch) === 'ctx', N = autoMemN(ch);
+  $('csAutoMem').checked = on; $('csAutoWhen').value = autoMemWhen(ch);
+  if (document.activeElement !== $('csAutoN')) $('csAutoN').value = N;
+  $('csAutoWhenRow').hidden = !on; $('csAutoNRow').hidden = !on || (ctxMode && !!limit);
+  const rest = unsummarized().length, ci = ctxSeen.get(ch.id);
+  $('csAutoState').textContent = !on ? 'Off: the memory only changes when you tap Summarize or Update memory.'
+    : !cfg.summaryPrompt?.trim() ? 'Needs a memory prompt first (Memory prompt, above).'
+    : ctxMode && !limit ? `This chat has no context size, so it updates every ${N} messages instead.`
+    : ctxMode ? `Updates when the context is almost full${ci?.budget ? ` (now about ${Math.min(100, Math.round(ci.tokens / ci.budget * 100))}% full)` : ''}.`
+    : `Next update in ${Math.max(1, N - rest)} message${Math.max(1, N - rest) === 1 ? '' : 's'}.`;
+  const P = ch.memPrev;
+  $('memUndo').hidden = !P;
+  $('memUndoWhen').textContent = !P ? '' : !P.text.trim() ? 'back to empty' : P.t ? `back to ${hhmm(P.t)}` : 'back to the memory before';
+}
+$('csAutoMem').onchange = () => { if (!cur) return; cur.chat.autoMem = $('csAutoMem').checked; store.set('chats', chats); syncAutoMem(); };
+$('csAutoWhen').onchange = () => { if (!cur) return; cur.chat.autoMemWhen = $('csAutoWhen').value; store.set('chats', chats); syncAutoMem(); };
+$('csAutoN').oninput = () => { if (!cur) return; const v = parseInt($('csAutoN').value, 10); if (v >= 2) { cur.chat.autoMemN = v; store.set('chats', chats); } };
+$('csAutoN').onchange = () => syncAutoMem();
 $('memory').addEventListener('input', () => syncSummary());
 // the memory text folds away; its heading says how long it is
 const syncMemSum = () => { const w = ($('memory').value.trim().match(/\S+/g) || []).length; $('memTextSum').textContent = w ? `Memory text · ${w.toLocaleString()} words` : 'Memory text · empty'; };
