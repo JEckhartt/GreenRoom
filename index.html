@@ -3491,14 +3491,10 @@ function applyLook(force = false) {
 }
 
 // Keyboard + status bar follow the theme (native app only; no-op in a browser)
-let kbForced = false;
 function matchNative() {
   const P = window.Capacitor?.Plugins; if (!P) return;
   const dark = isDark();
-  // the keyboard: when the app and the phone agree (both dark or both light) the plugin isn't touched at all, so WebKit picks
-  // the keyboard itself, as Safari does; any forced style (even DEFAULT) gives the older, greyer keyboard.
-  // It's only forced when the app's theme differs from the phone's (and stays forced until the app restarts).
-  if (dark !== darkMQ.matches || kbForced) { kbForced = true; P.Keyboard?.setStyle?.({ style: dark === darkMQ.matches ? 'DEFAULT' : dark ? 'DARK' : 'LIGHT' }).catch?.(() => {}); }
+  P.Keyboard?.setStyle?.({ style: dark ? 'DARK' : 'LIGHT' }).catch?.(() => {});
   P.StatusBar?.setStyle?.({ style: dark ? 'DARK' : 'LIGHT' }).catch?.(() => {});
 }
 darkMQ.addEventListener?.('change', applyLook);
