@@ -195,7 +195,27 @@
   #personaPill .pp-name { overflow: hidden; text-overflow: ellipsis; }
   #toolsRow { max-width: 760px; width: 100%; margin: 0 auto; padding: 2px 16px 0; display: flex; align-items: flex-end; gap: 8px; }
   /* in a one-to-one chat the messages stop 2px above the box; with the group's pictures (or an attachment) above it, the spacing stays as before */
-  #toolsRow:has(> #grpBar:not([hidden]), #chipsRow > :not([hidden])) { padding: 6px 16px 4px; }
+  #toolsRow:has(> #grpBar:not([hidden]), > #trkPin:not([hidden]), #chipsRow > :not([hidden])) { padding: 6px 16px 4px; }
+  /* the scene tracker's pin: left above the box, or at the end of a group's row of pictures; gold with a dot when the scene changed */
+  #trkPin { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; padding: 0; background: var(--field); border: 1px solid var(--line); color: var(--ink-soft); cursor: pointer; }
+  #toolsRow:has(> #grpBar:not([hidden])) #trkPin { margin-left: auto; }
+  #trkPin.new { border-color: var(--accent); color: var(--accent-ink); }
+  #trkPin.new::after { content: ''; position: absolute; top: 1px; right: 1px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  #trkPin.live svg { animation: memblink 1.2s ease-in-out infinite; }
+  .trk-list { margin: 6px 0 4px; }
+  .trk-row { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); cursor: text; }
+  .trk-row:last-child { border-bottom: 0; }
+  .trk-row > b { font-size: 10.5px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); padding-top: 3px; overflow-wrap: anywhere; }
+  .trk-row > span { font-size: 14.5px; line-height: 1.4; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .trk-row .nw { color: var(--accent-ink); }
+  .trk-row textarea { font: inherit; font-size: 14.5px; line-height: 1.4; width: 100%; box-sizing: border-box; resize: none; border: 1px solid var(--accent); border-radius: 10px; background: var(--card); color: var(--ink); padding: 6px 9px; }
+  .trk-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  .trk-hd .ms-s { margin: 0; text-align: right; }
+  .trk-f { display: flex; align-items: center; gap: 10px; }
+  .trk-f > span { flex: 1; min-width: 0; }
+  .trk-f small { color: var(--ink-soft); }
+  .trk-f .trk-x { background: none; border: 0; color: var(--ink-soft); font-size: 16px; padding: 0 4px; cursor: pointer; }
+  .trk-add { display: block; background: none; border: 0; padding: 12px 2px 6px; font: 600 12px 'Inter', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-ink); cursor: pointer; }
   /* group chats: the row of pictures and Auto floats over the chat, which scrolls on behind it; at the end the last message stays above it */
   #toolsRow.float { position: relative; z-index: 2; margin-top: calc(-1 * var(--tools-h, 0px)); }
   #chat.tools-float #log { padding-bottom: calc(20px + var(--tools-h, 0px)); }
@@ -1668,6 +1688,7 @@
       <button type="button" class="anchip" id="anChip" hidden>Author's note</button>
     </div>
     <div id="grpBar" hidden></div>
+    <button type="button" id="trkPin" aria-label="Scene" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
   </div>
   <div id="anPanel" hidden>
     <div class="anbox">
@@ -1804,6 +1825,7 @@
   <div class="page-body" id="csBody"><div class="page-inner cs-pane" data-t="5" hidden id="grpPane"></div>
   <div class="page-inner cs-pane" data-t="0">
     <button type="button" class="csrow" data-go="10"><span class="cr-n">Memory</span><span class="cr-v" id="crMem"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="14"><span class="cr-n">Tracker</span><span class="cr-v" id="crTrk"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button type="button" class="csrow" data-go="11"><span class="cr-n">Lorebooks</span><span class="cr-v" id="crLore"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="csrow cs-tglrow"><span class="cr-n">Real time</span><input type="checkbox" class="tgl" id="csRealTime" aria-label="Send the real date and time"></div>
     <div class="hint cs-rowhint">The AI knows your date, time and how long you've been away.</div>
@@ -1836,6 +1858,20 @@
     <div class="card" style="margin-top:8px">
       <div class="line"><span>Use another proxy</span><input type="checkbox" class="tgl" id="csMemProxyOn"></div>
       <div class="line" id="csMemProxyRow"><span>Proxy</span><select id="csMemProxy" class="pick-sel"></select></div>
+    </div>
+  </div>
+  <div class="page-inner cs-pane" data-t="14" data-up="0" data-title="Tracker" hidden>
+    <div class="card" style="margin-top:12px">
+      <div class="line"><span>Tracker</span><input type="checkbox" class="tgl" id="csTrkOn"></div>
+    </div>
+    <div id="csTrkMore">
+      <div class="group-title" style="padding:20px 2px 10px">Fields</div>
+      <div class="card"><div id="csTrkFields"></div>
+        <button type="button" class="trk-add" id="csTrkAdd">+ Add field</button></div>
+      <div class="card" style="margin-top:8px">
+        <div class="line"><span>Use another proxy</span><input type="checkbox" class="tgl" id="csTrkProxyOn"></div>
+        <div class="line" id="csTrkProxyRow"><span>Proxy</span><select id="csTrkProxy" class="pick-sel"></select></div>
+      </div>
     </div>
   </div>
   <div class="page-inner cs-pane" data-t="11" data-up="0" data-title="Lorebooks" hidden>
@@ -2205,6 +2241,11 @@ Empty = send everything.</div>
       <div class="actions"><button class="btn" type="button" id="vecTest">Test</button></div>
       <div class="hint" id="vecState"></div>
       </div>
+    </div>
+    <div class="card" style="margin-top:8px">
+      <div class="line"><span>Scene tracker in all chats</span><input type="checkbox" class="tgl" id="gTrkOn"></div>
+      <div class="line" id="gTrkProxyOnRow"><span>Use another proxy for the tracker</span><input type="checkbox" class="tgl" id="gTrkProxyOn"></div>
+      <div class="line" id="gTrkProxyRow"><span>Proxy</span><select id="gTrkProxy" class="pick-sel"></select></div>
     </div>
     <div class="card" style="margin-top:8px">
       <div class="line"><span>Use another proxy for memory</span><input type="checkbox" class="tgl" id="gMemProxyOn"></div>
@@ -2872,6 +2913,11 @@ const BUILTIN_PROMPTS = [
     ["Summary prompt (example)", "Put in by Use the example; yours is used when you have one", [["memory.summary-prompt-example", "\"You keep {{char}}'s long-term memory"]]],
     ["First summary", "With an empty memory", [["memory.first-summary", "`The chat so far:\\n\\n${transcriptOf"]]],
     ["Update", "With a memory already there", [["memory.update", "`Current memory:\\n\\n${prev}"]]],
+  ]],
+  ["Tracker", "The scene tracker (Chat settings → Story → Tracker)", [
+    ["In the prompt", "The current scene, sent with every reply", [["tracker.block", "`--- Current scene ---"]]],
+    ["Instructions", "The system prompt of a tracker update", [["tracker.system", "`You keep track of the current scene"]]],
+    ["Update", "The fields, the scene as it was and the newest messages", [["tracker.ask", "`Fields:\\n${fields"]]],
   ]],
   ["Stories", "Turning a chat into a story", [
     ["Novelist", "The system prompt", [["stories.novelist", "'You are a skilled novelist."]]],
@@ -3877,6 +3923,7 @@ const PROMPT_BLOCKS = [
   ['persona', 'Persona', 'Your persona: name and description.'],
   ['lore', 'Lorebook', 'The lorebook entries that triggered.'],
   ['memory', 'Memory', 'The chat\'s Memory.'],
+  ['tracker', 'Tracker', 'The current scene from the tracker: time, place, who is there and so on (when the tracker is on).'],
   ['length', 'Reply length', 'The max reply length rule (when the preset sets one).'],
   ['examples', 'Example dialogue', 'The card\'s example dialogue.'],
   ['forbidden', 'Forbidden words', 'The forbidden words list.'],
@@ -3888,7 +3935,15 @@ const PROMPT_BLOCKS = [
 ];
 const BLOCK_INFO = Object.fromEntries(PROMPT_BLOCKS.map(([k, n, d]) => [k, { name: n, desc: d }]));
 const DEFAULT_BLOCKS = () => PROMPT_BLOCKS.map(([key]) => ({ id: 'b_' + key, key, on: true, role: 'system', place: 'order' }));
-const layoutList = () => cfg.layouts || (cfg.layouts = []);
+const layoutList = () => {
+  const list = cfg.layouts || (cfg.layouts = []);
+  // layouts made before the tracker get its block after their Memory block (it's empty while the tracker is off)
+  for (const l of list) if (l.blocks && !l.blocks.some(b => b.key === 'tracker')) {
+    const k = l.blocks.findIndex(b => b.key === 'memory'), c = l.blocks.findIndex(b => b.key === 'chat'), m = l.blocks[k];
+    l.blocks.splice(k >= 0 ? k + 1 : c >= 0 ? c : l.blocks.length, 0, { id: 'b_tracker', key: 'tracker', on: true, role: m?.role || 'system', place: m?.place || 'order', ...(m?.place === 'depth' ? { depth: m.depth } : {}) });
+  }
+  return list;
+};
 // the layout a chat uses: its own choice, or Settings'; null = Standard (the app's own, fixed)
 // A chat with its own system prompt (Same as Settings off in Chat settings → Prompt & layout) also has its own layout and its own
 // block switches (chat.blockOn[layoutId][blockId]); with Global on it uses Settings' layout as it is
@@ -3963,8 +4018,9 @@ function renderLayoutBox(box, scope) {
   const featureOff = b => b.key === 'time' ? !!chat && !chat.realTime // real time is set per chat
     : b.key === 'images' ? !imageEnabled(chat || {})
     : b.key === 'recall' ? !(chat ? vecOnFor(chat) : cfg.vecOn)
+    : b.key === 'tracker' ? !(chat ? trkOn(chat) : cfg.trkOn)
     : b.key === 'charpost' && chat ? !fill(cur?.c?.postHistory || '', cur?.c, cur?.p).trim() : false;
-  const OFF_WHY = { time: 'Real time is off', images: 'Images are off', recall: 'Vector storage is off', charpost: 'This character has no text for after the chat' };
+  const OFF_WHY = { time: 'Real time is off', images: 'Images are off', recall: 'Vector storage is off', tracker: 'The tracker is off', charpost: 'This character has no text for after the chat' };
   blocks.forEach((b, k) => {
     const fOff = featureOff(b);
     const isOn = blockIsOn(b, chat, L);
@@ -4201,6 +4257,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
   const authorNote = chat?.authorNote?.trim() && !chat.authorOff ? fill(chat.authorNote.trim(), c, p) : '';
   const steer = turnSteer && turnSteer.chat === chat && turnSteer.text?.trim() ? fill(turnSteer.text.trim(), c, p) : '';
   const T = blockTexts(c, p, memory, loreFor(c, p, chat, hist, opts.loreIdea || ''), chat), L = layoutFor(chat);
+  T.tracker = trkText(chat, hist);
   const B0 = L?.blocks || DEFAULT_BLOCKS(), B = (B0.some(b => b.key === 'charpost') ? B0 : [...B0, { id: 'b_charpost', key: 'charpost', on: true, role: 'system', place: 'order' }]).filter(b => blockIsOn(b, chat, L) || b.key === 'group'); // the group block follows the chat (it's empty outside groups)
   const chatAt = B.findIndex(b => b.key === 'chat');
   const textOf = b => b.key ? (T[b.key] || '') : fill((b.text || '').trim(), c, p);
@@ -4619,6 +4676,7 @@ function render() {
   const sc = $('scroller'), keep = toBottom || nearBottom() ? null : sc.scrollTop;
   toBottom = false; rendering = true;
   try { renderLog(); } finally { rendering = false; }
+  syncTrkPin();
   if (keep === null) scrollDown(); else sc.scrollTop = keep;
 }
 // Very long chats: only the newest messages are drawn; "Show earlier messages" adds more
@@ -4939,9 +4997,11 @@ const isAbort = e => e?.name === 'AbortError';
 function setBusy(on, live = false) {
   busy = on; $('chatAv').classList.toggle('live', on && live);
   abortCtl = on ? new AbortController() : null;
+  if (on && live) trkCtl?.abort(); // a new reply: a tracker update still running is dropped (the next one catches up)
   $('send').classList.toggle('stop', on); $('send').disabled = false;
   $('send').setAttribute('aria-label', on ? 'Stop' : 'Send');
   if (!on && !matchMedia('(pointer: coarse)').matches) $('input').focus(); // no auto keyboard on phones
+  if (!on && trkDue) { const ch = trkDue; trkDue = null; setTimeout(() => trkRun(ch), 300); }
   if (!on && autoMemDue) { const ch = autoMemDue; autoMemDue = null; setTimeout(() => maybeAutoMem(ch), 400); }
 }
 
@@ -5163,6 +5223,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   saveMsgs(s.chat, hist);
   if (sent.ctx) ctxSeen.set(s.chat.id, sent.ctx);
   if (autoMemOn(s.chat)) autoMemDue = s.chat; // checked once the whole turn is done (setBusy(false))
+  if (trkOn(s.chat)) trkDue = s.chat; // the tracker too
   const idx = hist.indexOf(into || msg);
   bubble.dataset.i = idx;
   if (dropped) {
@@ -5516,11 +5577,11 @@ async function resendFrom(i, text) {
 }
 
 // ---------- Alternative replies: ‹ › under every reply of the character ----------
-function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.t ? { t: m.t } : {}), ...(m.via ? { via: m.via } : {}), ...(m.note ? { note: m.note } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
+function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.t ? { t: m.t } : {}), ...(m.via ? { via: m.via } : {}), ...(m.note ? { note: m.note } : {}), ...(m.trk ? { trk: m.trk } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
 function selectAlt(m, k) {
   m.sel = k; const a = m.alts[k];
   m.content = a.content; if (a.t) m.t = a.t; // old versions without a time keep the message's
-  for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via', 'note']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
+  for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via', 'note', 'trk']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
 }
 const imagesOf = m => [m.img, ...(m.alts || []).map(a => a.img)].filter((x, i, arr) => x && arr.indexOf(x) === i);
 function addAltNav(bubble, m, i) {
@@ -9089,7 +9150,8 @@ async function runSummary(s, auto = false) {
   if (auto && cur === s) { live = addMemLine(null); if (nearBottom()) scrollDown(); }
   try {
     const out = await streamChat([{ role: 'system', content: fill(cfg.summaryPrompt, s.c, s.p) }, { role: 'user', content: ask }],
-      r => { if (cur === s) $('sumBtn').textContent = `${prev ? 'Updating' : 'Summarizing'}… ${r.length.toLocaleString()} characters`; }, { free: true, chat: s.chat, proxy: memProxy(s.chat) });
+      r => { if (cur === s) $('sumBtn').textContent = `${prev ? 'Updating' : 'Summarizing'}… ${r.length.toLocaleString()} characters`; }, { free: true, chat: s.chat, proxy: memProxy(s.chat), signal: abortCtl?.signal });
+    if (abortCtl?.signal.aborted) throw new DOMException('Stopped', 'AbortError'); // Stop: no half-written memory
     if (!out.trim()) throw new Error('the reply was empty');
     // the memory before this update is kept (the last 10), with the message it was written at: Undo, and going
     // back by itself when messages it covers are deleted
@@ -9168,6 +9230,186 @@ $('gMemProxyOn').onchange = () => { cfg.memProxyOn = $('gMemProxyOn').checked; i
 $('gMemProxy').onchange = () => { cfg.memProxyId = $('gMemProxy').value; saveCfg(); };
 $('csMemProxyOn').onchange = () => { if (!cur) return; const ch = cur.chat; ch.memProxyOn = $('csMemProxyOn').checked; if (ch.memProxyOn && !ch.memProxyId) ch.memProxyId = memProxy({ memProxyOn: true })?.id || ''; store.set('chats', chats); syncMemProxy(); };
 $('csMemProxy').onchange = () => { if (!cur) return; cur.chat.memProxyId = $('csMemProxy').value; cur.chat.memProxyOn = true; store.set('chats', chats); };
+
+// ---------- Scene tracker ----------
+// After every reply a short request writes down the scene as it is now (time, place, who is there…), one line per
+// field. It's kept on that reply (m.trk, and on its version: swipes and deletes take it along by themselves), sent
+// with the next request (the Tracker block) and shown under the pin above the text box. Off by default; per chat
+// (Chat settings → Story → Tracker) or for all chats (Settings → Memory).
+const TRK_FIELDS = [
+  { name: 'Time', hint: 'day, date if known, and time of day' },
+  { name: 'Location', hint: 'where exactly they are' },
+  { name: 'Weather', hint: 'weather and temperature, if it matters' },
+  { name: 'Present', hint: 'everyone in the scene' },
+  { name: 'Outfits', hint: 'what each one is wearing', per: true },
+  { name: 'Positions', hint: 'where each one is and their posture', per: true },
+  { name: 'Mood', hint: 'how each one feels', per: true },
+];
+const trkOn = chat => !!(chat?.trk ?? cfg.trkOn);
+const trkFields = chat => chat?.trkFields || TRK_FIELDS.map(f => ({ ...f, on: true }));
+const trkProxyOn = chat => !!(chat?.trkProxyOn ?? cfg.trkProxyOn);
+function trkProxy(chat) {
+  if (!trkProxyOn(chat)) return null;
+  const id = (chat?.trkProxyOn != null && chat.trkProxyId) || cfg.trkProxyId;
+  return cfg.proxies.find(x => x.id === id) || cfg.proxies[0] || null;
+}
+// the newest scene in these messages: { m, at }
+function trkLatest(hist) {
+  for (let i = hist.length - 1; i >= 0; i--) if (hist[i].trk) return { m: hist[i], at: i };
+  return null;
+}
+// the Tracker block of the prompt
+function trkText(chat, hist) {
+  if (!trkOn(chat)) return '';
+  const L = trkLatest(hist || []); if (!L) return '';
+  const lines = trkFields(chat).filter(f => f.on !== false && L.m.trk.fields[f.name]?.trim()).map(f => `${f.name}: ${L.m.trk.fields[f.name].trim()}`);
+  return lines.length ? BP('tracker.block')`--- Current scene ---\n${lines.join('\n')}` : '';
+}
+// a reply's scene goes on the message and on its version (alts)
+function setTrk(m, v) {
+  if (v) m.trk = v; else delete m.trk;
+  const a = m.alts?.[m.sel || 0]; if (a) { if (v) a.trk = v; else delete a.trk; }
+}
+let trkDue = null, trkCtl = null;
+// people in the scene: the user and the character(s)
+const trkPeople = s => [userName(s.p), ...(s.chat.group ? s.chat.group.members.map(id => chars.find(x => x.id === id)).filter(Boolean) : [s.c]).map(cn)];
+async function trkRun(chat, force = false) {
+  const s = cur; if (!s || s.chat !== chat || !trkOn(chat) || busy || trkCtl) return;
+  const hist = history;
+  let at = hist.length - 1; while (at >= 0 && (hist[at].role !== 'assistant' || hist[at].narr)) at--;
+  if (at < 0) return;
+  const m = hist[at]; if (m.trk && !force) return;
+  const fields = trkFields(chat).filter(f => f.on !== false && f.name?.trim()); if (!fields.length) return;
+  const prevL = trkLatest(hist.slice(0, at)), prev = (force && m.trk ? m.trk : prevL?.m.trk)?.fields || null;
+  const people = trkPeople(s);
+  const sys = BPS('tracker.system', `You keep track of the current scene in a roleplay. You get the fields to track, the scene as it was, and the newest messages. Write the scene as it is now, after the last message.\n\nRules:\n- Exactly one line per field, in the order given, as "Field: value". Nothing else.\n- Short values: a few words, at most one short sentence.\n- Change a value only when the story changed it. Otherwise repeat it exactly as it was.\n- Fields marked "per person": one entry for each person in the scene, as "Name: value; Name: value".\n- When the story doesn't say, make a sensible guess from what you know, or write "unknown".`);
+  const ask = BP('tracker.ask')`Fields:\n${fields.map(f => `- ${f.name}${f.per ? ' (per person)' : ''}${f.hint?.trim() ? `: ${f.hint.trim()}` : ''}`).join('\n')}\n\nPeople: ${people.join(', ')}\n\nThe scene as it was:\n${prev ? fields.map(f => `${f.name}: ${prev[f.name] || 'unknown'}`).join('\n') : '(nothing yet: work it out from the messages)'}\n\nThe newest messages:\n\n${transcriptOf(hist.slice(Math.max(0, at - 5), at + 1), s.c, s.p)}\n\n---\n\nWrite the scene as it is now.`;
+  const ctl = trkCtl = new AbortController(), alt = m.alts?.[m.sel || 0];
+  syncTrkPin();
+  try {
+    const out = await streamChat([{ role: 'system', content: sys }, { role: 'user', content: ask }], () => {}, { free: true, chat, proxy: trkProxy(chat), signal: ctl.signal });
+    if (ctl.signal.aborted) return;
+    const got = {};
+    for (const line of out.split('\n')) {
+      const x = line.replace(/^[\s>*\-•]+/, '').match(/^\**([^:*]{1,40}?)\**\s*:\s*\**\s*(.+)$/); if (!x) continue;
+      const f = fields.find(f => f.name.trim().toLowerCase() === x[1].trim().toLowerCase());
+      if (f && !(f.name in got)) got[f.name] = x[2].trim().replace(/\*+$/, '').trim();
+    }
+    if (!Object.keys(got).length) throw new Error('the reply had none of the fields');
+    const F = {}, was = {}, changed = [];
+    for (const f of fields) {
+      const v = got[f.name] ?? prev?.[f.name] ?? ''; if (v) F[f.name] = v;
+      if (prev && (prev[f.name] || '') !== v) { changed.push(f.name); was[f.name] = prev[f.name] || ''; }
+    }
+    // the reply may have been swiped meanwhile: the scene stays with the version it was written for
+    const v = { fields: F, changed, was, t: Date.now(), ...(prev ? {} : { first: true }) };
+    if (alt) alt.trk = v; if (!alt || m.alts[m.sel || 0] === alt) m.trk = v;
+    saveMsgs(chat, hist);
+  } catch (e) { if (!isAbort(e) && cur?.chat === chat) toast('Tracker update failed: ' + e.message); }
+  finally { if (trkCtl === ctl) trkCtl = null; syncTrkPin(); }
+}
+function syncTrkPin() {
+  const b = $('trkPin'), ch = cur?.chat, on = !!ch && trkOn(ch);
+  if (b.hidden !== !on) b.hidden = !on;
+  if (!on) return;
+  const L = trkLatest(history);
+  b.classList.toggle('new', !!L && (L.m.trk.changed?.length || L.m.trk.first) && L.m.trk.t > (ch.trkSeen || 0));
+  b.classList.toggle('live', !!trkCtl);
+}
+// a per-person value with only the people whose part changed in gold
+function trkValueHtml(v, was, changed) {
+  if (!changed) return escHtml(/^[^:;]{1,30}:/.test(v) ? String(v).split(/\s*;\s*/).join('\n') : v);
+  if (was == null || !/;/.test(v + was) && !/^[^:]{1,30}:/.test(v)) return `<span class="nw">${escHtml(v)}</span>`;
+  const parts = t => Object.fromEntries(String(t).split(/\s*;\s*/).map(x => { const k = x.indexOf(':'); return [k > 0 ? x.slice(0, k).trim().toLowerCase() : x, x]; }));
+  const old = parts(was);
+  return String(v).split(/\s*;\s*/).map(x => {
+    const k = x.indexOf(':'), key = k > 0 ? x.slice(0, k).trim().toLowerCase() : x;
+    if (old[key] === x) return escHtml(x);
+    return k > 0 ? `${escHtml(x.slice(0, k + 1))} <span class="nw">${escHtml(x.slice(k + 1).trim())}</span>` : `<span class="nw">${escHtml(x)}</span>`;
+  }).join('\n');
+}
+function openTracker() {
+  const ch = cur?.chat; if (!ch) return;
+  const L = trkLatest(history);
+  if (L) { ch.trkSeen = L.m.trk.t; store.set('chats', chats); syncTrkPin(); }
+  showSheet('', [], true);
+  const o = $('sheetOpts'); o.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'ms trk';
+  wrap.innerHTML = '<div class="trk-hd"><div class="ms-h">Scene</div><div class="ms-s"></div></div><div class="trk-list"></div><div class="ms-s ms-n"></div>';
+  const list = wrap.querySelector('.trk-list');
+  if (!L) {
+    wrap.querySelector('.ms-n').textContent = trkCtl ? 'Writing the scene…' : 'No scene yet: it\'s written after the next reply.';
+    const b = document.createElement('div'); b.className = 'ms-b';
+    b.innerHTML = '<span></span><button class="btn primary" type="button">Update now</button>';
+    const go = b.querySelector('button'); go.hidden = !!trkCtl || busy || !history.some(m => m.role === 'assistant');
+    go.onclick = () => { hideSheet(); trkRun(ch); };
+    wrap.append(b); o.append(wrap); return;
+  }
+  const T = L.m.trk, who = L.m.char ? cn(speakerChar(L.m)) : cn(cur.c);
+  wrap.querySelector('.ms-s').textContent = `after ${who}'s reply · ${hhmm(T.t)}`;
+  wrap.querySelector('.ms-n').textContent = (T.changed?.length ? 'New this turn in gold · ' : '') + 'tap a field to change it';
+  for (const f of trkFields(ch).filter(f => f.on !== false && f.name?.trim())) {
+    const r = document.createElement('div'); r.className = 'trk-row';
+    const b = document.createElement('b'), v = document.createElement('span');
+    b.textContent = f.name;
+    const val = T.fields[f.name] || '', isNew = T.changed?.includes(f.name);
+    v.innerHTML = trkValueHtml(val, T.was?.[f.name], isNew) || '<span style="opacity:.5">–</span>';
+    r.append(b, v); list.append(r);
+    r.onclick = () => {
+      if (r.querySelector('textarea')) return;
+      const ta = document.createElement('textarea'); ta.value = T.fields[f.name] || ''; ta.rows = 1;
+      const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+      ta.oninput = () => {
+        const nv = { ...T, fields: { ...T.fields, [f.name]: ta.value }, changed: (T.changed || []).filter(x => x !== f.name) };
+        if (!ta.value.trim()) delete nv.fields[f.name];
+        Object.assign(T, nv); setTrk(L.m, T); saveMsgs(ch, history); fit();
+      };
+      v.replaceWith(ta); fit(); ta.focus();
+    };
+  }
+  o.append(wrap);
+}
+$('trkPin').onclick = openTracker;
+// Chat settings → Story → Tracker
+function syncTrkPage() {
+  const ch = cur?.chat; if (!ch) return;
+  const on = trkOn(ch); $('csTrkOn').checked = on; $('csTrkMore').hidden = !on;
+  const box = $('csTrkFields'); box.innerHTML = '';
+  trkFields(ch).forEach((f, k) => {
+    const r = document.createElement('div'); r.className = 'line trk-f';
+    const n = document.createElement('span'); n.textContent = f.name || 'Field';
+    if (f.own) { const sm = document.createElement('small'); sm.textContent = ' · your own'; n.append(sm); }
+    const t = document.createElement('input'); t.type = 'checkbox'; t.className = 'tgl'; t.checked = f.on !== false; t.setAttribute('aria-label', f.name);
+    t.onchange = () => { const F = ch.trkFields = trkFields(ch); F[k].on = t.checked; store.set('chats', chats); };
+    r.append(n);
+    if (f.own) { const x = document.createElement('button'); x.type = 'button'; x.className = 'trk-x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove ' + f.name);
+      x.onclick = () => { if (!confirm(`Remove the field "${f.name}"?`)) return; const F = ch.trkFields = trkFields(ch); F.splice(k, 1); store.set('chats', chats); syncTrkPage(); }; r.append(x); }
+    r.append(t); box.append(r);
+  });
+  const pOn = trkProxyOn(ch); $('csTrkProxyOn').checked = pOn; $('csTrkProxyRow').hidden = !pOn;
+  fillMemProxy($('csTrkProxy'), trkProxy(ch)?.id);
+}
+$('csTrkOn').onchange = () => { if (!cur) return; cur.chat.trk = $('csTrkOn').checked; store.set('chats', chats); syncTrkPage(); syncTrkPin(); };
+$('csTrkAdd').onclick = () => {
+  if (!cur) return; const ch = cur.chat;
+  const name = prompt('Field name (e.g. Hunger, Money, Injuries)')?.trim(); if (!name) return;
+  const F = ch.trkFields = trkFields(ch);
+  if (F.some(f => f.name.toLowerCase() === name.toLowerCase())) return toast('There is a field with that name already');
+  const hint = prompt('What should it keep track of? (optional)', '')?.trim() || '';
+  const per = confirm('One entry for each person? (OK = per person, Cancel = one for the scene)');
+  F.push({ name, hint, per, on: true, own: true }); store.set('chats', chats); syncTrkPage();
+};
+$('csTrkProxyOn').onchange = () => { if (!cur) return; const ch = cur.chat; ch.trkProxyOn = $('csTrkProxyOn').checked; if (ch.trkProxyOn && !ch.trkProxyId) ch.trkProxyId = trkProxy({ trkProxyOn: true })?.id || ''; store.set('chats', chats); syncTrkPage(); };
+$('csTrkProxy').onchange = () => { if (!cur) return; cur.chat.trkProxyId = $('csTrkProxy').value; cur.chat.trkProxyOn = true; store.set('chats', chats); };
+// Settings → Memory: for all chats
+function syncTrkSettings() {
+  $('gTrkOn').checked = !!cfg.trkOn; $('gTrkProxyOnRow').hidden = !cfg.trkOn;
+  $('gTrkProxyOn').checked = !!cfg.trkProxyOn; $('gTrkProxyRow').hidden = !cfg.trkOn || !cfg.trkProxyOn;
+  fillMemProxy($('gTrkProxy'), cfg.trkProxyId);
+}
+$('gTrkOn').onchange = () => { cfg.trkOn = $('gTrkOn').checked; saveCfg(); syncTrkSettings(); syncTrkPin(); };
+$('gTrkProxyOn').onchange = () => { cfg.trkProxyOn = $('gTrkProxyOn').checked; if (cfg.trkProxyOn && !cfg.trkProxyId) cfg.trkProxyId = $('gTrkProxy').value; saveCfg(); syncTrkSettings(); };
+$('gTrkProxy').onchange = () => { cfg.trkProxyId = $('gTrkProxy').value; saveCfg(); };
 
 // ---------- Automatic memory ----------
 // On per chat (or for all chats in Settings → Memory). When: the context is almost full (the default: only once
@@ -9325,6 +9567,7 @@ function setCsTab(t) {
   for (const p of document.querySelectorAll('#csBody .cs-pane')) p.hidden = p !== pane;
   if (!sub) syncCsRows();
   if (t === 10) onMemPage();
+  if (t === 14) syncTrkPage();
   $('csBody').scrollTop = 0;
   requestAnimationFrame(() => autosizeAll(document.querySelector(`#csBody .cs-pane[data-t="${csTab}"]`)));
 }
@@ -9337,6 +9580,7 @@ function syncCsRows() {
   const k = n => n >= 1000 ? (Math.round(n / 100) / 10).toLocaleString() + 'k' : n.toLocaleString();
   const w = (ch.memory?.trim().match(/\S+/g) || []).length;
   set('crMem', w ? `${w.toLocaleString()} words` : 'empty', false);
+  set('crTrk', trkOn(ch) ? 'on' : 'off', 'trk' in ch && ch.trk !== !!cfg.trkOn);
   const books = (ch.lorebooks || []).map(id => lorebooks.find(b => b.id === id)?.name).filter(Boolean);
   set('crLore', books.length ? books.join(', ') : 'none', false);
   const after = $('csReachAfter').querySelector(`option[value="${ch.reachAfter || 180}"]`)?.textContent || '';
@@ -9703,7 +9947,7 @@ function syncStRows() {
   set('srBackup', ''); set('srApp', '');
 }
 function openSettings(page = 'main') {
-  syncVecSettings(); syncMemProxy(); renderRules(); renderLayoutBox($('gLayoutBox'), 'global'); renderCsVars(true);
+  syncVecSettings(); syncMemProxy(); syncTrkSettings(); renderRules(); renderLayoutBox($('gLayoutBox'), 'global'); renderCsVars(true);
   syncDebug(); renderStyles(); renderPromptBox($('gPromptBox'), 'global');
   loadFonts(Object.keys(FONTS));
   renderProxyBoxes(); syncGenSummaries();
@@ -10974,13 +11218,13 @@ $('scroller').addEventListener('scroll', syncToBottom, { passive: true });
   const row = $('toolsRow'), chat = $('chat');
   const sync = () => {
     // it floats only on its own: with the author's note, a picture to send or the writing-help bar open, it sits below them as before
-    const on = (!$('grpBar').hidden || [...$('chipsRow').children].some(x => !x.hidden)) && $('anPanel').hidden && $('giPanel').hidden && $('helpBar').hidden && $('nvPanel').hidden && $('steerPanel').hidden && $('narrBar').hidden, h = on ? row.offsetHeight : 0, atEnd = nearBottom();
+    const on = (!$('grpBar').hidden || !$('trkPin').hidden || [...$('chipsRow').children].some(x => !x.hidden)) && $('anPanel').hidden && $('giPanel').hidden && $('helpBar').hidden && $('nvPanel').hidden && $('steerPanel').hidden && $('narrBar').hidden, h = on ? row.offsetHeight : 0, atEnd = nearBottom();
     row.classList.toggle('float', on); chat.classList.toggle('tools-float', on);
     chat.style.setProperty('--tools-h', h + 'px'); row.style.setProperty('--tools-h', h + 'px');
     if (atEnd) scrollDown();
   };
   new ResizeObserver(sync).observe(row);
-  for (const id of ['grpBar', 'anPanel', 'giPanel', 'helpBar', 'nvPanel', 'steerPanel', 'narrBar', 'chipsRow']) new MutationObserver(sync).observe($(id), { attributes: true, subtree: id === 'chipsRow', attributeFilter: ['hidden'] });
+  for (const id of ['grpBar', 'trkPin', 'anPanel', 'giPanel', 'helpBar', 'nvPanel', 'steerPanel', 'narrBar', 'chipsRow']) new MutationObserver(sync).observe($(id), { attributes: true, subtree: id === 'chipsRow', attributeFilter: ['hidden'] });
 }
 new ResizeObserver(syncToBottom).observe($('log'));
 new ResizeObserver(syncToBottom).observe($('scroller'));
