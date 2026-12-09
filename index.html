@@ -343,6 +343,7 @@
   .h-pics[aria-checked=true] { background: var(--accent); border-color: var(--accent); }
   .h-pics[aria-checked=true]::after { left: 14px; background: var(--on-accent); }
   .h-card.with-pic { flex-direction: row; align-items: flex-end; justify-content: flex-start; gap: 12px; }
+  .h-card.with-pic > span:not(.h-av) { flex: 1; min-width: 0; } /* a long name ends in … instead of running under the next card */
   .h-card .h-av { flex: none; width: 44px; height: 44px; border-radius: 50%; font-size: 17px; }
   .h-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
   .h-row::-webkit-scrollbar { display: none; }
