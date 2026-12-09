@@ -1819,6 +1819,7 @@
         <textarea id="memory" placeholder="A summary of what happened so far, or things the character should always remember."></textarea>
       </details>
       <div class="actions" id="sumActs" style="align-items:center" hidden><button class="btn primary" type="button" id="sumBtn" style="padding:10px 18px">Summarize</button><button class="btn" type="button" id="memUndo" hidden>Undo</button><span class="hint" id="memUndoWhen" style="margin:0;white-space:nowrap"></span></div>
+      <div class="line"><span>Proxy</span><select id="csMemProxy" class="pick-sel"></select></div>
       <details class="edf" id="sumFold">
         <summary>Memory prompt</summary>
         <textarea id="sumPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
@@ -2180,6 +2181,7 @@ Empty = send everything.</div>
     <div class="card">
       <div class="line" style="margin-top:4px"><span>Update memory by itself in all chats</span><input type="checkbox" class="tgl" data-k="autoMem"></div>
       <div class="hint">When the context is almost full (or every few messages); per chat in Chat settings → Story → Memory.</div>
+      <div class="line"><span>Proxy</span><select id="gMemProxy" class="pick-sel"></select></div>
       <label class="f" for="gSumPrompt" style="margin-top:12px">Memory prompt</label>
       <textarea id="gSumPrompt" data-k="summaryPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
       <div class="hint">Used by Summarize in every chat (Chat settings → Story → Memory).</div>
@@ -4952,7 +4954,7 @@ let lastFilter = ''; // set when the last reply was cut off by a filter partway
 let lastDropped = ''; // set when the connection failed partway through a reply (opts.keepPartial): the error message
 // opts: { onThink(text, done), free: true = no max length (summaries, generators) }
 async function streamChat(messages, onText, opts = {}) {
-  const a = api(opts.chat ?? cur?.chat), g = gen(opts.chat ?? cur?.chat);
+  const a = opts.proxy ? clean(opts.proxy) : api(opts.chat ?? cur?.chat), g = gen(opts.chat ?? cur?.chat); // opts.proxy: another proxy (memory)
   const body = { model: a.model, messages, stream: true };
   if (g.temperature !== undefined) body.temperature = g.temperature; // Model default: none sent
   const route = routeBody(a); if (route) body.provider = route;
@@ -9078,7 +9080,7 @@ async function runSummary(s, auto = false) {
   if (auto && cur === s) { live = addMemLine(null); if (nearBottom()) scrollDown(); }
   try {
     const out = await streamChat([{ role: 'system', content: fill(cfg.summaryPrompt, s.c, s.p) }, { role: 'user', content: ask }],
-      r => { if (cur === s) $('sumBtn').textContent = `${prev ? 'Updating' : 'Summarizing'}… ${r.length.toLocaleString()} characters`; }, { free: true });
+      r => { if (cur === s) $('sumBtn').textContent = `${prev ? 'Updating' : 'Summarizing'}… ${r.length.toLocaleString()} characters`; }, { free: true, chat: s.chat, proxy: memProxy(s.chat) });
     if (!out.trim()) throw new Error('the reply was empty');
     // one step back: Undo puts this memory (and how far it went) back
     s.chat.memPrev = { text: s.chat.memory || '', upTo: s.chat.summarizedUpTo || 0, t: s.chat.memT || 0 };
@@ -9106,6 +9108,26 @@ function memUndo() {
 }
 $('memUndo').onclick = memUndo;
 const hhmm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+// Memory can use its own proxy (a cheaper or faster model): Settings → Memory for all chats, or per chat.
+// chat.memProxyId: '' = as in Settings, '=' = the chat's own proxy, or a proxy id. null = the chat's proxy.
+function memProxy(chat) {
+  const id = chat?.memProxyId || cfg.memProxyId || '';
+  return id && id !== '=' ? cfg.proxies.find(x => x.id === id) || null : null;
+}
+function fillMemProxy(sel, val, first) {
+  sel.innerHTML = '';
+  for (const [v, t] of [...first, ...cfg.proxies.map(pr => [pr.id, pr.name || 'Unnamed'])]) { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.append(o); }
+  sel.value = [...sel.options].some(o => o.value === val) ? val : first[0][0];
+}
+function syncMemProxy() {
+  fillMemProxy($('gMemProxy'), cfg.memProxyId || '', [['', 'Same as the chat']]);
+  const ch = cur?.chat; if (!ch) return;
+  const g = cfg.proxies.find(x => x.id === cfg.memProxyId);
+  fillMemProxy($('csMemProxy'), ch.memProxyId || '', g ? [['', `${g.name || 'Unnamed'} (Settings)`], ['=', 'Same as the chat']] : [['', 'Same as the chat']]);
+}
+$('gMemProxy').onchange = () => { cfg.memProxyId = $('gMemProxy').value; saveCfg(); syncMemProxy(); };
+$('csMemProxy').onchange = () => { if (!cur) return; cur.chat.memProxyId = $('csMemProxy').value; store.set('chats', chats); };
 
 // ---------- Automatic memory ----------
 // On per chat (or for all chats in Settings → Memory). When: the context is almost full (the default: only once
@@ -9204,6 +9226,7 @@ function openMemDiff() {
 // Memory page: the Automatic section
 function syncAutoMem() {
   const ch = cur?.chat; if (!ch) return;
+  syncMemProxy();
   const on = autoMemOn(ch), limit = gen(ch).contextSize, ctxMode = autoMemWhen(ch) === 'ctx', N = autoMemN(ch);
   $('csAutoMem').checked = on; $('csAutoWhen').value = autoMemWhen(ch);
   if (document.activeElement !== $('csAutoN')) $('csAutoN').value = N;
@@ -9640,7 +9663,7 @@ function syncStRows() {
   set('srBackup', ''); set('srApp', '');
 }
 function openSettings(page = 'main') {
-  syncVecSettings(); renderRules(); renderLayoutBox($('gLayoutBox'), 'global'); renderCsVars(true);
+  syncVecSettings(); syncMemProxy(); renderRules(); renderLayoutBox($('gLayoutBox'), 'global'); renderCsVars(true);
   syncDebug(); renderStyles(); renderPromptBox($('gPromptBox'), 'global');
   loadFonts(Object.keys(FONTS));
   renderProxyBoxes(); syncGenSummaries();
