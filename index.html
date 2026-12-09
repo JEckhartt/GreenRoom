@@ -3494,7 +3494,9 @@ function applyLook(force = false) {
 function matchNative() {
   const P = window.Capacitor?.Plugins; if (!P) return;
   const dark = isDark();
-  P.Keyboard?.setStyle?.({ style: dark ? 'DARK' : 'LIGHT' }).catch?.(() => {});
+  // the keyboard: when the app and the phone agree (both dark or both light) iOS draws its own keyboard, the same as other apps;
+  // forcing a style gives the older, greyer dark keyboard, so it's only forced when the app's theme differs from the phone's
+  P.Keyboard?.setStyle?.({ style: dark === darkMQ.matches ? 'DEFAULT' : dark ? 'DARK' : 'LIGHT' }).catch?.(() => {});
   P.StatusBar?.setStyle?.({ style: dark ? 'DARK' : 'LIGHT' }).catch?.(() => {});
 }
 darkMQ.addEventListener?.('change', applyLook);
