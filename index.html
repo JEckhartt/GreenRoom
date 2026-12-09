@@ -1818,12 +1818,10 @@
       <details class="pitem fold" id="memTextFold"><summary><span class="pname" id="memTextSum">Memory text</span></summary>
         <textarea id="memory" placeholder="A summary of what happened so far, or things the character should always remember."></textarea>
       </details>
-      <div class="hint">Sent with every message in this chat. Summarize fills it; Update memory adds what happened since. Edit it freely.</div>
       <div class="actions" id="sumActs" style="align-items:center" hidden><button class="btn primary" type="button" id="sumBtn" style="padding:10px 18px">Summarize</button><button class="btn" type="button" id="memUndo" hidden>Undo</button><span class="hint" id="memUndoWhen" style="margin:0;white-space:nowrap"></span></div>
       <details class="edf" id="sumFold">
         <summary>Memory prompt</summary>
         <textarea id="sumPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
-        <div class="hint">Shared by all chats. Once it's filled in, the Summarize button appears.</div>
         <div class="actions"><button class="btn" type="button" id="sumExample">Use the GreenRoom memory prompt</button></div>
       </details>
     </div>
@@ -1833,7 +1831,7 @@
       <div class="line" id="csAutoWhenRow"><span>When</span>
         <select id="csAutoWhen" class="pick-sel"><option value="ctx">When the context is almost full</option><option value="n">Every few messages</option></select></div>
       <div class="line" id="csAutoNRow"><span>Every</span><span class="auto-n"><input id="csAutoN" type="number" inputmode="numeric" min="2" step="1"><span>messages</span></span></div>
-      <div class="hint" id="csAutoState"></div>
+      <div class="hint" id="csAutoState" hidden></div>
     </div>
   </div>
   <div class="page-inner cs-pane" data-t="11" data-up="0" data-title="Lorebooks" hidden>
