@@ -247,6 +247,11 @@
   .dp-r[aria-checked="true"] .rad { border: 6px solid var(--accent); }
   .dp-r small { margin-left: auto; color: var(--ink-soft); font-size: 12px; }
   .dp-go { margin-top: 14px; }
+  #sheet.bottom .dp-head { padding: 14px 18px 2px; }
+  #sheet.bottom .dp-k { margin: 14px 18px 2px; }
+  #sheet.bottom .dp-r { padding: 11px 18px; }
+  #sheet.bottom .dp-go { width: calc(100% - 36px); margin: 16px 18px calc(14px + env(safe-area-inset-bottom)); }
+  #sheet.bottom:has(.dp-go) #sheetCancel { display: none; }
   .nv-go { display: block; width: 100%; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font: 600 15px 'Inter', system-ui, sans-serif; padding: 11px; margin-top: 10px; cursor: pointer; }
   #steerText { background: none !important; }
   /* Narrator: a line from the story itself, centered between two dividers; the text box shows when you write one */
@@ -11625,7 +11630,7 @@ function versionWith(i, bubble) {
     const prompts = [['=', promptNameFor(chat)], ...promptLib().filter(x => x.id !== curPrompt).map(x => [x.id, x.name || 'Unnamed prompt'])];
     const layouts = [['=', layoutFor(chat)?.name || 'Standard'], ...(curLayout ? [[null, 'Standard']] : []), ...layoutList().filter(l => l.id !== curLayout).map(l => [l.id, l.name || 'Layout'])];
     const pick = { prompt: '=', layout: '=' };
-    showSheet('', []);
+    showSheet('', [], true); // a bottom sheet, like the persona picker
     const head = document.createElement('div'); head.className = 'dp-head';
     const t = document.createElement('b'); t.textContent = name;
     const back = document.createElement('button'); back.type = 'button'; back.className = 'dp-back'; back.textContent = '‹ Proxies';
@@ -11653,7 +11658,7 @@ function versionWith(i, bubble) {
     };
     $('sheetOpts').append(head, ...group('prompt', 'Prompt', prompts), ...group('layout', 'Layout', layouts), go);
   };
-  const openList = () => showSheet('Different proxy…', list.map(x => ({ label: x.name || 'Unnamed', onClick: () => setTimeout(() => pickPrompt(x.id), 250) })));
+  const openList = () => showSheet('Different proxy…', list.map(x => ({ label: x.name || 'Unnamed', onClick: () => setTimeout(() => pickPrompt(x.id), 250) })), true);
   openList();
 }
 
