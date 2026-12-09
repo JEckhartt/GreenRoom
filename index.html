@@ -237,8 +237,6 @@
   .nv-chips .nv-add { color: var(--accent-ink); border-color: var(--accent); min-width: 34px; }
   .nv-chips input { width: 160px; color: var(--ink); border: 1px dashed var(--accent); font-size: 16px; padding: 3px 12px; outline: none; cursor: text; -webkit-user-select: text; user-select: text; }
   .nv-del { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 3; white-space: nowrap; border: 1px solid var(--menu-edge, transparent); background: var(--menu-bg, #2a2a2a); color: #e5484d; border-radius: 10px; padding: 7px 14px; font: 14px 'Inter', system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.3); cursor: pointer; }
-  .nv-pick { margin: 2px 0 8px; }
-  .nv-pick select { max-width: 64%; text-overflow: ellipsis; }
   .nv-go { display: block; width: 100%; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font: 600 15px 'Inter', system-ui, sans-serif; padding: 11px; margin-top: 10px; cursor: pointer; }
   #steerText { background: none !important; }
   /* Narrator: a line from the story itself, centered between two dividers; the text box shows when you write one */
@@ -1671,8 +1669,6 @@
       <div class="anrow"><b>New version</b><button type="button" id="nvClose">Close</button></div>
       <textarea id="nvText" rows="2" placeholder="How should it be different?" aria-label="How should the new version be different?"></textarea>
       <div class="nv-chips" id="nvChips"></div>
-      <div class="anrow nv-pick"><label for="nvProxy">Proxy</label><select id="nvProxy"></select></div>
-      <div class="anrow nv-pick"><label for="nvPrompt">Prompt</label><select id="nvPrompt"></select></div>
       <div class="hint">Only this version gets it; nothing stays in the chat or in later replies. Long press an option to delete it.</div>
       <button type="button" class="nv-go" id="nvGo">Write</button>
     </div>
@@ -4803,7 +4799,7 @@ async function requestImageOnce(prompt, modalities, a = imgApi(), aspect = '') {
 // Saved proxies; the open chat may pick its own, otherwise the globally active one is used
 const proxyList = kind => kind === 'img' ? cfg.imgProxies : cfg.proxies;
 const proxyKey = kind => kind === 'img' ? 'imgProxyId' : 'proxyId';
-// While one version is written with another proxy or prompt (long press › → Proxy / Prompt); only for that chat
+// While one version is written with another proxy or prompt ("Different proxy…"); only for that chat
 let turnOverride = null; // { chat, proxyId, promptSel }
 let turnSteer = null; // { chat, text, label }: a note for this reply only (label: shown under the version it made)
 function proxyFor(kind, chat = cur?.chat) {
@@ -5099,7 +5095,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   }
   const dropped = lastDropped; // read now: later requests (pictures) reset it
   let imgPrompt = tagPrompt(reply);
-  if (lastFilter && here()) addBubble('err', `Cut off by the provider's filter (${lastFilter}): what was written before that is kept. Try again, or long press › to write it with another proxy.`);
+  if (lastFilter && here()) addBubble('err', `Cut off by the provider's filter (${lastFilter}): what was written before that is kept. Try again, or long press › → Different proxy… to use another model.`);
   let msg = { role: 'assistant', content: applyRules(visible(reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
   if (lastUsage) { msg.usage = lastUsage; sent.usage = lastUsage; }
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
@@ -5479,7 +5475,10 @@ function addAltNav(bubble, m, i) {
   next.setAttribute('aria-label', k < n - 1 ? 'Next reply' : 'Write another reply'); next.disabled = busy;
   if (k === n - 1 && i !== history.length - 1) next.hidden = true; // a new version only of the newest message
   next.onclick = () => { if (next.dataset.long) return delete next.dataset.long; if (busy) return; if (k < n - 1) { selectAlt(m, k + 1); saveMsgs(cur.chat, history, true); render(); } else anotherReply(i, bubble); };
-  if (k === n - 1) holdToOpen(next, () => { if (!busy && i === history.length - 1) openNewVersion(i, bubble); }); // long press: a new version with a note
+  if (k === n - 1) holdToOpen(next, () => { // long press: Different proxy… or New version (with a note)
+    if (busy || i !== history.length - 1) return;
+    showSheet('', [{ label: 'Different proxy…', onClick: () => setTimeout(() => versionWith(i, bubble), 250) }, { label: 'New version', onClick: () => openNewVersion(i, bubble) }]);
+  });
   nav.append(prev, lab, next);
   const vn = (m.alts?.[k] || m).note;
   if (vn) { const d = document.createElement('div'); d.className = 'vnote'; d.innerHTML = '<span class="k">With note</span> · <span class="t"></span>'; d.querySelector('.t').textContent = vn; bubble.append(d); }
@@ -10487,20 +10486,9 @@ function openNewVersion(i, bubble) {
   if (!cur) return;
   $('anPanel').hidden = true; $('giPanel').hidden = true;
   nvFor = { i, bubble, chatId: cur.chat.id };
-  $('nvText').value = ''; renderQuickNotes(); fillNvPicks();
+  $('nvText').value = ''; renderQuickNotes();
   $('nvPanel').hidden = false; $('chat').classList.add('nv-open'); syncTools();
   requestAnimationFrame(() => $('nvText').focus());
-}
-// Proxy and Prompt for this version only: they start on the chat's own; the chat's settings never change
-function fillNvPicks() {
-  const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
-  const curProxy = proxyFor('chat', cur.chat).id, curPrompt = cur.chat && 'prompt' in cur.chat ? cur.chat.promptSel : cfg.promptSel;
-  const px = $('nvProxy'), pr = $('nvPrompt');
-  px.replaceChildren(...proxyList('chat').map(x => opt(x.id, (x.name || 'Unnamed') + (x.model ? ` · ${x.model}` : '') + (x.id === curProxy ? ' (this chat)' : ''))));
-  px.value = curProxy; px.closest('.nv-pick').hidden = proxyList('chat').length < 2;
-  pr.replaceChildren(opt('', `${promptNameFor(cur.chat)} (this chat)`), ...promptLib().filter(x => x.id !== curPrompt).map(x => opt(x.id, x.name || 'Unnamed prompt')));
-  pr.value = ''; pr.closest('.nv-pick').hidden = pr.options.length < 2;
-  nvFor.proxy0 = curProxy;
 }
 function closeNewVersion() { $('nvPanel').hidden = true; $('chat').classList.remove('nv-open'); nvFor = null; document.activeElement?.blur(); syncTools(); }
 function renderQuickNotes() {
@@ -10546,13 +10534,11 @@ document.addEventListener('pointerdown', e => {
 $('nvClose').onclick = closeNewVersion;
 $('nvGo').onclick = () => {
   const note = $('nvText').value.trim(), f = nvFor;
-  const proxyId = $('nvProxy').value, promptSel = $('nvPrompt').value;
-  const override = f && (proxyId && proxyId !== f.proxy0 || promptSel) ? { proxyId: proxyId || f.proxy0, ...(promptSel ? { promptSel } : {}) } : null;
-  if (!note && !override) return $('nvText').focus();
+  if (!note) return $('nvText').focus();
   closeNewVersion();
   if (!f || cur?.chat.id !== f.chatId || busy) return;
   const bubble = f.bubble.isConnected ? f.bubble : $('log').querySelector(`.msg[data-i="${f.i}"]`);
-  if (bubble && history[f.i]) anotherReply(f.i, bubble, '', override, note);
+  if (bubble && history[f.i]) anotherReply(f.i, bubble, '', null, note);
 };
 $('nvText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); $('nvGo').click(); } });
 
@@ -11615,6 +11601,21 @@ async function openSent(i) {
   openView('sentView');
 }
 $('sentCopy').onclick = () => navigator.clipboard?.writeText(sentText).then(() => toast('Copied'), () => toast('Could not copy'));
+
+// ---------- Different proxy…: another version of a reply with another proxy and/or prompt ----------
+// The chat's own settings stay; the version shows which proxy · prompt made it next to ‹ 2/3 ›
+function versionWith(i, bubble) {
+  if (!cur) return;
+  const curProxy = proxyFor('chat', cur.chat).id, list = proxyList('chat');
+  const pickPrompt = proxyId => {
+    const curPrompt = cur.chat && 'prompt' in cur.chat ? cur.chat.promptSel : cfg.promptSel;
+    showSheet('…and the prompt', [
+      { label: `Same prompt (${promptNameFor(cur.chat)})`, onClick: () => anotherReply(i, bubble, '', { proxyId }) },
+      ...promptLib().filter(x => x.id !== curPrompt).map(x => ({ label: x.name || 'Unnamed prompt', onClick: () => anotherReply(i, bubble, '', { proxyId, promptSel: x.id }) })),
+    ]);
+  };
+  showSheet('Different proxy…', list.map(x => ({ label: (x.name || 'Unnamed') + (x.model ? ` · ${x.model}` : '') + (x.id === curProxy ? ' (this chat)' : ''), onClick: () => setTimeout(() => pickPrompt(x.id), 250) })));
+}
 
 // ---------- Edit a story: title, names, cover style and the text of every chapter ----------
 let seStory = null, seBody = null;
