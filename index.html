@@ -237,6 +237,16 @@
   .nv-chips .nv-add { color: var(--accent-ink); border-color: var(--accent); min-width: 34px; }
   .nv-chips input { width: 160px; color: var(--ink); border: 1px dashed var(--accent); font-size: 16px; padding: 3px 12px; outline: none; cursor: text; -webkit-user-select: text; user-select: text; }
   .nv-del { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 3; white-space: nowrap; border: 1px solid var(--menu-edge, transparent); background: var(--menu-bg, #2a2a2a); color: #e5484d; border-radius: 10px; padding: 7px 14px; font: 14px 'Inter', system-ui, sans-serif; box-shadow: 0 8px 24px rgba(0,0,0,.3); cursor: pointer; }
+  /* Different proxy…: prompt and layout for this version, as two pick-one lists */
+  .dp-head { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 4px 0; }
+  .dp-head b { font: 600 16px 'Inter', system-ui, sans-serif; color: var(--ink); }
+  .dp-back { border: 0; background: none; color: var(--accent-ink); font: 600 14px 'Inter', system-ui, sans-serif; cursor: pointer; padding: 2px 0; }
+  .dp-k { font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); margin: 14px 4px 2px; }
+  #sheetOpts .dp-r { display: flex; align-items: center; gap: 12px; }
+  .dp-r .rad { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--ink-soft); flex: none; box-sizing: border-box; }
+  .dp-r[aria-checked="true"] .rad { border: 6px solid var(--accent); }
+  .dp-r small { margin-left: auto; color: var(--ink-soft); font-size: 12px; }
+  .dp-go { margin-top: 14px; }
   .nv-go { display: block; width: 100%; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font: 600 15px 'Inter', system-ui, sans-serif; padding: 11px; margin-top: 10px; cursor: pointer; }
   #steerText { background: none !important; }
   /* Narrator: a line from the story itself, centered between two dividers; the text box shows when you write one */
@@ -3843,6 +3853,7 @@ const layoutList = () => cfg.layouts || (cfg.layouts = []);
 // A chat with its own system prompt (Same as Settings off in Chat settings → Prompt & layout) also has its own layout and its own
 // block switches (chat.blockOn[layoutId][blockId]); with Global on it uses Settings' layout as it is
 function layoutFor(chat) {
+  if (turnOverride && 'layoutId' in turnOverride && chat === turnOverride.chat) return layoutList().find(l => l.id === turnOverride.layoutId) || null; // Different proxy…: this version only
   const id = chat && 'layoutId' in chat ? chat.layoutId : cfg.layoutId; // only set while Global is off (switching it on puts it aside)
   return layoutList().find(l => l.id === id) || null;
 }
@@ -4799,7 +4810,7 @@ async function requestImageOnce(prompt, modalities, a = imgApi(), aspect = '') {
 const proxyList = kind => kind === 'img' ? cfg.imgProxies : cfg.proxies;
 const proxyKey = kind => kind === 'img' ? 'imgProxyId' : 'proxyId';
 // While one version is written with another proxy or prompt ("Different proxy…"); only for that chat
-let turnOverride = null; // { chat, proxyId, promptSel }
+let turnOverride = null; // { chat, proxyId, promptSel, layoutId }
 let turnSteer = null; // { chat, text, label }: a note for this reply only (label: shown under the version it made)
 function proxyFor(kind, chat = cur?.chat) {
   const list = proxyList(kind), k = proxyKey(kind);
@@ -5069,7 +5080,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   const here = () => cur?.chat.id === s.chat.id;
   const pr = proxyFor('chat', s.chat);
   const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptNameFor(s.chat), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo, vec: lastVecInfo, ctx: lastCtxInfo };
-  const via = turnOverride ? `${pr.name || 'Proxy'} · ${promptNameFor(s.chat)}` : '';
+  const via = turnOverride ? [pr.name || 'Proxy', promptNameFor(s.chat), ...('layoutId' in turnOverride ? [layoutFor(s.chat)?.name || 'Standard'] : [])].join(' · ') : '';
   const vnote = turnSteer?.label && turnSteer.chat === s.chat ? turnSteer.text.trim() : '';
   clearErrs(); startFollow();
   // How new messages appear: Slide up = you watch it being written; Appear / Fade in = written out of sight
@@ -11607,14 +11618,43 @@ $('sentCopy').onclick = () => navigator.clipboard?.writeText(sentText).then(() =
 function versionWith(i, bubble) {
   if (!cur) return;
   const list = proxyList('chat');
+  // a proxy tapped: one sheet with its prompt and layout, both on what this chat uses; Write sends it
   const pickPrompt = proxyId => {
-    const curPrompt = cur.chat && 'prompt' in cur.chat ? cur.chat.promptSel : cfg.promptSel;
-    showSheet('…and the prompt', [
-      { label: `Same prompt (${promptNameFor(cur.chat)})`, onClick: () => anotherReply(i, bubble, '', { proxyId }) },
-      ...promptLib().filter(x => x.id !== curPrompt).map(x => ({ label: x.name || 'Unnamed prompt', onClick: () => anotherReply(i, bubble, '', { proxyId, promptSel: x.id }) })),
-    ]);
+    const chat = cur.chat, name = list.find(x => x.id === proxyId)?.name || 'Unnamed';
+    const curPrompt = chat && 'prompt' in chat ? chat.promptSel : cfg.promptSel, curLayout = layoutFor(chat)?.id ?? null;
+    const prompts = [['=', promptNameFor(chat)], ...promptLib().filter(x => x.id !== curPrompt).map(x => [x.id, x.name || 'Unnamed prompt'])];
+    const layouts = [['=', layoutFor(chat)?.name || 'Standard'], ...(curLayout ? [[null, 'Standard']] : []), ...layoutList().filter(l => l.id !== curLayout).map(l => [l.id, l.name || 'Layout'])];
+    const pick = { prompt: '=', layout: '=' };
+    showSheet('', []);
+    const head = document.createElement('div'); head.className = 'dp-head';
+    const t = document.createElement('b'); t.textContent = name;
+    const back = document.createElement('button'); back.type = 'button'; back.className = 'dp-back'; back.textContent = '‹ Proxies';
+    back.onclick = () => { hideSheet(); setTimeout(openList, 250); };
+    head.append(t, back);
+    const group = (key, title, rows) => {
+      if (rows.length < 2) return [];
+      const k = document.createElement('div'); k.className = 'dp-k'; k.textContent = title;
+      const btns = rows.map(([v, label], n) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'opt dp-r'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(!n));
+        const r = document.createElement('span'); r.className = 'rad'; b.append(r, label);
+        if (!n) { const sm = document.createElement('small'); sm.textContent = 'this chat'; b.append(sm); }
+        b.onclick = () => { pick[key] = v; for (const x of btns) x.setAttribute('aria-checked', String(x === b)); };
+        return b;
+      });
+      return [k, ...btns];
+    };
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'nv-go dp-go'; go.textContent = `Write with ${name}`;
+    go.onclick = () => {
+      hideSheet();
+      const o = { proxyId };
+      if (pick.prompt !== '=') o.promptSel = pick.prompt;
+      if (pick.layout !== '=') o.layoutId = pick.layout;
+      anotherReply(i, bubble, '', o);
+    };
+    $('sheetOpts').append(head, ...group('prompt', 'Prompt', prompts), ...group('layout', 'Layout', layouts), go);
   };
-  showSheet('Different proxy…', list.map(x => ({ label: x.name || 'Unnamed', onClick: () => setTimeout(() => pickPrompt(x.id), 250) })));
+  const openList = () => showSheet('Different proxy…', list.map(x => ({ label: x.name || 'Unnamed', onClick: () => setTimeout(() => pickPrompt(x.id), 250) })));
+  openList();
 }
 
 // ---------- Edit a story: title, names, cover style and the text of every chapter ----------
