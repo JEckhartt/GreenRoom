@@ -289,7 +289,7 @@
   textarea.ms-box { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; resize: none; border-color: var(--accent); white-space: pre-wrap; }
   .ms-b { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
   .auto-n { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); }
-  #chatset .auto-n input#csAutoN { width: 64px; flex: none; text-align: center; padding: 6px 0; margin: 0; }
+  #chatset .auto-n input#csAutoN, #chatset .auto-n input#csTrkN { width: 64px; flex: none; text-align: center; padding: 6px 0; margin: 0; }
   #sheet .ms textarea.ms-box { border: 1px solid var(--accent); background: var(--card); color: var(--ink); padding: 10px 14px; margin: 10px 0 8px; }
   #sheet .ms .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .nv-go { display: block; width: 100%; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font: 600 15px 'Inter', system-ui, sans-serif; padding: 11px; margin-top: 10px; cursor: pointer; }
@@ -1870,6 +1870,9 @@
       <div class="group-title" style="padding:20px 2px 10px">Fields</div>
       <div class="card"><div id="csTrkFields"></div>
         <button type="button" class="trk-add" id="csTrkAdd">+ Add field</button></div>
+      <div class="card" style="margin-top:8px">
+        <div class="line"><span>Reads the last</span><span class="auto-n"><input id="csTrkN" type="number" inputmode="numeric" min="2" max="30" step="1"><span>messages</span></span></div>
+      </div>
       <div class="card" style="margin-top:8px">
         <div class="line"><span>Use another proxy</span><input type="checkbox" class="tgl" id="csTrkProxyOn"></div>
         <div class="line" id="csTrkProxyRow"><span>Proxy</span><select id="csTrkProxy" class="pick-sel"></select></div>
@@ -9251,6 +9254,8 @@ const TRK_FIELDS = [
 const trkOn = chat => !!(chat?.trk ?? cfg.trkOn);
 // the built-in fields always take their hint and kind from the app (a chat only keeps their switch); your own keep theirs
 const trkFields = chat => chat?.trkFields ? chat.trkFields.map(f => { const d = !f.own && TRK_FIELDS.find(x => x.name === f.name); return d ? { ...d, on: f.on } : f; }) : TRK_FIELDS.map(f => ({ ...f, on: true }));
+// how many of the newest messages an update reads (with the scene as it was): 2–30, 6 by default
+const trkDepth = chat => Math.min(30, Math.max(2, parseInt(chat?.trkDepth, 10) || 6));
 const trkProxyOn = chat => !!(chat?.trkProxyOn ?? cfg.trkProxyOn);
 function trkProxy(chat) {
   if (!trkProxyOn(chat)) return null;
@@ -9287,7 +9292,7 @@ async function trkRun(chat, force = false) {
   const prevL = trkLatest(hist.slice(0, at)), prev = (force && m.trk ? m.trk : prevL?.m.trk)?.fields || null;
   const people = trkPeople(s);
   const sys = BPS('tracker.system', `You keep track of the current scene in a roleplay. You get the fields to track, the scene as it was, and the newest messages. Write the scene as it is now, after the last message.\n\nRules:\n- Exactly one line per field, in the order given, as "Field: value". Nothing else.\n- Short values: a few words, at most one short sentence. Except fields marked "full list": list every item, comma-separated.\n- Change a value only when the story changed it. Otherwise repeat it exactly as it was.\n- Fields marked "per person": one entry for each person in the scene, as "Name: value; Name: value".\n- When the story doesn't say, make a sensible guess from what you know, or write "unknown".`);
-  const ask = BP('tracker.ask')`Fields:\n${fields.map(f => `- ${f.name}${[f.per && 'per person', f.list && 'full list'].filter(Boolean).map(x => ` (${x})`).join('')}${f.hint?.trim() ? `: ${f.hint.trim()}` : ''}`).join('\n')}\n\nPeople: ${people.join(', ')}\n\nThe scene as it was:\n${prev ? fields.map(f => `${f.name}: ${prev[f.name] || 'unknown'}`).join('\n') : '(nothing yet: work it out from the messages)'}\n\nThe newest messages:\n\n${transcriptOf(hist.slice(Math.max(0, at - 5), at + 1), s.c, s.p)}\n\n---\n\nWrite the scene as it is now.`;
+  const ask = BP('tracker.ask')`Fields:\n${fields.map(f => `- ${f.name}${[f.per && 'per person', f.list && 'full list'].filter(Boolean).map(x => ` (${x})`).join('')}${f.hint?.trim() ? `: ${f.hint.trim()}` : ''}`).join('\n')}\n\nPeople: ${people.join(', ')}\n\nThe scene as it was:\n${prev ? fields.map(f => `${f.name}: ${prev[f.name] || 'unknown'}`).join('\n') : '(nothing yet: work it out from the messages)'}\n\nThe newest messages:\n\n${transcriptOf(hist.slice(Math.max(0, at + 1 - trkDepth(chat)), at + 1), s.c, s.p)}\n\n---\n\nWrite the scene as it is now.`;
   const ctl = trkCtl = new AbortController(), alt = m.alts?.[m.sel || 0];
   syncTrkPin();
   try {
@@ -9364,7 +9369,7 @@ async function trkScan(chat) {
       await ask(scanSys,
         BP('tracker.scan-ask')`Fields still unknown:\n${fieldList(gaps())}\n\nPeople: ${people.join(', ')}\n\nKnown about the scene now:\n${known()}\n\n${newest ? 'The newest messages' : 'An older part of the chat'}:\n\n${transcriptOf(part, s.c, s.p)}\n\n---\n\nFill in the fields still unknown.`);
     }
-    if (gaps().length) await ask(scanSys, BP('tracker.scan-guess')`The chat doesn't say these, so make a sensible guess that fits the story (one line per field, as "Field: value"; "per person" fields as "Name: value; Name: value"):\n${fieldList(gaps())}\n\nPeople: ${people.join(', ')}\n\nKnown about the scene now:\n${known()}\n\nThe newest messages:\n\n${transcriptOf(hist.slice(Math.max(0, at - 5), at + 1), s.c, s.p)}`);
+    if (gaps().length) await ask(scanSys, BP('tracker.scan-guess')`The chat doesn't say these, so make a sensible guess that fits the story (one line per field, as "Field: value"; "per person" fields as "Name: value; Name: value"):\n${fieldList(gaps())}\n\nPeople: ${people.join(', ')}\n\nKnown about the scene now:\n${known()}\n\nThe newest messages:\n\n${transcriptOf(hist.slice(Math.max(0, at + 1 - trkDepth(chat)), at + 1), s.c, s.p)}`);
     const filled = fields.filter(f => (F[f.name] || '') !== (start[f.name] || '')).map(f => f.name);
     const was = Object.fromEntries(filled.map(n => [n, start[n] || '']));
     const v = { fields: Object.fromEntries(Object.entries(F).filter(([, x]) => x)), changed: filled, was, t: Date.now() };
@@ -9461,10 +9466,13 @@ function syncTrkPage() {
       x.onclick = () => { if (!confirm(`Remove the field "${f.name}"?`)) return; const F = ch.trkFields = trkFields(ch); F.splice(k, 1); store.set('chats', chats); syncTrkPage(); }; r.append(x); }
     r.append(t); box.append(r);
   });
+  if (document.activeElement !== $('csTrkN')) $('csTrkN').value = trkDepth(ch);
   const pOn = trkProxyOn(ch); $('csTrkProxyOn').checked = pOn; $('csTrkProxyRow').hidden = !pOn;
   fillMemProxy($('csTrkProxy'), trkProxy(ch)?.id);
 }
 $('csTrkOn').onchange = () => { if (!cur) return; cur.chat.trk = $('csTrkOn').checked; store.set('chats', chats); syncTrkPage(); syncTrkPin(); };
+$('csTrkN').oninput = () => { if (!cur) return; const v = parseInt($('csTrkN').value, 10); if (v >= 2 && v <= 30) { cur.chat.trkDepth = v; store.set('chats', chats); } };
+$('csTrkN').onchange = () => { if (!cur) return; const v = parseInt($('csTrkN').value, 10); if (v) { cur.chat.trkDepth = Math.min(30, Math.max(2, v)); store.set('chats', chats); } $('csTrkN').value = trkDepth(cur.chat); };
 $('csTrkAdd').onclick = () => {
   if (!cur) return; const ch = cur.chat;
   const name = prompt('Field name (e.g. Hunger, Money, Injuries)')?.trim(); if (!name) return;
