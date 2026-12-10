@@ -2917,7 +2917,7 @@ const BUILTIN_PROMPTS = [
   ["Images", "Describing an image, and what goes to the image proxy", [
     ["Image the character sends", "When an image is asked for and the reply has no description", [["pictures.picture-the-character-sends.1", "'You write prompts for an image generator."], ["pictures.picture-the-character-sends.2", "`${bothAbout(c, p)}\\n\\n${userText ? `${userName(p)} asked:"]]],
     ["Create image", "Long press a message → Create image", [["pictures.create-image", "`${bothAbout(c, p)}\\n\\n${userText ? `${userName(p)} wrote:"]]],
-    ["Who is who", "Goes with both of the above", [["pictures.who-is-who.1", "`Character: ${cn(c)}\\nAbout"], ["pictures.who-is-who.2", "`${userName(p)} (the user's persona)"]]],
+    ["Who is who", "Goes with both of the above", [["pictures.who-is-who.1", "`Character: ${cn(c)}\\nAbout"], ["pictures.who-is-who.2", "`${userName(p)} (the user's persona)"], ["pictures.who-is-who.3", "`Also in the scene: ${cn(o)}"]]],
     ["Image you send", "Generate image from the + menu, matching what you wrote", [["pictures.picture-you-send.1", "`${userName(p)} is chatting with ${cn(c)}."], ["pictures.picture-you-send.2", "`\\n(The picture is sent by"]]],
     ["To the image proxy", "Wrapped around every image description", [["pictures.to-the-image-proxy.1", "`Style and instructions for this picture"], ["pictures.to-the-image-proxy.2", "`Reference ${i + 1} is"], ["pictures.to-the-image-proxy.3", "`The reference image is"], ["pictures.to-the-image-proxy.4", "`Image to create: "]]],
     ["Reference images", "The profile pictures and the last image, and what they are for", [["pictures.reference-pictures.1", "`a picture of ${n}: how"], ["pictures.reference-pictures.2", "`the last picture ${cc} sent"], ["pictures.reference-pictures.3", "`About ${n}. The reference picture"], ["pictures.reference-pictures.4", "`About ${n} (looks and details"]]],
@@ -2964,7 +2964,7 @@ const BP_NAMES = { 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'oth
   'openingTime(chat)': 'opening time, with Real time on', 'openingTime(s.chat)': 'opening time, with Real time on', 'm.content': 'current opening', direction: 'your direction',
   'awayText(mins)': 'how long', 'clockText(Date.now() + mins * 60000)': 'date and time', task: 'enhance or write prompt', 'original.trim()': 'what you typed', original: 'what you typed',
   "g.members.map(id => chars.find(x => x.id === id)).filter(Boolean).map(cn).join(', ')": 'characters',
-  'bothAbout(c, p)': 'who is who', userText: 'your message', replyText: 'the reply', "fill(c.personality || '', c, p).trim() || '(nothing written)'": 'personality', "fill(p.personality, c, p).trim()": "persona's description",
+  'bothAbout(c, p)': 'who is who', 'bothAbout(c, p, others)': 'who is who', userText: 'your message', replyText: 'the reply', "fill(c.personality || '', c, p).trim() || '(nothing written)'": 'personality', "fill(p.personality, c, p).trim()": "persona's description",
   'recent.slice(-3000)': 'the chat so far', typed: 'your message', named: 'your direction', 'guide.trim()': 'your image prompt', 'r.label': 'what the reference is', 'list[0].label': 'what the reference is', 'i + 1': 'number', 'prompt.trim()': 'picture description',
   n: 'name', name: 'name', 'style': 'style', pers: 'personality', desc: 'description', scen: 'scenario', first: 'first message', 'meta.title': 'title', "body.summary || 'see the characters'": 'story summary',
   prev: 'current memory', 'transcriptOf(rest, s.c, s.p)': 'the chat', people: 'the characters', "fill(c.scenario, c, p).trim()": 'setting', 'povText(meta, cc, uu)': 'point of view', 'meta.parts.length': 'number of parts',
@@ -2972,7 +2972,7 @@ const BP_NAMES = { 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'oth
   idea: 'your idea', 'genTemplate()': 'character template', GEN_KEYS: 'JSON keys', 'before.toLocaleString()': 'tokens', 'CARD_MAX.toLocaleString()': '2,000', '(CARD_MAX - 200).toLocaleString()': '1,800',
   "JSON.stringify({ personality: c.personality || '', scenario: c.scenario || '', examples: ex(c.examples) })": 'the card as JSON', "others.join(' or ')": 'the others', scenes: 'the chat',
   "names.join(', ')": 'characters', known: 'entries so far', 'k + 1': 'number', 'job.parts.length': 'number of parts', 'job.parts[k]': 'this part of the chat', 'want.trim()': 'your wish',
-  "fill(c.personality || '', c, p)": 'personality' };
+  "fill(c.personality || '', c, p)": 'personality', inScene: 'who is in it', "fill(o.personality || '', o, p).trim() || '(nothing written)'": "other character's personality" };
 // the source text of the app's main script
 let bpSrc = null;
 const bpSource = () => bpSrc ?? (bpSrc = [...document.scripts].map(s => s.textContent).find(t => t.includes('const BUILTIN_PROMPTS')) || '');
@@ -5259,27 +5259,38 @@ async function aiTurn(s, hist, messages, bubble, into) {
   // asked, but the model forgot the tag: describe it separately
   if (!imgPrompt && asked) {
     if (!imageEnabled()) { if (here()) addBubble('err', 'An image was asked for or sent, but no image proxy is active. Add one in Settings → Images (or in this chat\'s settings).'); return; }
-    try { imgPrompt = await describeImage(s, hist[idx - 1]?.role === 'user' ? hist[idx - 1].content : '', msg.content); } catch (e) { if (!isAbort(e) && here()) addBubble('err', 'Could not work out the image: ' + e.message); return; }
+    try { const ut = hist[idx - 1]?.role === 'user' ? hist[idx - 1].content : ''; imgPrompt = await describeImage(s, ut, msg.content, false, sceneOthers(s, ut + '\n' + msg.content, hist.slice(0, idx + 1))); } catch (e) { if (!isAbort(e) && here()) addBubble('err', 'Could not work out the image: ' + e.message); return; }
   }
   if (imgPrompt) await attachImage(s, hist, msg, into, bubble, imgPrompt);
 }
 // Asks the chat model for an image-generator prompt for a reply
 // Both people for a picture description: the character and you, each with their own text
-const bothAbout = (c, p) => [BP('pictures.who-is-who.1')`Character: ${cn(c)}\nAbout ${cn(c)}:\n${fill(c.personality || '', c, p).trim() || '(nothing written)'}`,
-  BP('pictures.who-is-who.2')`${userName(p)} (the user's persona)${p?.personality?.trim() ? BP('pictures.who-is-who.2/2')`\nAbout ${userName(p)}:\n${fill(p.personality, c, p).trim()}` : ''}`].join('\n\n');
+// In a group: the other members in this moment (the tracker's Present, or named in the text)
+const nameIn = (n, t) => [n, String(n || '').split(/\s+/)[0]].filter(x => x && x.length > 1)
+  .some(x => new RegExp(`(^|[^\\p{L}])${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'iu').test(t || ''));
+function sceneOthers(s, text, hist) {
+  const g = s.chat?.group; if (!g) return [];
+  const rest = g.members.filter(id => id !== s.c?.id).map(id => chars.find(x => x.id === id)).filter(Boolean);
+  const L = hist && trkOn(s.chat) ? trkLatest(hist) : null, present = L?.m.trk.fields?.Present?.trim() || '';
+  const hay = (present && !TRK_UNKNOWN.test(present) ? present + '\n' : '') + (text || '');
+  return rest.filter(o => nameIn(cn(o), hay));
+}
+const bothAbout = (c, p, others = []) => [BP('pictures.who-is-who.1')`Character: ${cn(c)}\nAbout ${cn(c)}:\n${fill(c.personality || '', c, p).trim() || '(nothing written)'}`,
+  BP('pictures.who-is-who.2')`${userName(p)} (the user's persona)${p?.personality?.trim() ? BP('pictures.who-is-who.2/2')`\nAbout ${userName(p)}:\n${fill(p.personality, c, p).trim()}` : ''}`,
+  ...others.map(o => BP('pictures.who-is-who.3')`Also in the scene: ${cn(o)}\nAbout ${cn(o)}:\n${fill(o.personality || '', o, p).trim() || '(nothing written)'}`)].join('\n\n');
 // scene = true (Create image on a message): an illustration of that moment, seen from outside, not a photo sent
-async function describeImage(s, userText, replyText, scene = false) {
-  const { c, p } = s;
+async function describeImage(s, userText, replyText, scene = false, others = []) {
+  const { c, p } = s, inScene = [cn(c), userName(p), ...others.map(cn)].join(', ');
   if (scene) {
     const out = await streamChat([
       { role: 'system', content: BPS('pictures.picture-the-character-sends.1', 'You write prompts for an image generator. Output only the prompt: one paragraph in English, no quotes, no preamble.') },
-      { role: 'user', content: BP('pictures.create-image')`${bothAbout(c, p)}\n\n${userText ? BP('pictures.create-image/2')`${userName(p)} wrote: "${userText}"\n` : ''}${cn(c)} wrote: "${replyText}"\n\nDescribe a picture of the moment in ${cn(c)}'s message, as a scene seen from the outside (an onlooker's view): not a selfie and not a photo someone takes, unless the message itself is about taking one. Show who is in the scene (name them: ${cn(c)}, ${userName(p)}) and only them, what they are doing, their poses, expressions and clothing, the setting, the lighting and a viewpoint and framing that fit the moment. Do not name an art style, medium or kind of image (no "illustration", "photo", "film still", "painting", "anime"…): the style is set separately.` },
+      { role: 'user', content: BP('pictures.create-image')`${bothAbout(c, p, others)}\n\n${userText ? BP('pictures.create-image/2')`${userName(p)} wrote: "${userText}"\n` : ''}${cn(c)} wrote: "${replyText}"\n\nDescribe a picture of the moment in ${cn(c)}'s message, as a scene seen from the outside (an onlooker's view): not a selfie and not a photo someone takes, unless the message itself is about taking one. Show who is in the scene (name them: ${inScene}) and only them, what they are doing, their poses, expressions and clothing, the setting, the lighting and a viewpoint and framing that fit the moment. Do not name an art style, medium or kind of image (no "illustration", "photo", "film still", "painting", "anime"…): the style is set separately.` },
     ], () => {}, { free: true });
     return out.replace(TAG, '').trim();
   }
   const out = await streamChat([
     { role: 'system', content: 'You write prompts for an image generator. Output only the prompt: one paragraph in English, no quotes, no preamble.' },
-    { role: 'user', content: BP('pictures.picture-the-character-sends.2')`${bothAbout(c, p)}\n\n${userText ? BP('pictures.picture-the-character-sends.2/2')`${userName(p)} asked: "${userText}"\n` : ''}${cn(c)} replied: "${replyText}"\n\nDescribe the picture ${cn(c)} sends now. Show exactly what the message says the picture is of: that may be ${cn(c)} (a selfie), ${userName(p)}, both of them ("us"), but also a pet, food, a place or anything else; only include a person if the picture is of them, and name them (${cn(c)}, ${userName(p)}). Cover subject, appearance, pose, expression, clothing, setting, lighting and framing. Do not name an art style or medium: the style is set separately.` },
+    { role: 'user', content: BP('pictures.picture-the-character-sends.2')`${bothAbout(c, p, others)}\n\n${userText ? BP('pictures.picture-the-character-sends.2/2')`${userName(p)} asked: "${userText}"\n` : ''}${cn(c)} replied: "${replyText}"\n\nDescribe the picture ${cn(c)} sends now. Show exactly what the message says the picture is of: that may be ${cn(c)} (a selfie), ${userName(p)}, both of them ("us"), but also a pet, food, a place or anything else; only include a person if the picture is of them, and name them (${inScene}). Cover subject, appearance, pose, expression, clothing, setting, lighting and framing. Do not name an art style or medium: the style is set separately.` },
   ], () => {}, { free: true });
   return out.replace(TAG, '').trim();
 }
@@ -5293,7 +5304,7 @@ async function attachImage(s, hist, msg, into, bubble, imgPrompt) {
     const at = hist.indexOf(into || msg), before = at >= 0 ? hist.slice(0, at) : hist;
     const prev = [...before].reverse().find(m => m.role === 'assistant' && m.img && m.img !== msg.img);
     const last = prev ? await idb.get(prev.img).catch(() => null) : null;
-    const r = await peopleRefs(s, last);
+    const r = await peopleRefs(s, last, imgPrompt);
     const src = await generateImage(imgPrompt, { list: r.list }, imagePrompt(s.chat, s.c, s.p), r.about);
     const id = 'img_' + uid();
     await idb.put(id, src).catch(() => {});
@@ -5353,7 +5364,8 @@ async function imageForReply(i, again = false, scene = true) {
   setBusy(true, true);
   try {
     // a picture the character announced (pendingImg) stays as it is; otherwise Create image illustrates the moment
-    const prompt = (again && m.imgPrompt) || m.pendingImg || await describeImage(s, hist[i - 1]?.role === 'user' ? hist[i - 1].content : '', m.content, scene);
+    const prompt = (again && m.imgPrompt) || m.pendingImg || await describeImage(s, hist[i - 1]?.role === 'user' ? hist[i - 1].content : '', m.content, scene,
+      sceneOthers(s, (hist[i - 1]?.role === 'user' ? hist[i - 1].content : '') + '\n' + m.content, hist.slice(0, i + 1)));
     delete m.pendingImg;
     let target = m;
     if (m.alts) target = m.alts[m.sel || 0];
@@ -11019,21 +11031,23 @@ function openGenImg() {
 $('giClose').onclick = () => { $('giPanel').hidden = true; document.activeElement?.blur(); };
 // Makes the user's picture
 async function userPicture(s, prompt) {
-  const u = userName(s.p), r = await peopleRefs(s);
+  const u = userName(s.p), r = await peopleRefs(s, null, prompt);
   const note = BP('pictures.picture-you-send.2')`\n(The picture is sent by ${u}: "me", "I" and "my" mean ${u}; "you" means ${cn(s.c)}.)`;
   return generateImage(prompt + note, { list: r.list }, imagePrompt(s.chat, s.c, s.p), r.about);
 }
 // The people who can be in a picture: the character and you, each only if the description has them in it.
 // For the character's pictures, their last picture keeps outfit and hair consistent
-async function peopleRefs(s, last) {
+async function peopleRefs(s, last, desc = '') {
   const { c, p } = s, u = userName(p), cc = cn(c);
   const card = c.img ? await idb.get(c.img).catch(() => null) : null;
+  // the group's other members named in the description
+  const others = await Promise.all(sceneOthers(s, desc).map(async o => [o, o.img ? await idb.get(o.img).catch(() => null) : null]));
   const mine = p?.img ? await idb.get(p.img).catch(() => null) : null;
   const who = n => BP('pictures.reference-pictures.1')`a picture of ${n}: how ${n} looks (face, hair, body). Only include ${n} if the description has them in it ("us", "we" and "both" count). Do not copy its pose, background or framing.`;
-  const list = [card && { url: card, label: who(cc) }, mine && { url: mine, label: who(u) },
+  const list = [card && { url: card, label: who(cc) }, ...others.map(([o, pic]) => pic && { url: pic, label: who(cn(o)) }), mine && { url: mine, label: who(u) },
     last && { url: last, label: BP('pictures.reference-pictures.2')`the last picture ${cc} sent in this chat: if ${cc} is in the image, keep outfit and setting consistent with it (not the face or hair; those come from the profile picture).` }].filter(Boolean);
   // with a profile picture, the picture decides how someone looks; the text only adds what it doesn't show
-  const about = [[cc, fill(c.personality || '', c, p), !!card], [u, fill(p?.personality || '', c, p), !!mine]]
+  const about = [[cc, fill(c.personality || '', c, p), !!card], ...others.map(([o, pic]) => [cn(o), fill(o.personality || '', o, p), !!pic]), [u, fill(p?.personality || '', c, p), !!mine]]
     .filter(([, t]) => t.trim()).map(([n, t, pic]) => (pic
       ? BP('pictures.reference-pictures.3')`About ${n}. The reference picture of ${n} shows how ${n} looks; this text only adds what the picture doesn't show. Where they disagree (face, hair, body, age, skin), follow the picture:`
       : BP('pictures.reference-pictures.4')`About ${n} (looks and details; follow this whenever they appear):`) + `\n${t.trim()}`).join('\n\n');
