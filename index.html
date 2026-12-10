@@ -295,6 +295,7 @@
   #chatset .auto-n input { -moz-appearance: textfield; appearance: textfield; }
   #chatset .auto-n input::-webkit-inner-spin-button, #chatset .auto-n input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   #sheet .ms textarea.ms-box { border: 1px solid var(--accent); background: var(--card); color: var(--ink); padding: 10px 14px; margin: 10px 0 8px; }
+  #sheet .ms textarea.ms-box:focus { border-color: var(--accent); outline: none; box-shadow: none; }
   #sheet .ms .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .nv-go { display: block; width: 100%; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font: 600 15px 'Inter', system-ui, sans-serif; padding: 11px; margin-top: 10px; cursor: pointer; }
   #steerText { background: none !important; }
@@ -5414,7 +5415,7 @@ function showMsgMenu(el, anchor = el, onImage = false, at = null) {
   const pin = ['pin', m.pinned ? 'Unpin' : 'Pin'], branch = ['branch', 'Branch from here'];
   const regen = imagesOn() && (m.role === 'assistant' || m.imgPrompt);
   // '|' starts a new group
-  const acts = onImage ? [...(regen ? [['imgregen', 'Regenerate image']] : []), ...(chatSaved(m.img) ? [] : [['imgsave', 'Save to chat album']]), '|', ['imgdel', 'Delete image']]
+  const acts = onImage ? [...(regen ? [['imgregen', 'Regenerate image']] : []), ...(regen && m.imgPrompt ? [['imgedit', 'Edit prompt…']] : []), ...(chatSaved(m.img) ? [] : [['imgsave', 'Save to chat album']]), '|', ['imgdel', 'Delete image']]
     : m.narr ? [['copy', 'Copy'], ['aedit', 'Edit'], '|', ['delete', 'Delete']]
     : m.role === 'user' ? [['copy', 'Copy'], ['edit', 'Edit'], ['resend', 'Resend'], '|', pin, branch, '|', ['delete', 'Delete']]
     : [['copy', 'Copy'], ['aedit', 'Edit'], ...(i === 0 ? [['direct', 'Rewrite with a prompt']] : []), ...(imagesOn() ? [['image', 'Create image']] : []), '|',
@@ -5486,7 +5487,30 @@ $('msgMenu').onclick = e => {
   if (act === 'imgdel') deleteImage(i);
   if (act === 'imgsave') saveToChatAlbum(m.img);
   if (act === 'imgregen') m.role === 'user' ? regenUserImage(i) : imageForReply(i, true);
+  if (act === 'imgedit') editImagePrompt(i);
 };
+// Long press a picture → Edit prompt…: change the description, then make the picture again
+function editImagePrompt(i) {
+  const m = history[i]; if (!m?.imgPrompt || busy) return;
+  showSheet('', [], true);
+  const o = $('sheetOpts'); o.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'ms';
+  wrap.innerHTML = '<div class="ms-h">Edit picture</div><div class="ms-s"></div><textarea class="ms-box" aria-label="Picture description"></textarea><div class="ms-b"><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Make image</button></div>';
+  const style = imgStyleName(cur?.chat), sub = wrap.querySelector('.ms-s');
+  if (style) sub.textContent = 'Style: ' + style; else sub.hidden = true;
+  const ta = wrap.querySelector('textarea'); ta.value = m.imgPrompt;
+  const [cancel, go] = wrap.querySelectorAll('.ms-b button');
+  ta.oninput = () => { go.disabled = !ta.value.trim(); };
+  cancel.onclick = () => hideSheet();
+  go.onclick = () => {
+    const v = ta.value.trim(); if (!v) return;
+    hideSheet();
+    m.imgPrompt = v; if (m.alts) m.alts[m.sel || 0].imgPrompt = v;
+    m.role === 'user' ? regenUserImage(i) : imageForReply(i, true);
+  };
+  o.append(wrap);
+  ta.style.height = Math.min(innerHeight * 0.46, Math.max(120, ta.scrollHeight + 4)) + 'px';
+}
 // Edit the character's reply in place (nothing is resent)
 function editReply(el, i) {
   const m = history[i];

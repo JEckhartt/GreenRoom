@@ -61,7 +61,7 @@ With **Enable** on (Settings → Images, or per chat):
 2. The character replies and describes the image; if it doesn't, the chat proxy writes the description.
 3. The image proxy makes it. **Make images automatically** off: a camera button appears under the reply instead, and the image is made when you tap it.
 
-Long press an image to delete or regenerate it. **Create image** (long press a reply) illustrates that moment as a scene seen from outside, not as a photo the character sends. **+ → Generate image** makes a picture you send (typed, or matching what you wrote).
+Long press an image to delete or regenerate it, or **Edit prompt…** to change the description it was made from and make it again (the new picture replaces it; Style and Image prompt are still added). **Create image** (long press a reply) illustrates that moment as a scene seen from outside, not as a photo the character sends. **+ → Generate image** makes a picture you send (typed, or matching what you wrote).
 
 **Style** (Settings → Images, above the Image prompt): None, Photo, Cinematic, Vintage film, Anime, Ghibli-like, Comic book, Manga, Watercolor, Oil painting, Pencil sketch, 3D animated, Pixel art, Noir, Fantasy painting, or **+ Your own** (a name and the words it adds; long press yours to edit or delete it). Each adds a few words image models know well before your Image prompt (shown under the chips: "Adds: …"). None by default. A chat can pick its own in Chat settings → AI → Images; until it does, it uses the one from Settings.
 
