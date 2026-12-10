@@ -9297,8 +9297,11 @@ async function trkRun(chat, force = false) {
     if (!Object.keys(got).length) throw new Error('the reply had none of the fields');
     const F = {}, was = {}, changed = [];
     for (const f of fields) {
-      const v = got[f.name] ?? prev?.[f.name] ?? ''; if (v) F[f.name] = v;
-      if (prev && (prev[f.name] || '') !== v) { changed.push(f.name); was[f.name] = prev[f.name] || ''; }
+      let v = got[f.name] ?? prev?.[f.name] ?? '';
+      // the same scene written a little differently (other order, case, a full stop) is no change: the old text stays
+      if (prev && trkNorm(prev[f.name]) === trkNorm(v)) v = prev[f.name] || v;
+      else if (prev) { changed.push(f.name); was[f.name] = prev[f.name] || ''; }
+      if (v) F[f.name] = v;
     }
     // the reply may have been swiped meanwhile: the scene stays with the version it was written for
     const v = { fields: F, changed, was, t: Date.now(), ...(prev ? {} : { first: true }) };
@@ -9377,10 +9380,13 @@ function syncTrkPin() {
   if (b.hidden !== !on) b.hidden = !on;
   if (!on) return;
   const L = trkLatest(history);
-  b.classList.toggle('new', !!L && (L.m.trk.changed?.length || L.m.trk.first) && L.m.trk.t > (ch.trkSeen || 0));
+  b.classList.toggle('new', !!(L && (L.m.trk.changed?.length || L.m.trk.first) && L.m.trk.t > (ch.trkSeen || 0))); // always a true/false: undefined would flip it
   b.classList.toggle('live', !!trkCtl);
 }
 // a per-person value with only the people whose part changed in gold
+// a value compared by what it says: per person in any order, list items in any order, case and end punctuation ignored
+const trkNormPart = x => String(x || '').toLowerCase().replace(/\s+/g, ' ').replace(/[\s.!;,]+$/, '').split(/\s*,\s*/).filter(Boolean).sort().join(',');
+const trkNorm = v => trkParts(v).map(([n, x]) => `${(n || '').toLowerCase()}=${trkNormPart(x)}`).sort().join('|');
 function trkValueHtml(v, was, changed) {
   if (!changed) return escHtml(/^[^:;]{1,30}:/.test(v) ? String(v).split(/\s*;\s*/).join('\n') : v);
   if (was == null || !/;/.test(v + was) && !/^[^:]{1,30}:/.test(v)) return `<span class="nw">${escHtml(v)}</span>`;
@@ -9388,7 +9394,7 @@ function trkValueHtml(v, was, changed) {
   const old = parts(was);
   return String(v).split(/\s*;\s*/).map(x => {
     const k = x.indexOf(':'), key = k > 0 ? x.slice(0, k).trim().toLowerCase() : x;
-    if (old[key] === x) return escHtml(x);
+    if (old[key] === x || old[key] != null && trkNormPart(old[key].slice(old[key].indexOf(':') + 1)) === trkNormPart(x.slice(k + 1))) return escHtml(x);
     if (k <= 0) return `<span class="nw">${escHtml(x)}</span>`;
     // a list (an outfit): only the pieces that are new go gold
     const val = x.slice(k + 1).trim(), ow = old[key], before = ow ? ow.slice(ow.indexOf(':') + 1).split(',').map(y => y.trim().toLowerCase()) : null;
