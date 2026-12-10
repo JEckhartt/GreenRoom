@@ -290,6 +290,8 @@
   .ms-b { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
   .auto-n { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); }
   #chatset .auto-n input#csAutoN, #chatset .auto-n input#csTrkN { width: 64px; flex: none; text-align: center; padding: 6px 0; margin: 0; }
+  /* Same as Settings with nothing under it (Images: no note): no second line above the next card */
+  #chatset .gsec:has(> .gbody[hidden]):has(> .gnote[hidden]) > .gsame { border-bottom: 0; }
   #chatset .auto-n input { -moz-appearance: textfield; appearance: textfield; }
   #chatset .auto-n input::-webkit-inner-spin-button, #chatset .auto-n input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   #sheet .ms textarea.ms-box { border: 1px solid var(--accent); background: var(--card); color: var(--ink); padding: 10px 14px; margin: 10px 0 8px; }
@@ -1979,6 +1981,9 @@
     <div id="csImgOn">
     <div class="gsec cs-gap" data-g="img"><p class="group-title">Image proxy</p><div class="line gsame"><span>Same as Settings</span><input type="checkbox" class="tgl"></div><div class="gbody"><div class="card" id="cImgBox"></div></div><div class="hint gnote"></div></div>
     <div class="card cs-gap">
+      <label class="f">Style</label><div class="chips" id="csImgStyles"></div><div class="hint" id="csImgStyleAdds" style="margin-top:10px"></div>
+    </div>
+    <div class="card cs-gap">
       <label class="f" for="csImgPrompt">Image prompt</label>
       <textarea id="csImgPrompt"></textarea>
       <div class="hint">Sent with every image in this chat. Empty: the one from Settings.</div>
@@ -2275,11 +2280,13 @@ Empty = send everything.</div>
   <div class="page-inner st-pane" data-p="images" data-title="Images" hidden>
     <div class="card" style="margin-bottom:10px">
       <div class="line" style="padding-top:12px"><span>Enable</span><input type="checkbox" class="tgl" data-k="genImages"></div>
-      <div class="hint">On: the character can send images, made with the image proxy below. Off: a regular chat: no images made or sent to the AI, image buttons hidden. Can be changed per chat in Chat settings → AI → Images.</div>
+    </div>
+    <div class="card" style="margin-bottom:10px">
+      <label class="f">Style</label><div class="chips" id="gImgStyles"></div><div class="hint" id="gImgStyleAdds" style="margin-top:10px"></div>
     </div>
     <div class="card" style="margin-bottom:10px">
       <div class="line" style="padding-top:12px"><span>Image prompt</span></div>
-      <textarea id="imgPrompt" data-k="imgPrompt" placeholder="e.g. Realistic 4K photo. Natural light."></textarea>
+      <textarea id="imgPrompt" data-k="imgPrompt"></textarea>
       <div class="hint">Sent to the image proxy with every image, before the description of the image. {{char}} and {{user}} are filled in. Empty: nothing extra is sent. A chat can have its own (Chat settings → AI → Images).</div>
     </div>
     <div class="card" id="gImgBox"></div>
@@ -8591,7 +8598,7 @@ function syncGsecs() {
     const own = GSECS[d.dataset.g][0] in cur.chat;
     d.querySelector('.gsame input').checked = !own;
     d.querySelector('.gbody').hidden = !own;
-    const n = d.querySelector('.gnote'); n.hidden = own; n.textContent = 'Now: ' + gsum(d.dataset.g) + '. Turn it off to give this chat its own.';
+    const n = d.querySelector('.gnote'); n.hidden = own || d.dataset.g === 'img'; n.textContent = 'Now: ' + gsum(d.dataset.g) + '. Turn it off to give this chat its own.';
   }
 }
 function refreshChatSettings() {
@@ -9092,15 +9099,67 @@ function syncGenImg() {
   const on = imagesOn(), own = cur.chat.genImages !== undefined;
   $('csGenImg').checked = on; $('csImgOn').hidden = !on;
   const h = $('csGenImgHint'); h.innerHTML = '';
-  h.append((on ? 'The character can send images.' : 'No images made or sent; the image buttons hide.') + ' ');
+  h.hidden = !own;
   if (own) { const b = document.createElement('a'); b.href = '#'; b.textContent = 'Follow Settings again'; b.style.color = 'var(--accent-ink)'; b.onclick = e => { e.preventDefault(); delete cur.chat.genImages; store.set('chats', chats); syncGenImg(); render(); }; h.append(b); }
 }
 // Image prompt: guidance sent with every image; a chat's own replaces the one from Settings
-const imagePrompt = (chat = cur?.chat, c = cur?.c, p = cur?.p) => fill((chat?.imgPrompt?.trim() || cfg.imgPrompt?.trim() || ''), c, p);
+// with the style's words first (Settings → Images → Style, or the chat's own)
+const imagePrompt = (chat = cur?.chat, c = cur?.c, p = cur?.p) => [imgStyleOf(chat)?.add, fill((chat?.imgPrompt?.trim() || cfg.imgPrompt?.trim() || ''), c, p)].filter(Boolean).join('. ');
+// Image styles: a few words the image models know well, sent before the image prompt. Settings picks one for all
+// chats (cfg.imgStyle; '' = none); a chat can pick its own (chat.imgStyle). Your own styles: cfg.imgStyles.
+const IMG_STYLES = [
+  ['Photo', 'realistic photo, natural light, sharp focus, true-to-life colors'],
+  ['Cinematic', 'cinematic film still, anamorphic lens, shallow depth of field, dramatic lighting, film grain'],
+  ['Film camera', '35mm analog film photo, Kodak Portra 400, soft grain, warm tones, slightly faded colors'],
+  ['Polaroid', 'Polaroid instant photo, flash, soft focus, faded colors, white frame'],
+  ['Anime', 'anime style, clean line art, cel shading, vibrant colors, detailed eyes'],
+  ['Manga', 'black and white manga panel, ink line art, screentone shading'],
+  ['Comic book', 'comic book art, bold ink outlines, flat colors, halftone shading'],
+  ['Watercolor', 'watercolor painting, soft washes, visible paper texture, loose brushwork'],
+  ['Oil painting', 'oil painting, visible brushstrokes, rich colors, classical lighting'],
+  ['Pencil sketch', 'graphite pencil sketch, cross-hatching, monochrome, paper texture'],
+  ['Digital art', 'digital painting, detailed, painterly, concept art, soft lighting'],
+  ['3D render', '3D render, Pixar-like style, soft global illumination, smooth materials'],
+  ['Pixel art', '16-bit pixel art, limited palette, crisp pixels'],
+  ['Dark fantasy', 'dark fantasy art, moody lighting, muted colors, gothic atmosphere, highly detailed'],
+].map(([name, add]) => ({ name, add }));
+const imgStyleList = () => [...IMG_STYLES, ...(cfg.imgStyles || []).map(x => ({ ...x, own: true }))];
+const imgStyleName = chat => chat && 'imgStyle' in chat ? chat.imgStyle : cfg.imgStyle || '';
+const imgStyleOf = chat => imgStyleList().find(x => x.name === imgStyleName(chat)) || null;
+function renderImgStyles(box, adds, chat) {
+  const sel = imgStyleName(chat), set = name => { if (chat) { chat.imgStyle = name; store.set('chats', chats); } else { cfg.imgStyle = name; saveCfg(); } syncImgStyles(); };
+  box.innerHTML = '';
+  const chip = (label, name, x) => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.classList.toggle('on', sel === name);
+    b.onclick = () => { if (b.dataset.long) return delete b.dataset.long; set(name); };
+    if (x?.own) holdToOpen(b, () => showSheet('', [
+      { label: 'Edit', onClick: () => setTimeout(() => editImgStyle(x), 250) },
+      { label: 'Delete', onClick: () => { if (!confirm(`Delete the style "${x.name}"?`)) return; cfg.imgStyles = cfg.imgStyles.filter(y => y.name !== x.name); if (cfg.imgStyle === x.name) cfg.imgStyle = ''; for (const c of chats) if (c.imgStyle === x.name) delete c.imgStyle; store.set('chats', chats); saveCfg(); syncImgStyles(); } }]));
+    box.append(b);
+  };
+  chip('None', '');
+  for (const x of imgStyleList()) chip(x.name, x.name, x);
+  const add = document.createElement('button'); add.type = 'button'; add.className = 'add'; add.textContent = '+ Your own'; add.onclick = () => editImgStyle(null, chat); box.append(add);
+  const st = imgStyleOf(chat); adds.hidden = !st; adds.innerHTML = st ? `Adds: <i>${escHtml(st.add)}</i>` : '';
+}
+function editImgStyle(x, chat) {
+  const name = prompt('Name of the style', x?.name || '')?.trim(); if (!name) return;
+  if (imgStyleList().some(y => y.name.toLowerCase() === name.toLowerCase() && y !== x && y.name !== x?.name)) return toast('There is a style with that name already');
+  const add = prompt('The words it adds to every image (e.g. "neon noir, rain, purple and teal light")', x?.add || '')?.trim(); if (!add) return;
+  const list = cfg.imgStyles || (cfg.imgStyles = []);
+  if (x) { const o = list.find(y => y.name === x.name); if (o) { if (cfg.imgStyle === o.name) cfg.imgStyle = name; for (const c of chats) if (c.imgStyle === o.name) c.imgStyle = name; o.name = name; o.add = add; } }
+  else { list.push({ name, add }); if (chat) chat.imgStyle = name; else cfg.imgStyle = name; }
+  store.set('chats', chats); saveCfg(); syncImgStyles();
+}
+function syncImgStyles() {
+  renderImgStyles($('gImgStyles'), $('gImgStyleAdds'), null);
+  if (cur) renderImgStyles($('csImgStyles'), $('csImgStyleAdds'), cur.chat);
+}
 function syncImgPrompt() {
   if (!cur) return;
   $('csImgPrompt').value = cur.chat.imgPrompt || '';
-  $('csImgPrompt').placeholder = cfg.imgPrompt?.trim() ? 'From Settings: ' + cfg.imgPrompt.trim() : 'e.g. Realistic 4K photo. Natural light.';
+  $('csImgPrompt').placeholder = cfg.imgPrompt?.trim() ? 'From Settings: ' + cfg.imgPrompt.trim() : '';
+  syncImgStyles();
 }
 $('csImgPrompt').oninput = () => { if (!cur) return; const v = $('csImgPrompt').value; if (v.trim()) cur.chat.imgPrompt = v; else delete cur.chat.imgPrompt; store.set('chats', chats); };
 $('csGenImg').onchange = () => { if (!cur) return; cur.chat.genImages = $('csGenImg').checked; if (!imagesOn()) setAttached(null); store.set('chats', chats); syncGenImg(); render(); };
@@ -10032,7 +10091,7 @@ function syncStRows() {
   set('srBackup', ''); set('srApp', '');
 }
 function openSettings(page = 'main') {
-  syncVecSettings(); syncMemProxy(); syncTrkSettings(); renderRules(); renderLayoutBox($('gLayoutBox'), 'global'); renderCsVars(true);
+  syncVecSettings(); syncMemProxy(); syncTrkSettings(); syncImgStyles(); renderRules(); renderLayoutBox($('gLayoutBox'), 'global'); renderCsVars(true);
   syncDebug(); renderStyles(); renderPromptBox($('gPromptBox'), 'global');
   loadFonts(Object.keys(FONTS));
   renderProxyBoxes(); syncGenSummaries();
