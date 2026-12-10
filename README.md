@@ -46,7 +46,7 @@ Chats → + → New group chat: pick two or more characters (tap a character to 
 - **Chat settings → Group**: name, members (add, remove, reorder, mute), reply order, self responses, auto-mode, Swap or Join character cards, group scenario, and each member's own scenario with a switch to include it.
 - **Reply order**: Natural (everyone you mention by name in your message replies, in that order — names in the characters' replies don't count; otherwise one by talkativeness, or someone at random), List (everyone in order), Pooled (someone who hasn't spoken since your message), Manual (only who you tap).
 - **Talkativeness** is set per character in Chat settings → Group (with Natural order), for that group only.
-- Regenerate and Continue use the character who wrote that message. Write for me, Enhance and + Generate image go with whoever spoke last; Create image, Regenerate image and Edit prompt… on a reply use the character who wrote it. Other members in the scene go along too (the Scene tracker's Present, or named in the messages): their description, and their profile picture when the picture's description names them. Deleting a character removes them from their groups.
+- Regenerate and Continue use the character who wrote that message. Write for me, Enhance and + Generate image go with whoever spoke last; Create image, Regenerate image and Edit prompt… on a reply use the character who wrote it. Other members in the scene go along too (the Scene tracker's Present when it has one, otherwise whoever is named in the messages): their description, and their profile picture when the picture's description names them. Deleting a character removes them from their groups.
 
 ### Trying prompts and models
 

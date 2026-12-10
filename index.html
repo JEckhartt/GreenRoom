@@ -5265,14 +5265,14 @@ async function aiTurn(s, hist, messages, bubble, into) {
 }
 // Asks the chat model for an image-generator prompt for a reply
 // Both people for a picture description: the character and you, each with their own text
-// In a group: the other members in this moment (the tracker's Present, or named in the text)
+// In a group: the other members in this moment. The Scene tracker's Present decides when it has one; otherwise whoever is named in the text
 const nameIn = (n, t) => [n, String(n || '').split(/\s+/)[0]].filter(x => x && x.length > 1)
   .some(x => new RegExp(`(^|[^\\p{L}])${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}($|[^\\p{L}])`, 'iu').test(t || ''));
 function sceneOthers(s, text, hist) {
   const g = s.chat?.group; if (!g) return [];
   const rest = g.members.filter(id => id !== s.c?.id).map(id => chars.find(x => x.id === id)).filter(Boolean);
   const L = hist && trkOn(s.chat) ? trkLatest(hist) : null, present = L?.m.trk.fields?.Present?.trim() || '';
-  const hay = (present && !TRK_UNKNOWN.test(present) ? present + '\n' : '') + (text || '');
+  const hay = present && !TRK_UNKNOWN.test(present) ? present : text || '';
   return rest.filter(o => nameIn(cn(o), hay));
 }
 const bothAbout = (c, p, others = []) => [BP('pictures.who-is-who.1')`Character: ${cn(c)}\nAbout ${cn(c)}:\n${fill(c.personality || '', c, p).trim() || '(nothing written)'}`,
