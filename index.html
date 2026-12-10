@@ -12117,6 +12117,11 @@ async function openSent(i) {
   const info1 = document.createElement('div'); info1.className = 'card sent-info'; info1.style.padding = '12px 16px';
   info1.innerHTML = `<div><b>${escHtml(info.proxy)}</b> · ${escHtml(info.model || 'model not set')}</div><div>Prompt: ${escHtml(info.prompt)}</div>`
     + `<div>${info.messages.length} messages · ${all.length.toLocaleString()} characters${cx ? '' : ` · ${lib ? '' : '~'}${tok(all).toLocaleString()} tokens`}</div>` + ctxRows
+    // what this reply cost (OpenRouter reports it), and its picture
+    + (() => { const U = target.usage || info.usage, c = U?.cost, ic = target.imgCost;
+        if (c == null && ic == null) return U?.out ? `<div>Reply: ${U.out.toLocaleString()} tokens written · no cost reported by this proxy</div>` : '';
+        return `<div><b>Cost of this reply: ${c != null ? usd(c) : '–'}</b>${U?.in ? ` <span style="color:var(--ink-soft)">· ${U.in.toLocaleString()} in · ${(U.out || 0).toLocaleString()} out</span>` : ''}</div>`
+          + (ic != null ? `<div>Its picture: ${usd(ic)}${c != null ? ` · together ${usd(c + ic)}` : ''}</div>` : ''); })()
 
     + `<div class="hint" style="margin-top:6px">${rebuilt ? 'Rebuilt from the chat as it is now: this reply was written before the app was last opened, so the exact request is gone. Settings changed since then show here as they are now; vector storage recalls are left out.' : `Exactly as sent at ${new Date(info.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</div>`;
   box.append(info1);

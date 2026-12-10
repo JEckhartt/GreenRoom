@@ -51,7 +51,7 @@ Chats → + → New group chat: pick two or more characters (tap a character to 
 ### Trying prompts and models
 
 Long press a character's reply:
-- **What was sent**: the exact request behind it: proxy, model, prompt name, size in characters, the estimated token total (and the context size, how many older messages it left out, and the proxy's own prompt token count when it reports one, with how far off the estimate was), and every part (system prompt with card, lorebook entries and memories; the messages; your last message with the notes added to it). Lorebook entries that went along are listed at the top, each with the keyword and the message that triggered it. **Copy** copies it all. Replies written since the app was opened are shown exactly; older ones are rebuilt from the chat as it is now.
+- **What was sent**: the exact request behind it: proxy, model, prompt name, size in characters, **Cost of this reply** (what OpenRouter charged, with tokens in and out; plus its picture and the two together when it has one), the estimated token total (and the context size, how many older messages it left out, and the proxy's own prompt token count when it reports one, with how far off the estimate was), and every part (system prompt with card, lorebook entries and memories; the messages; your last message with the notes added to it). Lorebook entries that went along are listed at the top, each with the keyword and the message that triggered it. **Copy** copies it all. Replies written since the app was opened are shown exactly; older ones are rebuilt from the chat as it is now.
 
 ### Images
 
