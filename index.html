@@ -9108,20 +9108,20 @@ const imagePrompt = (chat = cur?.chat, c = cur?.c, p = cur?.p) => [imgStyleOf(ch
 // Image styles: a few words the image models know well, sent before the image prompt. Settings picks one for all
 // chats (cfg.imgStyle; '' = none); a chat can pick its own (chat.imgStyle). Your own styles: cfg.imgStyles.
 const IMG_STYLES = [
-  ['Photo', 'realistic photo, natural light, sharp focus, true-to-life colors'],
-  ['Cinematic', 'cinematic film still, anamorphic lens, shallow depth of field, dramatic lighting, film grain'],
-  ['Film camera', '35mm analog film photo, Kodak Portra 400, soft grain, warm tones, slightly faded colors'],
-  ['Polaroid', 'Polaroid instant photo, flash, soft focus, faded colors, white frame'],
-  ['Anime', 'anime style, clean line art, cel shading, vibrant colors, detailed eyes'],
-  ['Manga', 'black and white manga panel, ink line art, screentone shading'],
-  ['Comic book', 'comic book art, bold ink outlines, flat colors, halftone shading'],
-  ['Watercolor', 'watercolor painting, soft washes, visible paper texture, loose brushwork'],
-  ['Oil painting', 'oil painting, visible brushstrokes, rich colors, classical lighting'],
-  ['Pencil sketch', 'graphite pencil sketch, cross-hatching, monochrome, paper texture'],
-  ['Digital art', 'digital painting, detailed, painterly, concept art, soft lighting'],
-  ['3D render', '3D render, Pixar-like style, soft global illumination, smooth materials'],
-  ['Pixel art', '16-bit pixel art, limited palette, crisp pixels'],
-  ['Dark fantasy', 'dark fantasy art, moody lighting, muted colors, gothic atmosphere, highly detailed'],
+  ['Photo', 'candid smartphone photo, natural light, realistic skin texture, true-to-life colors'],
+  ['Cinematic', 'cinematic film still, anamorphic widescreen, teal and orange grading, dramatic rim light, film grain'],
+  ['Vintage film', '1980s analog film photo, heavy grain, faded warm colors, light leaks, flash'],
+  ['Anime', 'modern anime key visual, crisp line art, cel shading, vibrant colors, expressive eyes'],
+  ['Ghibli-like', 'hand-painted anime film background style, soft pastel colors, gentle light, whimsical'],
+  ['Comic book', 'American comic book art, thick black ink outlines, flat bold colors, halftone dots'],
+  ['Manga', 'black and white manga page, sharp ink lines, screentone shading, no color'],
+  ['Watercolor', 'loose watercolor painting, bleeding washes, white paper showing through, soft edges'],
+  ['Oil painting', 'classical oil painting on canvas, thick impasto brushstrokes, chiaroscuro, Rembrandt lighting'],
+  ['Pencil sketch', 'rough graphite pencil sketch, cross-hatching, smudged shading, unfinished edges, monochrome'],
+  ['3D animated', '3D animated movie still, stylized proportions, subsurface skin, soft studio lighting'],
+  ['Pixel art', '16-bit pixel art, limited 32-color palette, crisp hard pixels, retro game sprite style'],
+  ['Noir', 'film noir, black and white, hard shadows, venetian-blind light, smoke, high contrast'],
+  ['Fantasy painting', 'epic fantasy book cover painting, dramatic sky, glowing magic light, rich detailed brushwork'],
 ].map(([name, add]) => ({ name, add }));
 const imgStyleList = () => [...IMG_STYLES, ...(cfg.imgStyles || []).map(x => ({ ...x, own: true }))];
 const imgStyleName = chat => chat && 'imgStyle' in chat ? chat.imgStyle : cfg.imgStyle || '';
