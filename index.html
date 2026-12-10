@@ -5346,7 +5346,9 @@ async function continueReply(i) {
 async function imageForReply(i, again = false, scene = true) {
   if (busy || !ready()) return;
   if (!imageEnabled()) return toast('No image proxy is active (Settings → Images)');
-  const s = cur, hist = history, m = hist[i]; if (!m) return;
+  const hist = history, m = hist[i]; if (!m) return;
+  // in a group: the picture is about whoever wrote this reply, not whoever spoke last
+  const s = cur.chat.group ? { ...cur, c: speakerChar(m, cur.c) } : cur;
   const bubble = [...$('log').querySelectorAll('.msg.ai')].find(b => +b.dataset.i === i); if (!bubble) return;
   setBusy(true, true);
   try {
