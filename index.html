@@ -9310,7 +9310,7 @@ async function trkRun(chat, force = false) {
 // Long press the pin → Scan: goes back through the chat, part by part, until every field has a value. Only fields
 // (or people in a per-person field) that are still empty or "unknown" are filled; what's known stays. Reached the
 // start with gaps left: one last pass makes a sensible guess for those.
-const TRK_UNKNOWN = /^(unknown|unclear|not (stated|mentioned|known|specified)|n\/?a|none given|\?+|-+|–)\.?$/i;
+const TRK_UNKNOWN = /^\W*(unknown|unclear|unspecified|undetermined|n\/?a\b|none given|no (info|information|details)|not (yet |clearly )?(specified|mentioned|stated|known|given|clear|described|established|said|shown)|\?+|-+|–)/i; // "Unknown (not said)", "Not specified in the story"…
 const trkParts = v => String(v || '').split(/\s*;\s*/).filter(Boolean).map(x => { const k = x.indexOf(':'); return k > 0 ? [x.slice(0, k).trim(), x.slice(k + 1).trim()] : [null, x.trim()]; });
 function trkGap(f, v, people) {
   if (!v?.trim() || TRK_UNKNOWN.test(v.trim())) return true;
@@ -11038,7 +11038,13 @@ $('anDepth').onchange = () => { if (!cur) return; cur.chat.authorDepth = +$('anD
 function holdToOpen(el, fn) {
   let timer = null, x0 = 0, y0 = 0;
   // a new touch clears a long press whose tap never came (the menu it opened took it), so this tap isn't swallowed
-  el.addEventListener('pointerdown', e => { delete el.dataset.long; x0 = e.clientX; y0 = e.clientY; clearTimeout(timer); timer = setTimeout(() => { timer = null; el.dataset.long = '1'; navigator.vibrate?.(12); fn(); }, 480); });
+  el.addEventListener('pointerdown', e => { delete el.dataset.long; x0 = e.clientX; y0 = e.clientY; clearTimeout(timer); timer = setTimeout(() => {
+    timer = null; el.dataset.long = '1'; navigator.vibrate?.(12);
+    // the tap that comes when the finger lifts belongs to the long press: it would land on the menu's backdrop and close it
+    const until = Date.now() + 1200, eat = e => { document.removeEventListener('click', eat, true); if (Date.now() < until) { e.stopPropagation(); e.preventDefault(); delete el.dataset.long; } };
+    document.addEventListener('click', eat, true);
+    fn();
+  }, 480); });
   el.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { clearTimeout(timer); timer = null; } });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { clearTimeout(timer); timer = null; });
   el.addEventListener('contextmenu', e => e.preventDefault());
