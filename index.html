@@ -1987,7 +1987,7 @@
     <div class="card cs-gap">
       <label class="f" for="csImgPrompt">Image prompt</label>
       <textarea id="csImgPrompt"></textarea>
-      <div class="hint">Sent with every image in this chat. Empty: the one from Settings.</div>
+      <div class="hint">Sent with every image in this chat.</div>
     </div>
     <div class="card cs-gap" id="csAutoPicsCard">
       <div class="line"><span>Make images automatically</span><input type="checkbox" class="tgl" id="csAutoPics"></div>
@@ -9142,7 +9142,7 @@ function syncGenImg() {
 }
 // Image prompt: guidance sent with every image; a chat's own replaces the one from Settings
 // with the style's words first (Settings → Images → Style, or the chat's own)
-const imagePrompt = (chat = cur?.chat, c = cur?.c, p = cur?.p) => [imgStyleOf(chat)?.add, fill((chat?.imgPrompt?.trim() || cfg.imgPrompt?.trim() || ''), c, p)].filter(Boolean).join('. ');
+const imagePrompt = (chat = cur?.chat, c = cur?.c, p = cur?.p) => [imgStyleOf(chat)?.add, fill((chat && 'imgPrompt' in chat ? chat.imgPrompt : cfg.imgPrompt || '').trim(), c, p)].filter(Boolean).join('. ');
 // Image styles: a few words the image models know well, sent before the image prompt. Settings picks one for all
 // chats (cfg.imgStyle; '' = none); a chat can pick its own (chat.imgStyle). Your own styles: cfg.imgStyles.
 const IMG_STYLES = [
@@ -9195,11 +9195,12 @@ function syncImgStyles() {
 }
 function syncImgPrompt() {
   if (!cur) return;
-  $('csImgPrompt').value = cur.chat.imgPrompt || '';
-  $('csImgPrompt').placeholder = cfg.imgPrompt?.trim() ? 'From Settings: ' + cfg.imgPrompt.trim() : '';
+  // the chat's own, or the one from Settings as real text (delete it to send none in this chat)
+  $('csImgPrompt').value = 'imgPrompt' in cur.chat ? cur.chat.imgPrompt : cfg.imgPrompt || '';
+  $('csImgPrompt').placeholder = '';
   syncImgStyles();
 }
-$('csImgPrompt').oninput = () => { if (!cur) return; const v = $('csImgPrompt').value; if (v.trim()) cur.chat.imgPrompt = v; else delete cur.chat.imgPrompt; store.set('chats', chats); };
+$('csImgPrompt').oninput = () => { if (!cur) return; const v = $('csImgPrompt').value; if (v === (cfg.imgPrompt || '')) delete cur.chat.imgPrompt; else cur.chat.imgPrompt = v; store.set('chats', chats); };
 $('csGenImg').onchange = () => { if (!cur) return; cur.chat.genImages = $('csGenImg').checked; if (!imagesOn()) setAttached(null); store.set('chats', chats); syncGenImg(); render(); };
 $('csAutoPics').onchange = () => {
   if (!cur) return;
@@ -9777,7 +9778,7 @@ function syncCsRows() {
   set('crPrompt', `${promptNameFor(ch)} · ${L ? L.name || 'Layout' : 'Standard'}`, 'prompt' in ch || ('cardRepeat' in ch && !!ch.cardRepeat !== !!cfg.cardRepeat));
   const ip = proxyFor('img', ch);
   set('crPics', imagesOn(ch) ? [ip.name || 'no image proxy', ch.autoPics === false ? 'on tap' : 'automatic'].join(' · ') : 'off',
-    ch.genImages !== undefined || 'imgProxyId' in ch || !!ch.imgPrompt?.trim() || ch.autoPics === false);
+    ch.genImages !== undefined || 'imgProxyId' in ch || 'imgPrompt' in ch || ch.autoPics === false);
   $('csDotNote').hidden = ![...document.querySelectorAll('#csBody .cs-pane[data-t="2"] .cr-dot')].some(d => !d.hidden);
 }
 function setLookCtx(ctx) {
