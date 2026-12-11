@@ -2971,7 +2971,7 @@ const BUILTIN_PROMPTS = [
   ]],
   ["Characters", "Character tools", [
     ["Create a character", "From an idea", [["characters.create-a-character.1", "'You design characters for a roleplay chat app."], ["characters.create-a-character.2", "`Create a character for a roleplay chat from this idea"], ["characters.create-a-character.3", "`Reply with only a JSON object (no markdown"]]],
-    ["Refine a character", "The editor's Ask for changes", [["characters.refine.1", "`You edit character cards for a roleplay chat app, together"], ["characters.refine.2", "`The card now (it may include"]]],
+    ["Refine a character", "The editor's Ask for changes", [["characters.refine.1", "`You edit character cards for a roleplay chat app, together"], ["characters.refine.2", "`The card now (it may include"], ["characters.refine.3", "`\nThe card is still empty"]]],
     ["Character template (default)", "Used when you have not written your own", [["characters.character-template-default", "\"Public description:"]]],
     ["Shorten a card", "When a card is over 2,000 tokens", [["characters.shorten-a-card.1", "'You edit character cards"], ["characters.shorten-a-card.2", "`These three parts of a character card"]]],
     ["Description", "Generate description in the editor", [["characters.description.1", "'You write short, inviting introductions"], ["characters.description.2", "`Write the description shown on the character list"]]],
@@ -7402,6 +7402,8 @@ function rfSet(k, v) {
   } else if (k === 'description') { $('edDesc').value = String(v ?? ''); descLoad(); }
   else $({ name: 'edName', chatName: 'edChatName', personality: 'edPers', scenario: 'edScen', examples: 'edEx' }[k]).value = String(v ?? '');
 }
+// nothing written yet (a name alone still counts as empty): the first request writes the whole card from your template
+const rfEmpty = c => ![c.description, c.personality, c.scenario, c.examples, ...c.firstMessages].some(x => String(x || '').trim());
 let rfCtl = null;
 function openRefine() {
   if (edit?.kind !== 'char') return;
@@ -7410,7 +7412,7 @@ function openRefine() {
   const o = $('sheetOpts'); o.innerHTML = '';
   const wrap = document.createElement('div'); wrap.className = 'rf-wrap';
   wrap.innerHTML = `<div class="ms"><div class="ms-h"></div></div><div class="rf-log"></div><div class="rf-field"><textarea rows="1" placeholder="Ask for changes…" aria-label="Ask for changes" enterkeyhint="send"></textarea><button type="button" class="rf-go off" aria-label="Send">${$('edRefineOpen').querySelector('.rf-go').innerHTML}</button></div>`;
-  wrap.querySelector('.ms-h').textContent = 'Refine ' + ($('edChatName').value.trim() || $('edName').value.trim() || 'the character');
+  wrap.querySelector('.ms-h').textContent = rfEmpty(rfCard()) ? 'Create a character' : 'Refine ' + ($('edChatName').value.trim() || $('edName').value.trim() || 'the character');
   const log = wrap.querySelector('.rf-log'), ta = wrap.querySelector('textarea'), go = wrap.querySelector('.rf-go');
   const sync = () => { go.classList.toggle('off', !rfCtl && !ta.value.trim()); go.classList.toggle('stop', !!rfCtl); go.setAttribute('aria-label', rfCtl ? 'Stop' : 'Send'); };
   const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; };
@@ -7442,7 +7444,13 @@ Rules for changes:
 ${JSON.stringify(before, null, 1)}
 ${convo ? BP('characters.refine.2/2')`\nOur conversation so far:\n${convo}\n` : ''}
 The author asks: "${ask}"
+${rfEmpty(before) ? BP('characters.refine.3')`
+The card is still empty: write the whole character from this request by filling in this template. Follow its structure exactly: keep its headings, labels and bullet-point layout, replace every [bracketed instruction] with the real content it asks for, and leave out sections or lines the template says to delete when they don't apply. Put each part in its own field, without the field headings: the public description in description, the personality field in personality, and so on; fill in name and chatName too (keep the name if the card has one). Personality, scenario and example dialogue together: about 600 to 1,500 tokens. Only ask a question back if the request gives you nothing to go on.
 
+TEMPLATE
+${genTemplate()}
+END OF TEMPLATE
+` : ''}
 If the request is too vague to act on well, ask one short question back instead of changing anything: reply {"question": "..."}.
 Otherwise reply {"note": "one short sentence on what you changed", "changes": {only the changed fields, with their complete new text}}. Field keys: name, chatName, description, personality, scenario, firstMessages (an array with every first message, changed or not), examples.` },
       ], r => { wait.text = `Writing… (${r.length.toLocaleString()} characters)`; const w = log.querySelector('.rf-ai.wait'); if (w) w.textContent = wait.text; }, { free: true, signal: rfCtl.signal });
