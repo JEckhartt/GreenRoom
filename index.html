@@ -1767,7 +1767,7 @@
     <details class="edf" open><summary>Title</summary><input type="text" id="pnTitle" placeholder="Untitled" autocomplete="off"></details>
     <details class="edf" open><summary>Premise &amp; world</summary><textarea id="pnPrem" placeholder="Where it happens, what is going on, what is at stake"></textarea><div class="actions"><button class="btn" type="button" id="pnGen">Generate premise</button></div></details>
     <details class="edf" open><summary>Cast</summary><div class="chips" id="pnCast"></div></details>
-    <details class="edf" open><summary>You play</summary><div class="chips" id="pnMe"></div></details>
+    <details class="edf" open><summary id="pnMeH">You play</summary><div class="chips" id="pnMe"></div></details>
     <details class="edf" id="pnStartF" open><summary>Starting with</summary><input type="text" id="pnStart" placeholder="rope, a knife, three matches" autocomplete="off"></details>
     <details class="edf" id="pnNotesF" open><summary>Notes</summary><textarea id="pnNotes" placeholder="Facts the narrator must keep to"></textarea></details>
     <details class="edf" id="pnLoreF" open><summary>Lorebooks</summary><div class="chips" id="pnLore"></div></details>
@@ -3060,8 +3060,8 @@ const BUILTIN_PROMPTS = [
   ["Play", "Director and Text adventure sessions: everything a session sends (nothing from chats goes along)", [
     ["Director", "The narrator's rules", [["play.director", "`You are the narrator of an interactive story"], ["play.turn.1", "`DIRECTION: "], ["play.after.1", "'\\n\\n[Write the scene"]]],
     ["Text adventure", "The game's rules, your command, and the reminder on it", [["play.adventure", "`You are the game engine"], ["play.turn.2", "`> ${plText}"], ["play.after.2", "'\\n\\n[Carry out the command"]]],
-    ["The session", "Story, cast, the player's character, world notes, notes and state", [["play.story", "`\\n\\n--- The story"], ["play.cast.1", "`\\n\\n--- Cast (you play"], ["play.cast.2", "`${plWho}:"], ["play.player", "`\\n\\n--- The player's character"], ["play.lore", "`\\n\\n--- World notes"], ["play.notes", "`\\n\\n--- Notes (always"], ["play.state", "`\\n\\n--- Current state"], ["play.earlier", "'[The story so far:]"]]],
-    ["Opening and Continue", "The first passage, and more of the last one", [["play.opening.1", "`[Begin the story:"], ["play.opening.2", "`[Begin the adventure:"], ["play.continue", "'[Continue the last passage"]]],
+    ["The session", "Story, cast, the player's character, world notes, notes and state", [["play.story", "`\\n\\n--- The story"], ["play.cast.1", "`\\n\\n--- Cast (you play"], ["play.cast.2", "`${plWho}:"], ["play.player", "`\\n\\n--- The player's character"], ["play.lead", "`\\n\\n--- Main character"], ["play.lore", "`\\n\\n--- World notes"], ["play.notes", "`\\n\\n--- Notes (always"], ["play.state", "`\\n\\n--- Current state"], ["play.earlier", "'[The story so far:]"]]],
+    ["Opening and Continue", "The first passage, and more of the last one", [["play.opening.1", "'[Begin the story:"], ["play.opening.2", "`[Begin the adventure:"], ["play.continue", "'[Continue the last passage"]]],
     ["Premise", "Generate premise in the setup", [["play.premise.1", "'You write premises for interactive stories."], ["play.premise.2", "`Write the premise for a"]]],
   ]],
   ["Lorebooks", "Lorebook from a chat", [
@@ -12861,7 +12861,7 @@ setTimeout(resumeStories, 3000);
 // preset, prefill, stop strings, replace rules or chat settings. What is sent: the mode's own prompts (Settings → Built-in
 // prompts → Play), the session's own text, the lorebooks picked for it, and the model.
 const PLAY_MODES = {
-  director: { name: 'Director', ph: 'What happens next…', desc: 'You say what happens; it writes the scene. Second person, present tense. It plays every character and moves yours as you direct.' },
+  director: { name: 'Director', ph: 'What happens next…', desc: 'You direct from outside the story: say what happens, and it writes the scene for everyone, your main character included. Third person, present tense.' },
   adventure: { name: 'Text adventure', ph: 'What do you do?', desc: 'You give short commands; it runs the world, keeps track of where you are and what you carry, and suggests what to do next.' },
 };
 const PLAY_GEN = { temperature: 0.9, reasoning: '', prefill: '', stop: '' }; // only the model's own defaults otherwise
@@ -12876,6 +12876,8 @@ const playWho = it => it?.k === 'p' ? personas.find(x => x.id === it.id) : it?.k
 const playCast = s => (s.cast || []).map(playWho).filter(Boolean);
 const playMe = s => playWho(s.me);
 const playName = x => (x.chatName || '').trim() || x.name;
+// "Director · Wren, Mara, Quill" / "Text adventure · Mara · as Wren"
+const playWhoLine = s => { const me = playMe(s), cast = playCast(s).map(playName); return s.mode === 'director' ? [me && playName(me), ...cast].filter(Boolean).join(', ') : [cast.join(', '), me && 'as ' + playName(me)].filter(Boolean).join(' · '); };
 // {{char}} / {{user}} in a card's text: that person and the one you play (no other macros: this isn't a chat)
 const playMac = (t, who, me) => String(t || '').replace(/\{\{\s*char\s*\}\}/gi, who).replace(/\{\{\s*user\s*\}\}/gi, me || 'the player');
 // What someone is like: their personality, or the description when that's empty
@@ -12930,16 +12932,17 @@ End every reply with exactly these three lines, and nothing after them:
 [Location: where the player is now, in a few words]
 [Carrying: everything the player carries, separated by commas, or nothing]
 [Options: three short commands that make sense now, separated by |]`)
-    : BPS('play.director', `You are the narrator of an interactive story, written together with the player.
-- The player directs. Each player message starts with DIRECTION: and says what happens next: an action, a turn of events, a line of dialogue, a jump in time.
-- Write that as a scene: second person for the player's character ("you"), present tense, concrete and vivid, with dialogue.
-- Play everyone else in the cast true to their descriptions, with their own wants and voices. Add minor characters when the scene needs them.
-- Do what the direction says, fully, and nothing beyond it for the player's character: no decisions, feelings or lines they weren't given.
-- Move the story forward from the direction and stop at a natural beat that leaves room for the next one. Keep continuity with everything before.
-- Never write the next direction, address the player, ask what they do, or add headings, summaries, notes or options.`))
+    : BPS('play.director', `You are the author of an interactive story. The player is the director: they are not in the story, they steer it from outside.
+- Each player message starts with DIRECTION: and says what should happen next: an action, a turn of events, something someone says, a jump in time.
+- Write the scene the direction asks for, in third person, present tense, concrete and vivid, with dialogue.
+- You write every character, the main character included: their dialogue, actions, thoughts and reactions, each true to their description, with their own voice and wants. Add minor characters when the scene needs them.
+- Carry out the direction fully, and fill in everything it leaves open yourself.
+- Move the story forward and stop at a natural beat that leaves room for the next direction. Keep continuity with everything before.
+- Never address the director, ask what happens next, or add headings, summaries, notes or options.`))
     + BP('play.story')`\n\n--- The story${plTitle ? BP('play.story/1')`: ${plTitle}` : ''} ---\n${plPremise}`
     + (plCast ? BP('play.cast.1')`\n\n--- Cast (you play all of them) ---\n${plCast}` : '')
-    + (plMe ? BP('play.player')`\n\n--- The player's character: ${plMe} ---\n"You" is ${plMe}.${plMeAbout ? BP('play.player/1')`\n${plMeAbout}` : ''}` : '')
+    + (plMe && adv ? BP('play.player')`\n\n--- The player's character: ${plMe} ---\n"You" is ${plMe}.${plMeAbout ? BP('play.player/1')`\n${plMeAbout}` : ''}` : '')
+    + (plMe && !adv ? BP('play.lead')`\n\n--- Main character: ${plMe} ---\nYou write ${plMe} like everyone else.${plMeAbout ? BP('play.lead/1')`\n${plMeAbout}` : ''}` : '')
     + (plLore ? BP('play.lore')`\n\n--- World notes (use when relevant) ---\n${plLore}` : '')
     + (plNotes ? BP('play.notes')`\n\n--- Notes (always true) ---\n${plNotes}` : '')
     + (adv ? BP('play.state')`\n\n--- Current state ---\n${plState}` : '');
@@ -12950,7 +12953,7 @@ End every reply with exactly these three lines, and nothing after them:
   while (turns.length > 2 && size() > PLAY_CTX) turns.shift();
   if (turns[0]?.role === 'assistant') turns.unshift({ role: 'user', content: BPS('play.earlier', '[The story so far:]') });
   const plMeOr = plMe || 'the player';
-  if (kind === 'open') turns.push({ role: 'user', content: adv ? BP('play.opening.2')`[Begin the adventure: describe where ${plMeOr} starts and what is around. End with the three lines.]` : BP('play.opening.1')`[Begin the story: write the opening scene from the premise, ending where ${plMeOr} can give the first direction.]` });
+  if (kind === 'open') turns.push({ role: 'user', content: adv ? BP('play.opening.2')`[Begin the adventure: describe where ${plMeOr} starts and what is around. End with the three lines.]` : BPS('play.opening.1', '[Begin the story: write the opening scene from the premise, and stop at a point that invites the first direction.]') });
   else if (kind === 'continue') turns.push({ role: 'user', content: BPS('play.continue', '[Continue the last passage exactly where it stops, in the same voice, without repeating any of it.]') });
   else { const last = turns.at(-1); if (last?.role === 'user') last.content += adv ? BPS('play.after.2', '\n\n[Carry out the command. End with the Location, Carrying and Options lines.]') : BPS('play.after.1', '\n\n[Write the scene for this direction.]'); }
   return [{ role: 'system', content: system }, ...turns];
@@ -12985,7 +12988,7 @@ function renderPlay() {
     who.append(nm, tm);
     const turns = s.turns.filter(t => t.r === 'me').length, me = playMe(s);
     const md = document.createElement('div'); md.className = 'pl-mode';
-    md.textContent = [PLAY_MODES[s.mode]?.name, playCast(s).map(playName).join(', '), me && 'as ' + playName(me), turns && `${turns} turn${turns === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+    md.textContent = [PLAY_MODES[s.mode]?.name, playWhoLine(s), turns && `${turns} turn${turns === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
     const snip = document.createElement('div'); snip.className = 'snip';
     const lastAi = [...s.turns].reverse().find(t => t.r === 'ai');
     snip.textContent = stripMd(lastAi?.text || s.premise || '').slice(0, 200);
@@ -13008,7 +13011,7 @@ function playMenu(s) {
 }
 async function playExport(s, fmt) {
   const me = playMe(s), md = fmt === 'md';
-  const lines = [md ? `# ${s.title || 'Untitled'}` : s.title || 'Untitled', `${PLAY_MODES[s.mode]?.name}${me ? ' · as ' + playName(me) : ''}`, ''];
+  const lines = [md ? `# ${s.title || 'Untitled'}` : s.title || 'Untitled', [PLAY_MODES[s.mode]?.name, playWhoLine(s)].filter(Boolean).join(' · '), ''];
   for (const t of s.turns) lines.push(t.r === 'me' ? (md ? `> **${s.mode === 'adventure' ? '›' : 'You'}** ${t.text}` : `${s.mode === 'adventure' ? '>' : 'YOU:'} ${t.text}`) : playSplit(t.text).body, '');
   const name = `${s.title || 'Untitled'} - ${new Date(s.updated || Date.now()).toISOString().slice(0, 10)}`.replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
   try { await shareFile(`${name}.${fmt}`, new Blob([lines.join('\n')], { type: md ? 'text/markdown' : 'text/plain' })); } catch (e) { if (!isAbort(e)) toast('Could not export: ' + e.message); }
@@ -13048,6 +13051,7 @@ function renderPlayNew() {
   $('pnMe').replaceChildren(...(P.me ? [chip(P.me, () => showSheet('', [{ label: 'Remove', onClick: () => { P.me = null; renderPlayNew(); } }]))] : []),
     add(() => playPick(it => { P.me = it; renderPlayNew(); })));
   $('pnStartF').hidden = P.mode !== 'adventure';
+  $('pnMeH').textContent = P.mode === 'director' ? 'Main character' : 'You play'; // Director: you're not in the story, you steer it
   $('pnLoreF').hidden = !lorebooks.length;
   chips('pnLore', lorebooks.map(l => [l.id, l.name || 'Lorebook']), id => P.lore.includes(id), id => { P.lore = P.lore.includes(id) ? P.lore.filter(x => x !== id) : [...P.lore, id]; });
   const px = proxyList('chat').filter(x => x.url && x.model);
@@ -13094,7 +13098,7 @@ function openPlay(id) {
 function playHead() {
   const s = pr.s, cast = playCast(s), me = playMe(s);
   $('prName').textContent = s.title || 'Untitled';
-  $('prMode').textContent = [PLAY_MODES[s.mode]?.name, me && 'as ' + playName(me)].filter(Boolean).join(' · ');
+  $('prMode').textContent = [PLAY_MODES[s.mode]?.name, s.mode === 'director' ? me && playName(me) : me && 'as ' + playName(me)].filter(Boolean).join(' · ');
   $('prAv').hidden = !!cast.length; $('prAvs').hidden = !cast.length;
   $('prAvs').classList.toggle('many', cast.length > 3);
   if (cast.length) $('prAvs').replaceChildren(...cast.slice(0, 6).map(m => { const a = document.createElement('span'); a.className = 'av'; setThumb(a, m); return a; }));
