@@ -296,7 +296,8 @@
   #chatset .auto-n input::-webkit-inner-spin-button, #chatset .auto-n input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   #sheet .ms textarea.ms-box { border: 1px solid var(--accent); background: var(--card); color: var(--ink); padding: 10px 14px; margin: 10px 0 8px; }
   #sheet .ms textarea.ms-box:focus { border-color: var(--accent); outline: none; box-shadow: none; }
-  #sheet .ms .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #sheet .ms .btn.primary, #sheet .rf-b .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  #sheet .rf-b .btn:disabled { opacity: .5; }
   /* Refine a character: the bar at the bottom of the editor and its sheet */
   #edRefine { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 14px 10px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 40%); }
   #edRefine[hidden], body.kb-open #edRefine { display: none; }
@@ -319,7 +320,7 @@
   .rf-ai.wait, .rf-ai.err { color: var(--ink-soft); }
   .rf-f { font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin: 10px 0 2px; }
   .rf-log .ms-box { margin: 6px 0 0; max-height: none; cursor: default; }
-  .rf-b { margin-top: 8px; }
+  .rf-b { display: flex; gap: 10px; margin-top: 8px; }
   .rf-b .btn { padding: 7px 16px; font-size: 14px; }
   .rf-wrap > .rf-field { margin: 12px 14px calc(12px + env(safe-area-inset-bottom)); width: auto; }
   body.kb-open .rf-wrap > .rf-field { margin-bottom: 10px; }
@@ -7425,10 +7426,10 @@ function openRefine() {
     const ask = ta.value.trim(); if (!ask) return ta.focus();
     if (!ready()) return;
     ta.value = ''; grow();
-    R.items.push({ me: ask }); const wait = { wait: true }; R.items.push(wait); draw();
+    const before = rfCard(), empty = rfEmpty(before);
+    R.items.push({ me: ask }); const wait = { wait: true, text: 'Reading the card…' }; R.items.push(wait); draw();
     rfCtl = new AbortController(); sync();
     try {
-      const before = rfCard();
       const convo = R.log.map(x => `${x.me ? 'Me' : 'You'}: ${x.text}`).join('\n');
       const out = await streamChat([
         { role: 'system', content: BPS('characters.refine.1', `You edit character cards for a roleplay chat app, together with the card's author. You always answer with a single valid JSON object and nothing else.
@@ -7444,7 +7445,7 @@ Rules for changes:
 ${JSON.stringify(before, null, 1)}
 ${convo ? BP('characters.refine.2/2')`\nOur conversation so far:\n${convo}\n` : ''}
 The author asks: "${ask}"
-${rfEmpty(before) ? BP('characters.refine.3')`
+${empty ? BP('characters.refine.3')`
 The card is still empty: write the whole character from this request by filling in this template. Follow its structure exactly: keep its headings, labels and bullet-point layout, replace every [bracketed instruction] with the real content it asks for, and leave out sections or lines the template says to delete when they don't apply. Put each part in its own field, without the field headings: the public description in description, the personality field in personality, and so on; fill in name and chatName too (keep the name if the card has one). Personality, scenario and example dialogue together: about 600 to 1,500 tokens. Only ask a question back if the request gives you nothing to go on.
 
 TEMPLATE
@@ -7453,7 +7454,7 @@ END OF TEMPLATE
 ` : ''}
 If the request is too vague to act on well, ask one short question back instead of changing anything: reply {"question": "..."}.
 Otherwise reply {"note": "one short sentence on what you changed", "changes": {only the changed fields, with their complete new text}}. Field keys: name, chatName, description, personality, scenario, firstMessages (an array with every first message, changed or not), examples.` },
-      ], r => { wait.text = `Writing… (${r.length.toLocaleString()} characters)`; const w = log.querySelector('.rf-ai.wait'); if (w) w.textContent = wait.text; }, { free: true, signal: rfCtl.signal });
+      ], r => { wait.text = rfDoing(r, empty); const w = log.querySelector('.rf-ai.wait'); if (w) w.textContent = wait.text; }, { free: true, signal: rfCtl.signal });
       if (rfCtl.signal.aborted) throw new DOMException('Stopped', 'AbortError');
       let j; try { j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)); } catch { throw new Error('The AI did not answer in the expected form. Try again, or another model.'); }
       R.log.push({ me: true, text: ask });
@@ -7465,11 +7466,11 @@ Otherwise reply {"note": "one short sentence on what you changed", "changes": {o
           if (!(k in ch)) continue;
           const was = before[k], now = k === 'firstMessages' ? (Array.isArray(ch[k]) ? ch[k] : [ch[k]]).map(x => String(x ?? '')) : String(ch[k] ?? '');
           if (JSON.stringify(was) === JSON.stringify(now)) continue;
-          fields.push({ k, was, now }); rfSet(k, now);
+          fields.push({ k, was, now });
         }
-        const note = String(j.note || (fields.length ? 'Done.' : 'Nothing needed changing.'));
-        R.items[i] = { ai: note, fields }; R.log.push({ text: note });
-        if (fields.length) { autosizeAll($('editor')); renderCounts(); }
+        const note = String(j.note || (fields.length ? 'Here is the change.' : 'Nothing needed changing.'));
+        const item = { ai: note, fields }; R.items[i] = item;
+        R.log.push({ text: note + (fields.length ? ' (proposed: ' + fields.map(f => f.k).join(', ') + '; not applied yet)' : ''), item });
       }
     } catch (e) {
       const i = R.items.indexOf(wait);
@@ -7478,6 +7479,13 @@ Otherwise reply {"note": "one short sentence on what you changed", "changes": {o
   };
   o.append(wrap); draw();
   setTimeout(() => ta.focus(), 300);
+}
+// what the AI is doing, from the part of its answer so far
+const RF_DOING = { question: 'Asking you something…', note: 'Summing up…', name: 'Naming them…', chatName: 'Naming them…', description: 'Writing the description…',
+  personality: 'Writing the personality…', scenario: 'Writing the scenario…', firstMessages: 'Writing the first message…', examples: 'Writing the example dialogue…' };
+function rfDoing(out, empty) {
+  const keys = [...out.matchAll(/"(question|note|name|chatName|description|personality|scenario|firstMessages|examples)"\s*:/g)];
+  return keys.length ? RF_DOING[keys.at(-1)[1]] : empty ? 'Planning the character…' : 'Thinking about the change…';
 }
 // one entry of the conversation: your request, or the AI's answer with what it changed (and Undo)
 function rfItem(it, redraw) {
@@ -7497,15 +7505,21 @@ function rfItem(it, redraw) {
       d.append(h, box);
     }
   }
+  // a proposal: nothing changes in the card until Apply; Undo discards it (or, once applied, puts the old text back)
   if (it.fields?.length) {
-    const row = document.createElement('div'), b = document.createElement('button'); row.className = 'rf-b';
-    b.type = 'button'; b.className = 'btn'; b.textContent = it.undone ? 'Undone' : 'Undo'; b.disabled = !!it.undone || !!rfCtl;
-    b.onclick = () => {
-      for (const f of it.fields) rfSet(f.k, f.was);
-      it.undone = true; edit.refine.log.push({ me: true, text: '(I undid that change.)' });
-      autosizeAll($('editor')); renderCounts(); redraw();
+    const row = document.createElement('div'), undo = document.createElement('button'), apply = document.createElement('button'); row.className = 'rf-b';
+    const st = it.state || 'new', note = t => edit.refine.log.push({ me: true, text: t });
+    const done = () => { autosizeAll($('editor')); renderCounts(); redraw(); };
+    undo.type = apply.type = 'button'; undo.className = 'btn'; apply.className = 'btn primary';
+    undo.textContent = st === 'undone' ? 'Undone' : 'Undo'; undo.disabled = st === 'undone' || !!rfCtl;
+    apply.textContent = st === 'applied' ? 'Applied' : 'Apply'; apply.disabled = st !== 'new' || !!rfCtl;
+    undo.onclick = () => {
+      if (st === 'applied') { for (const f of it.fields) rfSet(f.k, f.was); note('(I undid that change.)'); }
+      else note('(I turned that proposal down.)');
+      it.state = 'undone'; done();
     };
-    row.append(b); d.append(row);
+    apply.onclick = () => { for (const f of it.fields) rfSet(f.k, f.now); it.state = 'applied'; note('(I applied that.)'); done(); };
+    row.append(undo, apply); d.append(row);
   }
   return d;
 }
