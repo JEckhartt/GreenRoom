@@ -71,13 +71,14 @@ With **Enable** off it's a regular chat: no images are made or sent to the AI (e
 
 ## Play
 
-**Play** on the title screen holds sessions with a fixed way of playing, kept apart from Chats. **+** picks the mode (the small arrow unfolds what it does), then the setup screen: mode, title, **Premise & world** (**Generate premise** writes one from the title, cast and your idea), **Cast** and **You play** (**+** opens Characters or Personas at the button; tap a chip to remove it), **Starting with** (Text adventure) and lorebooks. **Start** opens the session and the narrator writes the opening.
+**Play** on the title screen is its own system, apart from Chats: its own sessions, screen and requests. Nothing from chats goes along: no system prompt, prompt layout, generation preset, prefill, stop strings, replace rules or chat settings. A session sends only the mode's own prompts (Settings → Built-in prompts → Play), its own text, the lorebooks picked for it, and the model (temperature 0.9, nothing else).
 
-- **Director**: you say what happens; it writes the scene in second person, present tense, playing everyone (yours too, as directed). Your turns show as a small **You** line.
-- **Text adventure**: short commands (shown as › COMMAND); it runs a consistent world. Where you are and what you carry show above the text, and up to four suggestions under the newest reply send themselves when tapped.
-- The mode's own rules replace your system prompt; the premise, the cast (their personality, or the description when that's empty) and the one you play go along instead of a character card. Lorebooks: the ones picked in setup, the cast's own and your persona's. Memory, the tracker, presets, Regenerate, Continue and Branch work as in chats.
-- Tap the name at the top for Chat settings; ⋯ has Export, Rename and Delete, as in group chats. Long press a session in the list for the same.
-- The prompts are in Settings → Built-in prompts → Play.
+- **New session** (+): pick the mode (the small arrow unfolds what it does), then title, **Premise & world** (**Generate premise** writes one from the title, cast and your idea), **Cast** and **You play** (**+** opens Characters or Personas at the button; tap a chip to remove it), **Starting with** (Text adventure), lorebooks, and **Model** when you have more than one proxy. **Start** opens the session and the narrator writes the opening.
+- **Director**: each turn goes as `DIRECTION: …`; it writes the scene in second person, present tense, playing everyone and moving yours only as directed. Your turns show as a small **You** line.
+- **Text adventure**: each turn goes as `> command`. The reply ends with Location, Carrying and Options lines; the app keeps them as the game state (shown above the text, sent back each turn as Current state, left out of the story text) and shows the options as buttons that send themselves.
+- Under the newest passage: **Retry** (writes it again), **Continue** (Director: more of it), **Undo** (your last turn and its reply go; your text comes back in the box). Long press a passage: Copy, Edit, Delete from here.
+- Tap the name at the top for the session's settings (the same screen, plus **Notes**: facts the narrator always gets); ⋯ has Export (.txt, .md), Rename and Delete. Long press a session in the list for the same.
+- Sent with each turn: the mode's rules, the story, the cast (personality, or the description when that's empty), who you play, triggered lorebook entries (picked in setup, the cast's own and yours; up to 2,000 tokens), Notes, and the newest 24,000 tokens of the story.
 
 ## Stories
 

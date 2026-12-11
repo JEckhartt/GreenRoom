@@ -1137,12 +1137,13 @@
   #editor #edCounts { margin-top: 26px !important; padding: 0 2px; color: var(--ink-soft); }
   #editor .tabs button { border-radius: 4px; background: none; font-size: 10.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
   #editor .tabs button.on { background: none; color: var(--ink); border-color: var(--accent-ink); }
-  /* ---------- Play: the setup screen (like the editor), the list, and the sessions ---------- */
+  /* ---------- Play: the list, the setup screen (like the editor) and a session (a page of prose, not a chat) ---------- */
+  .pl-mode { font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-ink); margin: 2px 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #playNew .page-inner { padding-top: 6px; }
   #playNew .card { background: none; border: 0; border-radius: 0; padding: 0; }
   #playNew .card input[type=text], #playNew .card textarea { width: 100%; box-sizing: border-box; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 8px 2px 10px; }
   #playNew .card input:focus, #playNew .card textarea:focus { border-color: var(--accent-ink); }
-  #playNew .card textarea { min-height: 110px; }
+  #playNew #pnPrem { min-height: 110px; } #playNew #pnNotes { min-height: 70px; }
   #playNew details.edf { border-top: 0; margin-top: 26px; }
   #playNew details.edf > summary { padding: 0 2px 9px; border-bottom: 1px solid var(--line); font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--ink); }
   #playNew details.edf[open] > summary { margin-bottom: 10px; }
@@ -1152,22 +1153,34 @@
   #playNew .chips button.pick .av { width: 26px; height: 26px; min-width: 0; border-radius: 50%; font-size: 12px; flex: none; margin: 0; }
   #playNew .chips button.pick small { font-size: 11px; color: var(--ink-soft); }
   #playNew .chips button.add { min-width: 44px; height: 36px; padding: 0 14px; border-radius: 999px; }
-  .pl-mode { font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-ink); margin: 2px 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* a session: the narration as plain prose; your turns as a small line (Director: YOU …, Text adventure: › command) */
-  #chat[data-play] .msg :is(.mname, .mav, .ts) { display: none !important; }
-  #chat[data-play] .msg.ai, #chat[data-play] .msg.me { align-self: stretch; max-width: none; background: none !important; border: 0 !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; margin-left: 0 !important; margin-right: 0 !important; }
-  #chat[data-play] .msg.me { display: flex; gap: 8px; align-items: baseline; margin-top: 10px; }
-  #chat[data-play] .msg.me::before { flex: none; font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
-  #chat[data-play=director] .msg.me::before { content: 'You'; }
-  #chat[data-play=director] .msg.me .txt { font: italic 14px/1.4 'Inter', system-ui, sans-serif; color: var(--ink-soft); background: none; padding: 0; }
-  #chat[data-play=adventure] .msg.me::before { content: '›'; font-size: 13px; }
-  #chat[data-play=adventure] .msg.me .txt { font: 600 11px/1.5 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-ink); background: none; padding: 0; }
-  #chat[data-play] #personaPill { display: none; } /* who you play is set when the session starts */
-  #plBar { display: flex; flex-direction: column; gap: 3px; box-sizing: border-box; width: calc(100% - 2 * var(--side-m, 12px)); max-width: calc(760px - 2 * var(--side-m, 12px)); margin: 0 auto; padding: 10px 0; border-bottom: 1px solid var(--line); font: 12.5px 'Inter', system-ui, sans-serif; color: var(--ink-soft); }
-  #plBar[hidden] { display: none; }
-  #plBar b { color: var(--ink); font-weight: 500; }
-  .pl-opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 6px; }
-  .pl-opts button { border: 1px solid var(--line); background: none; color: var(--ink); border-radius: 16px; padding: 7px 13px; font: 14px 'Inter', system-ui, sans-serif; cursor: pointer; }
+  #playRun .chat-who { max-width: 72vw; gap: 8px; }
+  #prAvs.live .av:first-child { animation: pulse 1.4s ease-out infinite; }
+  #prBar { display: flex; flex-direction: column; gap: 3px; box-sizing: border-box; width: calc(100% - 44px); max-width: 676px; margin: 0 auto; padding: 10px 0; border-bottom: 1px solid var(--line); font: 12.5px 'Inter', system-ui, sans-serif; color: var(--ink-soft); }
+  #prBar b { color: var(--ink); font-weight: 500; }
+  #prLog { max-width: 720px; margin: 0 auto; padding: 18px 22px 30px; color: var(--ink); }
+  .pr-ai .pr-t { font-family: 'Fraunces', Georgia, serif; font-size: 17px; line-height: 1.62; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .pr-ai + .pr-ai, .pr-ai { margin-bottom: 14px; }
+  .pr-ai.writing .pr-t:empty::after { content: '…'; color: var(--ink-soft); }
+  .pr-me { display: flex; gap: 8px; align-items: baseline; margin: 22px 0 10px; }
+  .pr-me::before { flex: none; font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
+  #playRun[data-mode=director] .pr-me::before { content: 'You'; }
+  #playRun[data-mode=director] .pr-me .pr-t { font: italic 14px/1.4 'Inter', system-ui, sans-serif; color: var(--ink-soft); }
+  #playRun[data-mode=adventure] .pr-me::before { content: '›'; font-size: 13px; }
+  #playRun[data-mode=adventure] .pr-me .pr-t { font: 600 11px/1.5 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-ink); }
+  .pr-ctl { display: flex; gap: 18px; margin: 4px 0 8px; }
+  .pr-ctl button, .pr-link { border: 0; background: none; padding: 4px 0; color: var(--ink-soft); font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+  .pr-link { color: var(--accent-ink); }
+  .pr-empty { color: var(--ink-soft); font-size: 14px; padding: 30px 0; text-align: center; }
+  .pr-opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 6px; }
+  .pr-opts button { border: 1px solid var(--line); background: none; color: var(--ink); border-radius: 16px; padding: 7px 13px; font: 14px 'Inter', system-ui, sans-serif; cursor: pointer; }
+  .pr-err { margin: 10px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); color: var(--ink-soft); font-size: 13px; }
+  .pr-err .btn { margin-left: 10px; }
+  form#prForm { max-width: 760px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 0 10px calc(10px + env(safe-area-inset-bottom)); display: flex; }
+  body.kb-open form#prForm { padding-bottom: 10px; }
+  #prIn { flex: 1; min-width: 0; resize: none; max-height: 180px; min-height: 46px; padding: 12px 6px 11px 14px; border: 0; border-radius: 22px; background: none; color: var(--ink); font: 15px 'Inter', system-ui, sans-serif; outline: none; }
+  #prGo { flex: none; width: 34px; height: 34px; margin: 0 6px 6px 0; border-radius: 50%; border: 0; background: var(--accent); color: var(--on-accent); cursor: pointer; display: grid; place-items: center; padding: 0; }
+  #prGo svg { display: block; margin: auto; pointer-events: none; } #prGo svg.i-send { width: 17px; height: 17px; }
+  #prGo .i-stop, #prGo.stop .i-send { display: none; } #prGo.stop .i-stop { display: block; } #prGo.stop { background: var(--ink); color: var(--bg); }
   details.edf > summary { padding: 14px 0 0; font-size: 13px; color: var(--ink-soft); font-weight: 500; }
   details.edf[open] > summary { padding-bottom: 8px; }
   details.edf:not([open]) { padding-bottom: 4px; }
@@ -1747,17 +1760,30 @@
   </div></div>
 </section>
 
-<section id="playNew" class="view" aria-label="New session">
-  <div class="page-head"><button class="back" data-close="playNew" type="button" aria-label="Cancel"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>New session</h1><button class="act" id="pnGo" type="button">Start</button></div>
+<section id="playNew" class="view" aria-label="Session setup">
+  <div class="page-head"><button class="back" data-close="playNew" type="button" aria-label="Cancel"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="pnHead">New session</h1><button class="act" id="pnGo" type="button">Start</button></div>
   <div class="page-body"><div class="page-inner"><div class="card">
-    <details class="edf" open><summary>Mode</summary><div class="chips" id="pnMode"></div></details>
+    <details class="edf" id="pnModeF" open><summary>Mode</summary><div class="chips" id="pnMode"></div></details>
     <details class="edf" open><summary>Title</summary><input type="text" id="pnTitle" placeholder="Untitled" autocomplete="off"></details>
     <details class="edf" open><summary>Premise &amp; world</summary><textarea id="pnPrem" placeholder="Where it happens, what is going on, what is at stake"></textarea><div class="actions"><button class="btn" type="button" id="pnGen">Generate premise</button></div></details>
     <details class="edf" open><summary>Cast</summary><div class="chips" id="pnCast"></div></details>
     <details class="edf" open><summary>You play</summary><div class="chips" id="pnMe"></div></details>
     <details class="edf" id="pnStartF" open><summary>Starting with</summary><input type="text" id="pnStart" placeholder="rope, a knife, three matches" autocomplete="off"></details>
+    <details class="edf" id="pnNotesF" open><summary>Notes</summary><textarea id="pnNotes" placeholder="Facts the narrator must keep to"></textarea></details>
     <details class="edf" id="pnLoreF" open><summary>Lorebooks</summary><div class="chips" id="pnLore"></div></details>
+    <details class="edf" id="pnModelF" open><summary>Model</summary><div class="chips" id="pnModel"></div></details>
   </div></div></div>
+</section>
+
+<section id="playRun" class="view" aria-label="Session">
+  <div class="page-head">
+    <button class="back" data-close="playRun" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="chat-who" id="prWho" type="button" aria-label="Session settings"><span class="av" id="prAv"></span><span class="gstack" id="prAvs" hidden></span><span class="who-txt"><span id="prName"></span><small id="prMode"></small></span></button>
+    <button class="act more-act" id="prMore" type="button" aria-label="Export, rename or delete this session">⋯</button>
+  </div>
+  <div id="prBar" hidden></div>
+  <main id="prScroll"><div id="prLog"></div></main>
+  <form id="prForm"><div class="field"><textarea id="prIn" rows="1" enterkeyhint="enter" autocomplete="off" aria-label="Your turn"></textarea><button id="prGo" type="submit" aria-label="Send"><svg class="i-send" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><svg class="i-stop" width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2.5" fill="currentColor"/></svg></button></div></form>
 </section>
 
 <section id="chat" class="view" aria-label="Chat">
@@ -1766,7 +1792,6 @@
     <button class="chat-who" id="chatWho" type="button" aria-label="Chat settings"><span class="av" id="chatAv"></span><span class="gstack" id="chatAvs" hidden></span><span class="who-txt"><span id="chatName"></span><small id="chatAs"></small></span></button>
     <button class="act more-act" id="chatMore" type="button" aria-label="View character, export, rename or delete this chat">⋯</button>
   </div>
-  <div id="plBar" hidden></div>
   <main id="scroller"><div id="log"></div></main>
   <div class="tb-wrap"><button type="button" id="toBottom" aria-label="Scroll to the newest message" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button></div>
   <div id="helpBar" hidden><span id="helpState"></span><button type="button" id="helpRetry">Retry</button><button type="button" id="helpUndo">Delete</button></div>
@@ -3032,12 +3057,12 @@ const BUILTIN_PROMPTS = [
     ["Shorten a card", "When a card is over 2,000 tokens", [["characters.shorten-a-card.1", "'You edit character cards"], ["characters.shorten-a-card.2", "`These three parts of a character card"]]],
     ["Description", "Generate description in the editor", [["characters.description.1", "'You write short, inviting introductions"], ["characters.description.2", "`Write the description shown on the character list"]]],
   ]],
-  ["Play", "Director and Text adventure sessions", [
-    ["Director", "The mode's rules (they replace your system prompt)", [["play.director", "`You are the narrator of an interactive story."]]],
-    ["Text adventure", "The mode's rules (they replace your system prompt), and the reminder on your newest message", [["play.adventure", "`You run a text adventure"], ["play.adventure-note", "'\\n\\n[End with the Location"]]],
-    ["The session", "Story, cast and the player's character", [["play.story", "`--- The story"], ["play.cast.1", "`\\n\\n--- Cast (you play"], ["play.cast.2", "`${plWho}:"], ["play.start", "`\\n\\nThe player starts with"], ["play.player", "`--- The player's character"]]],
-    ["Opening", "The narrator's first message", [["play.opening.1", "`[Begin the story:"], ["play.opening.2", "`[Begin the adventure:"]]],
-    ["Premise", "Generate premise on the setup screen", [["play.premise.1", "'You write premises for interactive stories."], ["play.premise.2", "`Write the premise for a"]]],
+  ["Play", "Director and Text adventure sessions: everything a session sends (nothing from chats goes along)", [
+    ["Director", "The narrator's rules", [["play.director", "`You are the narrator of an interactive story"], ["play.turn.1", "`DIRECTION: "], ["play.after.1", "'\\n\\n[Write the scene"]]],
+    ["Text adventure", "The game's rules, your command, and the reminder on it", [["play.adventure", "`You are the game engine"], ["play.turn.2", "`> ${plText}"], ["play.after.2", "'\\n\\n[Carry out the command"]]],
+    ["The session", "Story, cast, the player's character, world notes, notes and state", [["play.story", "`\\n\\n--- The story"], ["play.cast.1", "`\\n\\n--- Cast (you play"], ["play.cast.2", "`${plWho}:"], ["play.player", "`\\n\\n--- The player's character"], ["play.lore", "`\\n\\n--- World notes"], ["play.notes", "`\\n\\n--- Notes (always"], ["play.state", "`\\n\\n--- Current state"], ["play.earlier", "'[The story so far:]"]]],
+    ["Opening and Continue", "The first passage, and more of the last one", [["play.opening.1", "`[Begin the story:"], ["play.opening.2", "`[Begin the adventure:"], ["play.continue", "'[Continue the last passage"]]],
+    ["Premise", "Generate premise in the setup", [["play.premise.1", "'You write premises for interactive stories."], ["play.premise.2", "`Write the premise for a"]]],
   ]],
   ["Lorebooks", "Lorebook from a chat", [
     ["Lorebook from a chat", "One request per part of the chat", [["lorebooks.lorebook-from-a-chat.1", "`You build a lorebook (world info)"], ["lorebooks.lorebook-from-a-chat.2", "`Entries so far:"]]],
@@ -3063,8 +3088,8 @@ const BP_NAMES = { 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'oth
   idea: 'your idea', 'JSON.stringify(before, null, 1)': 'the card', convo: 'the conversation', ask: 'your request', 'genTemplate()': 'character template', GEN_KEYS: 'JSON keys', 'before.toLocaleString()': 'tokens', 'CARD_MAX.toLocaleString()': '2,000', '(CARD_MAX - 200).toLocaleString()': '1,800',
   "JSON.stringify({ personality: c.personality || '', scenario: c.scenario || '', examples: ex(c.examples) })": 'the card as JSON', "others.join(' or ')": 'the others', scenes: 'the chat',
   "names.join(', ')": 'characters', known: 'entries so far', 'k + 1': 'number', 'job.parts.length': 'number of parts', 'job.parts[k]': 'this part of the chat', 'want.trim()': 'your wish',
-  "fill(c.personality || '', c, p)": 'personality', inScene: 'who is in it', plTitle: 'title', "plPremise || 'No premise was given: begin somewhere that fits the cast.'": 'premise', plCast: 'the cast', plStart: 'starting items',
-  plMe: "player's character", plMeAbout: "player's description", plWho: 'name', plAbout: 'description', plMode: 'mode', plIdea: 'your idea', "fill(o.personality || '', o, p).trim() || '(nothing written)'": "other character's personality" };
+  "fill(c.personality || '', c, p)": 'personality', inScene: 'who is in it', plTitle: 'title', plPremise: 'premise', plCast: 'the cast', plWho: 'name', plAbout: 'description', plMe: "player's character", plMeOr: "player's character",
+  plMeAbout: "player's description", plLore: 'world notes', plNotes: 'notes', plState: 'state', plText: 'your turn', plMode: 'mode', plIdea: 'your idea', "fill(o.personality || '', o, p).trim() || '(nothing written)'": "other character's personality" };
 // the source text of the app's main script
 let bpSrc = null;
 const bpSource = () => bpSrc ?? (bpSrc = [...document.scripts].map(s => s.textContent).find(t => t.includes('const BUILTIN_PROMPTS')) || '');
@@ -3696,11 +3721,7 @@ const imageProxyOk = (chat = cur?.chat) => { const a = imgApi(chat); return !!(a
 // Image proxy enabled (Settings, overridable per chat): off = a regular chat, nothing about images
 const imagesOn = (chat = cur?.chat) => (chat?.genImages ?? cfg.genImages) !== false;
 const imageEnabled = (chat = cur?.chat) => imagesOn(chat) && imageProxyOk(chat);
-const personaOf = chat => {
-  const me = chat?.play?.me;
-  if (me?.k === 'c') { const c = chars.find(x => x.id === me.id); return c ? { ...c, name: cn(c) } : null; } // Play: you play one of your characters
-  return personas.find(p => p.id === chat.personaId) || null;
-};
+const personaOf = chat => personas.find(p => p.id === chat.personaId) || null;
 const userName = p => p?.name || 'User';
 const cn = c => (c.chatName || '').trim() || c.name;   // name used inside chats
 // Macros (as in SillyTavern) in any text that goes to the AI: {{char}} {{user}} {{random:a,b}} {{pick:a,b}} {{roll:2d6+1}}
@@ -4097,7 +4118,6 @@ function blockTexts(c, p, memory, lore, chat = cur?.chat) {
   T.images = !imageEnabled(chat) ? '' : (BPS('chat-replies.pictures.1', '--- Images ---\nYou can send the user pictures. Only when the latest message from the user explicitly asks you for a picture, photo, pic, selfie, image or drawing (in any language), reply in character as usual AND end that message with the tag [[image: a detailed description in English of the picture you send]]. The app turns the tag into a real image below your message and hides the tag. Never add the tag otherwise, not even when pictures were sent earlier in the chat.'));
   T.charpost = f(c.postHistory);
   T.recall = ''; T.chat = '';
-  if (chat?.play) Object.assign(T, playTexts(chat, p)); // Play: the mode's own rules, the story and its cast instead of a character
   return T;
 }
 // ---------- Prompt layout screens: Settings → Prompt and Chat settings → Prompt & layout ----------
@@ -4358,7 +4378,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
   const lastUser = hist.at(-1)?.role === 'user' ? base.at(-1) : null;
   const maxT = gen(chat).maxTokens;
   // Close to the newest message (where models look most): stay true to the character card, or the whole card again
-  const cardNote = chat?.play ? (lastUser ? playNote(chat) : '') : lastUser && cfg.cardReminder !== false ? ((chat?.cardRepeat ?? cfg.cardRepeat) && fill(c.personality || '', c, p).trim()
+  const cardNote = lastUser && cfg.cardReminder !== false ? ((chat?.cardRepeat ?? cfg.cardRepeat) && fill(c.personality || '', c, p).trim()
     ? BP('chat-replies.character-card-reminder.2')`\n\n[Character card reminder: stay true to ${cn(c)} as described here: personality, way of speaking, habits and reactions.\n${fill(c.personality, c, p).trim()}]`
     : BP('chat-replies.character-card-reminder.1')`\n\n[Stay true to ${cn(c)} as described in the character card: personality, way of speaking, habits and reactions. Don't drift into a generic voice.]`) : '';
   const note0 = cardNote + (lastUser && wantsImage(hist.at(-1)) ? (imageEnabled(chat) ? BPS('chat-replies.pictures.2', IMG_NOTE) : '') : '')
@@ -4552,7 +4572,7 @@ function addBubble(role, text, who) {
   if (role === 'err') { el.textContent = text; el.dataset.chat = cur?.chat.id || ''; console.warn(text); }
   else {
     decorate(el, role, who);
-    const t = document.createElement('span'); t.className = 'txt'; rich(t, applyRules(playShown(String(text ?? '').replace(/^[ \t]+/, ''), role), cur?.chat, role === 'me' ? 'me' : 'ai', 'screen')); el.appendChild(t);
+    const t = document.createElement('span'); t.className = 'txt'; rich(t, applyRules(String(text ?? '').replace(/^[ \t]+/, ''), cur?.chat, role === 'me' ? 'me' : 'ai', 'screen')); el.appendChild(t);
   }
   if (!rendering && role !== 'err') el.classList.add('new');
   $('log').appendChild(el);
@@ -4579,7 +4599,7 @@ function decorate(el, role, c, p = cur?.p) {
   el.prepend(av, nm);
 }
 // leading spaces some models put before every reply aren't shown
-const setText = (bubble, text) => rich(bubble.querySelector('.txt'), applyRules(playShown(String(text ?? '').replace(/^[ \t]+/, ''), bubble.classList.contains('me') ? 'me' : 'ai'), cur?.chat, bubble.classList.contains('me') ? 'me' : 'ai', 'screen'));
+const setText = (bubble, text) => rich(bubble.querySelector('.txt'), applyRules(String(text ?? '').replace(/^[ \t]+/, ''), cur?.chat, bubble.classList.contains('me') ? 'me' : 'ai', 'screen'));
 
 // ---------- VoiceOver names: a switch, slider, picker or field without one takes the text it sits beside ----------
 const NAMEABLE = 'input:not([type=hidden]):not([type=file]), select, textarea';
@@ -4819,7 +4839,6 @@ function renderLog() {
       const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Group settings: tap the name at the top.'; e.append(h);
     }
     if (!busy && !g && cur?.c.aiFirst && waitOpening === cur.chat.id) e.textContent = `${cn(cur.c)} writes the opening when you close Chat settings.`;
-    if (cur?.chat.play) e.textContent = busy ? '' : 'Write how it begins.';
     $('log').appendChild(e);
   }
   const ml = cur?.chat.memLast && cur.chat.memLast.to <= history.length ? cur.chat.memLast : null;
@@ -4837,7 +4856,6 @@ function renderLog() {
     if (m.role === 'assistant') addAltNav(b, m, i);
   }
   if (ml && ml.to === history.length && history.length) addMemLine(ml);
-  if (cur?.chat.play) playDecor();
   for (const n of notes) $('log').append(n);
   const ms = Math.round(performance.now() - t0);
   if (ms > 400) dbg('slow', `Drawing ${history.length - shownFrom} messages took ${ms} ms`);
@@ -5118,7 +5136,6 @@ function setBusy(on, live = false) {
   if (!on && !matchMedia('(pointer: coarse)').matches) $('input').focus(); // no auto keyboard on phones
   if (!on && trkDue) { const ch = trkDue; trkDue = null; setTimeout(() => trkRun(ch), 300); }
   if (!on && autoMemDue) { const ch = autoMemDue; autoMemDue = null; setTimeout(() => maybeAutoMem(ch), 400); }
-  if (!on && cur?.chat.play) playDecor();
 }
 
 // Thinking of the last request (reasoning models): { text, secs }
@@ -5136,7 +5153,7 @@ let lastFilter = ''; // set when the last reply was cut off by a filter partway
 let lastDropped = ''; // set when the connection failed partway through a reply (opts.keepPartial): the error message
 // opts: { onThink(text, done), free: true = no max length (summaries, generators) }
 async function streamChat(messages, onText, opts = {}) {
-  const a = opts.proxy ? clean(opts.proxy) : api(opts.chat ?? cur?.chat), g = gen(opts.chat ?? cur?.chat); // opts.proxy: another proxy (memory)
+  const a = opts.proxy ? clean(opts.proxy) : api(opts.chat ?? cur?.chat), g = opts.gen || gen(opts.chat ?? cur?.chat); // opts.proxy: another proxy (memory); opts.gen: Play's own settings
   const body = { model: a.model, messages, stream: true };
   if (g.temperature !== undefined) body.temperature = g.temperature; // Model default: none sent
   const route = routeBody(a); if (route) body.provider = route;
@@ -5806,7 +5823,7 @@ async function writeOpening() {
   const s = cur, hist = history, { c, p } = s;
   setBusy(true, true); render();
   const bubble = addBubble('ai', '');
-  try { await aiTurn(s, hist, await buildMessages(c, p, [], s.chat.memory, s.chat, { extra: [{ role: 'user', content: s.chat.play ? playOpeningAsk(s.chat, p) : openingAsk(c, p) }] }), bubble); }
+  try { await aiTurn(s, hist, await buildMessages(c, p, [], s.chat.memory, s.chat, { extra: [{ role: 'user', content: openingAsk(c, p) }] }), bubble); }
   catch (e) { bubble.remove(); if (cur?.chat.id === s.chat.id) { render(); if (!isAbort(e)) errNote('Could not write an opening: ' + e.message, () => { if (cur?.chat.id === s.chat.id && !history.length) writeOpening(); }); } }
   finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
 }
@@ -5847,7 +5864,7 @@ function settleScroll(id) {
 function openChat(id) {
   const chat = chats.find(x => x.id === id);
   if (chat?.group) { chat.group.members = chat.group.members.filter(m => chars.some(c => c.id === m)); if (chat.group.members.length && !chat.group.members.includes(chat.charId)) chat.charId = chat.group.members[0]; }
-  const c = chat && (chat.play ? playNarr(chat) : chars.find(x => x.id === chat.charId));
+  const c = chat && chars.find(x => x.id === chat.charId);
   if (!c) return;
   deliverReach();
   if (chat.pendingReach) cancelReach(chat); // back before the character wrote: cancel it
@@ -5874,12 +5891,11 @@ function leaveChat(lookLater = false) {
   const s = cur; cur = null; if (s && waitOpening === s.chat.id) waitOpening = null;
   if (s) setTimeout(() => queueReachOut(s.chat), 400);
   if (!lookLater) applyLook(); // when the chat slides away, the app's own look comes back once it's gone
-  if (s && !busy && !history.length && !s.chat.group && !s.chat.play && !s.chat.draft) deleteChat(s.chat.id); // only chats with nothing in them go (a set-up group stays)
+  if (s && !busy && !history.length && !s.chat.group && !s.chat.draft) deleteChat(s.chat.id); // only chats with nothing in them go (a set-up group stays)
 }
 function startChat() {
   const { c, p } = cur;
   if (cur.chat.group) return render(); // a group starts empty: tap a character for the opening
-  if (cur.chat.play) return writeOpening(); // Play: the narrator sets the scene
   if (c.aiFirst) return waitOpening === cur.chat.id ? render() : writeOpening();
   const gs = greetingsOf(c);
   if (gs.length) {
@@ -5892,10 +5908,6 @@ function renderChatHead() {
   syncPersonaPill();
   if (chat.group && chat.title) { chat.group.name = chat.title; delete chat.title; store.set('chats', chats); }
   const pn = p?.name || chat.personaName, g = chat.group;
-  $('chat').dataset.play = chat.play?.mode || ''; if (!chat.play) delete $('chat').dataset.play;
-  $('input').placeholder = chat.play ? PLAY_MODES[chat.play.mode]?.ph || 'What happens next…' : 'Say something…';
-  if (chat.play) return playHead(chat, pn);
-  $('plBar').hidden = true;
   $('chatName').textContent = g ? (g.name || 'Group chat') : cn(c);
   $('chatAs').textContent = g ? `${g.members.length} characters${pn ? ' · as ' + pn : ''}` : pn ? 'as ' + pn : '';
   $('chatAv').hidden = !!g; $('chatAvs').hidden = !g;
@@ -6223,7 +6235,6 @@ const when = t => {
 const trashSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg>';
 
 function renderChats() {
-  renderPlay();
   const list = $('chatList'); list.innerHTML = ''; list.classList.toggle('compact', isCompact('chat'));
   const by = new Map();
   const groupChats = chats.filter(ch => ch.group && ch.group.members.some(m => chars.some(c => c.id === m))).sort((a, b) => b.updated - a.updated);
@@ -6409,10 +6420,6 @@ function chatMenu(ch, c) {
 }
 function renameChat(ch) {
   const pn = personaOf(ch)?.name || ch.personaName || 'User';
-  if (ch.play) { // a session's name is its title
-    const t = prompt('Name', ch.title || ''); if (t === null || !t.trim()) return;
-    ch.title = t.trim().slice(0, 80); store.set('chats', chats); renderPlay(); if (cur?.chat.id === ch.id) renderChatHead(); return;
-  }
   if (ch.group) { // a group's name is its title
     const t = prompt('Group name', ch.group.name || ''); if (t === null || !t.trim()) return;
     ch.group.name = t.trim().slice(0, 80); delete ch.title;
@@ -6424,13 +6431,13 @@ function renameChat(ch) {
   store.set('chats', chats); renderChats(); if (cur?.chat.id === ch.id) renderChatHead();
 }
 function askDeleteChat(ch, c) {
-  if (!confirm(ch.play ? `Delete "${ch.title || 'Untitled'}"?` : ch.group ? `Delete the group chat "${ch.group.name || 'Group chat'}"?` : `Delete this chat with ${c.name}?`)) return;
+  if (!confirm(ch.group ? `Delete the group chat "${ch.group.name || 'Group chat'}"?` : `Delete this chat with ${c.name}?`)) return;
   deleteChat(ch.id); renderChats(); renderHome(); // an open chat closes with it
 }
 const EXPORTS = [['txt', 'Text (.txt)'], ['md', 'Markdown (.md)'], ['html', 'Web page (.html)'], ['rtf', 'Rich text (.rtf)'], ['json', 'JSON (.json)'], ['jsonl', 'JSON Lines (.jsonl)'], ['csv', 'Spreadsheet (.csv)']];
 const escHtml = t => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 async function exportChat(ch, c, fmt) {
-  const msgs = msgGet(ch.id), pn = personaOf(ch)?.name || ch.personaName || 'User', who = ch.group ? (ch.group.name || 'Group chat') : ch.play ? (ch.title || 'Untitled') : cn(c);
+  const msgs = msgGet(ch.id), pn = personaOf(ch)?.name || ch.personaName || 'User', who = ch.group ? (ch.group.name || 'Group chat') : cn(c);
   const label = chatLabel(ch) && chatLabel(ch) !== who ? chatLabel(ch) : '';
   const stamp = new Date(ch.updated || Date.now()).toISOString().slice(0, 10);
   const base = `${who} - ${pn}${label ? ' - ' + label : ''} - ${stamp}`.replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
@@ -6550,7 +6557,7 @@ $('chatMore').onclick = () => {
   if (!cur) return;
   const ch = cur.chat, c = cur.c;
   showSheet('', [
-    ...(ch.group || ch.play ? [] : [{ label: 'View character', onClick: () => openProfile(c.id) }]),
+    ...(ch.group ? [] : [{ label: 'View character', onClick: () => openProfile(c.id) }]),
     { label: 'Export chat', onClick: () => showSheet('Export as', EXPORTS.map(([fmt, name]) => ({ label: name, onClick: () => exportChat(ch, c, fmt) }))) },
     { label: 'Rename chat', onClick: () => renameChat(ch) },
     { label: 'Delete chat', onClick: () => askDeleteChat(ch, c) },
@@ -8765,7 +8772,6 @@ function albumOptions(a) {
 
 // ---------- Chat settings: memory + this chat's own style ----------
 function openChatSettings() {
-  document.querySelector('#chatset .csrow[data-go="12"]').hidden = !!cur.chat.play; // Messages you first: not for Play
   $('memory').value = cur.chat.memory || ''; syncMemSum();
   $('sumPrompt').value = cfg.summaryPrompt || '';
   if (cfg.summaryPrompt?.trim()) $('sumFold').open = false;
@@ -12848,51 +12854,33 @@ for (const st of stories) if (['writing', 'naming', 'describing', 'cover'].inclu
 saveStories();
 setTimeout(resumeStories, 3000);
 
-// ---------- Play: sessions with a fixed way of playing, apart from Chats ----------
-// chat.play = { mode, premise, cast: [{ k: 'c' | 'p', id }], me: { k, id } | null, start }; chat.title is the session's name.
-// The AI is the narrator: cur.c is a stand-in (not a stored character), and the mode's own rules replace your system prompt.
+// ---------- Play: its own system, apart from chats ----------
+// A session: { id, mode, title, premise, cast: [{ k: 'c' | 'p', id }], me: { k, id } | null, start, lore: [lorebook ids], notes, proxyId,
+//   turns: [{ r: 'me' | 'ai', text, t, st }], created, updated }; st = the Text adventure state after that reply.
+// Stored on its own (database records "play.<id>"). Nothing from chats goes along: no system prompt, prompt layout, generation
+// preset, prefill, stop strings, replace rules or chat settings. What is sent: the mode's own prompts (Settings → Built-in
+// prompts → Play), the session's own text, the lorebooks picked for it, and the model.
 const PLAY_MODES = {
-  director: { name: 'Director', ph: 'What happens next…', desc: 'You say what happens; it writes the scene. Second person, present tense. It plays every character and can move yours too.' },
+  director: { name: 'Director', ph: 'What happens next…', desc: 'You say what happens; it writes the scene. Second person, present tense. It plays every character and moves yours as you direct.' },
   adventure: { name: 'Text adventure', ph: 'What do you do?', desc: 'You give short commands; it runs the world, keeps track of where you are and what you carry, and suggests what to do next.' },
 };
+const PLAY_GEN = { temperature: 0.9, reasoning: '', prefill: '', stop: '' }; // only the model's own defaults otherwise
+const PLAY_CTX = 24000, PLAY_LORE = 2000; // tokens: the story sent at most, and lorebook entries at most
+let plays = [];
+const playById = id => plays.find(x => x.id === id);
+function playSave(s, touch = true) {
+  if (touch) s.updated = Date.now();
+  idb.put('play.' + s.id, s).catch(e => { dbg('error', 'Saving a Play session failed: ' + (e?.message || e)); toast('The session could not be saved'); });
+}
 const playWho = it => it?.k === 'p' ? personas.find(x => x.id === it.id) : it?.k === 'c' ? chars.find(x => x.id === it.id) : null;
-const playCast = ch => (ch.play.cast || []).map(playWho).filter(Boolean);
-const playMeName = ch => { const p = personaOf(ch); return p ? p.name : ''; };
-const playNarrs = new Map();
-function playNarr(ch) {
-  const n = playNarrs.get(ch.id) || { id: 'play', name: 'Narrator', personality: '', description: '', scenario: '', examples: '' };
-  n.lorebooks = [...new Set(playCast(ch).flatMap(x => x.lorebooks || []))]; // the cast's own lorebooks come along
-  playNarrs.set(ch.id, n); return n;
-}
-// What someone in the cast is like: their personality, or the description when that's empty
-const playAbout = (x, p) => fill((x.personality || '').trim() || htmlToText(x.description || '').trim(), x, p).trim();
-function playTexts(chat, p) {
-  const P = chat.play, n = playNarr(chat), plTitle = (chat.title || '').trim(), plPremise = fill((P.premise || '').trim(), n, p), plStart = (P.start || '').trim();
-  const plCast = playCast(chat).map(x => { const plWho = cn(x), plAbout = playAbout(x, p) || '(nothing written)'; return BP('play.cast.2')`${plWho}:\n${plAbout}`; }).join('\n\n');
-  const plMe = p?.name || '', plMeAbout = p ? playAbout(p, p) : '';
-  return {
-    main: P.mode === 'adventure' ? BPS('play.adventure', `You run a text adventure: the freedom of a storyteller with the rules of the classic parser games. The player types short commands (look, take lantern, go north, talk to the keeper) or plain sentences. Describe what happens in second person, present tense: what they see, hear and find, concrete and short (one to three paragraphs). The world stays consistent: things stay where they were left, what the player carries is only what they picked up, and actions that can't work fail with a reason in the world. Play every other character true to their description. Never act for the player beyond the command: stop where they need to choose.
-After the description, always end with exactly these three lines:
-[Location: where the player is now, in a few words]
-[Carrying: what the player carries, separated by commas, or nothing]
-[Options: three short things the player could do next, separated by |]`)
-      : BPS('play.director', `You are the narrator of an interactive story. The player directs it: each of their messages says what happens next (an action, a turn of events, something someone says or does). Write that scene in full: second person ("you") for the player's character, present tense, vivid and concrete, with dialogue. You play every other character, true to their descriptions, and you move the player's character as the direction says, without adding big choices for them the direction didn't make. Carry the story forward from the direction and end at a natural beat, open for the next one. Never write the player's next direction, and no headings, notes or questions to the player.`),
-    char: BP('play.story')`--- The story${plTitle ? BP('play.story/1')`: ${plTitle}` : ''} ---\n${plPremise || 'No premise was given: begin somewhere that fits the cast.'}`
-      + (plCast ? BP('play.cast.1')`\n\n--- Cast (you play all of them) ---\n${plCast}` : '')
-      + (P.mode === 'adventure' && plStart ? BP('play.start')`\n\nThe player starts with: ${plStart}` : ''),
-    persona: plMe ? BP('play.player')`--- The player's character: ${plMe} ---\n"You" in your writing is ${plMe}.${plMeAbout ? BP('play.player/1')`\n\n${plMeAbout}` : ''}` : '',
-    group: '', examples: '', charpost: '', images: '',
-  };
-}
-// On your newest message: a reminder of the mode's form (models drift from it in long sessions)
-const playNote = chat => chat.play.mode === 'adventure' ? BPS('play.adventure-note', '\n\n[End with the Location, Carrying and Options lines.]') : '';
-function playOpeningAsk(chat, p) {
-  const plMe = p?.name || 'the player';
-  return chat.play.mode === 'adventure'
-    ? BP('play.opening.2')`[Begin the adventure: describe where ${plMe} starts and what is around, then the three lines.]`
-    : BP('play.opening.1')`[Begin the story: write the opening scene from the premise, ending where ${plMe} can give the first direction.]`;
-}
-// Text adventure: the three lines at the end of a reply are shown above the chat and as buttons, not in the text
+const playCast = s => (s.cast || []).map(playWho).filter(Boolean);
+const playMe = s => playWho(s.me);
+const playName = x => (x.chatName || '').trim() || x.name;
+// {{char}} / {{user}} in a card's text: that person and the one you play (no other macros: this isn't a chat)
+const playMac = (t, who, me) => String(t || '').replace(/\{\{\s*char\s*\}\}/gi, who).replace(/\{\{\s*user\s*\}\}/gi, me || 'the player');
+// What someone is like: their personality, or the description when that's empty
+const playAbout = (x, me) => playMac((x.personality || '').trim() || htmlToText(x.description || '').trim(), playName(x), me).trim();
+// Text adventure: the three lines at the end of a reply become the state, not part of the text
 const PL_LINE = /^\s*\[?\s*(Location|Carrying|Options)\s*:\s*(.*?)\s*\]?\s*$/i;
 function playSplit(text) {
   const lines = String(text || '').split('\n'), st = {};
@@ -12902,129 +12890,378 @@ function playSplit(text) {
     const m = l.match(PL_LINE); if (!m) break;
     st[m[1].toLowerCase()] = m[2]; lines.pop();
   }
+  if (st.options != null) st.options = st.options.split('|').map(x => x.trim().replace(/^[-•\d.)\s]+/, '')).filter(Boolean).slice(0, 4);
   return { body: lines.join('\n').trimEnd(), st };
 }
-const playShown = (text, role) => role === 'ai' && cur?.chat.play?.mode === 'adventure' ? playSplit(text).body : text;
-function playDecor() {
-  const ch = cur?.chat, bar = $('plBar'), adv = ch?.play?.mode === 'adventure';
-  $('log').querySelectorAll('.pl-opts').forEach(x => x.remove());
-  if (!adv) { bar.hidden = true; return; }
-  let st = {};
-  for (let i = history.length - 1; i >= 0; i--) { const m = history[i]; if (m.role !== 'assistant') continue; const x = playSplit(m.content).st; if (x.location || x.carrying) { st = x; break; } }
-  const rows = [['Location', st.location], ['Carrying', st.carrying || ch.play.start]].filter(([, v]) => v && v.trim());
-  bar.replaceChildren(...rows.map(([k, v]) => { const r = document.createElement('span'), b = document.createElement('b'); b.textContent = v; r.append(k + ' ', b); return r; }));
-  bar.hidden = !rows.length;
-  const last = history.at(-1);
-  if (busy || last?.role !== 'assistant') return;
-  const opts = (playSplit(last.content).st.options || '').split('|').map(x => x.trim().replace(/^[-•\d.)\s]+/, '')).filter(Boolean).slice(0, 4);
-  const el = $('log').querySelector(`.msg[data-i="${history.length - 1}"]`);
-  if (!opts.length || !el) return;
-  const box = document.createElement('div'); box.className = 'pl-opts';
-  for (const o of opts) { const b = document.createElement('button'); b.type = 'button'; b.textContent = o; b.onclick = () => { if (!busy && cur?.chat === ch) send(o); }; box.append(b); }
-  el.after(box);
+// the state now: the newest reply that has one (before any reply: what you start with)
+function playState(s, upTo = s.turns.length) {
+  for (let i = upTo - 1; i >= 0; i--) { const st = s.turns[i].st; if (st && (st.location || st.carrying)) return st; }
+  return { carrying: (s.start || '').trim() };
 }
-function playHead(chat, pn) {
-  const cast = playCast(chat);
-  $('chatName').textContent = chat.title || 'Untitled';
-  $('chatAs').textContent = [PLAY_MODES[chat.play.mode]?.name, pn && 'as ' + pn].filter(Boolean).join(' · ');
-  $('chatAv').hidden = !!cast.length; $('chatAvs').hidden = !cast.length;
-  $('chatAvs').classList.toggle('many', cast.length > 3);
-  if (cast.length) $('chatAvs').replaceChildren(...cast.slice(0, 6).map(m => { const a = document.createElement('span'); a.className = 'av'; setThumb(a, m); return a; }));
-  else setThumb($('chatAv'), { name: PLAY_MODES[chat.play.mode]?.name || 'Play' });
-  renderGroupBar(); playDecor();
+// lorebook entries for this moment: always-on ones, and those whose keywords are in the newest turns
+function playLore(s, extra = '') {
+  const me = playMe(s), ids = new Set([...(s.lore || []), ...playCast(s).flatMap(x => x.lorebooks || []), ...(me?.lorebooks || [])]);
+  const text = s.turns.slice(-4).map(t => t.text).join('\n') + '\n' + extra;
+  const out = [], seen = new Set(); let used = 0;
+  for (const b of lorebooks.filter(b => ids.has(b.id))) for (const e of b.entries || []) {
+    if (e.on === false || !e.content?.trim() || seen.has(e.id)) continue;
+    const hit = e.always || (e.keys || '').split(',').map(k => k.trim()).some(k => k && keyHit(text, k));
+    if (!hit) continue;
+    const n = tokCount(e.content); if (used + n > PLAY_LORE) continue;
+    seen.add(e.id); used += n; out.push(e.content.trim());
+  }
+  return out.join('\n\n');
 }
-// The Play screen: every session, newest first
+// The whole request. kind: 'turn' (the newest turn is yours), 'open' (the first passage), 'continue' (more of the last passage)
+function playRequest(s, kind) {
+  const adv = s.mode === 'adventure', me = playMe(s), plMe = me ? playName(me) : '';
+  const plTitle = (s.title || '').trim(), plPremise = playMac(s.premise, 'the narrator', plMe).trim() || 'No premise was given: begin somewhere that fits the cast.';
+  const plCast = playCast(s).map(x => { const plWho = playName(x), plAbout = playAbout(x, plMe) || '(nothing written)'; return BP('play.cast.2')`${plWho}:\n${plAbout}`; }).join('\n\n');
+  const plMeAbout = me ? playAbout(me, plMe) : '';
+  const plLore = playLore(s, kind === 'turn' ? '' : s.premise || ''), plNotes = (s.notes || '').trim();
+  const st = playState(s), plState = [st.location && `Location: ${st.location}`, `Carrying: ${st.carrying || 'nothing'}`].filter(Boolean).join('\n');
+  let system = (adv ? BPS('play.adventure', `You are the game engine and narrator of a text adventure.
+- Each player message starts with > and is a command: look, take lantern, go north, talk to the keeper, or any sentence.
+- Carry out exactly that command and describe the result in second person, present tense: what the player sees, hears and finds. Be concrete and brief, one to three short paragraphs.
+- The world is consistent and has rules. Things stay where they were left, locked doors need keys, and the player carries only what they picked up (see Current state). A command that can't work fails, with a reason that comes from the world.
+- Play every other character true to their description.
+- Never act for the player beyond the command. Stop where they need to decide.
+End every reply with exactly these three lines, and nothing after them:
+[Location: where the player is now, in a few words]
+[Carrying: everything the player carries, separated by commas, or nothing]
+[Options: three short commands that make sense now, separated by |]`)
+    : BPS('play.director', `You are the narrator of an interactive story, written together with the player.
+- The player directs. Each player message starts with DIRECTION: and says what happens next: an action, a turn of events, a line of dialogue, a jump in time.
+- Write that as a scene: second person for the player's character ("you"), present tense, concrete and vivid, with dialogue.
+- Play everyone else in the cast true to their descriptions, with their own wants and voices. Add minor characters when the scene needs them.
+- Do what the direction says, fully, and nothing beyond it for the player's character: no decisions, feelings or lines they weren't given.
+- Move the story forward from the direction and stop at a natural beat that leaves room for the next one. Keep continuity with everything before.
+- Never write the next direction, address the player, ask what they do, or add headings, summaries, notes or options.`))
+    + BP('play.story')`\n\n--- The story${plTitle ? BP('play.story/1')`: ${plTitle}` : ''} ---\n${plPremise}`
+    + (plCast ? BP('play.cast.1')`\n\n--- Cast (you play all of them) ---\n${plCast}` : '')
+    + (plMe ? BP('play.player')`\n\n--- The player's character: ${plMe} ---\n"You" is ${plMe}.${plMeAbout ? BP('play.player/1')`\n${plMeAbout}` : ''}` : '')
+    + (plLore ? BP('play.lore')`\n\n--- World notes (use when relevant) ---\n${plLore}` : '')
+    + (plNotes ? BP('play.notes')`\n\n--- Notes (always true) ---\n${plNotes}` : '')
+    + (adv ? BP('play.state')`\n\n--- Current state ---\n${plState}` : '');
+  const wrap = t => { const plText = t.text; return adv ? BP('play.turn.2')`> ${plText}` : BP('play.turn.1')`DIRECTION: ${plText}`; };
+  let turns = s.turns.map(t => ({ role: t.r === 'me' ? 'user' : 'assistant', content: t.r === 'me' ? wrap(t) : adv ? playSplit(t.text).body : t.text })); // the state goes along once, from the app (Current state)
+  // the oldest turns go first when it's too long (the newest always stays)
+  const size = () => tokCount(system) + turns.reduce((n, m) => n + tokCount(m.content) + 4, 0);
+  while (turns.length > 2 && size() > PLAY_CTX) turns.shift();
+  if (turns[0]?.role === 'assistant') turns.unshift({ role: 'user', content: BPS('play.earlier', '[The story so far:]') });
+  const plMeOr = plMe || 'the player';
+  if (kind === 'open') turns.push({ role: 'user', content: adv ? BP('play.opening.2')`[Begin the adventure: describe where ${plMeOr} starts and what is around. End with the three lines.]` : BP('play.opening.1')`[Begin the story: write the opening scene from the premise, ending where ${plMeOr} can give the first direction.]` });
+  else if (kind === 'continue') turns.push({ role: 'user', content: BPS('play.continue', '[Continue the last passage exactly where it stops, in the same voice, without repeating any of it.]') });
+  else { const last = turns.at(-1); if (last?.role === 'user') last.content += adv ? BPS('play.after.2', '\n\n[Carry out the command. End with the Location, Carrying and Options lines.]') : BPS('play.after.1', '\n\n[Write the scene for this direction.]'); }
+  return [{ role: 'system', content: system }, ...turns];
+}
+function playProxy(s) {
+  const list = proxyList('chat');
+  return list.find(x => x.id === s.proxyId) || list.find(x => x.id === cfg[proxyKey('chat')]) || {};
+}
+function playReady(s) {
+  const a = clean(playProxy(s));
+  if (a.url && a.model) return true;
+  toast('Set up a proxy and model first'); openSettings('proxy'); return false;
+}
+
+// ---------- The Play screen: every session, newest first ----------
 function renderPlay() {
   const list = $('playList'); if (!list) return;
   const q = $('playSearch').value.trim().toLowerCase();
-  const all = chats.filter(x => x.play).sort((a, b) => (b.updated || 0) - (a.updated || 0));
-  const hay = ch => [ch.title, ch.play.premise, ch.preview, ...playCast(ch).map(cn), playMeName(ch)].join('\n').toLowerCase();
-  const shown = q ? all.filter(ch => hay(ch).includes(q)) : all;
+  const all = [...plays].sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  const hay = s => [s.title, s.premise, ...playCast(s).map(playName), playMe(s)?.name, s.turns.at(-1)?.text].join('\n').toLowerCase();
+  const shown = q ? all.filter(s => hay(s).includes(q)) : all;
   list.innerHTML = '';
   if (!shown.length) { const e = document.createElement('div'); e.className = 'list-empty'; e.textContent = q ? 'Nothing found.' : 'No sessions yet. Start one with + at the top.'; return list.append(e); }
   const box = document.createElement('div'); box.className = 'flat';
-  for (const ch of shown) {
+  for (const s of shown) {
     const row = document.createElement('div'); row.className = 'crow';
     const go = document.createElement('button'); go.type = 'button'; go.className = 'go';
-    const av = document.createElement('span'); av.className = 'av'; setThumb(av, { name: PLAY_MODES[ch.play.mode]?.name || 'Play' });
+    const av = document.createElement('span'); av.className = 'av'; setThumb(av, { name: PLAY_MODES[s.mode]?.name || 'Play' });
     const txt = document.createElement('div'), who = document.createElement('div'); who.className = 'who';
-    const nm = document.createElement('span'); nm.textContent = ch.title || 'Untitled';
-    const tm = document.createElement('time'); tm.textContent = when(ch.updated);
+    const nm = document.createElement('span'); nm.textContent = s.title || 'Untitled';
+    const tm = document.createElement('time'); tm.textContent = when(s.updated);
     who.append(nm, tm);
-    const turns = msgGet(ch.id).filter(m => m.role === 'user').length, me = playMeName(ch), names = playCast(ch).map(cn).join(', ');
+    const turns = s.turns.filter(t => t.r === 'me').length, me = playMe(s);
     const md = document.createElement('div'); md.className = 'pl-mode';
-    md.textContent = [PLAY_MODES[ch.play.mode]?.name, names, me && 'as ' + me, turns && `${turns} turn${turns === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
-    const snip = document.createElement('div'); snip.className = 'snip'; snip.textContent = stripMd(playSplit(ch.preview || '').body || ch.play.premise || '');
+    md.textContent = [PLAY_MODES[s.mode]?.name, playCast(s).map(playName).join(', '), me && 'as ' + playName(me), turns && `${turns} turn${turns === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+    const snip = document.createElement('div'); snip.className = 'snip';
+    const lastAi = [...s.turns].reverse().find(t => t.r === 'ai');
+    snip.textContent = stripMd(lastAi?.text || s.premise || '').slice(0, 200);
     txt.append(who, md, snip); go.append(av, txt);
-    pressable(go, () => openChat(ch.id), () => { navigator.vibrate?.(12); showSheet('', [
-      { label: 'Rename', onClick: () => renameChat(ch) },
-      { label: 'Export', onClick: () => showSheet('Export as', EXPORTS.map(([fmt, name]) => ({ label: name, onClick: () => exportChat(ch, { ...playNarr(ch), name: ch.title || 'Untitled' }, fmt) }))) },
-      { label: 'Delete', onClick: () => askDeleteChat(ch) },
-    ]); });
+    pressable(go, () => openPlay(s.id), () => { navigator.vibrate?.(12); playMenu(s); });
     row.append(go); box.append(row);
   }
   list.append(box);
 }
+function playMenu(s) {
+  showSheet('', [
+    { label: 'Export', onClick: () => showSheet('Export as', [['txt', 'Text (.txt)'], ['md', 'Markdown (.md)']].map(([f, n]) => ({ label: n, onClick: () => playExport(s, f) }))) },
+    { label: 'Rename', onClick: () => { const t = prompt('Name', s.title || ''); if (t === null || !t.trim()) return; s.title = t.trim().slice(0, 80); playSave(s, false); renderPlay(); if (pr.s === s) playHead(); } },
+    { label: 'Delete', onClick: () => {
+      if (!confirm(`Delete "${s.title || 'Untitled'}"?`)) return;
+      if (pr.s === s) { pr.ctl?.abort(); closeView('playRun'); }
+      plays = plays.filter(x => x !== s); idb.del('play.' + s.id).catch(() => {}); renderPlay(); renderHome();
+    } },
+  ]);
+}
+async function playExport(s, fmt) {
+  const me = playMe(s), md = fmt === 'md';
+  const lines = [md ? `# ${s.title || 'Untitled'}` : s.title || 'Untitled', `${PLAY_MODES[s.mode]?.name}${me ? ' · as ' + playName(me) : ''}`, ''];
+  for (const t of s.turns) lines.push(t.r === 'me' ? (md ? `> **${s.mode === 'adventure' ? '›' : 'You'}** ${t.text}` : `${s.mode === 'adventure' ? '>' : 'YOU:'} ${t.text}`) : playSplit(t.text).body, '');
+  const name = `${s.title || 'Untitled'} - ${new Date(s.updated || Date.now()).toISOString().slice(0, 10)}`.replace(/[^\p{L}\p{N} ._-]/gu, '').trim();
+  try { await shareFile(`${name}.${fmt}`, new Blob([lines.join('\n')], { type: md ? 'text/markdown' : 'text/plain' })); } catch (e) { if (!isAbort(e)) toast('Could not export: ' + e.message); }
+}
 $('goPlay').onclick = () => { renderPlay(); openView('play'); };
 $('playSearch').oninput = renderPlay;
 $('playAdd').onclick = () => showSheet('', Object.entries(PLAY_MODES).map(([k, m]) => ({ label: m.name, desc: m.desc, onClick: () => openPlayNew(k) })), true);
-// New session: mode, title, premise, cast, who you play, lorebooks
-let plNew = null;
-function openPlayNew(mode) {
-  plNew = { mode, cast: [], me: null, lore: [] };
-  $('pnTitle').value = ''; $('pnPrem').value = ''; $('pnStart').value = '';
-  renderPlayNew(); openView('playNew'); autosize($('pnPrem'));
+
+// ---------- Setup: a new session, or the session's settings (tap its name at the top) ----------
+let plNew = null; // { edit: session or null, mode, cast, me, lore, proxyId }
+function openPlayNew(mode, edit = null) {
+  plNew = edit ? { edit, mode: edit.mode, cast: [...edit.cast], me: edit.me, lore: [...(edit.lore || [])], proxyId: edit.proxyId || '' } : { edit: null, mode, cast: [], me: null, lore: [], proxyId: '' };
+  $('pnHead').textContent = edit ? 'Session' : 'New session'; $('pnGo').textContent = edit ? 'Save' : 'Start';
+  $('pnTitle').value = edit?.title || ''; $('pnPrem').value = edit?.premise || ''; $('pnStart').value = edit?.start || ''; $('pnNotes').value = edit?.notes || '';
+  $('pnModeF').hidden = !!edit; $('pnNotesF').hidden = !edit; // the mode is chosen once; Notes are for a running session
+  renderPlayNew(); openView('playNew'); requestAnimationFrame(() => { autosize($('pnPrem')); autosize($('pnNotes')); });
 }
-// + on Cast or You play: Characters or Personas, then the one to add
+// + on Cast or You play: Characters or Personas (at the button), then who
 function playPick(then) {
-  const list = (k, xs) => xs.length ? showSheet('', [...xs].sort((a, b) => a.name.localeCompare(b.name)).map(x => ({ label: x.name, av: x, desc: playAbout(x, null), onClick: () => then({ k, id: x.id }) }))) : toast(k === 'c' ? 'Make a character first' : 'Make a persona first');
+  const list = (k, xs) => xs.length ? showSheet('', [...xs].sort((a, b) => a.name.localeCompare(b.name)).map(x => ({ label: x.name, av: x, desc: playAbout(x, ''), onClick: () => then({ k, id: x.id }) }))) : toast(k === 'c' ? 'Make a character first' : 'Make a persona first');
   showSheet('', [{ label: 'Characters', onClick: () => list('c', chars) }, { label: 'Personas', onClick: () => list('p', personas) }]);
 }
 function renderPlayNew() {
+  const P = plNew;
   const chip = (it, onTap) => {
     const x = playWho(it), b = document.createElement('button'); b.type = 'button'; b.className = 'pick';
-    const a = document.createElement('span'); a.className = 'av'; setThumb(a, x); b.append(a, cn(x));
+    const a = document.createElement('span'); a.className = 'av'; setThumb(a, x); b.append(a, playName(x));
     if (it.k === 'p') { const s = document.createElement('small'); s.textContent = 'persona'; b.append(s); }
     b.onclick = onTap; return b;
   };
   const add = fn => { const a = document.createElement('button'); a.type = 'button'; a.className = 'add'; a.textContent = '+'; a.setAttribute('aria-label', 'Add'); a.onclick = fn; return a; };
-  $('pnMode').replaceChildren(...Object.entries(PLAY_MODES).map(([k, m]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = m.name; if (plNew.mode === k) b.className = 'on'; b.onclick = () => { plNew.mode = k; renderPlayNew(); }; return b; }));
-  plNew.cast = plNew.cast.filter(playWho); if (plNew.me && !playWho(plNew.me)) plNew.me = null;
-  $('pnCast').replaceChildren(...plNew.cast.map((it, k) => chip(it, () => showSheet('', [{ label: 'Remove', onClick: () => { plNew.cast.splice(k, 1); renderPlayNew(); } }]))),
-    add(() => playPick(it => { if (plNew.cast.some(x => x.k === it.k && x.id === it.id)) return toast('Already in the cast'); plNew.cast.push(it); renderPlayNew(); })));
-  $('pnMe').replaceChildren(...(plNew.me ? [chip(plNew.me, () => showSheet('', [{ label: 'Remove', onClick: () => { plNew.me = null; renderPlayNew(); } }]))] : []),
-    add(() => playPick(it => { plNew.me = it; renderPlayNew(); })));
-  $('pnStartF').hidden = plNew.mode !== 'adventure';
+  const chips = (box, items, on, tap) => $(box).replaceChildren(...items.map(([v, label]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (on(v)) b.className = 'on'; b.onclick = () => { tap(v); renderPlayNew(); }; return b; }));
+  chips('pnMode', Object.entries(PLAY_MODES).map(([k, m]) => [k, m.name]), k => P.mode === k, k => { P.mode = k; });
+  P.cast = P.cast.filter(playWho); if (P.me && !playWho(P.me)) P.me = null;
+  $('pnCast').replaceChildren(...P.cast.map((it, k) => chip(it, () => showSheet('', [{ label: 'Remove', onClick: () => { P.cast.splice(k, 1); renderPlayNew(); } }]))),
+    add(() => playPick(it => { if (P.cast.some(x => x.k === it.k && x.id === it.id)) return toast('Already in the cast'); P.cast.push(it); renderPlayNew(); })));
+  $('pnMe').replaceChildren(...(P.me ? [chip(P.me, () => showSheet('', [{ label: 'Remove', onClick: () => { P.me = null; renderPlayNew(); } }]))] : []),
+    add(() => playPick(it => { P.me = it; renderPlayNew(); })));
+  $('pnStartF').hidden = P.mode !== 'adventure';
   $('pnLoreF').hidden = !lorebooks.length;
-  $('pnLore').replaceChildren(...lorebooks.map(l => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.name || 'Lorebook'; if (plNew.lore.includes(l.id)) b.className = 'on'; b.onclick = () => { plNew.lore = plNew.lore.includes(l.id) ? plNew.lore.filter(x => x !== l.id) : [...plNew.lore, l.id]; renderPlayNew(); }; return b; }));
+  chips('pnLore', lorebooks.map(l => [l.id, l.name || 'Lorebook']), id => P.lore.includes(id), id => { P.lore = P.lore.includes(id) ? P.lore.filter(x => x !== id) : [...P.lore, id]; });
+  const px = proxyList('chat').filter(x => x.url && x.model);
+  $('pnModelF').hidden = px.length < 2;
+  chips('pnModel', [['', 'Default'], ...px.map(x => [x.id, x.name || x.model])], id => P.proxyId === id, id => { P.proxyId = id; });
 }
-$('pnPrem').oninput = () => autosize($('pnPrem'));
+for (const id of ['pnPrem', 'pnNotes']) $(id).oninput = () => autosize($(id));
 $('pnGen').onclick = async () => {
-  if (!ready()) return;
-  const b = $('pnGen'); if (b.disabled) return;
-  const plMode = PLAY_MODES[plNew.mode].name, plTitle = $('pnTitle').value.trim(), plIdea = $('pnPrem').value.trim(), plMe = plNew.me ? cn(playWho(plNew.me)) : '';
-  const plCast = plNew.cast.map(playWho).map(x => `${cn(x)}: ${playAbout(x, null).slice(0, 600) || '(nothing written)'}`).join('\n');
+  const b = $('pnGen'); if (b.disabled || !playReady({ proxyId: plNew.proxyId })) return;
+  const plMode = PLAY_MODES[plNew.mode].name, plTitle = $('pnTitle').value.trim(), plIdea = $('pnPrem').value.trim(), me = playWho(plNew.me), plMe = me ? playName(me) : '';
+  const plCast = plNew.cast.map(playWho).filter(Boolean).map(x => `${playName(x)}: ${playAbout(x, plMe).slice(0, 600) || '(nothing written)'}`).join('\n');
   b.disabled = true; b.textContent = 'Writing…';
   try {
     const out = await streamChat([
       { role: 'system', content: BPS('play.premise.1', 'You write premises for interactive stories. Output only the premise as plain text: no title, no headings, no quotes.') },
       { role: 'user', content: BP('play.premise.2')`Write the premise for a ${plMode} session${plTitle ? BP('play.premise.2/1')` called "${plTitle}"` : ''}: three to five sentences about the place, the situation and what is at stake, as a starting point, not a plot.${plCast ? BP('play.premise.2/2')`\n\nCast:\n${plCast}` : ''}${plMe ? BP('play.premise.2/3')`\n\nThe player plays ${plMe}.` : ''}${plIdea ? BP('play.premise.2/4')`\n\nBuild on this idea: ${plIdea}` : ''}` },
-    ], t => { $('pnPrem').value = t.trim(); autosize($('pnPrem')); }, { free: true });
+    ], t => { $('pnPrem').value = t.trim(); autosize($('pnPrem')); }, { free: true, proxy: playProxy({ proxyId: plNew.proxyId }), gen: PLAY_GEN, signal: new AbortController().signal });
     $('pnPrem').value = out.trim(); autosize($('pnPrem'));
   } catch (e) { if (!isAbort(e)) toast('Could not write a premise: ' + e.message); }
   finally { b.disabled = false; b.textContent = 'Generate premise'; }
 };
 $('pnGo').onclick = () => {
-  if (!plNew) return;
-  const me = plNew.me, p = me?.k === 'p' ? personas.find(x => x.id === me.id) : null;
-  const title = $('pnTitle').value.trim() || [PLAY_MODES[plNew.mode].name, ...plNew.cast.map(playWho).filter(Boolean).map(cn)].join(' · ');
-  const chat = { id: uid(), charId: 'play', personaId: p?.id || '', personaName: p?.name || '', title: title.slice(0, 80), created: Date.now(), updated: Date.now(), preview: '',
-    play: { mode: plNew.mode, premise: $('pnPrem').value.trim(), cast: [...plNew.cast], me, start: plNew.mode === 'adventure' ? $('pnStart').value.trim() : '' },
-    ...(plNew.lore.length ? { lorebooks: [...plNew.lore] } : {}) };
-  chats.push(chat); store.set('chats', chats);
+  const P = plNew; if (!P) return;
+  const fields = { title: $('pnTitle').value.trim().slice(0, 80), premise: $('pnPrem').value.trim(), cast: [...P.cast], me: P.me, start: P.mode === 'adventure' ? $('pnStart').value.trim() : '', lore: [...P.lore], proxyId: P.proxyId };
+  if (P.edit) {
+    Object.assign(P.edit, fields, { notes: $('pnNotes').value.trim() }); if (!P.edit.title) P.edit.title = 'Untitled';
+    playSave(P.edit, false); plNew = null; closeView('playNew'); renderPlay(); if (pr.s === P.edit) { playHead(); renderPlayRun(); } return;
+  }
+  const s = { id: uid(), mode: P.mode, ...fields, notes: '', turns: [], created: Date.now(), updated: Date.now() };
+  if (!s.title) s.title = [PLAY_MODES[s.mode].name, ...playCast(s).map(playName)].join(' · ');
+  plays.push(s); playSave(s);
   plNew = null; closeView('playNew'); renderPlay(); renderHome();
-  openChat(chat.id); // the narrator writes the opening
+  openPlay(s.id); // the narrator writes the opening
 };
+
+// ---------- A session ----------
+const pr = { s: null, busy: false, ctl: null };
+function openPlay(id) {
+  const s = playById(id); if (!s) return;
+  pr.s = s; $('prIn').value = ''; fitPlayIn();
+  playHead(); renderPlayRun(true); openView('playRun');
+  if (!s.turns.length) playGo('open');
+}
+function playHead() {
+  const s = pr.s, cast = playCast(s), me = playMe(s);
+  $('prName').textContent = s.title || 'Untitled';
+  $('prMode').textContent = [PLAY_MODES[s.mode]?.name, me && 'as ' + playName(me)].filter(Boolean).join(' · ');
+  $('prAv').hidden = !!cast.length; $('prAvs').hidden = !cast.length;
+  $('prAvs').classList.toggle('many', cast.length > 3);
+  if (cast.length) $('prAvs').replaceChildren(...cast.slice(0, 6).map(m => { const a = document.createElement('span'); a.className = 'av'; setThumb(a, m); return a; }));
+  else setThumb($('prAv'), { name: PLAY_MODES[s.mode]?.name || 'Play' });
+  $('playRun').dataset.mode = s.mode;
+  $('prIn').placeholder = PLAY_MODES[s.mode]?.ph || '';
+}
+$('prWho').onclick = () => pr.s && !pr.busy && openPlayNew(pr.s.mode, pr.s);
+$('prMore').onclick = () => pr.s && playMenu(pr.s);
+const playShown = (s, text) => s.mode === 'adventure' ? playSplit(text).body : text;
+function renderPlayRun(toEnd = false) {
+  const s = pr.s, log = $('prLog'), sc = $('prScroll'); if (!s) return;
+  const atEnd = toEnd || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
+  log.innerHTML = '';
+  if (!s.turns.length && !pr.busy) {
+    const e = document.createElement('div'); e.className = 'pr-empty';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pr-link'; b.textContent = 'Let it begin';
+    b.onclick = () => playGo('open'); e.append('Write how it begins, or ', b);
+    log.append(e);
+  }
+  s.turns.forEach((t, i) => log.append(playTurnEl(s, t, i)));
+  playBar();
+  playCtl();
+  if (atEnd) sc.scrollTop = sc.scrollHeight;
+}
+function playTurnEl(s, t, i) {
+  const el = document.createElement('div'); el.className = t.r === 'me' ? 'pr-me' : 'pr-ai'; el.dataset.i = i;
+  const x = document.createElement('div'); x.className = 'pr-t'; rich(x, t.r === 'me' ? t.text : playShown(s, t.text)); el.append(x);
+  pressable(el, () => {}, () => { navigator.vibrate?.(12); playTurnMenu(i); });
+  return el;
+}
+function playBar() {
+  const s = pr.s, bar = $('prBar');
+  if (s.mode !== 'adventure') { bar.hidden = true; return; }
+  const st = playState(s), rows = [['Location', st.location], ['Carrying', st.carrying]].filter(([, v]) => v && v.trim());
+  bar.replaceChildren(...rows.map(([k, v]) => { const r = document.createElement('span'), b = document.createElement('b'); b.textContent = v; r.append(k + ' ', b); return r; }));
+  bar.hidden = !rows.length;
+}
+// under the newest passage: Retry, Continue (Director), Undo; Text adventure's suggestions
+function playCtl() {
+  const s = pr.s, log = $('prLog'); log.querySelectorAll('.pr-ctl, .pr-opts').forEach(x => x.remove());
+  const last = s.turns.at(-1); if (pr.busy || !last) return;
+  const row = document.createElement('div'); row.className = 'pr-ctl';
+  const btn = (label, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; row.append(b); };
+  if (last.r === 'ai') {
+    btn('Retry', () => playGo('retry'));
+    if (s.mode === 'director') btn('Continue', () => playGo('continue'));
+  } else btn('Write the reply', () => playGo('turn'));
+  btn('Undo', playUndo);
+  log.append(row);
+  const opts = last.r === 'ai' ? last.st?.options || [] : [];
+  if (opts.length) {
+    const box = document.createElement('div'); box.className = 'pr-opts';
+    for (const o of opts) { const b = document.createElement('button'); b.type = 'button'; b.textContent = o; b.onclick = () => playSend(o); box.append(b); }
+    row.before(box);
+  }
+}
+// Undo: your last turn and what came after it go (back to before you wrote it, with your text in the box)
+function playUndo() {
+  const s = pr.s; if (pr.busy || !s.turns.length) return;
+  const k = s.turns.map(t => t.r).lastIndexOf('me');
+  if (k < 0) { s.turns = []; } else { const mine = s.turns[k].text; s.turns = s.turns.slice(0, k); if (!$('prIn').value.trim()) { $('prIn').value = mine; fitPlayIn(); } }
+  playSave(s); renderPlayRun(true);
+}
+function playTurnMenu(i) {
+  const s = pr.s, t = s.turns[i]; if (!t || pr.busy) return;
+  showSheet('', [
+    { label: 'Copy', onClick: () => navigator.clipboard?.writeText(t.r === 'me' ? t.text : playShown(s, t.text)).then(() => toast('Copied'), () => toast('Could not copy')) },
+    { label: 'Edit', onClick: () => playEdit(i) },
+    { label: 'Delete from here', onClick: () => { if (!confirm(i ? 'Delete this and everything after it?' : 'Delete the whole story so far?')) return; s.turns = s.turns.slice(0, i); playSave(s); renderPlayRun(true); } },
+  ]);
+}
+function playEdit(i) {
+  const s = pr.s, t = s.turns[i];
+  showSheet('', [], true);
+  const o = $('sheetOpts'); o.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'ms';
+  wrap.innerHTML = '<div class="ms-h"></div><textarea class="ms-box" aria-label="Text"></textarea><div class="ms-b"><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Save</button></div>';
+  wrap.querySelector('.ms-h').textContent = t.r === 'me' ? (s.mode === 'adventure' ? 'Edit command' : 'Edit direction') : 'Edit passage';
+  const ta = wrap.querySelector('textarea'); ta.value = t.r === 'me' ? t.text : playShown(s, t.text);
+  const [cancel, save] = wrap.querySelectorAll('.ms-b button');
+  ta.oninput = () => { save.disabled = !ta.value.trim(); };
+  cancel.onclick = () => hideSheet();
+  save.onclick = () => { const v = ta.value.trim(); if (!v) return; hideSheet(); t.text = v; playSave(s); renderPlayRun(); }; // the state of a passage stays as it was
+  o.append(wrap);
+  ta.style.height = Math.min(innerHeight * 0.46, Math.max(120, ta.scrollHeight + 4)) + 'px';
+}
+function playSend(text) {
+  const s = pr.s; if (!s || pr.busy || !text.trim()) return;
+  if (!playReady(s)) return;
+  s.turns.push({ r: 'me', text: text.trim(), t: Date.now() }); playSave(s);
+  playGo('turn');
+}
+// Writes: 'turn' (a reply to your newest turn), 'open', 'retry' (the newest passage again), 'continue' (more of it)
+async function playGo(kind) {
+  const s = pr.s; if (!s || pr.busy || !playReady(s)) return;
+  if (kind === 'retry') { if (s.turns.at(-1)?.r !== 'ai') return; s.turns.pop(); kind = s.turns.length ? 'turn' : 'open'; }
+  if (kind === 'turn' && s.turns.at(-1)?.r !== 'me') return;
+  const base = kind === 'continue' ? s.turns.at(-1) : null;
+  if (kind === 'continue' && base?.r !== 'ai') return;
+  const messages = playRequest(s, kind);
+  pr.busy = true; pr.ctl = new AbortController(); playBusy(true);
+  renderPlayRun(true);
+  const el = base ? $('prLog').querySelector(`.pr-ai[data-i="${s.turns.length - 1}"]`) : (() => { const d = document.createElement('div'); d.className = 'pr-ai writing'; d.innerHTML = '<div class="pr-t"></div>'; $('prLog').append(d); return d; })();
+  const tx = el.querySelector('.pr-t'), sc = $('prScroll'); let follow = true;
+  const onScroll = () => { follow = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80; };
+  sc.addEventListener('scroll', onScroll, { passive: true });
+  const show = r => { const full = base ? base.text + (/^[\s.,;:!?…'"’”)]/.test(r) ? '' : ' ') + r : r; rich(tx, playShown(s, full.replace(/\n\s*\[[^\]\n]*$/, ''))); if (follow) sc.scrollTop = sc.scrollHeight; };
+  sc.scrollTop = sc.scrollHeight;
+  let err = null;
+  try {
+    const out = (await streamChat(messages, show, { free: true, proxy: playProxy(s), gen: PLAY_GEN, signal: pr.ctl.signal })).trim();
+    if (pr.s !== s && !playById(s.id)) return;
+    if (base) { base.text = (base.text + (/^[\s.,;:!?…'"’”)]/.test(out) ? '' : ' ') + out).trim(); if (s.mode === 'adventure') { const { st } = playSplit(base.text); if (st.location || st.carrying) base.st = { ...base.st, ...st }; } }
+    else if (out) { const t = { r: 'ai', text: out, t: Date.now() }; if (s.mode === 'adventure') { const { st } = playSplit(out); if (st.location || st.carrying || st.options) t.st = { location: st.location ?? playState(s).location ?? '', carrying: st.carrying ?? playState(s).carrying ?? '', options: st.options || [] }; } s.turns.push(t); }
+    playSave(s);
+  } catch (e) { if (!isAbort(e)) err = e; }
+  finally {
+    sc.removeEventListener('scroll', onScroll);
+    pr.busy = false; pr.ctl = null; playBusy(false);
+    if (pr.s === s) {
+      renderPlayRun();
+      if (err) {
+        const n = document.createElement('div'); n.className = 'pr-err'; n.textContent = 'Something went wrong: ' + err.message;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn retry'; b.textContent = 'Retry';
+        b.onclick = () => { n.remove(); playGo(s.turns.length ? (s.turns.at(-1).r === 'me' ? 'turn' : kind === 'continue' ? 'continue' : 'retry') : 'open'); };
+        n.append(b); $('prLog').append(n); $('prScroll').scrollTop = $('prScroll').scrollHeight;
+      }
+    }
+    renderPlay();
+  }
+}
+function playBusy(on) {
+  $('prGo').classList.toggle('stop', on); $('prGo').setAttribute('aria-label', on ? 'Stop' : 'Send');
+  $('prAvs').classList.toggle('live', on);
+}
+function fitPlayIn() { const t = $('prIn'); t.style.height = 'auto'; t.style.height = Math.min(180, t.scrollHeight) + 'px'; }
+$('prIn').oninput = fitPlayIn;
+$('prForm').onsubmit = e => {
+  e.preventDefault();
+  if (pr.busy) { pr.ctl?.abort(); return; }
+  const t = $('prIn').value.trim(); if (!t) return;
+  $('prIn').value = ''; fitPlayIn();
+  playSend(t);
+};
+$('prIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); $('prForm').requestSubmit(); } });
+
+// Loading; sessions from the first build of Play lived among the chats, and move over once
+async function playLoad() {
+  try { for (const k of await idb.keys()) if (typeof k === 'string' && k.startsWith('play.')) { const s = await idb.get(k); if (s?.id && !playById(s.id)) plays.push(s); } }
+  catch (e) { dbg('error', 'Loading Play sessions failed: ' + (e?.message || e)); }
+  for (const ch of chats.filter(x => x.play)) {
+    const P = ch.play, s = { id: ch.id, mode: PLAY_MODES[P.mode] ? P.mode : 'director', title: ch.title || 'Untitled', premise: P.premise || '', cast: P.cast || [],
+      me: P.me || (ch.personaId ? { k: 'p', id: ch.personaId } : null), start: P.start || '', lore: ch.lorebooks || [], notes: ch.memory || '', proxyId: '', created: ch.created, updated: ch.updated, turns: [] };
+    for (const m of msgGet(ch.id)) {
+      if (m.role === 'user') { s.turns.push({ r: 'me', text: m.content || '', t: m.t }); continue; }
+      const t = { r: 'ai', text: m.content || '', t: m.t }, { st } = playSplit(t.text);
+      if (s.mode === 'adventure' && (st.location || st.carrying)) t.st = { location: st.location || '', carrying: st.carrying || '', options: st.options || [] };
+      s.turns.push(t);
+    }
+    if (!playById(s.id)) { plays.push(s); await idb.put('play.' + s.id, s).catch(() => {}); }
+    deleteChat(ch.id);
+  }
+  renderPlay(); renderHome();
+}
+
+document.querySelector('#playRun [data-close]').addEventListener('click', () => pr.ctl?.abort()); // leaving stops the writing (what's written stays)
 
 // ---------- Group chats (like SillyTavern) ----------
 // groups renamed with the old Rename: that title becomes the group's name
@@ -13489,7 +13726,7 @@ $('dummyReset').onclick = async () => {
 };
 // ---------- Home: counts, the section you opened last, and your last chat ----------
 function renderHome() {
-  const n = { chats: chats.filter(x => !x.play).length, play: chats.filter(x => x.play).length, stories: stories.length };
+  const n = { chats: chats.filter(x => !x.play).length, play: plays.length, stories: stories.length };
   const last = store.get('home.last', 'chats');
   for (const b of document.querySelectorAll('#home .menu button')) {
     b.classList.toggle('on', b.dataset.sec === last);
@@ -13532,7 +13769,7 @@ renderHome();
 // A space between messages set with the old spacing dot stays until a spacing is picked in Look
 if (cfg.msgGap != null) { document.body.classList.add('own-gap'); document.documentElement.style.setProperty('--msg-gap', cfg.msgGap + 'px'); }
 store.del('gapDotOn'); store.del('gapDotAt');
-loadMsgs().then(() => { deliverReach(); renderChats(); renderHome(); step('started'); });
+loadMsgs().then(() => { deliverReach(); renderChats(); renderHome(); step('started'); }).then(playLoad);
 if (sessionStorage.getItem('restored')) {
   const r = sessionStorage.getItem('restored'); sessionStorage.removeItem('restored');
   setTimeout(() => toast(r.startsWith('left:') ? `Backup restored. ${r.slice(5)} old items could not be removed; they only take up space (Settings → App → Debug).` : 'Backup restored'), 0);
