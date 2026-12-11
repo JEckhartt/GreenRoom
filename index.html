@@ -3058,9 +3058,9 @@ const BUILTIN_PROMPTS = [
     ["Description", "Generate description in the editor", [["characters.description.1", "'You write short, inviting introductions"], ["characters.description.2", "`Write the description shown on the character list"]]],
   ]],
   ["Play", "Director and Text adventure sessions: everything a session sends (nothing from chats goes along)", [
-    ["Director", "The narrator's rules", [["play.director", "`You are the narrator of an interactive story"], ["play.turn.1", "`DIRECTION: "], ["play.after.1", "'\\n\\n[Write the scene"]]],
+    ["Director", "The narrator's rules", [["play.director", "`You are the author of an interactive story"], ["play.turn.1", "`DIRECTION: "], ["play.after.1", "'\\n\\n[Write the scene"]]],
     ["Text adventure", "The game's rules, your command, and the reminder on it", [["play.adventure", "`You are the game engine"], ["play.turn.2", "`> ${plText}"], ["play.after.2", "'\\n\\n[Carry out the command"]]],
-    ["The session", "Story, cast, the player's character, world notes, notes and state", [["play.story", "`\\n\\n--- The story"], ["play.cast.1", "`\\n\\n--- Cast (you play"], ["play.cast.2", "`${plWho}:"], ["play.player", "`\\n\\n--- The player's character"], ["play.lead", "`\\n\\n--- Main character"], ["play.lore", "`\\n\\n--- World notes"], ["play.notes", "`\\n\\n--- Notes (always"], ["play.state", "`\\n\\n--- Current state"], ["play.earlier", "'[The story so far:]"]]],
+    ["The session", "Story, cast, the player's character, world notes, notes and state", [["play.story", "`\\n\\n--- The story"], ["play.cast.1", "`\\n\\n--- Cast (you write"], ["play.cast.2", "`${plWho}:"], ["play.player", "`\\n\\n--- The player's character"], ["play.lead", "`\\n\\n--- Main character"], ["play.lore", "`\\n\\n--- World notes"], ["play.notes", "`\\n\\n--- Notes (always"], ["play.state", "`\\n\\n--- Current state"], ["play.earlier", "'[The story so far:]"]]],
     ["Opening and Continue", "The first passage, and more of the last one", [["play.opening.1", "'[Begin the story:"], ["play.opening.2", "`[Begin the adventure:"], ["play.continue", "'[Continue the last passage"]]],
     ["Premise", "Generate premise in the setup", [["play.premise.1", "'You write premises for interactive stories."], ["play.premise.2", "`Write the premise for a"]]],
   ]],
@@ -12933,14 +12933,23 @@ End every reply with exactly these three lines, and nothing after them:
 [Carrying: everything the player carries, separated by commas, or nothing]
 [Options: three short commands that make sense now, separated by |]`)
     : BPS('play.director', `You are the author of an interactive story. The player is the director: they are not in the story, they steer it from outside.
-- Each player message starts with DIRECTION: and says what should happen next: an action, a turn of events, something someone says, a jump in time.
-- Write the scene the direction asks for, in third person, present tense, concrete and vivid, with dialogue.
-- You write every character, the main character included: their dialogue, actions, thoughts and reactions, each true to their description, with their own voice and wants. Add minor characters when the scene needs them.
-- Carry out the direction fully, and fill in everything it leaves open yourself.
-- Move the story forward and stop at a natural beat that leaves room for the next direction. Keep continuity with everything before.
-- Never address the director, ask what happens next, or add headings, summaries, notes or options.`))
+
+Reading directions:
+- Each player message starts with DIRECTION:. Whatever follows, a sentence, a fragment, a mood, is an instruction for what to write next. "Get lost" means write the moment the main character says it. "Tense, something's off" means build that.
+- If they give exact dialogue, use those words; otherwise write it your way.
+- [OOC: …] is a note to you. Follow it and never put it in the story.
+
+Writing:
+- You write everyone: the main character, the cast, minor characters, the world. Each acts from their description: their voice, wants, flaws, fears. Never break who they are.
+- How much each character gets depends on the scene. Show inner thoughts only when they deepen it.
+- Other characters have their own needs and act on them: they interrupt, push back, leave, let things slip.
+- Third person, present tense. Concrete sensory detail, natural character-specific dialogue. Vary the rhythm: short and sharp for tension, slower for feeling. Prefer the less obvious beat. No clichés, no filler.
+- Match the tone and genre the premise sets.
+- Carry out the direction fully and fill in what it leaves open. If the scene stalls, move it: a disruption, a discovery, a character forced to choose.
+- End on something alive: an action mid-motion, a line left hanging, a choice pressing down. Never wrap up neatly.
+- Never address the director, ask what happens next, or add headings, summaries or notes.`))
     + BP('play.story')`\n\n--- The story${plTitle ? BP('play.story/1')`: ${plTitle}` : ''} ---\n${plPremise}`
-    + (plCast ? BP('play.cast.1')`\n\n--- Cast (you play all of them) ---\n${plCast}` : '')
+    + (plCast ? BP('play.cast.1')`\n\n--- Cast (you write all of them) ---\n${plCast}` : '')
     + (plMe && adv ? BP('play.player')`\n\n--- The player's character: ${plMe} ---\n"You" is ${plMe}.${plMeAbout ? BP('play.player/1')`\n${plMeAbout}` : ''}` : '')
     + (plMe && !adv ? BP('play.lead')`\n\n--- Main character: ${plMe} ---\nYou write ${plMe} like everyone else.${plMeAbout ? BP('play.lead/1')`\n${plMeAbout}` : ''}` : '')
     + (plLore ? BP('play.lore')`\n\n--- World notes (use when relevant) ---\n${plLore}` : '')
