@@ -13212,8 +13212,35 @@ function playTurnMenu(i) {
   showSheet('', [
     { label: 'Copy', onClick: () => navigator.clipboard?.writeText(t.r === 'me' ? t.text : playShown(s, t.text)).then(() => toast('Copied'), () => toast('Could not copy')) },
     { label: 'Edit', onClick: () => playEdit(i) },
+    ...(t.r === 'ai' ? [{ label: 'What was sent', onClick: () => playSent(i) }] : []),
     { label: 'Delete from here', onClick: () => { if (!confirm(i ? 'Delete this and everything after it?' : 'Delete the whole story so far?')) return; s.turns = s.turns.slice(0, i); playSave(s); renderPlayRun(true); } },
   ]);
+}
+// What was sent for a passage: the exact request when it was written since the app was opened (the last one, for a passage
+// that was continued), otherwise rebuilt from the session as it is now
+function playSent(i) {
+  const s = pr.s, t = s?.turns[i]; if (!t || t.r !== 'ai') return;
+  let info = sentLog.get(t), rebuilt = false;
+  if (!info) { rebuilt = true; const px = playProxy(s); info = { messages: playRequest({ ...s, turns: s.turns.slice(0, i) }, i ? 'turn' : 'open'), proxy: px.name || 'Proxy', model: px.model }; }
+  const box = $('sentBox'); box.innerHTML = '';
+  const who = (x, k) => x.role === 'system' ? 'System' : k === info.messages.length - 1 ? 'Last message (with the rules)' : x.role === 'user' ? (/^\[/.test(x.content) ? 'Note' : 'You') : 'Story';
+  const all = info.messages.map(x => x.content).join(''), U = t.usage;
+  const c = document.createElement('div'); c.className = 'card sent-info'; c.style.padding = '12px 16px';
+  c.innerHTML = `<div><b>${escHtml(info.proxy)}</b> · ${escHtml(info.model || 'model not set')}</div><div>Play · ${escHtml(PLAY_MODES[s.mode]?.name || '')} · temperature ${PLAY_GEN.temperature}</div>`
+    + `<div>${info.messages.length} messages · ${all.length.toLocaleString()} characters · ${tokCount(all).toLocaleString()} tokens</div>`
+    + (U?.cost != null ? `<div><b>Cost of this passage: ${usd(U.cost)}</b>${U.in ? ` <span style="color:var(--ink-soft)">· ${U.in.toLocaleString()} in · ${(U.out || 0).toLocaleString()} out</span>` : ''}</div>` : U?.out ? `<div>${U.out.toLocaleString()} tokens written · no cost reported by this proxy</div>` : '')
+    + `<div class="hint" style="margin-top:6px">${rebuilt ? 'Rebuilt from the session as it is now: this passage was written before the app was last opened, so the exact request is gone.' : info.kind === 'continue' ? 'The last request for this passage: Continue.' : 'The exact request for this passage.'}</div>`;
+  box.append(c);
+  info.messages.forEach((x, k) => {
+    const d = document.createElement('details'); d.className = 'card sent-msg'; d.style.padding = '0 16px';
+    d.open = x.role === 'system' || k === info.messages.length - 1;
+    const sm = document.createElement('summary'); sm.innerHTML = `<span>${escHtml(who(x, k))}</span><small>${x.content.length.toLocaleString()} chars · ${tokCount(x.content).toLocaleString()} tok</small>`;
+    const pre = document.createElement('pre'); pre.textContent = x.content;
+    d.append(sm, pre); box.append(d);
+  });
+  sentText = info.messages.map((x, k) => `### ${who(x, k).toUpperCase()}\n${x.content}`).join('\n\n');
+  $('sentView').querySelector('.page-body').scrollTop = 0;
+  openView('sentView');
 }
 function playEdit(i) {
   const s = pr.s, t = s.turns[i];
@@ -13256,8 +13283,9 @@ async function playGo(kind) {
   try {
     const out = (await streamChat(messages, show, { free: true, proxy: playProxy(s), gen: PLAY_GEN, signal: pr.ctl.signal })).trim();
     if (pr.s !== s && !playById(s.id)) return;
-    if (base) { base.text = (base.text + (/^[\s.,;:!?…'"’”)]/.test(out) ? '' : ' ') + out).trim(); if (s.mode === 'adventure') { const { st } = playSplit(base.text); if (st.location || st.carrying) base.st = { ...base.st, ...st }; } }
-    else if (out) { const t = { r: 'ai', text: out, t: Date.now() }; if (s.mode === 'adventure') { const { st } = playSplit(out); if (st.location || st.carrying || st.options) t.st = { location: st.location ?? playState(s).location ?? '', carrying: st.carrying ?? playState(s).carrying ?? '', options: st.options || [] }; } s.turns.push(t); }
+    const sentAs = { messages, proxy: playProxy(s).name || 'Proxy', model: playProxy(s).model, usage: lastUsage, kind };
+    if (base) { logSent(base, sentAs); if (lastUsage) base.usage = addUsage(base.usage, lastUsage); base.text = (base.text + (/^[\s.,;:!?…'"’”)]/.test(out) ? '' : ' ') + out).trim(); if (s.mode === 'adventure') { const { st } = playSplit(base.text); if (st.location || st.carrying) base.st = { ...base.st, ...st }; } }
+    else if (out) { const t = { r: 'ai', text: out, t: Date.now() }; if (s.mode === 'adventure') { const { st } = playSplit(out); if (st.location || st.carrying || st.options) t.st = { location: st.location ?? playState(s).location ?? '', carrying: st.carrying ?? playState(s).carrying ?? '', options: st.options || [] }; } logSent(t, sentAs); if (lastUsage) t.usage = lastUsage; s.turns.push(t); }
     playSave(s);
   } catch (e) { if (!isAbort(e)) err = e; }
   finally {
