@@ -69,6 +69,16 @@ What the image proxy gets: the character's and your profile pictures (each "only
 
 With **Enable** off it's a regular chat: no images are made or sent to the AI (earlier ones are mentioned as "an image was attached"), and the image buttons are hidden.
 
+## Play
+
+**Play** on the title screen holds sessions with a fixed way of playing, kept apart from Chats. **+** picks the mode (the small arrow unfolds what it does), then the setup screen: mode, title, **Premise & world** (**Generate premise** writes one from the title, cast and your idea), **Cast** and **You play** (**+** opens Characters or Personas at the button; tap a chip to remove it), **Starting with** (Text adventure) and lorebooks. **Start** opens the session and the narrator writes the opening.
+
+- **Director**: you say what happens; it writes the scene in second person, present tense, playing everyone (yours too, as directed). Your turns show as a small **You** line.
+- **Text adventure**: short commands (shown as › COMMAND); it runs a consistent world. Where you are and what you carry show above the text, and up to four suggestions under the newest reply send themselves when tapped.
+- The mode's own rules replace your system prompt; the premise, the cast (their personality, or the description when that's empty) and the one you play go along instead of a character card. Lorebooks: the ones picked in setup, the cast's own and your persona's. Memory, the tracker, presets, Regenerate, Continue and Branch work as in chats.
+- Tap the name at the top for Chat settings; ⋯ has Export, Rename and Delete, as in group chats. Long press a session in the list for the same.
+- The prompts are in Settings → Built-in prompts → Play.
+
 ## Stories
 
 **Stories** on the title screen turns a chat into a novel. **+** (New story):
