@@ -297,6 +297,32 @@
   #sheet .ms textarea.ms-box { border: 1px solid var(--accent); background: var(--card); color: var(--ink); padding: 10px 14px; margin: 10px 0 8px; }
   #sheet .ms textarea.ms-box:focus { border-color: var(--accent); outline: none; box-shadow: none; }
   #sheet .ms .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  /* Refine a character: the bar at the bottom of the editor and its sheet */
+  #edRefine { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 14px 10px calc(10px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 40%); }
+  #edRefine[hidden], body.kb-open #edRefine { display: none; }
+  #editor:has(#edRefine:not([hidden])) .page-inner { padding-bottom: 80px; }
+  .rf-field { display: flex; align-items: flex-end; gap: 8px; width: 100%; max-width: 740px; margin: 0 auto; box-sizing: border-box; border: 1px solid var(--line); border-radius: 22px; background: var(--field); padding: 4px 4px 4px 14px; color: var(--ink-soft); font: 15px Inter, system-ui, sans-serif; text-align: left; cursor: text; }
+  .rf-field:has(textarea:focus) { border-color: var(--accent-ink); }
+  .rf-field > span { flex: 1; padding: 8px 0; }
+  .rf-field textarea { flex: 1; min-width: 0; min-height: 22px; max-height: 140px; padding: 8px 0; border: 0; background: none; color: var(--ink); font: inherit; resize: none; outline: none; }
+  .rf-go { width: 32px; height: 32px; flex: none; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .rf-go.off { background: var(--line); color: var(--ink-soft); }
+  .rf-go .i-stop, .rf-go.stop .i-send { display: none; }
+  .rf-go.stop .i-stop { display: block; }
+  .rf-wrap { display: flex; flex-direction: column; min-height: 0; }
+  .rf-wrap .ms { padding-bottom: 0; }
+  .rf-log { display: flex; flex-direction: column; gap: 10px; padding: 4px 18px 0; overflow-y: auto; max-height: 58vh; }
+  body.kb-open .rf-log { max-height: calc(100vh - var(--kb) - 190px); }
+  .rf-log:empty { display: none; }
+  .rf-me { align-self: flex-end; max-width: 82%; background: color-mix(in srgb, var(--accent) 16%, var(--card)); color: var(--ink); border-radius: 16px 16px 4px 16px; padding: 9px 13px; font: 15px/1.4 Inter, system-ui, sans-serif; white-space: pre-wrap; }
+  .rf-ai { color: var(--ink); font: 15px/1.45 Inter, system-ui, sans-serif; white-space: pre-wrap; }
+  .rf-ai.wait, .rf-ai.err { color: var(--ink-soft); }
+  .rf-f { font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin: 10px 0 2px; }
+  .rf-log .ms-box { margin: 6px 0 0; max-height: none; cursor: default; }
+  .rf-b { margin-top: 8px; }
+  .rf-b .btn { padding: 7px 16px; font-size: 14px; }
+  .rf-wrap > .rf-field { margin: 12px 14px calc(12px + env(safe-area-inset-bottom)); width: auto; }
+  body.kb-open .rf-wrap > .rf-field { margin-bottom: 10px; }
   .nv-go { display: block; width: 100%; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); font: 600 15px 'Inter', system-ui, sans-serif; padding: 11px; margin-top: 10px; cursor: pointer; }
   #steerText { background: none !important; }
   /* Narrator: a line from the story itself, centered between two dividers; the text box shows when you write one */
@@ -2135,6 +2161,7 @@
       <button class="btn danger" type="button" id="edDelete">Delete</button>
     </div>
   </div></div>
+  <div id="edRefine" data-for="char"><button type="button" class="rf-field" id="edRefineOpen"><span>Ask for changes…</span><i class="rf-go off" aria-hidden="true"><svg class="i-send" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><svg class="i-stop" width="14" height="14" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2.5" fill="currentColor"/></svg></i></button></div>
 </section>
 
 <div id="lightbox">
@@ -2944,6 +2971,7 @@ const BUILTIN_PROMPTS = [
   ]],
   ["Characters", "Character tools", [
     ["Create a character", "From an idea", [["characters.create-a-character.1", "'You design characters for a roleplay chat app."], ["characters.create-a-character.2", "`Create a character for a roleplay chat from this idea"], ["characters.create-a-character.3", "`Reply with only a JSON object (no markdown"]]],
+    ["Refine a character", "The editor's Ask for changes", [["characters.refine.1", "`You edit character cards for a roleplay chat app, together"], ["characters.refine.2", "`The card now (it may include"]]],
     ["Character template (default)", "Used when you have not written your own", [["characters.character-template-default", "\"Public description:"]]],
     ["Shorten a card", "When a card is over 2,000 tokens", [["characters.shorten-a-card.1", "'You edit character cards"], ["characters.shorten-a-card.2", "`These three parts of a character card"]]],
     ["Description", "Generate description in the editor", [["characters.description.1", "'You write short, inviting introductions"], ["characters.description.2", "`Write the description shown on the character list"]]],
@@ -2969,7 +2997,7 @@ const BP_NAMES = { 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'oth
   n: 'name', name: 'name', 'style': 'style', pers: 'personality', desc: 'description', scen: 'scenario', first: 'first message', 'meta.title': 'title', "body.summary || 'see the characters'": 'story summary',
   prev: 'current memory', 'transcriptOf(rest, s.c, s.p)': 'the chat', people: 'the characters', "fill(c.scenario, c, p).trim()": 'setting', 'povText(meta, cc, uu)': 'point of view', 'meta.parts.length': 'number of parts',
   'body.summary': 'the story so far', prevEnd: 'end of the previous part', transcript: 'the chat for this part', who: 'name', "st.title || 'Untitled'": 'title', story: 'the story', cc_: '',
-  idea: 'your idea', 'genTemplate()': 'character template', GEN_KEYS: 'JSON keys', 'before.toLocaleString()': 'tokens', 'CARD_MAX.toLocaleString()': '2,000', '(CARD_MAX - 200).toLocaleString()': '1,800',
+  idea: 'your idea', 'JSON.stringify(before, null, 1)': 'the card', convo: 'the conversation', ask: 'your request', 'genTemplate()': 'character template', GEN_KEYS: 'JSON keys', 'before.toLocaleString()': 'tokens', 'CARD_MAX.toLocaleString()': '2,000', '(CARD_MAX - 200).toLocaleString()': '1,800',
   "JSON.stringify({ personality: c.personality || '', scenario: c.scenario || '', examples: ex(c.examples) })": 'the card as JSON', "others.join(' or ')": 'the others', scenes: 'the chat',
   "names.join(', ')": 'characters', known: 'entries so far', 'k + 1': 'number', 'job.parts.length': 'number of parts', 'job.parts[k]': 'this part of the chat', 'want.trim()': 'your wish',
   "fill(c.personality || '', c, p)": 'personality', inScene: 'who is in it', "fill(o.personality || '', o, p).trim() || '(nothing written)'": "other character's personality" };
@@ -7360,6 +7388,120 @@ ${BPS('characters.create-a-character.3', GEN_KEYS)}`;
     status.textContent = isAbort(e) ? 'Stopped.' : 'Something went wrong: ' + e.message;
   } finally { go.disabled = false; setBusy(false); }
 };
+// ---------- Refine a character: ask for changes, the AI rewrites only the fields involved ----------
+const RF_FIELDS = [['name', 'Name'], ['chatName', 'Name in chat'], ['description', 'Description'], ['personality', 'Personality'], ['scenario', 'Scenario'], ['firstMessages', 'First message'], ['examples', 'Example dialogue']];
+function rfCard() {
+  edit.greets[edit.gi] = $('edFirst').value;
+  return { name: $('edName').value, chatName: $('edChatName').value, description: descPlain($('edDesc').value || ''), personality: $('edPers').value,
+    scenario: $('edScen').value, firstMessages: edit.greets.slice(), examples: $('edEx').value };
+}
+function rfSet(k, v) {
+  if (k === 'firstMessages') {
+    const arr = (Array.isArray(v) ? v : [v]).map(x => String(x ?? '')); edit.greets = arr.length ? arr : [''];
+    edit.gi = Math.min(edit.gi, edit.greets.length - 1); $('edFirst').value = edit.greets[edit.gi]; renderTabs();
+  } else if (k === 'description') { $('edDesc').value = String(v ?? ''); descLoad(); }
+  else $({ name: 'edName', chatName: 'edChatName', personality: 'edPers', scenario: 'edScen', examples: 'edEx' }[k]).value = String(v ?? '');
+}
+let rfCtl = null;
+function openRefine() {
+  if (edit?.kind !== 'char') return;
+  const R = edit.refine ??= { log: [], items: [] };
+  showSheet('', [], true);
+  const o = $('sheetOpts'); o.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'rf-wrap';
+  wrap.innerHTML = `<div class="ms"><div class="ms-h"></div></div><div class="rf-log"></div><div class="rf-field"><textarea rows="1" placeholder="Ask for changes…" aria-label="Ask for changes" enterkeyhint="send"></textarea><button type="button" class="rf-go off" aria-label="Send">${$('edRefineOpen').querySelector('.rf-go').innerHTML}</button></div>`;
+  wrap.querySelector('.ms-h').textContent = 'Refine ' + ($('edChatName').value.trim() || $('edName').value.trim() || 'the character');
+  const log = wrap.querySelector('.rf-log'), ta = wrap.querySelector('textarea'), go = wrap.querySelector('.rf-go');
+  const sync = () => { go.classList.toggle('off', !rfCtl && !ta.value.trim()); go.classList.toggle('stop', !!rfCtl); go.setAttribute('aria-label', rfCtl ? 'Stop' : 'Send'); };
+  const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; };
+  const down = () => { log.scrollTop = log.scrollHeight; };
+  const draw = () => { log.innerHTML = ''; for (const it of R.items) log.append(rfItem(it, draw)); down(); sync(); };
+  ta.oninput = () => { grow(); sync(); };
+  ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); go.click(); } };
+  go.onclick = async () => {
+    if (rfCtl) { rfCtl.abort(); return; }
+    const ask = ta.value.trim(); if (!ask) return ta.focus();
+    if (!ready()) return;
+    ta.value = ''; grow();
+    R.items.push({ me: ask }); const wait = { wait: true }; R.items.push(wait); draw();
+    rfCtl = new AbortController(); sync();
+    try {
+      const before = rfCard();
+      const convo = R.log.map(x => `${x.me ? 'Me' : 'You'}: ${x.text}`).join('\n');
+      const out = await streamChat([
+        { role: 'system', content: BPS('characters.refine.1', `You edit character cards for a roleplay chat app, together with the card's author. You always answer with a single valid JSON object and nothing else.
+
+Rules for changes:
+- Change only what the author asks for; leave every other field exactly as it is.
+- Keep the card's headings, labels and layout.
+- First messages: third person limited, from {{char}}'s point of view; never {{user}}'s thoughts, feelings or actions.
+- Write what {{char}} does, not what {{char}} doesn't do.
+- Personality, scenario and example dialogue together stay under about 1,500 tokens.
+- Use {{char}} and {{user}} where the card does.`) },
+        { role: 'user', content: BP('characters.refine.2')`The card now (it may include the author's own edits):
+${JSON.stringify(before, null, 1)}
+${convo ? BP('characters.refine.2/2')`\nOur conversation so far:\n${convo}\n` : ''}
+The author asks: "${ask}"
+
+If the request is too vague to act on well, ask one short question back instead of changing anything: reply {"question": "..."}.
+Otherwise reply {"note": "one short sentence on what you changed", "changes": {only the changed fields, with their complete new text}}. Field keys: name, chatName, description, personality, scenario, firstMessages (an array with every first message, changed or not), examples.` },
+      ], r => { wait.text = `Writing… (${r.length.toLocaleString()} characters)`; const w = log.querySelector('.rf-ai.wait'); if (w) w.textContent = wait.text; }, { free: true, signal: rfCtl.signal });
+      if (rfCtl.signal.aborted) throw new DOMException('Stopped', 'AbortError');
+      let j; try { j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)); } catch { throw new Error('The AI did not answer in the expected form. Try again, or another model.'); }
+      R.log.push({ me: true, text: ask });
+      const i = R.items.indexOf(wait);
+      if (j.question && !j.changes) { R.items[i] = { ai: String(j.question) }; R.log.push({ text: String(j.question) }); }
+      else {
+        const ch = j.changes && typeof j.changes === 'object' ? j.changes : {}, fields = [];
+        for (const [k] of RF_FIELDS) {
+          if (!(k in ch)) continue;
+          const was = before[k], now = k === 'firstMessages' ? (Array.isArray(ch[k]) ? ch[k] : [ch[k]]).map(x => String(x ?? '')) : String(ch[k] ?? '');
+          if (JSON.stringify(was) === JSON.stringify(now)) continue;
+          fields.push({ k, was, now }); rfSet(k, now);
+        }
+        const note = String(j.note || (fields.length ? 'Done.' : 'Nothing needed changing.'));
+        R.items[i] = { ai: note, fields }; R.log.push({ text: note });
+        if (fields.length) { autosizeAll($('editor')); renderCounts(); }
+      }
+    } catch (e) {
+      const i = R.items.indexOf(wait);
+      R.items[i] = { ai: isAbort(e) ? 'Stopped.' : 'Something went wrong: ' + e.message, err: true };
+    } finally { rfCtl = null; draw(); }
+  };
+  o.append(wrap); draw();
+  setTimeout(() => ta.focus(), 300);
+}
+// one entry of the conversation: your request, or the AI's answer with what it changed (and Undo)
+function rfItem(it, redraw) {
+  const d = document.createElement('div');
+  if (it.me) { d.className = 'rf-me'; d.textContent = it.me; return d; }
+  d.className = 'rf-ai' + (it.wait ? ' wait' : '') + (it.err ? ' err' : '');
+  d.textContent = it.wait ? (it.text || 'Writing…') : it.ai;
+  const label = new Map(RF_FIELDS);
+  for (const f of it.fields || []) {
+    const pairs = f.k === 'firstMessages'
+      ? f.now.map((t, n) => [f.was[n] ?? '', t, f.now.length > 1 ? `First message, option ${n + 1}` : 'First message']).filter(([a, b]) => a !== b)
+        .concat(f.was.slice(f.now.length).map((t, n) => [t, '', `First message, option ${f.now.length + n + 1} (removed)`]))
+      : [[f.was, f.now, label.get(f.k)]];
+    for (const [a, b, name] of pairs) {
+      const h = document.createElement('div'); h.className = 'rf-f'; h.textContent = name;
+      const box = document.createElement('div'); box.className = 'ms-box'; box.innerHTML = memDiff(a, b).html || '<div>(empty)</div>';
+      d.append(h, box);
+    }
+  }
+  if (it.fields?.length) {
+    const row = document.createElement('div'), b = document.createElement('button'); row.className = 'rf-b';
+    b.type = 'button'; b.className = 'btn'; b.textContent = it.undone ? 'Undone' : 'Undo'; b.disabled = !!it.undone || !!rfCtl;
+    b.onclick = () => {
+      for (const f of it.fields) rfSet(f.k, f.was);
+      it.undone = true; edit.refine.log.push({ me: true, text: '(I undid that change.)' });
+      autosizeAll($('editor')); renderCounts(); redraw();
+    };
+    row.append(b); d.append(row);
+  }
+  return d;
+}
+$('edRefineOpen').onclick = openRefine;
 $('newPersona').onclick = () => showSheet('', [{ label: 'Create new persona', onClick: () => openEditor('persona') }, { label: 'New folder', onClick: () => newFolder('persona') }]);
 $('goChats').onclick = () => { deliverReach(); renderChats(); openView('chats'); };
 $('goChars').onclick = () => openView('chars');
