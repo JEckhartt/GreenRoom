@@ -3068,7 +3068,7 @@ const BUILTIN_PROMPTS = [
     ["Description", "Generate description in the editor", [["characters.description.1", "'You write short, inviting introductions"], ["characters.description.2", "`Write the description shown on the character list"]]],
   ]],
   ["Play", "Director and Text adventure sessions: everything a session sends (nothing from chats goes along)", [
-    ["Director", "The narrator's rules", [["play.director", "`You are the author of an interactive story"], ["play.pov.close", "`Third person, close on"], ["play.pov.omni", "\"Third person omniscient"], ["play.pov.first", "`First person: the narrator"], ["play.pov.second", "`Second person: \"you\""], ["play.len.short", "'Keep it short:"], ["play.len.medium", "'Write three to five"], ["play.len.long", "'Write long:"], ["play.turn.1", "`DIRECTION: "], ["play.after.1", "'\\n\\n[Write the scene"]]],
+    ["Director", "The narrator's rules", [["play.director", "`You are the author of an interactive story"], ["play.pov.close", "`Third person, close on"], ["play.pov.omni", "\"Third person omniscient"], ["play.pov.first", "`First person: the narrator"], ["play.pov.second", "`Second person: \"you\""], ["play.len.short", "'Keep it short:"], ["play.len.medium", "'Write three to five"], ["play.len.long", "'Write long:"], ["play.turn.1", "`DIRECTION: "], ["play.after.1", "'\\n\\n[Write the scene"], ["play.rules", "`\\n\\n--- Hard rules"]]],
     ["Text adventure", "The game's rules, your command, and the reminder on it", [["play.adventure", "`You are the game engine"], ["play.turn.2", "`> ${plText}"], ["play.after.2", "'\\n\\n[Carry out the command"]]],
     ["The session", "Story, cast, the player's character, world notes, notes and state", [["play.story", "`\\n\\n--- The story"], ["play.cast.1", "`\\n\\n--- Cast (you write"], ["play.cast.2", "`${plWho}:"], ["play.player", "`\\n\\n--- The player's character"], ["play.lead", "`\\n\\n--- Main character"], ["play.lore", "`\\n\\n--- World notes"], ["play.notes", "`\\n\\n--- Notes (always"], ["play.style", "`\\n\\n--- Style"], ["play.sample", "`\\n\\n--- Match the voice"], ["play.state", "`\\n\\n--- Current state"], ["play.earlier", "'[The story so far:]"]]],
     ["Opening and Continue", "The first passage, and more of the last one", [["play.opening.1", "'[Begin the story:"], ["play.opening.2", "`[Begin the adventure:"], ["play.continue", "'[Continue the last passage"]]],
@@ -12989,6 +12989,11 @@ Writing:
   if (kind === 'open') turns.push({ role: 'user', content: adv ? BP('play.opening.2')`[Begin the adventure: describe where ${plMeOr} starts and what is around. End with the three lines.]` : BPS('play.opening.1', '[Begin the story: write the opening scene from the premise, and stop at a point that invites the first direction.]') });
   else if (kind === 'continue') turns.push({ role: 'user', content: BPS('play.continue', '[Continue the last passage exactly where it stops, in the same voice, without repeating any of it.]') });
   else { const last = turns.at(-1); if (last?.role === 'user') last.content += adv ? BPS('play.after.2', '\n\n[Carry out the command. End with the Location, Carrying and Options lines.]') : BPS('play.after.1', '\n\n[Write the scene for this direction.]'); }
+  // Director: the hard rules ride after the chat, on the last message, where they weigh most
+  if (!adv) turns.at(-1).content += BPS('play.rules', `\n\n--- Hard rules ---
+- Once a detail is established, don't describe it again unless it changes or matters to the moment.
+- No stock phrases: racing or kicking pulses, rooms feeling smaller, breath you didn't know you were holding, eyes that darken, piercing eyes, something hungrier.
+- The last line is action or dialogue, never a reflection or a summary of what someone feels.`);
   return [{ role: 'system', content: system }, ...turns];
 }
 function playProxy(s) {
