@@ -1180,6 +1180,9 @@
   .pr-me { display: flex; gap: 8px; align-items: baseline; margin: 22px 0 10px; }
   .pr-me::before { flex: none; font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
   #playRun[data-mode=director] .pr-me::before { content: 'You'; }
+  /* Director: your direction sits between two hairlines, the same space above and below */
+  #playRun[data-mode=director] .pr-me { margin: 18px 0; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  #playRun[data-mode=director] .pr-ai.msg + .pr-me { margin-top: 4px; }
   #playRun[data-mode=director] .pr-me .pr-t { font: italic 14px/1.4 'Inter', system-ui, sans-serif; color: var(--ink-soft); }
   #playRun[data-mode=adventure] .pr-me::before { content: '›'; font-size: 13px; }
   #playRun[data-mode=adventure] .pr-me .pr-t { font: 600 11px/1.5 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-ink); }
