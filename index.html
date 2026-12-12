@@ -1357,8 +1357,8 @@
 
   /* ---------- Chats: editorial, like Home — big title, thin lines instead of cards, small capitals for details ---------- */
   /* the bar's title fades in once the big title has scrolled away; search stays pinned under the bar */
-  #chats .page-head h1, #chatimgs .page-head h1, #settings .page-head h1, #lorebook .page-head h1, #chars .page-head h1, #personas .page-head h1, #lorebooks .page-head h1, #albums .page-head h1, #stories .page-head h1, #storyEdit .page-head h1, #storySetup .page-head h1 { opacity: 0; transition: opacity .25s ease; }
-  #chats.titled .page-head h1, #chatimgs.titled .page-head h1, #settings.titled .page-head h1, #lorebook.titled .page-head h1, #chars.titled .page-head h1, #personas.titled .page-head h1, #lorebooks.titled .page-head h1, #albums.titled .page-head h1, #stories.titled .page-head h1, #storyEdit.titled .page-head h1, #storySetup.titled .page-head h1 { opacity: 1; }
+  #chats .page-head h1, #chatimgs .page-head h1, #settings .page-head h1, #lorebook .page-head h1, #chars .page-head h1, #personas .page-head h1, #lorebooks .page-head h1, #albums .page-head h1, #stories .page-head h1, #storyEdit .page-head h1, #storySetup .page-head h1, #play .page-head h1 { opacity: 0; transition: opacity .25s ease; }
+  #chats.titled .page-head h1, #chatimgs.titled .page-head h1, #settings.titled .page-head h1, #lorebook.titled .page-head h1, #chars.titled .page-head h1, #personas.titled .page-head h1, #lorebooks.titled .page-head h1, #albums.titled .page-head h1, #stories.titled .page-head h1, #storyEdit.titled .page-head h1, #storySetup.titled .page-head h1, #play.titled .page-head h1 { opacity: 1; }
   .ed-title { margin: 6px 2px 14px; font-family: 'Inter', system-ui, sans-serif; font-size: 40px; font-weight: 500; letter-spacing: -.035em; line-height: 1; }
   #personas input.search { position: sticky; top: 0; z-index: 3; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--bg); padding: 10px 2px; margin-bottom: 0; }
   #personas #personaList { margin-top: 10px; }
@@ -1884,6 +1884,8 @@
   <div class="page-inner ps-pane" data-t="gen" data-up="ai" data-title="Generation" hidden><div class="card" id="psGen" style="margin-top:12px"></div></div>
   <div class="page-inner ps-pane" data-t="lay" data-up="ai" data-title="Prompt &amp; layout" hidden>
     <p class="group-title">Layout</p><div class="card"><div id="psLay"></div></div>
+    <p class="group-title">Variables</p>
+    <div class="card"><div id="psVars"></div><div class="actions"><button class="btn" type="button" id="psVarAdd">+ Add variable</button></div></div>
   </div>
   <div class="page-inner ps-pane" data-t="img" data-up="ai" data-title="Images" hidden>
     <div class="card" style="margin-top:12px"><div class="line"><span>Images in this session</span><input type="checkbox" class="tgl" id="psImgOn"></div></div>
@@ -3856,7 +3858,8 @@ const cn = c => (c.chatName || '').trim() || c.name;   // name used inside chats
 // {{time}} {{date}} {{weekday}} {{idle_duration}} {{lastMessage}} {{lastUserMessage}} {{lastCharMessage}} {{group}}
 // {{charIfNotGroup}} {{model}} {{newline}} {{trim}} {{// comment}} and chat variables {{setvar::x::y}} {{getvar::x}}
 // {{addvar::x::n}} {{incvar::x}} {{decvar::x}}. Variables only change while a request is being built (macroWrite).
-let macroWrite = false, fillCache = null; // fillCache: during one request each text is filled once (same random, variables change once)
+let macroWrite = false, fillCache = null, macroCtx = null; // macroCtx: whose variables and messages (a Play session; null = the open chat).
+// fillCache: during one request each text is filled once (same random, variables change once)
 function macroHash(t) { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 const macroOpts = a => (a.includes('::') ? a.split('::') : a.split(',')).map(x => x.trim()).filter(x => x !== '');
 function macroRoll(spec) {
@@ -3887,7 +3890,7 @@ const VAR_MAX = 20000;
 let macroScratch = null, macroDirty = null; // this request's variable values; which stores changed (saved once at the end)
 const MACRO_FALSE = new Set(['', '0', 'false', 'off', 'no', 'null', 'undefined', 'nan']);
 function fillNow(s, c, p, depth = 0, sc = macroScratch || { l: {}, g: {} }) {
-  const chat = cur?.chat, hist = cur ? history : [], seen = {}, whole = s;
+  const chat = macroCtx ? macroCtx.chat : cur?.chat, hist = macroCtx ? macroCtx.hist : cur ? history : [], seen = {}, whole = s;
   const gm = chat?.group ? chat.group.members.map(id => chars.find(x => x.id === id)).filter(Boolean).map(cn).join(', ') : '';
   s = s.replace(LEGACY_PH, (a, k) => { k = k.toLowerCase(); return k === 'user' ? userName(p) : k === 'bot' || k === 'char' ? (c ? cn(c) : a) : gm || (c ? cn(c) : a); });
   if (!s.includes('{{')) return s;
@@ -3897,7 +3900,7 @@ function fillNow(s, c, p, depth = 0, sc = macroScratch || { l: {}, g: {} }) {
   const writeVar = (global, key, val) => {
     if (!key) return; val = String(val ?? '').slice(0, VAR_MAX); sc[global ? 'g' : 'l'][key] = val; // a value that adds itself to itself every reply stays bounded
     // stored only while a real request is built (not for previews or What was sent)
-    if (macroWrite && (global || chat)) { const V = global ? gvars() : vars(); if (V[key] !== val) { V[key] = val; if (macroDirty) macroDirty[global ? 'g' : 'l'] = true; else global ? saveCfg() : store.set('chats', chats); } }
+    if (macroWrite && (global || chat)) { const V = global ? gvars() : vars(); if (V[key] !== val) { V[key] = val; if (macroDirty) macroDirty[global ? 'g' : 'l'] = true; else global ? saveCfg() : plays.includes(chat) ? playSave(chat, false) : store.set('chats', chats); } }
   };
   const sub = t => depth < 2 ? fillNow(String(t || '').trim(), c, p, depth + 1, sc) : String(t || '').trim(); // card fields may hold macros too
   const g = chat?.group, names = g ? g.members.map(id => chars.find(x => x.id === id)).filter(Boolean).map(cn) : [];
@@ -6368,7 +6371,7 @@ const shortWhen = t => {
 // pinned chats sit flush under the pinned search field, whatever height it has on this device
 new ResizeObserver(() => $('chats').style.setProperty('--search-h', $('chatSearch').offsetHeight + 'px')).observe($('chatSearch'));
 // the big "Chats" title gone from view: the bar shows the title instead
-for (const id of ['chats', 'chatimgs', 'settings', 'chars', 'personas', 'lorebooks', 'albums', 'stories', 'storyEdit', 'storySetup', 'lorebook']) $(id).querySelector('.page-body').addEventListener('scroll', e => {
+for (const id of ['chats', 'chatimgs', 'settings', 'chars', 'personas', 'lorebooks', 'albums', 'stories', 'storyEdit', 'storySetup', 'lorebook', 'play']) $(id).querySelector('.page-body').addEventListener('scroll', e => {
   const t = $(id).querySelector('.ed-title, #lbName').getBoundingClientRect(), top = e.target.getBoundingClientRect().top;
   $(id).classList.toggle('titled', t.bottom < top + 8 || id === 'settings' && stPage !== 'main');
 }, { passive: true });
@@ -12377,8 +12380,12 @@ function renderRules() {
   if (!ruleList().length) { const e = document.createElement('div'); e.className = 'hint'; e.textContent = 'No rules yet.'; box.append(e); }
 }
 function renderCsVars(global = false) {
-  const box = $(global ? 'gVars' : 'csVars'); if (!box || (!global && !cur)) return; box.innerHTML = '';
-  const holder = global ? cfg : cur.chat, persist = () => global ? saveCfg() : store.set('chats', chats);
+  const box = $(global ? 'gVars' : 'csVars'); if (!box || (!global && !cur)) return;
+  renderVarList(box, global ? cfg : cur.chat, () => global ? saveCfg() : store.set('chats', chats));
+}
+// a list of variables (the shared ones, a chat's or a Play session's): change a value, ✕ deletes
+function renderVarList(box, holder, persist) {
+  box.innerHTML = '';
   const V = holder.vars || {};
   for (const [k, v] of Object.entries(V)) {
     const r = document.createElement('div'); r.className = 'line';
@@ -12386,12 +12393,14 @@ function renderCsVars(global = false) {
     const i = document.createElement('input'); i.type = 'text'; i.value = v; i.style.maxWidth = '50%';
     i.oninput = () => { holder.vars[k] = i.value; persist(); };
     const x = document.createElement('button'); x.type = 'button'; x.className = 'gm-b'; x.textContent = '✕'; x.setAttribute('aria-label', 'Delete ' + k);
-    x.onclick = () => { delete holder.vars[k]; persist(); renderCsVars(global); };
+    x.onclick = () => { delete holder.vars[k]; persist(); renderVarList(box, holder, persist); };
     r.append(n, i, x); box.append(r);
   }
   if (!Object.keys(V).length) { const e = document.createElement('div'); e.className = 'hint'; e.style.marginTop = '0'; e.textContent = 'No variables yet.'; box.append(e); }
 }
 $('gVarAdd').onclick = () => { const k = prompt('Name of the shared variable')?.trim(); if (!k) return; (cfg.vars ||= {})[k] = cfg.vars[k] ?? ''; saveCfg(); renderCsVars(true); };
+$('psVarAdd').onclick = () => { const s = psS; if (!s) return; const k = prompt('Name of the variable')?.trim(); if (!k) return; (s.vars ||= {})[k] = s.vars[k] ?? ''; playSave(s, false); psVars(); };
+const psVars = () => psS && renderVarList($('psVars'), psS, () => playSave(psS, false));
 $('csVarAdd').onclick = () => { if (!cur) return; const k = prompt('Name of the variable')?.trim(); if (!k) return; (cur.chat.vars ||= {})[k] = cur.chat.vars[k] ?? ''; store.set('chats', chats); renderCsVars(); };
 // The editor works on a copy; Save puts it in the list
 let reDraft = null, reOrig = null;
@@ -13063,8 +13072,24 @@ const playMe = s => playWho(s.me);
 const playName = x => (x.chatName || '').trim() || x.name;
 // "Director · Wren, Mara, Quill" / "Text adventure · Mara · as Wren"
 const playWhoLine = s => { const me = playMe(s), cast = playCast(s).map(playName); return s.mode === 'director' ? [me && playName(me), ...cast].filter(Boolean).join(', ') : [cast.join(', '), me && 'as ' + playName(me)].filter(Boolean).join(' · '); };
-// {{char}} / {{user}} in a card's text: that person and the one you play (no other macros: this isn't a chat)
-const playMac = (t, who, me) => String(t || '').replace(/\{\{\s*char\s*\}\}/gi, who).replace(/\{\{\s*user\s*\}\}/gi, me || 'the player');
+// {{char}} / {{user}} in a card's text: that person and the one you play. While a session's request is built (playMacros)
+// every other macro works too, with the session's own variables ({{getvar::x}}, {{.x}}) and the shared ones ({{$x}})
+const playMac = (t, who, me) => macroCtx?.play ? fill(String(t || ''), { name: who }, { name: me || 'the player' })
+  : String(t || '').replace(/\{\{\s*char\s*\}\}/gi, who).replace(/\{\{\s*user\s*\}\}/gi, me || 'the player');
+// Runs fn with macros pointed at session s: its variables, its story as the messages. write: a real request (variables
+// may change; saved once at the end). state: the same request built again (vector storage) changes nothing twice.
+// Whatever was set before (a chat request waiting on something) comes back afterwards.
+function playMacros(s, write, fn, state = { cache: new Map(), scratch: { l: {}, g: {} }, dirty: {} }) {
+  const was = [macroCtx, macroWrite, fillCache, macroScratch, macroDirty];
+  macroCtx = { play: true, chat: s, hist: s.turns.map(x => ({ role: x.r === 'me' ? 'user' : 'assistant', content: x.text || '', t: x.t })) };
+  macroWrite = !!write; fillCache = state.cache; macroScratch = state.scratch; macroDirty = state.dirty;
+  try { return fn(); }
+  finally {
+    if (state.dirty.l) { state.dirty.l = false; if (plays.includes(s)) playSave(s, false); }
+    if (state.dirty.g) { state.dirty.g = false; saveCfg(); }
+    [macroCtx, macroWrite, fillCache, macroScratch, macroDirty] = was;
+  }
+}
 // What someone is like: their personality, or the description when that's empty
 const playAbout = (x, me) => playMac((x.personality || '').trim() || htmlToText(x.description || '').trim(), playName(x), me).trim();
 // Text adventure: the three lines at the end of a reply become the state, not part of the text
@@ -13256,7 +13281,7 @@ function playMemDue(s) {
   if (!s.memAuto || s.memBusy) return false;
   const rest = s.turns.slice(Math.min(s.memUpTo || 0, s.turns.length));
   if (s.memWhen === 'n') return rest.filter(t => t.r === 'ai').length >= Math.max(2, parseInt(s.memN, 10) || 10);
-  const ctx = parseInt(s.contextSize, 10) || PLAY_CTX, req = playRequest(s, 'turn');
+  const ctx = parseInt(s.contextSize, 10) || PLAY_CTX, req = playMacros(s, false, () => playRequest(s, 'turn'));
   return rest.length > 1 && req.reduce((n, m) => n + tokCount(m.content), 0) > ctx * 0.85;
 }
 
@@ -13508,7 +13533,7 @@ function setPsTab(t) {
   for (const x of document.querySelectorAll('#psBody .ps-pane')) x.hidden = x !== pane;
   if (t === 'look') playLookOpen(psS);
   if (t === 'gen') renderPresetBox($('psGen'), psS);
-  if (t === 'lay') renderPlayLayoutBox($('psLay'), psS);
+  if (t === 'lay') { renderPlayLayoutBox($('psLay'), psS); psVars(); }
   if (t === 'px') renderProxyBox($('psPxBox'), 'chat', psS);
   if (t === 'img') renderProxyBox($('psImgBox'), 'img', psS);
   if (t === 'mem') { $('psMemFold').open = false; $('psMemPromptFold').open = false; }
@@ -13857,7 +13882,7 @@ function playTurnMenu(i) {
 function playSent(i) {
   const s = pr.s, t = s?.turns[i]; if (!t || t.r !== 'ai') return;
   let info = sentLog.get(t), rebuilt = false;
-  if (!info) { rebuilt = true; const px = playProxy(s); info = { messages: playRequest({ ...s, turns: s.turns.slice(0, i) }, i ? 'turn' : 'open'), proxy: px.name || 'Proxy', model: px.model }; }
+  if (!info) { rebuilt = true; const px = playProxy(s); const s0 = { ...s, turns: s.turns.slice(0, i) }; info = { messages: playMacros(s0, false, () => playRequest(s0, i ? 'turn' : 'open')), proxy: px.name || 'Proxy', model: px.model }; }
   const box = $('sentBox'); box.innerHTML = '';
   const who = (x, k) => x.role === 'system' ? 'System' : k === info.messages.length - 1 ? 'Last message (with the rules)' : x.role === 'user' ? (/^\[/.test(x.content) ? 'Note' : 'You') : 'Story';
   const all = info.messages.map(x => x.content).join(''), U = t.usage;
@@ -13908,14 +13933,15 @@ async function playGo(kind) {
   if (kind === 'continue' && base?.r !== 'ai') return;
   pr.busy = true; pr.ctl = new AbortController(); playBusy(true);
   renderPlayRun(true);
-  let messages = playRequest(s, kind);
+  const mac = { cache: new Map(), scratch: { l: {}, g: {} }, dirty: {} }; // one request: each macro is worked out once
+  let messages = playMacros(s, true, () => playRequest(s, kind), mac);
   // vector storage: the old moments closest to now come back when the story no longer fits
   if (s.mode === 'director' && s.vec && messages.dropped > 0) {
-    try { const recall = await vecRecall(playVecKey(s), PLAY_VEC_C, PLAY_VEC_P, playVecHist(s), messages.dropped); if (recall) messages = playRequest(s, kind, { recall }); }
+    try { const recall = await vecRecall(playVecKey(s), PLAY_VEC_C, PLAY_VEC_P, playVecHist(s), messages.dropped); if (recall) messages = playMacros(s, true, () => playRequest(s, kind, { recall }), mac); }
     catch (e) { dbg('error', 'Play vector storage: ' + e.message); }
     if (pr.ctl?.signal.aborted) { pr.busy = false; pr.ctl = null; playBusy(false); renderPlayRun(); return; }
   }
-  const G = playGen(s);
+  const G = playMacros(s, true, () => playGen(s), mac);
   const dir = s.mode === 'director';
   const el = base ? $('prLog').querySelector(`.pr-ai[data-i="${s.turns.length - 1}"]`) : (() => { const d = document.createElement('div'); d.className = dir ? 'pr-ai msg ai writing' : 'pr-ai writing'; d.innerHTML = dir ? '<div class="txt pr-t"></div>' : '<div class="pr-t"></div>'; $('prLog').append(d); return d; })();
   const tx = el.querySelector('.pr-t'), sc = $('prScroll'); let follow = true;
