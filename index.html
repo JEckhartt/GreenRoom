@@ -3093,7 +3093,60 @@ let cfg = { ...DEFAULTS, ...store.get('cfg', {}) };
 // ---------- Built-in prompts: every instruction the app writes itself, read from the app's own code ----------
 // Each one is wrapped where it's used: BP('id')`…` / BPS('id', '…'). With no edit they give exactly the text in the code;
 // with an edit (Settings → Built-in prompts) the edited text is used, its {{placeholders}} filled with the same values.
-const bpEdits = () => cfg.bpEdits || {};
+let bpLayer = null; // a layout's own texts (layout.bp), on top of Settings' edits while that layout's request is built
+const bpEdits = () => bpLayer || cfg.bpEdits || {};
+function withLayoutTexts(L, fn) {
+  if (!L?.bp || !Object.keys(L.bp).length) return fn();
+  const was = bpLayer; bpLayer = { ...(cfg.bpEdits || {}), ...L.bp };
+  try { return fn(); } finally { bpLayer = was; }
+}
+// The texts behind each built-in block, as Settings → Built-in prompts knows them (their optional parts come along)
+const BLOCK_BP = {
+  char: ['chat-replies.character.1', 'chat-replies.character.2', 'chat-replies.character.3'], group: ['group-chats.group.1', 'group-chats.group.2'],
+  persona: ['chat-replies.persona', 'chat-replies.persona-group'], lore: ['chat-replies.world-info'], memory: ['chat-replies.memory'], tracker: ['tracker.block'],
+  length: ['chat-replies.reply-length.1'], examples: ['chat-replies.example-dialogue'], forbidden: ['chat-replies.forbidden-words'], time: ['chat-replies.real-time.1'],
+  images: ['chat-replies.pictures.1'], recall: ['chat-replies.recalled-moments'],
+};
+const PLAY_BLOCK_BP = {
+  rules: ['play.director', 'play.pov.close', 'play.pov.first', 'play.pov.second', 'play.pov.omni', 'play.len.short', 'play.len.medium', 'play.len.long'],
+  story: ['play.story'], cast: ['play.cast.1', 'play.cast.2'], me: ['play.lead'], memory: ['play.memory'], lore: ['play.lore'], recall: ['play.recall'],
+  tracker: ['play.scene'], notes: ['play.notes'], style: ['play.style'], sample: ['play.sample'], hard: ['play.rules'],
+  chat: ['play.turn.1', 'play.after.1', 'play.opening.1', 'play.continue', 'play.earlier'],
+};
+const BLOCK_BP_CAP = {
+  'chat-replies.character.2': 'When the card has a personality', 'chat-replies.character.3': 'When the card has a scenario', 'group-chats.group.2': 'For each other character',
+  'chat-replies.persona-group': 'In group chats', 'play.pov.close': 'Point of view: third person, close', 'play.pov.first': 'Point of view: first person',
+  'play.pov.second': 'Point of view: second person', 'play.pov.omni': 'Point of view: omniscient', 'play.len.short': 'Length: short', 'play.len.medium': 'Length: medium',
+  'play.len.long': 'Length: long', 'play.cast.2': 'Each person in the cast', 'play.turn.1': 'Your direction', 'play.after.1': 'Added to your newest direction',
+  'play.opening.1': 'The first passage', 'play.continue': 'Continue', 'play.earlier': 'When the oldest part no longer fits',
+};
+// A block's texts in a layout of your own: each in a box you can edit (only this layout changes), Reset goes back
+function blockTextEditor(host, L, ids, save) {
+  const one = (id, caption) => {
+    const P = bpParts(id); if (!P) return;
+    const def = (cfg.bpEdits || {})[id] ?? bpDefault(id), lead = def.match(/^\n*/)[0], trail = def.match(/\n*$/)[0];
+    const trim = s => s.replace(/^\n+|\n+$/g, '');
+    const wrap = document.createElement('div'); wrap.className = 'bp-text';
+    if (caption) { const c = document.createElement('div'); c.className = 'bp-cap'; c.innerHTML = caption; wrap.append(c); }
+    const ta = document.createElement('textarea'); ta.spellcheck = false; ta.value = trim(L.bp?.[id] ?? def);
+    const row = document.createElement('div'); row.className = 'bp-row';
+    const tag = document.createElement('span'); tag.className = 'bp-edited'; tag.textContent = 'Edited';
+    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'bp-reset'; reset.textContent = 'Reset';
+    const mark = () => { tag.hidden = reset.hidden = L.bp?.[id] == null; };
+    ta.oninput = () => { autosize(ta); const v = trim(ta.value); L.bp ||= {}; if (v === trim(def)) delete L.bp[id]; else L.bp[id] = lead + v + trail; if (!Object.keys(L.bp).length) delete L.bp; save(); mark(); };
+    reset.onclick = () => { if (L.bp) { delete L.bp[id]; if (!Object.keys(L.bp).length) delete L.bp; } save(); ta.value = trim(def); autosize(ta); mark(); };
+    row.append(tag, reset); wrap.append(ta, row); host.append(wrap); mark(); requestAnimationFrame(() => autosize(ta));
+    for (const sb of P.subs) one(sb.id, `<span class="bp-ph">{{${escHtml(sb.of)}}}</span> ${escHtml(sb.when)}:`);
+  };
+  ids.forEach(id => one(id, BLOCK_BP_CAP[id] && escHtml(BLOCK_BP_CAP[id]) + ':'));
+}
+// Main prompt in a layout of your own: the system prompt in use, to edit right there (the same prompt everywhere it's used)
+function mainTextEditor(host, chat) {
+  const id = chat && 'prompt' in chat ? chat.promptSel : cfg.promptSel, it = promptLib().find(x => x.id === id);
+  if (!it) return;
+  const ta = document.createElement('textarea'); ta.value = it.text || ''; ta.setAttribute('aria-label', it.name || 'System prompt');
+  ta.oninput = () => { autosize(ta); it.text = ta.value; saveCfg(); }; requestAnimationFrame(() => autosize(ta)); host.append(ta);
+}
 function BPS(id, text) { const o = bpEdits()[id]; return o == null ? text : bpApply(id, o, []); }
 function BP(id) {
   return (strings, ...vals) => {
@@ -3181,7 +3234,7 @@ const BUILTIN_PROMPTS = [
     ["The session", "Story, cast, the player's character, world notes, notes and state", [["play.story", "`\\n\\n--- The story"], ["play.cast.1", "`\\n\\n--- Cast (you write"], ["play.cast.2", "`${plWho}:"], ["play.player", "`\\n\\n--- The player's character"], ["play.lead", "`\\n\\n--- Main character"], ["play.lore", "`\\n\\n--- World notes"], ["play.notes", "`\\n\\n--- Notes (always"], ["play.style", "`\\n\\n--- Style"], ["play.sample", "`\\n\\n--- Match the voice"], ["play.state", "`\\n\\n--- Current state"], ["play.earlier", "'[The story so far:]"]]],
     ["Opening and Continue", "The first passage, and more of the last one", [["play.opening.1", "'[Begin the story:"], ["play.opening.2", "`[Begin the adventure:"], ["play.continue", "'[Continue the last passage"]]],
     ["Premise", "Generate premise in the setup", [["play.premise.1", "'You write premises for interactive stories."], ["play.premise.2", "`Write the premise for a"]]],
-    ["Director: Memory, Tracker, recall", "Session settings → Story", [["play.memory", "`--- The story so far (memory)"], ["play.recall", "`--- Earlier moments"], ["play.scene", "`--- The scene now"], ["play.memory.system", "'You keep the memory of an interactive story"], ["play.memory.first", "`The story so far:"], ["play.memory.update", "`Current memory:"], ["play.transcript.me", "`Direction: "], ["play.trk.system", "'You keep track of the current scene"], ["play.trk.ask", "`Fields:"]]],
+    ["Director: Memory, Tracker, recall", "Session settings → Story", [["play.memory", "`--- The story so far (memory)"], ["play.recall", "`--- Earlier moments (recalled)"], ["play.scene", "`--- The scene now"], ["play.memory.system", "'You keep the memory of an interactive story"], ["play.memory.first", "`The story so far:"], ["play.memory.update", "`Current memory:"], ["play.transcript.me", "`Direction: "], ["play.trk.system", "'You keep track of the current scene"], ["play.trk.ask", "`Fields:"]]],
     ["Director: Generate image", "Long press a passage", [["play.image", "`The people in the story:"]]],
   ]],
   ["Lorebooks", "Lorebook from a chat", [
@@ -3192,7 +3245,7 @@ const BUILTIN_PROMPTS = [
   ]],
 ];
 // What the filled-in parts are called on the page
-const BP_NAMES = { 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'other character', 'userName(p)': 'user', 'userName(s.p)': 'user', 'userName(job.p)': 'user', uu: 'user', u: 'user', 'p.name': 'user',
+const BP_NAMES = { plMemory: 'memory', plScene: 'scene', plRecall: 'recalled moments', "lines.join('\\n')": 'scene', 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'other character', 'userName(p)': 'user', 'userName(s.p)': 'user', 'userName(job.p)': 'user', uu: 'user', u: 'user', 'p.name': 'user',
   'f(c.personality)': 'personality', 'f(c.scenario)': 'scenario', 'f(p.personality)': "persona's description", lore: 'lorebook entries', 'f(memory)': 'memory', 'f(c.examples)': 'example dialogue',
   'clockText()': 'date and time', 'clockText(m.t)': 'date and time', 'gapText(ms)': 'time passed', was: 'previous message time', gap: 'how much time passed: one of the lines below', days: 'number', "pers || '(none)'": 'personality', note: "author's note", recalled: 'recalled moments',
   "banned.join('; ')": 'forbidden words', 'Math.max(15, Math.round(maxT * 0.6))': 'word limit', 'fill(c.note.trim(), c, p)': "character's note", 'fill(c.personality, c, p).trim()': 'personality',
@@ -4326,7 +4379,12 @@ function renderLayoutBox(box, scope) {
     }
     d.append(sm);
     const body = document.createElement('div'); body.className = 'lay-body';
-    if (b.key) { const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '0'; h.textContent = BLOCK_INFO[b.key].desc; body.append(h); }
+    if (b.key) { const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '0'; h.textContent = BLOCK_INFO[b.key].desc; body.append(h);
+      if (!fixed && BLOCK_BP[b.key]) blockTextEditor(body, L, BLOCK_BP[b.key], saveCfg);
+      if (!fixed && b.key === 'main') mainTextEditor(body, chat);
+      if (!fixed && b.key === 'charpost' && cur?.c && chat) { const ta = document.createElement('textarea'); ta.value = cur.c.postHistory || ''; ta.setAttribute('aria-label', `${cn(cur.c)}'s text for after the chat`);
+        ta.oninput = () => { autosize(ta); cur.c.postHistory = ta.value; saveChars(); }; requestAnimationFrame(() => autosize(ta)); body.append(ta); }
+    }
     else {
       const ni = document.createElement('input'); ni.type = 'text'; ni.value = b.name || ''; ni.placeholder = 'Name';
       ni.oninput = () => { b.name = ni.value; n.firstChild.textContent = ni.value || 'Block'; save(); };
@@ -4463,8 +4521,11 @@ const IMG_NOTE = '\n\n[Note from the app: the user is asking for a picture. Repl
 async function buildMessages(c, p, hist, memory, chat = cur?.chat, opts = {}) {
   macroWrite = opts.vec !== false; // a real request (What was sent rebuilds with vec:false and changes nothing)
   fillCache = new Map(); macroScratch = { l: {}, g: {} }; macroDirty = {};
+  const L = chat ? layoutFor(chat) : null, bpWas = bpLayer; // a layout of your own may have its own block texts
+  if (L?.bp && Object.keys(L.bp).length) bpLayer = { ...(cfg.bpEdits || {}), ...L.bp };
   try { return await buildMessagesInner(c, p, hist, memory, chat, opts); }
   finally {
+    bpLayer = bpWas;
     if (macroDirty.l) store.set('chats', chats); if (macroDirty.g) saveCfg();
     macroWrite = false; fillCache = null; macroScratch = null; macroDirty = null;
   }
@@ -13126,7 +13187,8 @@ function playLore(s, extra = '') {
 }
 // The whole request. kind: 'turn' (the newest turn is yours), 'open' (the first passage), 'continue' (more of the last passage).
 // x.recall: Director's recalled moments (vector storage). The array also says how many old turns were left out (.dropped).
-function playRequest(s, kind, x = {}) {
+function playRequest(s, kind, x = {}) { return withLayoutTexts(s.mode === 'director' ? playLayoutFor(s) : null, () => playRequestInner(s, kind, x)); }
+function playRequestInner(s, kind, x = {}) {
   const adv = s.mode === 'adventure', me = playMe(s), plMe = me ? playName(me) : '';
   const plTitle = (s.title || '').trim(), plPremise = playMac(s.premise, 'the narrator', plMe).trim() || 'No premise was given: begin somewhere that fits the cast.';
   const plCast = playCast(s).map(x => { const plWho = playName(x), plAbout = playAbout(x, plMe) || '(nothing written)'; return BP('play.cast.2')`${plWho}:\n${plAbout}`; }).join('\n\n');
@@ -13727,7 +13789,8 @@ function renderPlayLayoutBox(box, s) {
     }
     d.append(sm);
     const body = document.createElement('div'); body.className = 'lay-body';
-    if (info) { const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '0'; h.textContent = info[1]; body.append(h); }
+    if (info) { const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '0'; h.textContent = info[1]; body.append(h);
+      if (!fixed && PLAY_BLOCK_BP[b.key]) blockTextEditor(body, L, PLAY_BLOCK_BP[b.key], saveCfg); }
     else {
       const ni = document.createElement('input'); ni.type = 'text'; ni.value = b.name || ''; ni.placeholder = 'Name';
       ni.oninput = () => { b.name = ni.value; n.firstChild.textContent = ni.value || 'Block'; saveCfg(); };
