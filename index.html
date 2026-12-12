@@ -289,11 +289,11 @@
   textarea.ms-box { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; resize: none; border-color: var(--accent); white-space: pre-wrap; }
   .ms-b { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
   .auto-n { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); }
-  #chatset .auto-n input#csAutoN, #chatset .auto-n input#csTrkN { width: 64px; flex: none; text-align: center; padding: 6px 0; margin: 0; }
+  :is(#chatset, #playSet) .auto-n input#csAutoN, :is(#chatset, #playSet) .auto-n input#csTrkN { width: 64px; flex: none; text-align: center; padding: 6px 0; margin: 0; }
   /* Same as Settings with nothing under it (Images: no note): no second line above the next card */
-  #chatset .gsec:has(> .gbody[hidden]):has(> .gnote[hidden]) > .gsame { border-bottom: 0; }
-  #chatset .auto-n input { -moz-appearance: textfield; appearance: textfield; }
-  #chatset .auto-n input::-webkit-inner-spin-button, #chatset .auto-n input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  :is(#chatset, #playSet) .gsec:has(> .gbody[hidden]):has(> .gnote[hidden]) > .gsame { border-bottom: 0; }
+  :is(#chatset, #playSet) .auto-n input { -moz-appearance: textfield; appearance: textfield; }
+  :is(#chatset, #playSet) .auto-n input::-webkit-inner-spin-button, :is(#chatset, #playSet) .auto-n input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   #sheet .ms textarea.ms-box { border: 1px solid var(--accent); background: var(--card); color: var(--ink); padding: 10px 14px; margin: 10px 0 8px; }
   #sheet .ms textarea.ms-box:focus { border-color: var(--accent); outline: none; box-shadow: none; }
   #sheet .ms .btn.primary, #sheet .rf-b .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
@@ -372,7 +372,7 @@
   /* While the keyboard slides up the screen is already shortened; this fills the space below it so what's behind
      (the home screen) doesn't show through. A chat's own background picture already reaches down there. */
   .view::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: max(100lvh, 100vh, var(--fullh, 0px)); background: var(--bg); pointer-events: none; }
-  #chat.has-bg::after { display: none; }
+  :is(#chat, #playRun).has-bg::after { display: none; }
   .page-head .act.more-act { font-size: 26px; font-weight: 700; line-height: 1; padding: 0 8px 6px; }
   .page-head .act.plus, .page-head .act.vbtn { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; line-height: 0; }
   .page-head .act.prof-act { width: 40px; height: 40px; padding: 0; display: grid; place-items: center; border-radius: 50%; margin-right: -6px; }
@@ -381,7 +381,7 @@
 
   /* ---------- Title screen ---------- */
   #home.booting { opacity: 0; }
-  #chat.nohead #chatAv, #chat.nohead #chatAvs { display: none; }
+  #chat.nohead #chatAv, #chat.nohead #chatAvs, #playRun.nohead #prAv, #playRun.nohead #prAvs { display: none; }
   /* a group's faces: in a circle (lists) or slightly overlapping (chat header) */
   .av.gring { background: var(--accent-soft); overflow: visible; width: 46px; height: 46px; }
   .av.gring > .av { position: absolute; width: var(--s); height: var(--s); font-size: 9px; box-shadow: 0 0 0 1.5px var(--bg); transform: translate(-50%, -50%); }
@@ -670,31 +670,31 @@
   .lb-form .entry .btn.danger { border: 0; background: none; padding: 14px 2px 0; color: #e5484d; font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
   .lb-form .lb-more > summary { padding: 13px 2px 4px; font-size: 10.5px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
   /* ---------- Chat settings and Settings: underlined tabs, no boxes, thin lines, small-capital labels, fields with only an underline ---------- */
-  #chatset .tabbar { gap: 14px; justify-content: space-between; padding: 12px 14px 0; overflow-x: auto; scrollbar-width: none; }
-  #chatset .tabbar::-webkit-scrollbar { display: none; }
-  #chatset .tabbar button { flex: none; padding: 4px 0 9px; border-radius: 0; background: none; white-space: nowrap; color: var(--ink-soft); font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; border-bottom: 1px solid transparent; margin-bottom: -1px; }
-  #chatset .tabbar button.on { background: none; color: var(--ink); border-bottom-color: var(--accent-ink); }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card { background: none; border: 0; border-radius: 0; padding: 0 2px; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card + .card { margin-top: 0; border-top: 1px solid var(--line); padding-top: 4px; }
+  :is(#chatset, #playSet) .tabbar { gap: 14px; justify-content: space-between; padding: 12px 14px 0; overflow-x: auto; scrollbar-width: none; }
+  :is(#chatset, #playSet) .tabbar::-webkit-scrollbar { display: none; }
+  :is(#chatset, #playSet) .tabbar button { flex: none; padding: 4px 0 9px; border-radius: 0; background: none; white-space: nowrap; color: var(--ink-soft); font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; border-bottom: 1px solid transparent; margin-bottom: -1px; }
+  :is(#chatset, #playSet) .tabbar button.on { background: none; color: var(--ink); border-bottom-color: var(--accent-ink); }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card { background: none; border: 0; border-radius: 0; padding: 0 2px; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card + .card { margin-top: 0; border-top: 1px solid var(--line); padding-top: 4px; }
   #settings details.sec:first-of-type { border-top: 1px solid var(--line); }
   #settings .card[style*=margin-bottom] { margin-bottom: 0 !important; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .group-title, :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) details.sec > summary.group-title { color: var(--ink); font-size: 10.5px; letter-spacing: .18em; padding: 16px 2px 12px; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) details.sec { border-bottom: 1px solid var(--line); }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) label.f { margin: 16px 0 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card input[type=text], :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card input[type=url], :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card input[type=password], :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card input[type=number], :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card textarea, :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card select { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 8px 2px 10px; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card input:focus, :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card textarea:focus { border-color: var(--accent-ink); }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .line { padding: 13px 0 12px; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .seg { padding: 0; gap: 18px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .seg button { flex: none; padding: 8px 0 9px; border-radius: 0; color: var(--ink-soft); border-bottom: 1px solid transparent; margin-bottom: -1px; font-size: 15px; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .seg button.on { background: none; color: var(--ink); border-bottom-color: var(--accent-ink); }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .chips button { border-radius: 4px; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .btn:not(.primary):not(.gm-b) + .btn:not(.primary) { margin-left: 18px; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .btn:not(.primary):not(.gm-b) { border: 0; background: none; padding: 8px 0; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .btn.danger { color: #e5484d; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) details.edf { border-top: 1px solid var(--line); }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) details.edf > summary { font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .pitem > summary .pname { font-size: 15px; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) summary.sub { font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .group-title, :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) details.sec > summary.group-title { color: var(--ink); font-size: 10.5px; letter-spacing: .18em; padding: 16px 2px 12px; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) details.sec { border-bottom: 1px solid var(--line); }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) label.f { margin: 16px 0 2px; font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card input[type=text], :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card input[type=url], :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card input[type=password], :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card input[type=number], :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card textarea, :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card select { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 8px 2px 10px; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card input:focus, :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .card textarea:focus { border-color: var(--accent-ink); }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .line { padding: 13px 0 12px; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .seg { padding: 0; gap: 18px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .seg button { flex: none; padding: 8px 0 9px; border-radius: 0; color: var(--ink-soft); border-bottom: 1px solid transparent; margin-bottom: -1px; font-size: 15px; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .seg button.on { background: none; color: var(--ink); border-bottom-color: var(--accent-ink); }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .chips button { border-radius: 4px; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .btn:not(.primary):not(.gm-b) + .btn:not(.primary) { margin-left: 18px; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .btn:not(.primary):not(.gm-b) { border: 0; background: none; padding: 8px 0; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .btn.danger { color: #e5484d; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) details.edf { border-top: 1px solid var(--line); }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) details.edf > summary { font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .pitem > summary .pname { font-size: 15px; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) summary.sub { font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
   /* a chat's search, pinned messages and pictures: the same editorial look */
   #chatimgs input.search { position: sticky; top: 0; z-index: 3; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--bg); padding: 10px 2px; margin: 0; }
   #chatimgs .group-title { color: var(--ink); font-size: 10.5px; letter-spacing: .18em; padding: 26px 2px 10px; border-bottom: 1px solid var(--line); }
@@ -713,7 +713,7 @@
   #chatimgs .ci-hint { margin: 12px 2px 30px; }
   /* every place you can type: a faint grey fill, so it's clear where to write (not the chat box, nor the names that are titles) */
   :is(input[type=text], input[type=url], input[type=password], input[type=number], input[type=search], textarea, select, .rte):not(#input):not(#edName):not(#edChatName):not(#lbName) { background-color: color-mix(in srgb, var(--ink) 5%, var(--bg)) !important; }
-  :is(.ed-form, #editor, #chatset, #settings, .lb-form, #chats, #chars, #personas, #chatimgs) :is(input[type=text], input[type=url], input[type=password], input[type=number], input[type=search], textarea, select, .rte):not(#input):not(#edName):not(#edChatName):not(#lbName) { border-radius: 6px 6px 0 0; padding-left: 10px; padding-right: 10px; }
+  :is(.ed-form, #editor, #chatset, #playSet, #settings, .lb-form, #chats, #chars, #personas, #chatimgs) :is(input[type=text], input[type=url], input[type=password], input[type=number], input[type=search], textarea, select, .rte):not(#input):not(#edName):not(#edChatName):not(#lbName) { border-radius: 6px 6px 0 0; padding-left: 10px; padding-right: 10px; }
   /* chapters in Edit story fold open one by one */
   .se-ch { border-bottom: 1px solid var(--line); }
   .se-ch > summary { display: flex; align-items: center; gap: 12px; padding: 14px 2px 13px; list-style: none; cursor: pointer; }
@@ -846,7 +846,7 @@
   body:not(.ai-bubble) .msg.ai .alts .ts { margin-left: 8px; margin-right: 0; order: 0; }
   body:not(.ai-bubble)[data-sides=right] .msg.ai .alts { justify-content: flex-end; }
   /* Centered: every message in the middle, text centered, the picture above the name */
-  body[data-sides=center] :is(#log, #preview) .msg { align-self: center; text-align: center; margin-left: 0 !important; margin-right: 0 !important; }
+  body[data-sides=center] :is(#log, #preview, #prLog) .msg { align-self: center; text-align: center; margin-left: 0 !important; margin-right: 0 !important; }
   body[data-sides=center] .msg > .mav { position: static; margin: 0 auto 6px; }
   body[data-sides=center] .msg > .mname, body[data-sides=center] .msg.me .ts { text-align: center; }
   body[data-sides=center] .msg.ai .alts { justify-content: center; }
@@ -878,7 +878,7 @@
   /* All left: the character's time sits at the right, like yours */
   body[data-sides=left] .msg.ai .alts .ts { margin-left: auto !important; margin-right: 0 !important; order: 9; }
   /* full width: edge to edge (the picture keeps its spot next to it) */
-  body.wide-ai :is(#log, #preview) .msg.ai, body.wide-me :is(#log, #preview) .msg.me { align-self: stretch; max-width: none; }
+  body.wide-ai :is(#log, #preview, #prLog) .msg.ai, body.wide-me :is(#log, #preview) .msg.me { align-self: stretch; max-width: none; }
   @keyframes msgFade { from { opacity: 0; } }
   @keyframes msgSlide { from { opacity: 0; transform: translateY(16px); } }
   body[data-anim=fade] .msg.new { animation: msgFade .45s ease-out; }
@@ -1064,12 +1064,12 @@
   .msg.flash { animation: flash 1.8s ease; border-radius: 12px; }
   @keyframes flash { 0%, 45% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--accent) 30%, transparent); background-color: color-mix(in srgb, var(--accent) 10%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
   /* the picture keeps the full screen height, so the keyboard opening doesn't squeeze or move it */
-  #chat.has-bg { background: var(--bg); isolation: isolate; }
+  :is(#chat, #playRun).has-bg { background: var(--bg); isolation: isolate; }
   /* a chat background: the header gets a soft dark fade behind it so its text stays readable on any picture */
-  #chat.has-bg > .page-head { background: linear-gradient(to bottom, rgba(0,0,0,.62), rgba(0,0,0,.45) 75%, rgba(0,0,0,0)) border-box !important; border-bottom-color: transparent !important; }
-  #chat.has-bg > .page-head :is(#chatName, #chatAs) { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
-  #chat.has-bg > .page-head #chatAs { color: rgba(255,255,255,.72) !important; }
-  #chat.has-bg::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: max(100lvh, 100vh, var(--fullh, 0px)); z-index: -1; pointer-events: none;
+  :is(#chat, #playRun).has-bg > .page-head { background: linear-gradient(to bottom, rgba(0,0,0,.62), rgba(0,0,0,.45) 75%, rgba(0,0,0,0)) border-box !important; border-bottom-color: transparent !important; }
+  :is(#chat, #playRun).has-bg > .page-head :is(#chatName, #chatAs, #prName, #prMode) { text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  :is(#chat, #playRun).has-bg > .page-head :is(#chatAs, #prMode) { color: rgba(255,255,255,.72) !important; }
+  :is(#chat, #playRun).has-bg::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: max(100lvh, 100vh, var(--fullh, 0px)); z-index: -1; pointer-events: none;
     background: linear-gradient(color-mix(in srgb, var(--bg) var(--bgdim, 40%), transparent), color-mix(in srgb, var(--bg) var(--bgdim, 40%), transparent)), var(--chatbg) center / cover no-repeat, var(--bg); }
   /* the small picture and the text preview show it, dimmed the same way */
   #bgThumb.has-img { background-size: auto, cover !important; }
@@ -1162,7 +1162,19 @@
   #prBar { display: flex; flex-direction: column; gap: 3px; box-sizing: border-box; width: calc(100% - 44px); max-width: 676px; margin: 0 auto; padding: 10px 0; border-bottom: 1px solid var(--line); font: 12.5px 'Inter', system-ui, sans-serif; color: var(--ink-soft); }
   #prBar b { color: var(--ink); font-weight: 500; }
   #prLog { max-width: 720px; margin: 0 auto; padding: 18px 22px 30px; color: var(--ink); }
-  .pr-ai .pr-t { font-family: 'Fraunces', Georgia, serif; font-size: 17px; line-height: 1.62; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #playRun[data-mode=adventure] .pr-ai .pr-t { font-family: 'Fraunces', Georgia, serif; font-size: 17px; line-height: 1.62; white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* Director: passages take the session's style (Session settings → Look): font, text, color, markdown, where they sit */
+  #playRun[data-mode=director] #prLog { max-width: 760px; padding: 18px var(--side-m, 12px) 30px; display: flex; flex-direction: column; }
+  #playRun[data-mode=director] #prLog > :not(.msg) { align-self: stretch; }
+  #playRun[data-mode=director] .pr-ai.msg { max-width: 92%; }
+  #playRun[data-mode=director] .pr-ai.msg.hold .txt { display: none; }
+  .pr-fig { margin: 10px 0 0; text-align: left; }
+  .pr-fig img { display: block; max-width: 100%; max-height: 60vh; border-radius: 12px; cursor: zoom-in; }
+  body[data-sides=center] .pr-fig img { margin: 0 auto; } body[data-sides=right] .pr-fig img { margin-left: auto; }
+  .pr-fig.busy { display: flex; gap: 8px; align-items: center; color: var(--ink-soft); font: 600 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; }
+  .pr-fig.busy::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: pulse 1.4s ease-out infinite; }
+  #lookBlock.pl .np, #lookBlock.pl .tgt, #lookBlock.pl #preview .msg.me { display: none !important; }
+  #psBgHost .hint { display: none; }
   .pr-ai + .pr-ai, .pr-ai { margin-bottom: 14px; }
   .pr-ai.writing .pr-t:empty::after { content: '…'; color: var(--ink-soft); }
   .pr-me { display: flex; gap: 8px; align-items: baseline; margin: 22px 0 10px; }
@@ -1479,26 +1491,26 @@
   details.sec > summary > .gt { flex: 1; }
   .gsec .gnote { margin: 0 4px; }
   /* Chat settings: one row per setting with what it's set to now; a tap opens its page */
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-n { flex: none; font-size: 15px; font-weight: 400; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-v { flex: 1; min-width: 0; text-align: right; color: var(--ink-soft); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-chev { flex: none; color: var(--ink-soft); opacity: .7; }
-  #chatset .csrow.cs-tglrow { justify-content: space-between; cursor: default; border-bottom: 0; padding-bottom: 2px; }
-  #chatset .cs-rowhint { margin: 0 2px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
-  #chatset .cr-dot { flex: none; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-ink); }
-  #chatset .cr-dot[hidden] { display: none; }
-  #chatset .cs-dotnote { margin: 12px 2px 0; } #chatset .cs-dotnote .cr-dot { margin-right: 4px; vertical-align: 1px; }
-  #chatset .cs-dotnote[hidden] { display: none; }
-  #chatset .csmore > summary { justify-content: flex-start; gap: 8px; padding: 16px 2px 10px; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-  #chatset .csmore > summary::after { width: 5px; height: 5px; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin-top: -3px; }
-  #chatset .csmore[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
-  #chatset .csmore .csrow:first-of-type { border-top: 1px solid var(--line); }
-  #chatset .gsame { border-bottom: 1px solid var(--line); }
-  #chatset .gsame > span { font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
-  #chatset .gsec .gnote { margin: 10px 2px 0; }
-  #chatset .gsec .gbody > .group-title:first-child { padding-top: 20px; }
-  #chatset .cs-gap { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 4px; }
-  #csTabs[hidden] { display: none; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-n { flex: none; font-size: 15px; font-weight: 400; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-v { flex: 1; min-width: 0; text-align: right; color: var(--ink-soft); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-chev { flex: none; color: var(--ink-soft); opacity: .7; }
+  :is(#chatset, #playSet) .csrow.cs-tglrow { justify-content: space-between; cursor: default; border-bottom: 0; padding-bottom: 2px; }
+  :is(#chatset, #playSet) .cs-rowhint { margin: 0 2px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  :is(#chatset, #playSet) .cr-dot { flex: none; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-ink); }
+  :is(#chatset, #playSet) .cr-dot[hidden] { display: none; }
+  :is(#chatset, #playSet) .cs-dotnote { margin: 12px 2px 0; } :is(#chatset, #playSet) .cs-dotnote .cr-dot { margin-right: 4px; vertical-align: 1px; }
+  :is(#chatset, #playSet) .cs-dotnote[hidden] { display: none; }
+  :is(#chatset, #playSet) .csmore > summary { justify-content: flex-start; gap: 8px; padding: 16px 2px 10px; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  :is(#chatset, #playSet) .csmore > summary::after { width: 5px; height: 5px; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin-top: -3px; }
+  :is(#chatset, #playSet) .csmore[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
+  :is(#chatset, #playSet) .csmore .csrow:first-of-type { border-top: 1px solid var(--line); }
+  :is(#chatset, #playSet) .gsame { border-bottom: 1px solid var(--line); }
+  :is(#chatset, #playSet) .gsame > span { font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
+  :is(#chatset, #playSet) .gsec .gnote { margin: 10px 2px 0; }
+  :is(#chatset, #playSet) .gsec .gbody > .group-title:first-child { padding-top: 20px; }
+  :is(#chatset, #playSet) .cs-gap { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 4px; }
+  :is(#csTabs, #psTabs)[hidden] { display: none; }
   #settings .st-adv { margin-top: 14px; border-top: 1px solid var(--line); }
   #settings .st-adv > summary { justify-content: flex-start; gap: 8px; padding: 16px 2px 10px; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
   #settings .st-adv > summary::after { width: 5px; height: 5px; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin-top: -3px; }
@@ -1510,7 +1522,7 @@
   .pfold > summary::after { order: 3; }
   #settings .st-pane > .group-title:first-child { padding-top: 20px; }
   #vecMore[hidden] { display: none; }
-  #chatset #csTabs { gap: 0; padding: 12px 0 0; } #chatset #csTabs button { flex: 1; text-align: center; }
+  :is(#csTabs, #psTabs) { gap: 0; padding: 12px 0 0; } :is(#csTabs, #psTabs) button { flex: 1; text-align: center; }
   /* a character's own main prompt replaces yours: one line on Prompt & layout, tap to read the card's prompt */
   #csCardMain { display: flex; align-items: center; gap: 6px; width: 100%; margin: -4px 0 10px; padding: 2px 2px; border: 0; background: none; color: var(--accent-ink); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
   #csCardMain[hidden], #csCardMainBox[hidden] { display: none; }
@@ -1624,12 +1636,12 @@
   [hidden] { display: none !important; }
   /* ---------- One type system for every form: section headings are small white capitals (a fold only adds its chevron),
      field labels read like the rows (15px, regular, white), explanations stay small and grey; accent is for things you tap ---------- */
-  .group-title, details.sec > summary.group-title, details.edf > summary, :is(#settings, #chatset, #profile) .sub:not(.entry > summary),
-  .pfold > summary, #settings .st-adv > summary, #chatset .csmore > summary, .lb-form .lb-more > summary, .jan-h, .ed-form .jan-h, .bp-group span {
+  .group-title, details.sec > summary.group-title, details.edf > summary, :is(#settings, #chatset, #playSet, #profile) .sub:not(.entry > summary),
+  .pfold > summary, #settings .st-adv > summary, :is(#chatset, #playSet) .csmore > summary, .lb-form .lb-more > summary, .jan-h, .ed-form .jan-h, .bp-group span {
     font-family: 'Inter', system-ui, sans-serif !important; font-size: 10.5px !important; font-weight: 600 !important; letter-spacing: .16em !important; text-transform: uppercase !important; color: var(--ink) !important; }
-  label.f, .lb-t, .lb-form .lb-t, .jan-f > small, .jan-f .jan-fh small, #chatset .gsame > span {
+  label.f, .lb-t, .lb-form .lb-t, .jan-f > small, .jan-f .jan-fh small, :is(#chatset, #playSet) .gsame > span {
     font-family: 'Inter', system-ui, sans-serif !important; font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
-  label.f, .ed-form label.f, #editor label.f, :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) label.f { margin: 18px 2px 4px; }
+  label.f, .ed-form label.f, #editor label.f, :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) label.f { margin: 18px 2px 4px; }
   /* the remaining forms in the same flat style: no boxes, thin lines between groups */
   #builtins .bp-item { padding: 0 2px !important; }
   #builtins .bp-item summary, .sent-msg summary { font-weight: 400; font-size: 15px; }
@@ -1647,9 +1659,9 @@
     transform: rotate(-45deg) !important; margin: 0 5px 0 auto !important; opacity: 1 !important; flex: none; order: 9; }
   details[open] > summary::after { transform: rotate(45deg) translate(-2px, -2px) !important; }
   .pfold > summary::after { margin-left: 12px !important; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-chev { width: 15px; height: 15px; margin-right: 1px; opacity: 1; }
+  :is(#chatset, #playSet, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-chev { width: 15px; height: 15px; margin-right: 1px; opacity: 1; }
   /* a fold that opens a group of settings reads like a row you tap (Background, Saved styles, Theme, Font…), as on the Settings list */
-  :is(#settings, #chatset) details.fold > summary.sub, #chatset #bgFold > summary.group-title {
+  :is(#settings, #chatset, #playSet) details.fold > summary.sub, :is(#chatset, #playSet) #bgFold > summary.group-title {
     font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
   #storyEdit .actions .btn:not(.primary) { border: 0; background: none; padding: 6px 0; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
 </style>
@@ -1794,6 +1806,91 @@
   <div id="prBar" hidden></div>
   <main id="prScroll"><div id="prLog"></div></main>
   <form id="prForm"><div class="field"><textarea id="prIn" rows="1" enterkeyhint="enter" autocomplete="off" aria-label="Your turn"></textarea><button id="prGo" type="submit" aria-label="Send"><svg class="i-send" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><svg class="i-stop" width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2.5" fill="currentColor"/></svg></button></div></form>
+</section>
+
+<section id="playSet" class="view" aria-label="Session settings">
+  <div class="page-head"><button class="back" data-close="playSet" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="psHead">Session settings</h1><span></span></div>
+  <div class="tabbar" id="psTabs"><button type="button" data-t="story" class="on">Story</button><button type="button" data-t="ai">AI</button><button type="button" data-t="look">Look</button></div>
+  <div class="page-body" id="psBody">
+  <div class="page-inner ps-pane" data-t="story">
+    <button type="button" class="csrow" data-go="setup"><span class="cr-n">Setup</span><span class="cr-v" id="psSetupV"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="mem"><span class="cr-n">Memory</span><span class="cr-v" id="psMemV"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="trk"><span class="cr-n">Tracker</span><span class="cr-v" id="psTrkV"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="lore"><span class="cr-n">Lorebooks</span><span class="cr-v" id="psLoreV"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <details class="csmore"><summary>More</summary>
+      <button type="button" class="csrow" data-go="vec"><span class="cr-n">Vector storage</span><span class="cr-v" id="psVecV"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    </details>
+  </div>
+  <div class="page-inner ps-pane" data-t="mem" data-up="story" data-title="Memory" hidden>
+    <div class="card" style="margin-top:12px">
+      <div class="tokbar" id="psMemBar"></div>
+      <textarea id="psMem" placeholder="What happened so far, in short. Written by Summarize, or by you."></textarea>
+      <div class="actions" style="align-items:center"><button class="btn primary" type="button" id="psSum" style="padding:10px 18px">Summarize</button><button class="btn" type="button" id="psMemUndo" hidden>Undo</button></div>
+    </div>
+    <div class="group-title" style="padding:20px 2px 10px">Automatic</div>
+    <div class="card">
+      <div class="line"><span>Update memory by itself</span><input type="checkbox" class="tgl" id="psMemAuto"></div>
+      <div class="line" id="psMemWhenRow"><span>When</span><select id="psMemWhen" class="pick-sel"><option value="ctx">When the context is almost full</option><option value="n">Every few passages</option></select></div>
+      <div class="line" id="psMemNRow"><span>Every</span><span class="auto-n"><input id="psMemN" type="number" inputmode="numeric" min="2" step="1"><span>passages</span></span></div>
+    </div>
+    <div class="card" style="margin-top:8px">
+      <div class="line"><span>Use another proxy</span><input type="checkbox" class="tgl" id="psMemPxOn"></div>
+      <div class="line" id="psMemPxRow"><span>Proxy</span><select id="psMemPx" class="pick-sel"></select></div>
+    </div>
+  </div>
+  <div class="page-inner ps-pane" data-t="trk" data-up="story" data-title="Tracker" hidden>
+    <div class="card" style="margin-top:12px"><div class="line"><span>Tracker</span><input type="checkbox" class="tgl" id="psTrk"></div></div>
+    <div id="psTrkMore">
+      <div class="group-title" style="padding:20px 2px 10px">The scene now</div>
+      <div class="card"><div id="psTrkNow"></div><div class="actions"><button class="btn" type="button" id="psTrkGo">Update now</button></div></div>
+      <div class="group-title" style="padding:20px 2px 10px">Fields</div>
+      <div class="card"><div id="psTrkFields"></div><button type="button" class="trk-add" id="psTrkAdd">+ Add field</button></div>
+      <div class="card" style="margin-top:8px"><div class="line"><span>Reads the last</span><span class="auto-n"><input id="psTrkN" type="number" inputmode="numeric" min="2" max="30" step="1"><span>passages</span></span></div></div>
+      <div class="card" style="margin-top:8px">
+        <div class="line"><span>Use another proxy</span><input type="checkbox" class="tgl" id="psTrkPxOn"></div>
+        <div class="line" id="psTrkPxRow"><span>Proxy</span><select id="psTrkPx" class="pick-sel"></select></div>
+      </div>
+    </div>
+  </div>
+  <div class="page-inner ps-pane" data-t="lore" data-up="story" data-title="Lorebooks" hidden>
+    <div class="card" style="margin-top:12px"><div class="chips" id="psLore"></div></div>
+  </div>
+  <div class="page-inner ps-pane" data-t="vec" data-up="story" data-title="Vector storage" hidden>
+    <div class="card" style="margin-top:12px">
+      <div class="line"><span>Vector storage</span><input type="checkbox" class="tgl" id="psVec"></div>
+      <div class="vec-row"><span class="hint" id="psVecState" style="margin:0"></span><button class="btn" type="button" id="psVecNow">Index now</button></div>
+    </div>
+  </div>
+  <div class="page-inner ps-pane" data-t="ai" hidden>
+    <p class="group-title">This session uses</p>
+    <button type="button" class="csrow" data-go="px"><span class="cr-n">Proxy</span><span class="cr-v" id="psPxV"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="ctx"><span class="cr-n">Context</span><span class="cr-v" id="psCtxV"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="gen"><span class="cr-n">Generation</span><span class="cr-v" id="psGenV"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="lay"><span class="cr-n">Prompt &amp; layout</span><span class="cr-v" id="psLayV"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="img"><span class="cr-n">Images</span><span class="cr-v" id="psImgV"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div class="page-inner ps-pane" data-t="px" data-up="ai" data-title="Proxy" hidden><div class="card" style="margin-top:12px"><div class="chips" id="psPx"></div></div></div>
+  <div class="page-inner ps-pane" data-t="ctx" data-up="ai" data-title="Context" hidden><div class="card" style="margin-top:12px">
+    <label class="f" for="psCtx">Context size (tokens)</label><input id="psCtx" type="number" inputmode="numeric" min="2000" step="1000" placeholder="24000"></div></div>
+  <div class="page-inner ps-pane" data-t="gen" data-up="ai" data-title="Generation" hidden><div class="card" id="psGen" style="margin-top:12px"></div></div>
+  <div class="page-inner ps-pane" data-t="lay" data-up="ai" data-title="Prompt &amp; layout" hidden>
+    <p class="group-title">Layout</p><div class="card"><div id="psLay"></div></div>
+  </div>
+  <div class="page-inner ps-pane" data-t="img" data-up="ai" data-title="Images" hidden>
+    <div class="card" style="margin-top:12px"><div class="line"><span>Images in this session</span><input type="checkbox" class="tgl" id="psImgOn"></div></div>
+    <div id="psImgMore">
+      <div class="card cs-gap"><label class="f">Image proxy</label><div class="chips" id="psImgPx"></div></div>
+      <div class="card cs-gap"><label class="f">Style</label><div class="chips" id="psImgStyles"></div></div>
+      <div class="card cs-gap"><label class="f" for="psImgPrompt">Image prompt</label><textarea id="psImgPrompt" placeholder="e.g. Wide shot, moody light"></textarea></div>
+      <div class="card cs-gap"><div class="line"><span>Make images automatically</span><input type="checkbox" class="tgl" id="psAutoPics"></div></div>
+    </div>
+  </div>
+  <div class="page-inner ps-pane" data-t="look" hidden>
+    <div id="psBgHost"></div>
+    <p class="group-title">Style for this session</p>
+    <div id="psLookHost"></div>
+  </div>
+  </div>
 </section>
 
 <section id="chat" class="view" aria-label="Chat">
@@ -2417,7 +2514,7 @@ Empty = send everything.</div>
     </details>
     <div id="globalLookHost"><div id="lookBlock">
     <div class="preview-wrap">
-      <div class="seg" id="styleTarget">
+      <div class="seg np" id="styleTarget">
         <button type="button" data-v="ai" class="on">AI</button>
         <button type="button" data-v="me">You</button>
         <button type="button" data-v="both">Both</button>
@@ -2450,16 +2547,16 @@ Empty = send everything.</div>
 
     <details class="card fold" data-sec="look-layout">
       <summary class="sub">Layout</summary>
-      <div class="line"><span>Names above messages <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="showNames"></div>
-      <div id="nameColorRow">
+      <div class="line np"><span>Names above messages <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="showNames"></div>
+      <div id="nameColorRow" class="np">
         <div class="seg" data-k="nameMode" style="margin-top:6px">
           <button type="button" data-v="theme">Accent color</button>
           <button type="button" data-v="custom">Own color</button>
         </div>
         <div class="line" id="nameCRow"><span>Name color</span><input type="color" data-k="nameC"></div>
       </div>
-      <div class="line"><span>Profile pictures <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="showAvatars"></div>
-      <div id="avShapeRow">
+      <div class="line np"><span>Profile pictures <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="showAvatars"></div>
+      <div id="avShapeRow" class="np">
         <div class="seg" data-k="avShape" style="margin-top:6px">
           <button type="button" data-v="circle">Circle</button>
           <button type="button" data-v="square">Rounded square</button>
@@ -2467,8 +2564,8 @@ Empty = send everything.</div>
         <div class="hint">In a chat, tap a picture to float it: pinch to resize, drag it anywhere, ✕ to close.</div>
       </div>
       <div class="line"><span>Picture in the chat header</span><input type="checkbox" class="tgl" data-k="chatHead"></div>
-      <div class="line"><span>Message bubble <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="aiBubble"></div>
-      <div id="bubbleOpts">
+      <div class="line np"><span>Message bubble <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="aiBubble"></div>
+      <div id="bubbleOpts" class="np">
       <label class="f">Bubble shape <span class="tgt" style="font-weight:400;color:var(--ink-soft)"></span></label>
       <div class="seg" data-k="bubbleShape">
         <button type="button" data-v="round">Rounded</button>
@@ -2480,33 +2577,33 @@ Empty = send everything.</div>
       <div class="hint">How much of the chat background shows through the bubble. 0% is solid.</div>
       </div>
       <div class="line"><span>Full width <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="wide"></div>
-      <div class="hint" style="margin-top:2px">The message fills the screen from side to side, with or without a bubble.</div>
-      <div class="line"><span>Timestamps <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="showTimes"></div>
-      <p class="sub" style="margin:16px 0 0">For all messages</p>
+      <div class="hint np" style="margin-top:2px">The message fills the screen from side to side, with or without a bubble.</div>
+      <div class="line np"><span>Timestamps <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="showTimes"></div>
+      <p class="sub np" style="margin:16px 0 0">For all messages</p>
       <label class="f">Where messages sit</label>
       <div class="seg" data-k="sides">
-        <button type="button" data-v="default">Left &amp; right</button>
+        <button type="button" data-v="default" class="np">Left &amp; right</button>
         <button type="button" data-v="left">All left</button>
         <button type="button" data-v="center">Centered</button>
         <button type="button" data-v="right">All right</button>
       </div>
-      <div class="hint">Left &amp; right: the character on the left, you on the right. All left, Centered or All right puts every message there, with its picture, name and text.</div>
-      <label class="f">Space between messages</label>
-      <div class="seg" data-k="spacing">
+      <div class="hint np">Left &amp; right: the character on the left, you on the right. All left, Centered or All right puts every message there, with its picture, name and text.</div>
+      <label class="f np">Space between messages</label>
+      <div class="seg np" data-k="spacing">
         <button type="button" data-v="compact">Compact</button>
         <button type="button" data-v="normal">Normal</button>
         <button type="button" data-v="airy">Airy</button>
       </div>
       <div class="line"><span>Side margin</span><output data-out="sideMargin"></output></div>
       <input type="range" data-k="sideMargin" min="0" max="48" step="2">
-      <div class="hint">Space between the messages and the left and right edge of the screen.</div>
+      <div class="hint np">Space between the messages and the left and right edge of the screen.</div>
       <label class="f">How new messages appear</label>
       <div class="seg" data-k="anim">
         <button type="button" data-v="none">Appear</button>
         <button type="button" data-v="fade">Fade in</button>
         <button type="button" data-v="slide">Slide up</button>
       </div>
-      <div class="hint">Appear: the reply is written out of sight (typing dots) and shows when it's finished. Fade in: it starts showing once the AI is a little ahead, each new bit fading in, while the AI keeps writing ahead. Slide up: you watch it being written.</div>
+      <div class="hint np">Appear: the reply is written out of sight (typing dots) and shows when it's finished. Fade in: it starts showing once the AI is a little ahead, each new bit fading in, while the AI keeps writing ahead. Slide up: you watch it being written.</div>
     </details>
 
     <details class="card fold" data-sec="look-fonts">
@@ -2551,7 +2648,7 @@ Empty = send everything.</div>
 
     <details class="card fold" data-sec="look-quotes">
       <summary class="sub">Markdown <span class="tgt" style="font-weight:400;color:var(--ink-soft)"></span></summary>
-      <div class="hint" style="margin-top:0">Give each kind of formatting its own color. Only used in chats.</div>
+      <div class="hint np" style="margin-top:0">Give each kind of formatting its own color. Only used in chats.</div>
       <div id="mdRows"></div>
     </details>
     <div class="actions" id="resetRow"><button class="btn" type="button" id="resetLook">Reset style</button></div>
@@ -3073,6 +3170,8 @@ const BUILTIN_PROMPTS = [
     ["The session", "Story, cast, the player's character, world notes, notes and state", [["play.story", "`\\n\\n--- The story"], ["play.cast.1", "`\\n\\n--- Cast (you write"], ["play.cast.2", "`${plWho}:"], ["play.player", "`\\n\\n--- The player's character"], ["play.lead", "`\\n\\n--- Main character"], ["play.lore", "`\\n\\n--- World notes"], ["play.notes", "`\\n\\n--- Notes (always"], ["play.style", "`\\n\\n--- Style"], ["play.sample", "`\\n\\n--- Match the voice"], ["play.state", "`\\n\\n--- Current state"], ["play.earlier", "'[The story so far:]"]]],
     ["Opening and Continue", "The first passage, and more of the last one", [["play.opening.1", "'[Begin the story:"], ["play.opening.2", "`[Begin the adventure:"], ["play.continue", "'[Continue the last passage"]]],
     ["Premise", "Generate premise in the setup", [["play.premise.1", "'You write premises for interactive stories."], ["play.premise.2", "`Write the premise for a"]]],
+    ["Director: Memory, Tracker, recall", "Session settings → Story", [["play.memory", "`--- The story so far (memory)"], ["play.recall", "`--- Earlier moments"], ["play.scene", "`--- The scene now"], ["play.memory.system", "'You keep the memory of an interactive story"], ["play.memory.first", "`The story so far:"], ["play.memory.update", "`Current memory:"], ["play.transcript.me", "`Direction: "], ["play.trk.system", "'You keep track of the current scene"], ["play.trk.ask", "`Fields:"]]],
+    ["Director: Generate image", "Long press a passage", [["play.image", "`The people in the story:"]]],
   ]],
   ["Lorebooks", "Lorebook from a chat", [
     ["Lorebook from a chat", "One request per part of the chat", [["lorebooks.lorebook-from-a-chat.1", "`You build a lorebook (world info)"], ["lorebooks.lorebook-from-a-chat.2", "`Entries so far:"]]],
@@ -3607,7 +3706,14 @@ const THEME_KEYS = ['theme', 'accent'];
 const styleKeysOf = look => Object.keys(look || {}).filter(k => !THEME_KEYS.includes(k));
 const styleOf = look => Object.fromEntries(Object.entries(look || {}).filter(([k]) => !THEME_KEYS.includes(k)));
 const followsGlobal = ch => ch.lookGlobal ?? !styleKeysOf(ch.look).length;
+// A Director session has its own style (Session settings → Look), from Play's own starting point, never Settings':
+// one column of passages, no names, pictures, bubbles or timestamps. It's in effect while the session is open.
+let playLookS = null;
+const PLAY_LOOK_BASE = { aiFont: 'Fraunces', fs: 17, fw: 400, lh: 1.62, wide: true, sides: 'left', anim: 'slide', sideMargin: 22 };
+const playLook = s => ({ ...cfg, ...styleOf(LOOK_DEFAULTS), ...PLAY_LOOK_BASE, ...styleOf(s.look),
+  showNames: false, showAvatars: false, aiBubble: false, showTimes: false, spacing: 'normal', ...(s.look?.sides === 'default' ? { sides: 'left' } : {}) });
 const chatLook = () => {
+  if (playLookS) return playLook(playLookS);
   const ch = cur?.chat; if (!ch) return cfg;
   return { ...cfg, ...(followsGlobal(ch) ? {} : styleOf(ch.look)) };
 };
@@ -3631,13 +3737,13 @@ const MD_ELS = [
 (() => {
   const css = [];
   for (const m of MD_ELS) for (const side of ['ai', 'me']) {
-    const v = `var(--md${side}-${m.id})`, scope = `body.md${side}-${m.id} :is(#log, #preview) .msg.${side} .txt`;
+    const v = `var(--md${side}-${m.id})`, scope = `body.md${side}-${m.id} :is(#log, #preview, #prLog) .msg.${side} .txt`;
     if (m.line) css.push(`${scope} ${m.sel} { border-top-color: ${v}; }`);
     else if (m.marker) css.push(`${scope} ${m.sel} { color: ${v}; }`);
     else css.push(`${scope} ${m.sel} { color: ${v}; -webkit-text-fill-color: ${v};${m.border ? ` border-left-color: ${v}; border-right-color: ${v};` : ''} }`);
   }
   // Inside quotes the quote color wins, including strikethrough lines and link underlines
-  for (const side of ['ai', 'me']) css.push(`body.md${side}-q :is(#log, #preview) .msg.${side} .txt :is(s, a, code):has(> .q) { text-decoration-color: var(--md${side}-q); }`);
+  for (const side of ['ai', 'me']) css.push(`body.md${side}-q :is(#log, #preview, #prLog) .msg.${side} .txt :is(s, a, code):has(> .q) { text-decoration-color: var(--md${side}-q); }`);
   const st = document.createElement('style'); st.textContent = css.join('\n'); document.head.append(st);
 })();
 // Any accent stays readable: text on the accent is black or white, whichever reads better, and where the
@@ -3669,6 +3775,7 @@ function applyLook(force = false) {
   lastLookKey = key;
   // the character's picture in the chat header, on or off
   $('chat').classList.toggle('nohead', L.chatHead === false);
+  $('playRun').classList.toggle('nohead', !!playLookS && L.chatHead === false);
   const root = document.documentElement, s = root.style;
   root.dataset.theme = L.theme;
   document.querySelector('meta[name=color-scheme]').content = L.theme === 'original' ? 'light dark' : L.theme === 'green' || L.theme === 'dim' ? 'dark' : L.theme;
@@ -5114,7 +5221,8 @@ function nativeFetch(url, init = {}) {
 // Every proxy request goes through here: from iOS in the app, the normal way in a browser
 const pfetch = (a, url, init) => NS ? nativeFetch(url, init) : fetch(url, init);
 const api = (chat = cur?.chat) => clean(proxyFor('chat', chat));
-const imgApi = (chat = cur?.chat) => clean(proxyFor('img', chat));
+let playImgFor = null; // a Director session while it makes a picture (its own image proxy)
+const imgApi = (chat = playImgFor || cur?.chat) => clean(proxyFor('img', chat));
 // Generation presets; the open chat may pick its own, otherwise the globally active one
 const presetFor = (chat = cur?.chat) => cfg.presets.find(x => x.id === chat?.presetId) || cfg.presets.find(x => x.id === cfg.presetId) || {};
 const numOr = v => v === '' || v == null || isNaN(+v) ? undefined : +v;
@@ -5940,7 +6048,7 @@ async function applyChatBg() {
 // the thumbnail under Background, and the text preview while this chat's style is open
 function paintBgPreviews(src, dim, black = false) {
   const d = black ? '0%' : Math.round(dim * 100) + '%', bg = black ? 'linear-gradient(#000, #000)' : `url("${src}")`;
-  for (const [el, on] of [[$('bgThumb'), !!src], [$('preview'), (!!src || black) && lookCtx === 'chat']]) {
+  for (const [el, on] of [[$('bgThumb'), !!src], [$('preview'), (!!src || black) && lookCtx !== 'global']]) {
     el.classList.toggle(el.id === 'bgThumb' ? 'has-img' : 'has-bg', on);
     if (on) { el.style.setProperty('--chatbg', bg); el.style.setProperty('--bgdim', d); } else { el.style.removeProperty('--chatbg'); el.style.removeProperty('--bgdim'); }
   }
@@ -5948,8 +6056,23 @@ function paintBgPreviews(src, dim, black = false) {
 // the screen's full height before any keyboard (the background is sized to it)
 const setFullH = () => { if (!document.documentElement.style.getPropertyValue('--kb') || getComputedStyle(document.documentElement).getPropertyValue('--kb').trim() === '0px') document.documentElement.style.setProperty('--fullh', innerHeight + 'px'); };
 setFullH(); addEventListener('orientationchange', () => setTimeout(setFullH, 400));
+// whose background the controls change: the session in Session settings → Look, otherwise the open chat
+const bgOwner = () => lookCtx === 'play' && playLookS ? playLookS : cur?.chat;
+const bgSave = o => o === playLookS ? playSave(o, false) : store.set('chats', chats);
+const bgApply = () => lookCtx === 'play' && playLookS ? applyPlayBg() : applyChatBg();
+async function applyPlayBg() {
+  const el = $('playRun'), s = playLookS;
+  const src = s?.bg ? await idb.get(s.bg).catch(() => null) : null;
+  if (playLookS !== s) return;
+  const black = !src && !!s?.bgBlack;
+  el.classList.toggle('has-bg', !!src || black);
+  if (src) { el.style.setProperty('--chatbg', `url("${src}")`); el.style.setProperty('--bgdim', Math.round((s.bgDim ?? 0.4) * 100) + '%'); }
+  else if (black) { el.style.setProperty('--chatbg', 'linear-gradient(#000, #000)'); el.style.setProperty('--bgdim', '0%'); }
+  else el.style.removeProperty('--chatbg');
+  if (lookCtx === 'play') paintBgPreviews(src, s?.bgDim ?? 0.4, black);
+}
 async function syncBgControls() {
-  const ch = cur?.chat; if (!ch) return;
+  const ch = bgOwner(); if (!ch) return;
   const src = ch.bg ? await idb.get(ch.bg).catch(() => null) : null;
   const th = $('bgThumb'); th.style.backgroundImage = ''; th.textContent = src ? '' : '+';
   paintBgPreviews(src, ch.bgDim ?? 0.4, !src && !!ch.bgBlack);
@@ -5959,17 +6082,17 @@ async function syncBgControls() {
 }
 $('bgPick').onclick = $('bgThumb').onclick = () => $('bgFile').click();
 $('bgFile').onchange = async () => {
-  const f = $('bgFile').files[0]; $('bgFile').value = ''; if (!f || !cur) return;
+  const f = $('bgFile').files[0]; $('bgFile').value = ''; const ch = bgOwner(); if (!f || !ch) return;
   try {
-    const data = await readImage(f, 1600), ch = cur.chat;
+    const data = await readImage(f, 1600);
     if (ch.bg) idb.del(ch.bg).catch(() => {});
-    ch.bg = 'bg_' + uid(); await idb.put(ch.bg, data); store.set('chats', chats);
-    syncBgControls(); applyChatBg();
+    ch.bg = 'bg_' + uid(); await idb.put(ch.bg, data); bgSave(ch);
+    syncBgControls(); bgApply();
   } catch (e) { toast(e.message); }
 };
-$('bgRm').onclick = () => { const ch = cur?.chat; if (!ch?.bg) return; idb.del(ch.bg).catch(() => {}); delete ch.bg; store.set('chats', chats); syncBgControls(); applyChatBg(); };
-$('bgBlack').onchange = () => { const ch = cur?.chat; if (!ch) return; if ($('bgBlack').checked) ch.bgBlack = true; else delete ch.bgBlack; store.set('chats', chats); syncBgControls(); applyChatBg(); };
-$('bgDim').oninput = () => { if (!cur) return; cur.chat.bgDim = +$('bgDim').value; store.set('chats', chats); $('bgDimOut').textContent = Math.round(cur.chat.bgDim * 100) + '%'; applyChatBg(); };
+$('bgRm').onclick = () => { const ch = bgOwner(); if (!ch?.bg) return; idb.del(ch.bg).catch(() => {}); delete ch.bg; bgSave(ch); syncBgControls(); bgApply(); };
+$('bgBlack').onchange = () => { const ch = bgOwner(); if (!ch) return; if ($('bgBlack').checked) ch.bgBlack = true; else delete ch.bgBlack; bgSave(ch); syncBgControls(); bgApply(); };
+$('bgDim').oninput = () => { const ch = bgOwner(); if (!ch) return; ch.bgDim = +$('bgDim').value; bgSave(ch); $('bgDimOut').textContent = Math.round(ch.bgDim * 100) + '%'; bgApply(); };
 function deleteChat(id) {
   const gone = chats.find(x => x.id === id); if (gone?.bg) idb.del(gone.bg).catch(() => {});
   for (const it of gone?.saved || []) idb.del(it.k).catch(() => {});
@@ -5997,6 +6120,7 @@ function openView(id) {
 const afterSlide = (id, fn) => setTimeout(() => { if (!$(id).classList.contains('open')) fn(); }, 340);
 function closeView(id) {
   if (id === 'settings' && stPage !== 'main') { document.activeElement?.blur(); return setStPage('main'); } // a Settings page: back to the list
+  if (id === 'playSet' && psPane(psTab)?.dataset.up != null) { document.activeElement?.blur(); return setPsTab(psPane(psTab).dataset.up); } // a Session settings page: back to its tab
   if (id === 'chatset' && csPane(csTab)?.dataset.up != null) { document.activeElement?.blur(); return setCsTab(+csPane(csTab).dataset.up); } // a Chat settings page: back to its tab
   document.activeElement?.blur(); $(id).classList.remove('open');
   if (id === 'chatset' && waitOpening) { const w = waitOpening; waitOpening = null; if (cur?.chat.id === w && !history.length && !busy && cur.c.aiFirst && !cur.chat.group) writeOpening(); else if (cur) render(); }
@@ -6008,6 +6132,7 @@ function closeView(id) {
   if (id === 'chat') { leaveChat(true); setAttached(null); setDoc(null); clearHelper(); hideSendMenu(); hidePlus(); $('anPanel').hidden = true; $('nvPanel').hidden = true; $('chat').classList.remove('nv-open'); setNarr(false);
     afterSlide('chat', () => { $('chat').classList.remove('has-bg'); if (!cur) applyLook(); }); }
   if (id === 'settings') afterSlide('settings', () => applyLook());
+  if (id === 'playRun') afterSlide('playRun', () => { if (pr.s && $('playRun').classList.contains('open')) return; playLookS = null; if (lookCtx === 'play') setLookCtx('global'); $('playRun').classList.remove('has-bg'); applyLook(); });
   if (id === 'chars' || id === 'personas') { endSelect(); closeSwipe(); }
   if (id === 'albums') closeSwipe();
   if (id === 'album') albumSel = null;
@@ -9036,18 +9161,22 @@ function prow(label, value, hint, ...controls) {
   d.setValue = t => { v.textContent = t; };
   return d;
 }
+// scope: 'global', 'chat', or a Director session (its own preset, or Play default)
 function renderPresetBox(box, scope) {
-  const list = cfg.presets, chat = scope === 'chat' ? cur?.chat : null;
-  const selId = chat ? (list.some(x => x.id === chat.presetId) ? chat.presetId : '') : cfg.presetId;
-  const select = id => { if (chat) { chat.presetId = id; store.set('chats', chats); } else { cfg.presetId = id; saveCfg(); } renderProxyBoxes(); };
+  const list = cfg.presets, sess = typeof scope === 'object' ? scope : null, chat = scope === 'chat' ? cur?.chat : null;
+  const selId = sess ? (list.some(x => x.id === sess.presetId) ? sess.presetId : '') : chat ? (list.some(x => x.id === chat.presetId) ? chat.presetId : '') : cfg.presetId;
+  const redraw = () => sess ? (renderPresetBox(box, sess), psSync()) : renderProxyBoxes();
+  const select = id => { if (sess) { sess.presetId = id; playSave(sess, false); } else if (chat) { chat.presetId = id; store.set('chats', chats); } else { cfg.presetId = id; saveCfg(); } redraw(); };
   box.innerHTML = '';
   const chips = document.createElement('div'); chips.className = 'chips';
   const chip = (label, on, fn, cls = '', onLong) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.className = (on ? 'on ' : '') + cls; if (onLong) pressable(b, fn, onLong); else b.onclick = fn; chips.append(b); };
   const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...src, id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); saveCfg(); select(pr.id); toast('Duplicated'); } }]);
+  if (sess) chip('Play default', !selId, () => select(''));
   for (const pr of list) chip(pr.name || 'Unnamed', pr.id === selId, () => select(pr.id), '', () => { navigator.vibrate?.(12); dup(pr); });
-  chip('+ New', false, () => { const base = presetFor(); const pr = { temperature: 0.9, ...base, id: uid(), name: `Preset ${list.length + 1}` }; list.push(pr); saveCfg(); select(pr.id); }, 'add');
+  chip('+ New', false, () => { const base = sess ? (list.find(x => x.id === selId) || { temperature: 0.9 }) : presetFor(); const pr = { temperature: 0.9, ...base, id: uid(), name: `Preset ${list.length + 1}` }; list.push(pr); saveCfg(); select(pr.id); }, 'add');
   box.append(chips);
   const pr = list.find(x => x.id === selId);
+  if (!pr && sess) return;
   if (!pr) { const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '12px'; h.textContent = chat && list.length ? 'Pick a preset for this chat.' : 'No preset yet. Tap + New.'; return box.append(h); }
   // in a chat the values can be seen, not changed (that's done in Settings)
   const locked = false; // the default can be changed from a chat too
@@ -9055,7 +9184,7 @@ function renderPresetBox(box, scope) {
   // name
   const nm = lock(document.createElement('input')); nm.type = 'text'; nm.value = pr.name || '';
   const nameRow = prow('Name', pr.name || '', 'The name shown on the preset buttons.', nm);
-  nm.oninput = () => { pr.name = nm.value; nameRow.setValue(nm.value); saveCfg(); }; nm.onchange = () => renderProxyBoxes();
+  nm.oninput = () => { pr.name = nm.value; nameRow.setValue(nm.value); saveCfg(); }; nm.onchange = () => redraw();
   box.append(nameRow);
   // temperature
   // Model default: no temperature is sent; the slider keeps its value for when it's switched off again
@@ -9099,8 +9228,8 @@ function renderPresetBox(box, scope) {
     ta.oninput = () => { const v = ta.value; if (v.trim()) pr.stop = v; else delete pr.stop; row.setValue(v.trim() ? `${count(v)} set` : 'off'); saveCfg(); };
     box.append(row);
   }
-  { const n = document.createElement('div'); n.className = 'hint'; n.style.marginTop = '10px'; n.textContent = (chat ? 'Presets are shared with Settings and other chats. ' : '') + 'Long press a preset to duplicate it.'; box.append(n); }
-  if (!locked && list.length > 1) {
+  if (!sess) { const n = document.createElement('div'); n.className = 'hint'; n.style.marginTop = '10px'; n.textContent = (chat ? 'Presets are shared with Settings and other chats. ' : '') + 'Long press a preset to duplicate it.'; box.append(n); }
+  if (!locked && (list.length > 1 || sess)) {
     const acts = document.createElement('div'); acts.className = 'actions';
     const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Delete this preset';
     del.onclick = () => {
@@ -9108,7 +9237,8 @@ function renderPresetBox(box, scope) {
       list.splice(list.indexOf(pr), 1);
       if (cfg.presetId === pr.id) cfg.presetId = list[0]?.id || '';
       for (const ch of chats) if (ch.presetId === pr.id) delete ch.presetId;
-      saveCfg(); store.set('chats', chats); renderProxyBoxes();
+      for (const x of plays) if (x.presetId === pr.id) { delete x.presetId; playSave(x, false); }
+      saveCfg(); store.set('chats', chats); renderProxyBoxes(); if (sess) redraw();
     };
     acts.append(del); box.append(acts);
   }
@@ -10044,12 +10174,19 @@ function syncCsRows() {
     ch.genImages !== undefined || 'imgProxyId' in ch || 'imgPrompt' in ch || ch.autoPics === false);
   $('csDotNote').hidden = ![...document.querySelectorAll('#csBody .cs-pane[data-t="2"] .cr-dot')].some(d => !d.hidden);
 }
+const bgHome = [$('bgFold').parentNode, $('bgFold').nextElementSibling];
 function setLookCtx(ctx) {
   lookCtx = ctx;
-  $(ctx === 'chat' ? 'chatLookHost' : 'globalLookHost').append($('lookBlock'));
-  $('lookThemeFold').hidden = ctx === 'chat'; $('resetRow').hidden = ctx === 'chat';
+  $(ctx === 'chat' ? 'chatLookHost' : ctx === 'play' ? 'psLookHost' : 'globalLookHost').append($('lookBlock'));
+  if (ctx === 'play') $('psBgHost').append($('bgFold')); else if ($('bgFold').parentNode !== bgHome[0]) bgHome[0].insertBefore($('bgFold'), bgHome[1]);
+  $('lookBlock').classList.toggle('pl', ctx === 'play');
+  // Play: every passage sits left, centered or right
+  for (const b of document.querySelectorAll('#lookBlock [data-k="sides"] button')) b.textContent = ctx === 'play' ? { left: 'Left', center: 'Centered', right: 'Right' }[b.dataset.v] || b.textContent : { left: 'All left', center: 'Centered', right: 'All right', default: 'Left & right' }[b.dataset.v];
+  if (ctx === 'play' && styleTarget !== 'ai') { styleTarget = 'ai'; for (const b of $('styleTarget').children) b.classList.toggle('on', b.dataset.v === 'ai'); }
+  $('lookThemeFold').hidden = ctx !== 'global'; $('resetRow').hidden = ctx !== 'global';
   applyLook(); syncControls();
-  if (ctx === 'chat' && cur) applyChatBg(); else $('preview').classList.remove('has-bg');
+  if (ctx === 'chat' && cur) applyChatBg(); else if (ctx === 'play') applyPlayBg(); else $('preview').classList.remove('has-bg');
+  if (ctx === 'play' || ctx === 'chat') syncBgControls();
 }
 
 // ---------- Settings page ----------
@@ -10060,7 +10197,7 @@ const sk = k => styleTarget === 'me' && STYLE_KEYS.includes(k) ? 'u_' + k : k;
 const fontKey = () => styleTarget === 'me' ? 'meFont' : 'aiFont';
 
 const CONTROLS = '#settings [data-k], #builtins [data-k], #lookBlock [data-k], #themeBlock [data-k]';
-const editLook = () => lookCtx === 'chat' && cur ? chatLook() : cfg;
+const editLook = () => lookCtx === 'play' && playLookS ? playLook(playLookS) : lookCtx === 'chat' && cur ? chatLook() : cfg;
 let lastAnim = null;
 function syncControls() {
   setTimeout(renderStyles); // the dots follow what's in use
@@ -10119,13 +10256,15 @@ function syncControls() {
 
 // Look keys go to the open chat in chat settings, otherwise to the global config
 const keyToChat = k => LOOK_KEYS.includes(k) && !THEME_KEYS.includes(k) && lookToChat(); // the theme always goes to Settings
+const keyToPlay = k => lookCtx === 'play' && !!playLookS && LOOK_KEYS.includes(k) && !THEME_KEYS.includes(k);
 function writeLook(k, v) {
-  if (keyToChat(k)) (cur.chat.look ||= {})[k] = v;
+  if (keyToPlay(k)) (playLookS.look ||= {})[k] = v;
+  else if (keyToChat(k)) (cur.chat.look ||= {})[k] = v;
   else cfg[k] = v;
 }
 function update(k, v) {
   writeLook(k, v);
-  keyToChat(k) ? store.set('chats', chats) : saveCfg();
+  keyToPlay(k) ? (playSave(playLookS, false), renderPlayRun()) : keyToChat(k) ? store.set('chats', chats) : saveCfg();
   applyLook(); syncControls();
 }
 
@@ -12878,6 +13017,20 @@ const PLAY_POV = { close: 'Close third', omni: 'Omniscient', first: 'First perso
 const PLAY_LEN = { short: 'Short', medium: 'Medium', long: 'Long' };
 const PLAY_GEN = { temperature: 0.9, reasoning: '', prefill: '', stop: '' }; // only the model's own defaults otherwise
 const PLAY_CTX = 24000, PLAY_LORE = 2000; // tokens: the story sent at most, and lorebook entries at most
+// Director's layout: the blocks of a request, in order (Session settings → AI → Prompt & layout). "Director" is built in
+// and fixed (its texts are in Settings → Built-in prompts → Play); + New makes your own copy (cfg.playLayouts).
+const PLAY_BLOCK_INFO = {
+  rules: ['Director rules', 'How to read your directions, and how to write: point of view, tense and length (Setup → Writing).'],
+  story: ['Story', 'The title and the premise.'], cast: ['Cast', 'Everyone in the cast and what they are like.'],
+  me: ['Main character', 'Your main character.'], memory: ['Memory', "The session's Memory."],
+  lore: ['Lorebook', 'The lorebook entries that triggered.'], recall: ['Recalled moments', 'Moments from long ago found by vector storage.'],
+  tracker: ['Tracker', 'The scene now, from the tracker.'], notes: ['Notes', "The session's notes."],
+  style: ['Style', 'Your style note (Setup → Writing).'], sample: ['Write like this', 'Your sample paragraph (Setup → Writing).'],
+  chat: ['Chat', 'The story: your directions and the passages.'], hard: ['Hard rules', 'The hard rules: after the story, on your last message.'],
+};
+const PLAY_BLOCKS = () => ['rules', 'story', 'cast', 'me', 'memory', 'lore', 'recall', 'tracker', 'notes', 'style', 'sample', 'chat', 'hard'].map(key => ({ id: 'pb_' + key, key, on: true, role: 'system', place: 'order' }));
+const playLayouts = () => cfg.playLayouts || (cfg.playLayouts = []);
+const playLayoutFor = s => playLayouts().find(l => l.id === s.layoutId) || null; // null: Director
 let plays = [];
 const playById = id => plays.find(x => x.id === id);
 function playSave(s, touch = true) {
@@ -12926,8 +13079,9 @@ function playLore(s, extra = '') {
   }
   return out.join('\n\n');
 }
-// The whole request. kind: 'turn' (the newest turn is yours), 'open' (the first passage), 'continue' (more of the last passage)
-function playRequest(s, kind) {
+// The whole request. kind: 'turn' (the newest turn is yours), 'open' (the first passage), 'continue' (more of the last passage).
+// x.recall: Director's recalled moments (vector storage). The array also says how many old turns were left out (.dropped).
+function playRequest(s, kind, x = {}) {
   const adv = s.mode === 'adventure', me = playMe(s), plMe = me ? playName(me) : '';
   const plTitle = (s.title || '').trim(), plPremise = playMac(s.premise, 'the narrator', plMe).trim() || 'No premise was given: begin somewhere that fits the cast.';
   const plCast = playCast(s).map(x => { const plWho = playName(x), plAbout = playAbout(x, plMe) || '(nothing written)'; return BP('play.cast.2')`${plWho}:\n${plAbout}`; }).join('\n\n');
@@ -12942,7 +13096,8 @@ function playRequest(s, kind) {
   const plLen = s.len === 'short' ? BPS('play.len.short', 'Keep it short: about 150 to 250 words.') : s.len === 'long' ? BPS('play.len.long', 'Write long: about 600 to 900 words.') : BPS('play.len.medium', 'Write about 300 to 450 words.');
   const plStyle = (s.style || '').trim(), plSample = (s.sample || '').trim();
   const st = playState(s), plState = [st.location && `Location: ${st.location}`, `Carrying: ${st.carrying || 'nothing'}`].filter(Boolean).join('\n');
-  let system = (adv ? BPS('play.adventure', `You are the game engine and narrator of a text adventure.
+  const T = {
+    rules: adv ? BPS('play.adventure', `You are the game engine and narrator of a text adventure.
 - Each player message starts with > and is a command: look, take lantern, go north, talk to the keeper, or any sentence.
 - Carry out exactly that command and describe the result in second person, present tense: what the player sees, hears and finds. Be concrete and brief, one to three short paragraphs.
 - The world is consistent and has rules. Things stay where they were left, locked doors need keys, and the player carries only what they picked up (see Current state). A command that can't work fails, with a reason that comes from the world.
@@ -12951,8 +13106,7 @@ function playRequest(s, kind) {
 End every reply with exactly these three lines, and nothing after them:
 [Location: where the player is now, in a few words]
 [Carrying: everything the player carries, separated by commas, or nothing]
-[Options: three short commands that make sense now, separated by |]`)
-    : BP('play.director')`You are the author of an interactive story. The player is the director: they are not in the story, they steer it from outside.
+[Options: three short commands that make sense now, separated by |]`) : BP('play.director')`You are the author of an interactive story. The player is the director: they are not in the story, they steer it from outside.
 
 Reading directions:
 - Each player message starts with DIRECTION:. Whatever follows, a sentence, a fragment, a mood, is an instruction for what to write next. "Get lost" means write the moment the main character says it. "Tense, something's off" means build that.
@@ -12969,33 +13123,66 @@ Writing:
 - Match the tone and genre the premise sets.
 - Carry out the direction fully and fill in what it leaves open. If the scene stalls, move it: a disruption, a discovery, a character forced to choose.
 - End on something alive: an action mid-motion, a line left hanging, a choice pressing down. Never wrap up neatly.
-- Never address the director, ask what happens next, or add headings, summaries or notes.`)
-    + BP('play.story')`\n\n--- The story${plTitle ? BP('play.story/1')`: ${plTitle}` : ''} ---\n${plPremise}`
-    + (plCast ? BP('play.cast.1')`\n\n--- Cast (you write all of them) ---\n${plCast}` : '')
-    + (plMe && adv ? BP('play.player')`\n\n--- The player's character: ${plMe} ---\n"You" is ${plMe}.${plMeAbout ? BP('play.player/1')`\n${plMeAbout}` : ''}` : '')
-    + (plMe && !adv ? BP('play.lead')`\n\n--- Main character: ${plMe} ---\nYou write ${plMe} like everyone else.${plMeAbout ? BP('play.lead/1')`\n${plMeAbout}` : ''}` : '')
-    + (plLore ? BP('play.lore')`\n\n--- World notes (use when relevant) ---\n${plLore}` : '')
-    + (plNotes ? BP('play.notes')`\n\n--- Notes (always true) ---\n${plNotes}` : '')
-    + (plStyle && !adv ? BP('play.style')`\n\n--- Style ---\n${plStyle}` : '')
-    + (plSample && !adv ? BP('play.sample')`\n\n--- Match the voice of this sample (not its content) ---\n${plSample}` : '')
-    + (adv ? BP('play.state')`\n\n--- Current state ---\n${plState}` : '');
+- Never address the director, ask what happens next, or add headings, summaries or notes.`,
+    story: BP('play.story')`\n\n--- The story${plTitle ? BP('play.story/1')`: ${plTitle}` : ''} ---\n${plPremise}`,
+    cast: plCast ? BP('play.cast.1')`\n\n--- Cast (you write all of them) ---\n${plCast}` : '',
+    me: plMe && adv ? BP('play.player')`\n\n--- The player's character: ${plMe} ---\n"You" is ${plMe}.${plMeAbout ? BP('play.player/1')`\n${plMeAbout}` : ''}`
+      : plMe ? BP('play.lead')`\n\n--- Main character: ${plMe} ---\nYou write ${plMe} like everyone else.${plMeAbout ? BP('play.lead/1')`\n${plMeAbout}` : ''}` : '',
+    lore: plLore ? BP('play.lore')`\n\n--- World notes (use when relevant) ---\n${plLore}` : '',
+    notes: plNotes ? BP('play.notes')`\n\n--- Notes (always true) ---\n${plNotes}` : '',
+    style: plStyle && !adv ? BP('play.style')`\n\n--- Style ---\n${plStyle}` : '',
+    sample: plSample && !adv ? BP('play.sample')`\n\n--- Match the voice of this sample (not its content) ---\n${plSample}` : '',
+    state: adv ? BP('play.state')`\n\n--- Current state ---\n${plState}` : '',
+  };
+  if (!adv) {
+    const plMemory = (s.memory || '').trim(), plRecall = (x.recall || '').trim(), plScene = playTrkText(s);
+    T.memory = plMemory ? BP('play.memory')`--- The story so far (memory) ---\n${plMemory}` : '';
+    T.recall = plRecall ? BP('play.recall')`--- Earlier moments (recalled) ---\n${plRecall}` : '';
+    T.tracker = plScene ? BP('play.scene')`--- The scene now ---\n${plScene}` : '';
+    T.hard = BPS('play.rules', `\n\n--- Hard rules ---
+- Once a detail is established, don't describe it again unless it changes or matters to the moment.
+- Never reuse a phrase or image from earlier passages. A trait the reader already knows gets at most one fresh mention per scene, and only if it matters.
+- No stock phrases: racing or kicking pulses, rooms feeling smaller, breath you didn't know you were holding, eyes that darken, piercing eyes, something hungrier.
+- The last line is action or dialogue, never a reflection or a summary of what someone feels.`);
+  }
+  // the blocks in their order: Text adventure's is fixed, Director follows its layout
+  const blocks = adv ? ['rules', 'story', 'cast', 'me', 'lore', 'notes', 'state', 'chat'].map(key => ({ key, on: true, role: 'system', place: 'order' })) : (playLayoutFor(s)?.blocks || PLAY_BLOCKS());
+  const firstCast = playCast(s)[0], who = firstCast ? playName(firstCast) : 'the narrator';
+  const textOf = b => (b.key ? T[b.key] || '' : playMac(b.text, who, plMe)).trim();
+  const live = blocks.filter(b => b.on !== false), chatAt = live.findIndex(b => b.key === 'chat');
+  const sys = [], head = [], after = [], deep = [];
+  live.forEach((b, k) => {
+    if (b.key === 'chat') return;
+    const t = textOf(b); if (!t) return;
+    const role = b.role || 'system';
+    if (b.place === 'depth') deep.push({ role, t, d: Math.max(1, b.depth || 1) });
+    else if (chatAt < 0 || k < chatAt) role === 'system' ? sys.push(t) : head.push({ role, content: t });
+    else after.push({ role, t });
+  });
+  const system = sys.join('\n\n');
   const wrap = t => { const plText = t.text; return adv ? BP('play.turn.2')`> ${plText}` : BP('play.turn.1')`DIRECTION: ${plText}`; };
   let turns = s.turns.map(t => ({ role: t.r === 'me' ? 'user' : 'assistant', content: t.r === 'me' ? wrap(t) : adv ? playSplit(t.text).body : t.text })); // the state goes along once, from the app (Current state)
   // the oldest turns go first when it's too long (the newest always stays)
-  const size = () => tokCount(system) + turns.reduce((n, m) => n + tokCount(m.content) + 4, 0);
-  while (turns.length > 2 && size() > PLAY_CTX) turns.shift();
+  const ctx = adv ? PLAY_CTX : parseInt(s.contextSize, 10) || PLAY_CTX, all = turns.length;
+  const fixed = tokCount(system) + head.reduce((n, m) => n + tokCount(m.content) + 4, 0) + after.reduce((n, m) => n + tokCount(m.t) + 4, 0) + deep.reduce((n, m) => n + tokCount(m.t) + 4, 0);
+  const size = () => fixed + turns.reduce((n, m) => n + tokCount(m.content) + 4, 0);
+  while (turns.length > 2 && size() > ctx) turns.shift();
+  const dropped = all - turns.length;
   if (turns[0]?.role === 'assistant') turns.unshift({ role: 'user', content: BPS('play.earlier', '[The story so far:]') });
   const plMeOr = plMe || 'the player';
   if (kind === 'open') turns.push({ role: 'user', content: adv ? BP('play.opening.2')`[Begin the adventure: describe where ${plMeOr} starts and what is around. End with the three lines.]` : BPS('play.opening.1', '[Begin the story: write the opening scene from the premise, and stop at a point that invites the first direction.]') });
   else if (kind === 'continue') turns.push({ role: 'user', content: BPS('play.continue', '[Continue the last passage exactly where it stops, in the same voice, without repeating any of it.]') });
   else { const last = turns.at(-1); if (last?.role === 'user') last.content += adv ? BPS('play.after.2', '\n\n[Carry out the command. End with the Location, Carrying and Options lines.]') : BPS('play.after.1', '\n\n[Write the scene for this direction.]'); }
-  // Director: the hard rules ride after the chat, on the last message, where they weigh most
-  if (!adv) turns.at(-1).content += BPS('play.rules', `\n\n--- Hard rules ---
-- Once a detail is established, don't describe it again unless it changes or matters to the moment.
-- Never reuse a phrase or image from earlier passages. A trait the reader already knows gets at most one fresh mention per scene, and only if it matters.
-- No stock phrases: racing or kicking pulses, rooms feeling smaller, breath you didn't know you were holding, eyes that darken, piercing eyes, something hungrier.
-- The last line is action or dialogue, never a reflection or a summary of what someone feels.`);
-  return [{ role: 'system', content: system }, ...turns];
+  // inside the story, some messages back: system text rides on the player message there, the others are their own message
+  for (const b of deep) {
+    if (b.role === 'system') { let k = Math.max(0, turns.length - b.d); while (k > 0 && turns[k].role !== 'user') k--; if (turns[k]?.role === 'user') turns[k].content += '\n\n' + b.t; else turns.unshift({ role: 'user', content: b.t }); }
+    else turns.splice(Math.max(0, turns.length - b.d + 1), 0, { role: b.role, content: b.t });
+  }
+  // after the story: system text rides on the last message (Director's hard rules), the others follow as their own
+  for (const b of after) { const last = turns.at(-1); if (b.role === 'system' && last?.role === 'user') last.content += '\n\n' + b.t; else turns.push({ role: b.role === 'system' ? 'user' : b.role, content: b.t }); }
+  const out = [{ role: 'system', content: system }, ...head, ...turns];
+  Object.defineProperty(out, 'dropped', { value: dropped });
+  return out;
 }
 function playProxy(s) {
   const list = proxyList('chat');
@@ -13005,6 +13192,131 @@ function playReady(s) {
   const a = clean(playProxy(s));
   if (a.url && a.model) return true;
   toast('Set up a proxy and model first'); openSettings('proxy'); return false;
+}
+
+// Director's generation: a preset picked in Session settings → AI → Generation (with its prefill, stop strings and max length),
+// or Play's own (temperature 0.9, everything else the model's default)
+function playGen(s) {
+  const pre = s.mode === 'director' && cfg.presets.find(x => x.id === s.presetId);
+  if (!pre) return PLAY_GEN;
+  const g = gen({ presetId: pre.id }), me = playMe(s), who = playCast(s)[0];
+  return { ...g, prefill: playMac(g.prefill, who ? playName(who) : 'the narrator', me ? playName(me) : ''), stop: playMac(g.stop, who ? playName(who) : 'the narrator', me ? playName(me) : '') };
+}
+const playPresetName = s => (s.mode === 'director' && cfg.presets.find(x => x.id === s.presetId)?.name) || 'Play default';
+// another proxy for Memory or the Tracker (null: the session's own)
+const playSideProxy = (s, k) => s[k + 'PxOn'] ? proxyList('chat').find(x => x.id === s[k + 'PxId']) || null : null;
+// the story as text, for Memory and the Tracker
+const playTranscript = turns => turns.map(t => t.r === 'me' ? BP('play.transcript.me')`Direction: ${t.text}` : t.text).join('\n\n');
+// the people in the story (for the Tracker and pictures)
+const playPeople = s => [playMe(s), ...playCast(s)].filter(Boolean);
+
+// ---------- Director: Memory ----------
+// Summarize writes what happened so far into the session's Memory (s.memory, up to turn s.memUpTo); Update adds what came after.
+// By itself (s.memAuto): every few passages, or when the story nearly fills the context. Undo puts back the version before.
+async function playMemRun(s, auto = false) {
+  if (s.memBusy || !playReady(s)) return;
+  const from = Math.min(s.memUpTo || 0, s.turns.length), rest = s.turns.slice(from); if (!rest.length) return;
+  const plMemory = (s.memory || '').trim(), plStory = playTranscript(rest), upTo = s.turns.length;
+  const ask = plMemory ? BP('play.memory.update')`Current memory:\n\n${plMemory}\n\n---\n\nThe story since the memory was last updated:\n\n${plStory}\n\n---\n\nUpdate the memory: change what changed, add what's new, keep what still matters. Output the complete memory only.`
+    : BP('play.memory.first')`The story so far:\n\n${plStory}\n\n---\n\nWrite the memory. Output the memory only.`;
+  s.memBusy = true; psSync();
+  try {
+    const out = (await streamChat([{ role: 'system', content: BPS('play.memory.system', 'You keep the memory of an interactive story: a compact record of what has happened so far, so the author keeps continuity. Keep what matters later: events, decisions, relationships, promises, secrets, injuries, places, objects and the names of minor characters. Past tense, short paragraphs or a list. No commentary.') }, { role: 'user', content: ask }],
+      () => {}, { free: true, proxy: playSideProxy(s, 'mem') || playProxy(s), gen: PLAY_GEN, signal: new AbortController().signal })).trim();
+    if (!out) throw new Error('the reply was empty');
+    s.memPrev = { text: s.memory || '', upTo: s.memUpTo || 0 };
+    s.memory = out; s.memUpTo = upTo; playSave(s, false);
+    if (!auto) toast(plMemory ? 'Memory updated' : 'Summary written to Memory');
+  } catch (e) { toast((auto ? 'Automatic memory update failed: ' : 'Summarize failed: ') + e.message); }
+  finally { delete s.memBusy; psSync(); }
+}
+// after a passage: is an automatic update due?
+function playMemDue(s) {
+  if (!s.memAuto || s.memBusy) return false;
+  const rest = s.turns.slice(Math.min(s.memUpTo || 0, s.turns.length));
+  if (s.memWhen === 'n') return rest.filter(t => t.r === 'ai').length >= Math.max(2, parseInt(s.memN, 10) || 10);
+  const ctx = parseInt(s.contextSize, 10) || PLAY_CTX, req = playRequest(s, 'turn');
+  return rest.length > 1 && req.reduce((n, m) => n + tokCount(m.content), 0) > ctx * 0.85;
+}
+
+// ---------- Director: the Tracker ----------
+// After every passage a short request writes down the scene as it is now (the same fields as a chat's tracker); it's kept on
+// that passage (t.trk) and sent with the next request (the Tracker block).
+const playTrkLatest = (s, upTo = s.turns.length) => { for (let i = upTo - 1; i >= 0; i--) if (s.turns[i].trk) return s.turns[i]; return null; };
+function playTrkText(s) {
+  if (!s.trk) return '';
+  const L = playTrkLatest(s); if (!L) return '';
+  return trkFields(s).filter(f => f.on !== false && L.trk.fields[f.name]?.trim()).map(f => `${f.name}: ${L.trk.fields[f.name].trim()}`).join('\n');
+}
+async function playTrkRun(s, force = false) {
+  if (!s.trk || s.trkBusy) return;
+  let at = s.turns.length - 1; while (at >= 0 && s.turns[at].r !== 'ai') at--;
+  if (at < 0) return;
+  const t = s.turns[at]; if (t.trk && !force) return;
+  const fields = trkFields(s).filter(f => f.on !== false && f.name?.trim()); if (!fields.length) return;
+  const prev = (force && t.trk ? t.trk : playTrkLatest(s, at)?.trk)?.fields || null;
+  const plFields = fields.map(f => `- ${f.name}${[f.per && 'per person', f.list && 'full list'].filter(Boolean).map(x => ` (${x})`).join('')}${f.hint?.trim() ? `: ${f.hint.trim()}` : ''}`).join('\n');
+  const plPeople = playPeople(s).map(playName).join(', ') || 'unknown';
+  const plBefore = prev ? fields.map(f => `${f.name}: ${prev[f.name] || 'unknown'}`).join('\n') : '(nothing yet: work it out from the story)';
+  const plStory = playTranscript(s.turns.slice(Math.max(0, at + 1 - trkDepth(s)), at + 1));
+  s.trkBusy = true; psSync();
+  try {
+    const out = await streamChat([{ role: 'system', content: BPS('play.trk.system', 'You keep track of the current scene in an interactive story. You get the fields to track, the scene as it was, and the newest part of the story. Write the scene as it is now, after the last passage.\n\nRules:\n- Exactly one line per field, in the order given, as "Field: value". Nothing else.\n- Short values: a few words, at most one short sentence. Except fields marked "full list": list every item, comma-separated.\n- Change a value only when the story changed it. Otherwise repeat it exactly as it was.\n- Fields marked "per person": one entry for each person in the scene, as "Name: value; Name: value".\n- When the story doesn\'t say, make a sensible guess from what you know, or write "unknown".') },
+      { role: 'user', content: BP('play.trk.ask')`Fields:\n${plFields}\n\nPeople: ${plPeople}\n\nThe scene as it was:\n${plBefore}\n\nThe newest part of the story:\n\n${plStory}\n\n---\n\nWrite the scene as it is now.` }],
+      () => {}, { free: true, proxy: playSideProxy(s, 'trk') || playProxy(s), gen: PLAY_GEN, signal: new AbortController().signal });
+    const got = trkParse(out, fields); if (!Object.keys(got).length) throw new Error('the reply had none of the fields');
+    const F = {}, was = {}, changed = [];
+    for (const f of fields) {
+      let v = got[f.name] ?? prev?.[f.name] ?? '';
+      if (prev && trkNorm(prev[f.name]) === trkNorm(v)) v = prev[f.name] || v;
+      else if (prev) { changed.push(f.name); was[f.name] = prev[f.name] || ''; }
+      if (v) F[f.name] = v;
+    }
+    t.trk = { fields: F, changed, was, t: Date.now() }; playSave(s, false);
+  } catch (e) { toast('Tracker update failed: ' + e.message); }
+  finally { delete s.trkBusy; psSync(); }
+}
+
+// ---------- Director: vector storage ----------
+// Each direction and its passage get an embedding (like a chat's exchanges, kept as vec_play_<id>); with every request the
+// newest are compared with the old ones the AI no longer sees, and the closest come back as Recalled moments.
+const playVecKey = s => ({ id: 'play_' + s.id });
+const playVecHist = s => s.turns.map(t => ({ role: t.r === 'me' ? 'user' : 'assistant', content: t.text, t: t.t }));
+const PLAY_VEC_C = { name: 'Story' }, PLAY_VEC_P = { name: 'Director' };
+
+// ---------- Director: pictures of a passage ----------
+// Long press a passage → Generate image: the moment as a picture, with the pictures of the people in it as references.
+async function playRefs(s, text) {
+  const list = [], about = [];
+  for (const x of playPeople(s)) {
+    const n = playName(x); if (!nameIn(n, text) && !nameIn(x.name, text)) continue;
+    const pic = x.img ? await idb.get(x.img).catch(() => null) : null, me = playMe(s), t = playAbout(x, me ? playName(me) : '');
+    if (pic) list.push({ url: pic, label: BP('pictures.reference-pictures.1')`a picture of ${n}: how ${n} looks (face, hair, body). Only include ${n} if the description has them in it ("us", "we" and "both" count). Do not copy its pose, background or framing.` });
+    if (t) about.push((pic ? BP('pictures.reference-pictures.3')`About ${n}. The reference picture of ${n} shows how ${n} looks; this text only adds what the picture doesn't show. Where they disagree (face, hair, body, age, skin), follow the picture:` : BP('pictures.reference-pictures.4')`About ${n} (looks and details; follow this whenever they appear):`) + `\n${t}`);
+  }
+  return { list, about: about.join('\n\n') };
+}
+const playImgOn = s => s.genImages !== false && imageProxyOk(s);
+async function playImage(s, t) {
+  if (!playImgOn(s)) return toast(s.genImages === false ? 'Images are off in this session (Session settings → AI → Images)' : 'No image proxy is set up (Settings → Images)');
+  if (t.imgBusy) return;
+  t.imgBusy = true; if (pr.s === s) renderPlayRun();
+  try {
+    const me = playMe(s), plMe = me ? playName(me) : '';
+    const plWho = playPeople(s).map(x => `${playName(x)}: ${playAbout(x, plMe) || '(nothing written)'}`).join('\n\n');
+    const plPassage = playShown(s, t.text);
+    const prompt = (await streamChat([
+      { role: 'system', content: BPS('pictures.picture-the-character-sends.1', 'You write prompts for an image generator. Output only the prompt: one paragraph in English, no quotes, no preamble.') },
+      { role: 'user', content: BP('play.image')`The people in the story:\n${plWho}\n\nThe passage:\n${plPassage}\n\nDescribe a picture of the most striking moment in this passage, as a scene seen from the outside: who is there, what they do, how they look, what they wear, where it happens, the light and the mood.` },
+    ], () => {}, { free: true, proxy: playProxy(s), gen: PLAY_GEN, signal: new AbortController().signal })).replace(TAG, '').trim();
+    const r = await playRefs(s, prompt + '\n' + plPassage);
+    playImgFor = s; let src; try { src = await generateImage(prompt, { list: r.list }, imagePrompt({ imgStyle: s.imgStyle || '', imgPrompt: s.imgPrompt || '' }, { name: '' }, { name: plMe }), r.about); } finally { playImgFor = null; }
+    if (t.img) idb.del(t.img).catch(() => {});
+    t.img = 'img_' + uid(); await idb.put(t.img, src).catch(() => {});
+    t.imgPrompt = prompt; if (lastImageSent) t.imgSent = lastImageSent; if (lastImageCost != null) t.imgCost = lastImageCost;
+    playSave(s, false);
+  } catch (e) { if (!isAbort(e)) toast('Could not create an image: ' + e.message); }
+  finally { delete t.imgBusy; if (pr.s === s) renderPlayRun(); }
 }
 
 // ---------- The Play screen: every session, newest first ----------
@@ -13044,7 +13356,7 @@ function playMenu(s) {
     { label: 'Delete', onClick: () => {
       if (!confirm(`Delete "${s.title || 'Untitled'}"?`)) return;
       if (pr.s === s) { pr.ctl?.abort(); closeView('playRun'); }
-      plays = plays.filter(x => x !== s); idb.del('play.' + s.id).catch(() => {}); renderPlay(); renderHome();
+      plays = plays.filter(x => x !== s); idb.del('play.' + s.id).catch(() => {}); playDropImgs(s.turns); if (s.bg) idb.del(s.bg).catch(() => {}); idb.del('vec_play_' + s.id).catch(() => {}); renderPlay(); renderHome();
     } },
   ]);
 }
@@ -13096,10 +13408,11 @@ function renderPlayNew() {
   chips('pnTense', [['present', 'Present'], ['past', 'Past']], v => P.tense === v, v => { P.tense = v; });
   chips('pnLen', Object.entries(PLAY_LEN), v => P.len === v, v => { P.len = v; });
   $('pnMeH').textContent = P.mode === 'director' ? 'Main character' : 'You play'; // Director: you're not in the story, you steer it
-  $('pnLoreF').hidden = !lorebooks.length;
+  const inSet = P.edit && P.mode === 'director'; // a running Director session keeps these in Session settings
+  $('pnLoreF').hidden = !lorebooks.length || inSet;
   chips('pnLore', lorebooks.map(l => [l.id, l.name || 'Lorebook']), id => P.lore.includes(id), id => { P.lore = P.lore.includes(id) ? P.lore.filter(x => x !== id) : [...P.lore, id]; });
   const px = proxyList('chat').filter(x => x.url && x.model);
-  $('pnModelF').hidden = px.length < 2;
+  $('pnModelF').hidden = px.length < 2 || inSet;
   chips('pnModel', [['', 'Default'], ...px.map(x => [x.id, x.name || x.model])], id => P.proxyId === id, id => { P.proxyId = id; });
 }
 for (const id of ['pnPrem', 'pnNotes', 'pnStyle', 'pnSample']) $(id).oninput = () => autosize($(id));
@@ -13123,7 +13436,7 @@ $('pnGo').onclick = () => {
   if (P.mode === 'director') Object.assign(fields, { pov: P.pov, tense: P.tense, len: P.len, style: $('pnStyle').value.trim(), sample: $('pnSample').value.trim() });
   if (P.edit) {
     Object.assign(P.edit, fields, { notes: $('pnNotes').value.trim() }); if (!P.edit.title) P.edit.title = 'Untitled';
-    playSave(P.edit, false); plNew = null; closeView('playNew'); renderPlay(); if (pr.s === P.edit) { playHead(); renderPlayRun(); } return;
+    playSave(P.edit, false); plNew = null; closeView('playNew'); renderPlay(); if (pr.s === P.edit) { playHead(); renderPlayRun(); } if (psS === P.edit) psSync(); return;
   }
   const s = { id: uid(), mode: P.mode, ...fields, notes: '', turns: [], created: Date.now(), updated: Date.now() };
   if (!s.title) s.title = [PLAY_MODES[s.mode].name, ...playCast(s).map(playName)].join(' · ');
@@ -13137,6 +13450,9 @@ const pr = { s: null, busy: false, ctl: null };
 function openPlay(id) {
   const s = playById(id); if (!s) return;
   pr.s = s; $('prIn').value = ''; fitPlayIn();
+  // a Director session's own style and background are in effect while it's open
+  playLookS = s.mode === 'director' ? s : null; if (lookCtx === 'play') setLookCtx('global');
+  applyLook(); applyPlayBg();
   playHead(); renderPlayRun(true); openView('playRun');
   if (!s.turns.length) playGo('open');
 }
@@ -13151,8 +13467,255 @@ function playHead() {
   $('playRun').dataset.mode = s.mode;
   $('prIn').placeholder = PLAY_MODES[s.mode]?.ph || '';
 }
-$('prWho').onclick = () => pr.s && !pr.busy && openPlayNew(pr.s.mode, pr.s);
+$('prWho').onclick = () => { if (!pr.s || pr.busy) return; if (pr.s.mode === 'director') openPlaySet(pr.s); else openPlayNew(pr.s.mode, pr.s); };
 $('prMore').onclick = () => pr.s && playMenu(pr.s);
+
+// ---------- Director: Session settings (Story, AI, Look) ----------
+// Like Chat settings: a row opens its own page (data-up = the tab it belongs to); back returns to the tab.
+// Everything here belongs to the session alone (nothing follows Settings).
+let psS = null, psTab = 'story';
+const psPane = t => document.querySelector(`#psBody .ps-pane[data-t="${t}"]`);
+function openPlaySet(s) { psS = s; setPsTab('story'); openView('playSet'); }
+function setPsTab(t) {
+  if (!psPane(t)) t = 'story';
+  psTab = t;
+  const pane = psPane(t), sub = pane.dataset.up != null;
+  $('psTabs').hidden = sub; $('psHead').textContent = sub ? pane.dataset.title : 'Session settings';
+  for (const b of $('psTabs').children) b.classList.toggle('on', b.dataset.t === t);
+  for (const x of document.querySelectorAll('#psBody .ps-pane')) x.hidden = x !== pane;
+  if (t === 'look') playLookOpen(psS);
+  if (t === 'gen') renderPresetBox($('psGen'), psS);
+  if (t === 'lay') renderPlayLayoutBox($('psLay'), psS);
+  psSync();
+  $('psBody').scrollTop = 0;
+  requestAnimationFrame(() => autosizeAll(pane));
+}
+$('psTabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t) setPsTab(t); };
+$('psBody').addEventListener('click', e => {
+  const r = e.target.closest('.csrow[data-go]'); if (!r || !psS) return;
+  if (r.dataset.go === 'setup') openPlayNew(psS.mode, psS); else setPsTab(r.dataset.go);
+});
+const psChips = (box, items, on, tap) => $(box).replaceChildren(...items.map(([v, label]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (on(v)) b.className = 'on'; b.onclick = () => { tap(v); playSave(psS, false); psSync(); }; return b; }));
+// the rows and the open page show the session as it is now
+function psSync() {
+  const s = psS; if (!s) return;
+  const mem = (s.memory || '').trim();
+  $('psSetupV').textContent = [PLAY_POV[s.pov || 'close'], PLAY_LEN[s.len || 'medium']].join(' · ');
+  $('psMemV').textContent = mem ? `${tokCount(mem).toLocaleString()} tokens${s.memAuto ? ' · auto' : ''}` : s.memAuto ? 'Empty · auto' : 'Empty';
+  $('psTrkV').textContent = s.trk ? 'On' : 'Off';
+  const lb = (s.lore || []).filter(id => lorebooks.some(l => l.id === id));
+  $('psLoreV').textContent = lb.length ? lb.length === 1 ? lorebooks.find(l => l.id === lb[0]).name || 'Lorebook' : `${lb.length} lorebooks` : 'None';
+  $('psVecV').textContent = s.vec ? 'On' : 'Off';
+  const px = playProxy(s);
+  $('psPxV').textContent = px.name || px.model || 'None';
+  $('psCtxV').textContent = `${(parseInt(s.contextSize, 10) || PLAY_CTX).toLocaleString()} tokens`;
+  $('psGenV').textContent = playPresetName(s);
+  $('psLayV').textContent = playLayoutFor(s)?.name || 'Director';
+  $('psImgV').textContent = s.genImages === false ? 'Off' : s.autoPics ? 'Automatic' : 'On';
+  // Memory
+  const ta = $('psMem'); if (document.activeElement !== ta) { ta.value = s.memory || ''; autosize(ta); }
+  const rest = s.turns.length - Math.min(s.memUpTo || 0, s.turns.length);
+  $('psMemBar').textContent = mem ? `${tokCount(mem).toLocaleString()} tokens · ${rest ? `${rest} turn${rest === 1 ? '' : 's'} since the last update` : 'up to date'}` : `${s.turns.length} turn${s.turns.length === 1 ? '' : 's'} so far`;
+  $('psSum').textContent = s.memBusy ? 'Writing…' : mem ? 'Update memory' : 'Summarize';
+  $('psSum').disabled = !!s.memBusy || !rest;
+  $('psMemUndo').hidden = !s.memPrev || !!s.memBusy;
+  $('psMemAuto').checked = !!s.memAuto;
+  $('psMemWhenRow').hidden = $('psMemNRow').hidden = !s.memAuto; $('psMemWhen').value = s.memWhen || 'ctx';
+  if (s.memAuto && (s.memWhen || 'ctx') !== 'n') $('psMemNRow').hidden = true;
+  if (document.activeElement !== $('psMemN')) $('psMemN').value = parseInt(s.memN, 10) || 10;
+  $('psMemPxOn').checked = !!s.memPxOn; $('psMemPxRow').hidden = !s.memPxOn; fillMemProxy($('psMemPx'), playSideProxy(s, 'mem')?.id);
+  // Tracker
+  $('psTrk').checked = !!s.trk; $('psTrkMore').hidden = !s.trk;
+  const L = playTrkLatest(s), now = $('psTrkNow');
+  now.replaceChildren(...(L ? trkFields(s).filter(f => f.on !== false && L.trk.fields[f.name]) : []).map(f => { const r = document.createElement('div'); r.className = 'line trk-f'; const n = document.createElement('span'); n.textContent = f.name; const v = document.createElement('span'); v.className = 'cr-v'; v.textContent = L.trk.fields[f.name]; r.append(n, v); return r; }));
+  if (!now.children.length) { const h = document.createElement('div'); h.className = 'hint'; h.style.margin = '0'; h.textContent = s.trkBusy ? 'Writing…' : 'Nothing yet.'; now.append(h); }
+  $('psTrkGo').disabled = !!s.trkBusy || !s.turns.some(t => t.r === 'ai'); $('psTrkGo').textContent = s.trkBusy ? 'Writing…' : 'Update now';
+  const box = $('psTrkFields'); box.innerHTML = '';
+  trkFields(s).forEach((f, k) => {
+    const r = document.createElement('div'); r.className = 'line trk-f';
+    const n = document.createElement('span'); n.textContent = f.name || 'Field';
+    if (f.own) { const sm = document.createElement('small'); sm.textContent = ' · your own'; n.append(sm); }
+    const t = document.createElement('input'); t.type = 'checkbox'; t.className = 'tgl'; t.checked = f.on !== false; t.setAttribute('aria-label', f.name);
+    t.onchange = () => { const F = s.trkFields = trkFields(s); F[k].on = t.checked; playSave(s, false); };
+    r.append(n);
+    if (f.own) { const x = document.createElement('button'); x.type = 'button'; x.className = 'trk-x'; x.textContent = '✕'; x.setAttribute('aria-label', 'Remove ' + f.name);
+      x.onclick = () => { if (!confirm(`Remove the field "${f.name}"?`)) return; const F = s.trkFields = trkFields(s); F.splice(k, 1); playSave(s, false); psSync(); }; r.append(x); }
+    r.append(t); box.append(r);
+  });
+  if (document.activeElement !== $('psTrkN')) $('psTrkN').value = trkDepth(s);
+  $('psTrkPxOn').checked = !!s.trkPxOn; $('psTrkPxRow').hidden = !s.trkPxOn; fillMemProxy($('psTrkPx'), playSideProxy(s, 'trk')?.id);
+  // Lorebooks
+  $('psLore').replaceChildren(...lorebooks.map(l => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.name || 'Lorebook'; if ((s.lore || []).includes(l.id)) b.className = 'on';
+    b.onclick = () => { s.lore = (s.lore || []).includes(l.id) ? s.lore.filter(x => x !== l.id) : [...(s.lore || []), l.id]; playSave(s, false); psSync(); }; return b; }));
+  if (!lorebooks.length) { const h = document.createElement('div'); h.className = 'hint'; h.style.margin = '0'; h.textContent = 'No lorebooks yet.'; $('psLore').append(h); }
+  // Vector storage
+  $('psVec').checked = !!s.vec; psVecState(s);
+  // AI: proxy and context
+  psChips('psPx', proxyList('chat').filter(x => x.url && x.model).map(x => [x.id, x.name || x.model]), id => px.id === id, id => { s.proxyId = id; });
+  if (document.activeElement !== $('psCtx')) $('psCtx').value = s.contextSize || '';
+  // Images
+  $('psImgOn').checked = s.genImages !== false; $('psImgMore').hidden = s.genImages === false;
+  const ip = proxyFor('img', s);
+  psChips('psImgPx', proxyList('img').filter(x => x.url && x.model).map(x => [x.id, x.name || x.model]), id => ip.id === id, id => { s.imgProxyId = id; });
+  if (!$('psImgPx').children.length) { const h = document.createElement('div'); h.className = 'hint'; h.style.margin = '0'; h.textContent = 'No image proxy yet (Settings → Images).'; $('psImgPx').append(h); }
+  psChips('psImgStyles', [['', 'None'], ...imgStyleList().map(x => [x.name, x.name])], v => (s.imgStyle || '') === v, v => { s.imgStyle = v; });
+  if (document.activeElement !== $('psImgPrompt')) { $('psImgPrompt').value = s.imgPrompt || ''; autosize($('psImgPrompt')); }
+  $('psAutoPics').checked = !!s.autoPics;
+}
+async function psVecState(s) {
+  const el = $('psVecState'), btn = $('psVecNow');
+  btn.hidden = !s.vec;
+  if (!s.vec) { el.textContent = 'Off for this session.'; return; }
+  if (!vecProxy()) { el.textContent = 'No proxy for vector storage (Settings → Memory).'; btn.hidden = true; return; }
+  if (s.vecBusy) return;
+  const { done, total } = await vecStatus(playVecKey(s), PLAY_VEC_C, PLAY_VEC_P, playVecHist(s)).catch(() => ({ done: 0, total: 0 }));
+  if (psS !== s || s.vecBusy) return;
+  el.textContent = !total ? 'Nothing to index yet.' : done >= total ? `Indexed: ${total} of ${total} passages · up to date` : `Indexed: ${done} of ${total} passages · the rest is done after the next passage, or tap Index now`;
+  btn.disabled = done >= total;
+}
+$('psVecNow').onclick = async () => {
+  const s = psS; if (!s) return; const el = $('psVecState'); $('psVecNow').disabled = true; s.vecBusy = true;
+  try { await vecIndex(playVecKey(s), PLAY_VEC_C, PLAY_VEC_P, playVecHist(s), (d, t) => { if (psS === s) el.textContent = `Indexing… ${d} of ${t} passages`; }); }
+  catch (e) { el.textContent = 'Indexing failed: ' + e.message; }
+  finally { delete s.vecBusy; if (psS === s) psVecState(s); }
+};
+const psSet = (fn, redraw = true) => () => { if (!psS) return; fn(psS); playSave(psS, false); if (redraw) psSync(); };
+$('psMem').oninput = psSet(s => { s.memory = $('psMem').value; autosize($('psMem')); }, false);
+$('psMem').onchange = psSet(() => {});
+$('psSum').onclick = () => psS && playMemRun(psS);
+$('psMemUndo').onclick = psSet(s => { if (!s.memPrev) return; s.memory = s.memPrev.text; s.memUpTo = s.memPrev.upTo; delete s.memPrev; });
+$('psMemAuto').onchange = psSet(s => { s.memAuto = $('psMemAuto').checked; });
+$('psMemWhen').onchange = psSet(s => { s.memWhen = $('psMemWhen').value; });
+$('psMemN').onchange = psSet(s => { s.memN = Math.max(2, parseInt($('psMemN').value, 10) || 10); });
+$('psMemPxOn').onchange = psSet(s => { s.memPxOn = $('psMemPxOn').checked; if (s.memPxOn && !s.memPxId) s.memPxId = $('psMemPx').value; });
+$('psMemPx').onchange = psSet(s => { s.memPxId = $('psMemPx').value; });
+$('psTrk').onchange = psSet(s => { s.trk = $('psTrk').checked; });
+$('psTrkGo').onclick = () => psS && playTrkRun(psS, true);
+$('psTrkAdd').onclick = () => {
+  const s = psS; if (!s) return;
+  const name = prompt('Field name (e.g. Hunger, Money, Injuries)')?.trim(); if (!name) return;
+  const F = s.trkFields = trkFields(s);
+  if (F.some(f => f.name.toLowerCase() === name.toLowerCase())) return toast('There is a field with that name already');
+  const hint = prompt('What should it keep track of? (optional)', '')?.trim() || '';
+  const per = confirm('One entry for each person? (OK = per person, Cancel = one for the scene)');
+  F.push({ name, hint, per, on: true, own: true }); playSave(s, false); psSync();
+};
+$('psTrkN').onchange = psSet(s => { s.trkDepth = Math.min(30, Math.max(2, parseInt($('psTrkN').value, 10) || 6)); });
+$('psTrkPxOn').onchange = psSet(s => { s.trkPxOn = $('psTrkPxOn').checked; if (s.trkPxOn && !s.trkPxId) s.trkPxId = $('psTrkPx').value; });
+$('psTrkPx').onchange = psSet(s => { s.trkPxId = $('psTrkPx').value; });
+$('psVec').onchange = psSet(s => { s.vec = $('psVec').checked; });
+$('psCtx').oninput = psSet(s => { const v = parseInt($('psCtx').value, 10); if (v >= 2000) s.contextSize = v; else if (!$('psCtx').value.trim()) delete s.contextSize; }, false);
+$('psCtx').onchange = psSet(() => {});
+$('psImgOn').onchange = psSet(s => { s.genImages = $('psImgOn').checked; });
+$('psImgPrompt').oninput = psSet(s => { s.imgPrompt = $('psImgPrompt').value; autosize($('psImgPrompt')); }, false);
+$('psAutoPics').onchange = psSet(s => { s.autoPics = $('psAutoPics').checked; });
+
+function playLookOpen(s) { if (!s) return; playLookS = s; setLookCtx('play'); }
+// AI → Prompt & layout: Director (the app's own, fixed) or a layout of your own for Play: the same blocks in another order,
+// switched off, as another role, inside the story, plus blocks you write. Import a preset: its prompts become your blocks
+// around the story (Director's own blocks stay) and its generation settings a preset this session uses.
+const openPlayBlocks = new Set();
+function renderPlayLayoutBox(box, s) {
+  if (!box || !s) return;
+  const list = playLayouts(), L = playLayoutFor(s);
+  const save = () => { saveCfg(); playSave(s, false); psSync(); };
+  const rerender = () => renderPlayLayoutBox(box, s);
+  const pick = id => { if (id) s.layoutId = id; else delete s.layoutId; save(); rerender(); };
+  box.innerHTML = '';
+  const chips = document.createElement('div'); chips.className = 'chips';
+  const chip = (label, on, fn, onLong) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (on) b.className = 'on'; if (onLong) pressable(b, fn, onLong); else b.onclick = fn; chips.append(b); };
+  const menu = l => showSheet(l.name || 'Layout', [
+    { label: 'Duplicate', onClick: () => { const n = { ...JSON.parse(JSON.stringify(l)), id: uid(), name: `${l.name} copy` }; list.push(n); save(); pick(n.id); } },
+    { label: 'Rename', onClick: () => { const t = prompt('Name', l.name); if (t?.trim()) { l.name = t.trim(); save(); rerender(); } } },
+    { label: 'Delete', onClick: () => { if (!confirm(`Delete "${l.name}"? Sessions that use it go back to Director.`)) return; list.splice(list.indexOf(l), 1); for (const x of plays) if (x.layoutId === l.id) { delete x.layoutId; playSave(x, false); } save(); rerender(); } },
+  ]);
+  chip('Director', !L, () => pick(''));
+  for (const l of list) chip(l.name || 'Layout', L === l, () => pick(l.id), () => { navigator.vibrate?.(12); menu(l); });
+  chip('+ New', false, () => { const n = { id: uid(), name: `Layout ${list.length + 1}`, blocks: JSON.parse(JSON.stringify(L?.blocks || PLAY_BLOCKS())) }; list.push(n); save(); pick(n.id); });
+  box.append(chips);
+  const blocks = L?.blocks || PLAY_BLOCKS(), fixed = !L, at = () => blocks.findIndex(x => x.key === 'chat');
+  const where = b => b.key === 'chat' ? 'the story' : `${b.role || 'system'} · ${b.place === 'depth' ? `in the story, ${b.depth || 1} back` : blocks.indexOf(b) < at() ? 'before the story' : 'after the story'}`;
+  const OFF_WHY = { memory: 'Memory is empty', recall: 'Vector storage is off', tracker: 'The tracker is off', lore: 'No lorebooks', me: 'No main character', style: 'No style note', sample: 'No sample paragraph', notes: 'No notes' };
+  const featureOff = b => b.key === 'memory' ? !(s.memory || '').trim() : b.key === 'recall' ? !s.vec : b.key === 'tracker' ? !s.trk : b.key === 'lore' ? !(s.lore || []).length
+    : b.key === 'me' ? !playMe(s) : b.key === 'style' ? !(s.style || '').trim() : b.key === 'sample' ? !(s.sample || '').trim() : b.key === 'notes' ? !(s.notes || '').trim() : false;
+  const listBox = document.createElement('div'); listBox.style.marginTop = '8px';
+  blocks.forEach((b, k) => {
+    const fOff = featureOff(b), isOn = b.on !== false, info = b.key && PLAY_BLOCK_INFO[b.key];
+    const d = document.createElement('details'); d.className = 'lay-row' + (b.key === 'chat' ? ' chatb' : '') + (fOff || !isOn ? ' off' : '');
+    d.open = !fixed && openPlayBlocks.has(b.id);
+    d.addEventListener('toggle', () => { d.open ? openPlayBlocks.add(b.id) : openPlayBlocks.delete(b.id); if (d.open) requestAnimationFrame(() => d.querySelectorAll('textarea').forEach(autosize)); });
+    const sm = document.createElement('summary');
+    const mv = (t, dir, aria) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'gm-b'; x.textContent = t; x.setAttribute('aria-label', aria); x.disabled = fixed || (dir < 0 ? k === 0 : k === blocks.length - 1);
+      x.onclick = e => { e.preventDefault(); const j = k + dir; [blocks[k], blocks[j]] = [blocks[j], blocks[k]]; save(); rerender(); }; return x; };
+    const n = document.createElement('div'); n.className = 'lay-n'; n.textContent = info ? info[0] : (b.name || 'Block');
+    const sml = document.createElement('small'); sml.textContent = fOff ? OFF_WHY[b.key] : where(b); n.append(sml);
+    sm.append(mv('↑', -1, 'Move up'), mv('↓', 1, 'Move down'), n);
+    if (b.key !== 'chat') {
+      const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'tgl'; on.checked = isOn && !fOff; on.disabled = fixed || fOff;
+      on.onclick = e => e.stopPropagation();
+      on.onchange = () => { b.on = on.checked; save(); rerender(); };
+      sm.append(on);
+    }
+    d.append(sm);
+    const body = document.createElement('div'); body.className = 'lay-body';
+    if (info) { const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '0'; h.textContent = info[1]; body.append(h); }
+    else {
+      const ni = document.createElement('input'); ni.type = 'text'; ni.value = b.name || ''; ni.placeholder = 'Name';
+      ni.oninput = () => { b.name = ni.value; n.firstChild.textContent = ni.value || 'Block'; saveCfg(); };
+      const ta = document.createElement('textarea'); ta.value = b.text || ''; ta.placeholder = 'The text of this block. {{char}} and {{user}} work.'; ta.style.marginTop = '8px';
+      ta.oninput = () => { b.text = ta.value; autosize(ta); saveCfg(); };
+      requestAnimationFrame(() => autosize(ta));
+      body.append(ni, ta);
+    }
+    if (b.key !== 'chat' && !fixed) {
+      const seg = (opts, val, set) => { const g = document.createElement('div'); g.className = 'seg'; g.style.marginTop = '8px'; for (const [v, t] of opts) { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.classList.toggle('on', val === v); x.onclick = () => { set(v); save(); rerender(); }; g.append(x); } return g; };
+      body.append(seg([['system', 'System'], ['user', 'User'], ['assistant', 'Assistant']], b.role || 'system', v => { b.role = v; }));
+      body.append(seg([['order', 'Where it is in the list'], ['depth', 'Inside the story']], b.place || 'order', v => { b.place = v; if (v === 'depth' && !b.depth) b.depth = 4; }));
+      if (b.place === 'depth') {
+        const r = document.createElement('div'); r.className = 'line';
+        const sp = document.createElement('span'); sp.textContent = 'Turns back (1 = your newest direction)';
+        const i = document.createElement('input'); i.type = 'number'; i.min = 1; i.max = 50; i.value = b.depth || 4; i.style.width = '76px'; i.style.textAlign = 'center';
+        i.onchange = () => { b.depth = Math.max(1, Math.min(50, parseInt(i.value, 10) || 1)); save(); rerender(); };
+        r.append(sp, i); body.append(r);
+      }
+      if (!b.key) { const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Delete this block'; del.style.marginTop = '10px';
+        del.onclick = () => { if (!confirm(`Delete "${b.name || 'this block'}"?`)) return; blocks.splice(k, 1); save(); rerender(); }; body.append(del); }
+    }
+    d.append(body); listBox.append(d);
+  });
+  box.append(listBox);
+  const acts = document.createElement('div'); acts.className = 'actions'; acts.style.marginTop = '10px';
+  if (!fixed) {
+    const add = document.createElement('button'); add.type = 'button'; add.className = 'btn'; add.textContent = '+ Add block';
+    add.onclick = () => { const nb = { id: uid(), name: 'New block', text: '', on: true, role: 'system', place: 'order' }; blocks.splice(at() < 0 ? blocks.length : at(), 0, nb); openPlayBlocks.add(nb.id); save(); rerender(); };
+    acts.append(add);
+  }
+  const imp = document.createElement('button'); imp.type = 'button'; imp.className = 'btn'; imp.textContent = 'Import a preset';
+  imp.onclick = () => playImportPreset(s, rerender);
+  acts.append(imp); box.append(acts);
+}
+// a SillyTavern preset → a Play layout: Director's blocks, with the preset's own prompts before and after the story
+// (in their order, role and depth), and its generation settings as a preset
+function playImportPreset(s, done) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    try {
+      const name = f.name.replace(/\.json$/i, '').trim() || 'SillyTavern preset';
+      const { layout, preset } = stPresetToGreenRoom(JSON.parse(await f.text()), name);
+      const own = layout.blocks.filter(b => !b.key), ci = layout.blocks.findIndex(b => b.key === 'chat');
+      const before = own.filter(b => b.place === 'depth' || layout.blocks.indexOf(b) < ci), after = own.filter(b => b.place !== 'depth' && layout.blocks.indexOf(b) > ci);
+      const blocks = PLAY_BLOCKS(), c = blocks.findIndex(b => b.key === 'chat');
+      blocks.splice(c, 0, ...before); blocks.splice(blocks.findIndex(b => b.key === 'hard'), 0, ...after);
+      const l = { id: uid(), name, blocks };
+      playLayouts().push(l); cfg.presets.push(preset); saveCfg();
+      s.layoutId = l.id; s.presetId = preset.id; playSave(s, false);
+      toast(`Imported "${name}": ${own.length} block${own.length === 1 ? '' : 's'} and a generation preset`);
+      done?.(); psSync();
+    } catch (e) { toast('Could not import: ' + e.message); }
+  };
+  inp.click();
+}
 const playShown = (s, text) => s.mode === 'adventure' ? playSplit(text).body : text;
 function renderPlayRun(toEnd = false) {
   const s = pr.s, log = $('prLog'), sc = $('prScroll'); if (!s) return;
@@ -13169,12 +13732,24 @@ function renderPlayRun(toEnd = false) {
   playCtl();
   if (atEnd) sc.scrollTop = sc.scrollHeight;
 }
+// Director's passages are messages in the session's style (.msg.ai .txt), with their picture under them
 function playTurnEl(s, t, i) {
-  const el = document.createElement('div'); el.className = t.r === 'me' ? 'pr-me' : 'pr-ai'; el.dataset.i = i;
-  const x = document.createElement('div'); x.className = 'pr-t'; rich(x, t.r === 'me' ? t.text : playShown(s, t.text)); el.append(x);
+  const dir = s.mode === 'director' && t.r === 'ai';
+  const el = document.createElement('div'); el.className = t.r === 'me' ? 'pr-me' : dir ? 'pr-ai msg ai' : 'pr-ai'; el.dataset.i = i;
+  const x = document.createElement('div'); x.className = dir ? 'txt pr-t' : 'pr-t'; rich(x, t.r === 'me' ? t.text : playShown(s, t.text)); el.append(x);
+  if (dir && (t.img || t.imgBusy)) el.append(playFig(t));
   pressable(el, () => {}, () => { navigator.vibrate?.(12); playTurnMenu(i); });
   return el;
 }
+function playFig(t) {
+  const f = document.createElement('div'); f.className = 'pr-fig' + (t.imgBusy ? ' busy' : '');
+  if (t.imgBusy) { f.textContent = 'Picturing'; return f; }
+  const im = document.createElement('img'); im.alt = t.imgPrompt || 'Picture'; f.append(im);
+  idb.get(t.img).then(src => { if (src) { im.src = src; im.onclick = e => { e.stopPropagation(); openLightbox(src); }; } else f.remove(); }).catch(() => f.remove());
+  return f;
+}
+// pictures of passages that go (Retry, Undo, Delete from here, the whole session)
+const playDropImgs = turns => { for (const t of turns) if (t.img) idb.del(t.img).catch(() => {}); };
 function playBar() {
   const s = pr.s, bar = $('prBar');
   if (s.mode !== 'adventure') { bar.hidden = true; return; }
@@ -13205,6 +13780,7 @@ function playCtl() {
 function playUndo() {
   const s = pr.s; if (pr.busy || !s.turns.length) return;
   const k = s.turns.map(t => t.r).lastIndexOf('me');
+  playDropImgs(s.turns.slice(Math.max(0, k)));
   if (k < 0) { s.turns = []; } else { const mine = s.turns[k].text; s.turns = s.turns.slice(0, k); if (!$('prIn').value.trim()) { $('prIn').value = mine; fitPlayIn(); } }
   playSave(s); renderPlayRun(true);
 }
@@ -13213,8 +13789,10 @@ function playTurnMenu(i) {
   showSheet('', [
     { label: 'Copy', onClick: () => navigator.clipboard?.writeText(t.r === 'me' ? t.text : playShown(s, t.text)).then(() => toast('Copied'), () => toast('Could not copy')) },
     { label: 'Edit', onClick: () => playEdit(i) },
+    ...(t.r === 'ai' && s.mode === 'director' && s.genImages !== false ? t.img ? [{ label: 'New image', onClick: () => playImage(s, t) }, { label: 'Delete image', onClick: () => { idb.del(t.img).catch(() => {}); delete t.img; delete t.imgPrompt; playSave(s, false); renderPlayRun(); } }]
+      : [{ label: 'Generate image', onClick: () => playImage(s, t) }] : []),
     ...(t.r === 'ai' ? [{ label: 'What was sent', onClick: () => playSent(i) }] : []),
-    { label: 'Delete from here', onClick: () => { if (!confirm(i ? 'Delete this and everything after it?' : 'Delete the whole story so far?')) return; s.turns = s.turns.slice(0, i); playSave(s); renderPlayRun(true); } },
+    { label: 'Delete from here', onClick: () => { if (!confirm(i ? 'Delete this and everything after it?' : 'Delete the whole story so far?')) return; playDropImgs(s.turns.slice(i)); s.turns = s.turns.slice(0, i); playSave(s); renderPlayRun(true); } },
   ]);
 }
 // What was sent for a passage: the exact request when it was written since the app was opened (the last one, for a passage
@@ -13227,7 +13805,7 @@ function playSent(i) {
   const who = (x, k) => x.role === 'system' ? 'System' : k === info.messages.length - 1 ? 'Last message (with the rules)' : x.role === 'user' ? (/^\[/.test(x.content) ? 'Note' : 'You') : 'Story';
   const all = info.messages.map(x => x.content).join(''), U = t.usage;
   const c = document.createElement('div'); c.className = 'card sent-info'; c.style.padding = '12px 16px';
-  c.innerHTML = `<div><b>${escHtml(info.proxy)}</b> · ${escHtml(info.model || 'model not set')}</div><div>Play · ${escHtml(PLAY_MODES[s.mode]?.name || '')} · temperature ${PLAY_GEN.temperature}</div>`
+  c.innerHTML = `<div><b>${escHtml(info.proxy)}</b> · ${escHtml(info.model || 'model not set')}</div><div>Play · ${escHtml(PLAY_MODES[s.mode]?.name || '')} · ${escHtml(info.preset || playPresetName(s))}${(info.temperature ?? playGen(s).temperature) != null ? ` · temperature ${info.temperature ?? playGen(s).temperature}` : ''}</div>`
     + `<div>${info.messages.length} messages · ${all.length.toLocaleString()} characters · ${tokCount(all).toLocaleString()} tokens</div>`
     + (U?.cost != null ? `<div><b>Cost of this passage: ${usd(U.cost)}</b>${U.in ? ` <span style="color:var(--ink-soft)">· ${U.in.toLocaleString()} in · ${(U.out || 0).toLocaleString()} out</span>` : ''}</div>` : U?.out ? `<div>${U.out.toLocaleString()} tokens written · no cost reported by this proxy</div>` : '')
     + `<div class="hint" style="margin-top:6px">${rebuilt ? 'Rebuilt from the session as it is now: this passage was written before the app was last opened, so the exact request is gone.' : info.kind === 'continue' ? 'The last request for this passage: Continue.' : 'The exact request for this passage.'}</div>`;
@@ -13267,27 +13845,46 @@ function playSend(text) {
 // Writes: 'turn' (a reply to your newest turn), 'open', 'retry' (the newest passage again), 'continue' (more of it)
 async function playGo(kind) {
   const s = pr.s; if (!s || pr.busy || !playReady(s)) return;
-  if (kind === 'retry') { if (s.turns.at(-1)?.r !== 'ai') return; s.turns.pop(); kind = s.turns.length ? 'turn' : 'open'; }
+  if (kind === 'retry') { if (s.turns.at(-1)?.r !== 'ai') return; playDropImgs([s.turns.pop()]); kind = s.turns.length ? 'turn' : 'open'; }
   if (kind === 'turn' && s.turns.at(-1)?.r !== 'me') return;
   const base = kind === 'continue' ? s.turns.at(-1) : null;
   if (kind === 'continue' && base?.r !== 'ai') return;
-  const messages = playRequest(s, kind);
   pr.busy = true; pr.ctl = new AbortController(); playBusy(true);
   renderPlayRun(true);
-  const el = base ? $('prLog').querySelector(`.pr-ai[data-i="${s.turns.length - 1}"]`) : (() => { const d = document.createElement('div'); d.className = 'pr-ai writing'; d.innerHTML = '<div class="pr-t"></div>'; $('prLog').append(d); return d; })();
+  let messages = playRequest(s, kind);
+  // vector storage: the old moments closest to now come back when the story no longer fits
+  if (s.mode === 'director' && s.vec && messages.dropped > 0) {
+    try { const recall = await vecRecall(playVecKey(s), PLAY_VEC_C, PLAY_VEC_P, playVecHist(s), messages.dropped); if (recall) messages = playRequest(s, kind, { recall }); }
+    catch (e) { dbg('error', 'Play vector storage: ' + e.message); }
+    if (pr.ctl?.signal.aborted) { pr.busy = false; pr.ctl = null; playBusy(false); renderPlayRun(); return; }
+  }
+  const G = playGen(s);
+  const dir = s.mode === 'director';
+  const el = base ? $('prLog').querySelector(`.pr-ai[data-i="${s.turns.length - 1}"]`) : (() => { const d = document.createElement('div'); d.className = dir ? 'pr-ai msg ai writing' : 'pr-ai writing'; d.innerHTML = dir ? '<div class="txt pr-t"></div>' : '<div class="pr-t"></div>'; $('prLog').append(d); return d; })();
   const tx = el.querySelector('.pr-t'), sc = $('prScroll'); let follow = true;
   const onScroll = () => { follow = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80; };
   sc.addEventListener('scroll', onScroll, { passive: true });
-  const show = r => { const full = base ? base.text + (/^[\s.,;:!?…'"’”)]/.test(r) ? '' : ' ') + r : r; rich(tx, playShown(s, full.replace(/\n\s*\[[^\]\n]*$/, ''))); if (follow) sc.scrollTop = sc.scrollHeight; };
+  const toEnd = () => { if (follow) sc.scrollTop = sc.scrollHeight; };
+  // Director: How new messages appear (Session settings → Look): Slide up = watch it being written, Appear = shown when
+  // it's finished (typing dots), Fade in = it shows a little behind, fading in
+  const mode = dir ? document.body.dataset.anim || 'slide' : 'slide';
+  const dots = document.createElement('span'); dots.className = 'dots'; dots.innerHTML = '<i></i><i></i><i></i>';
+  if (mode !== 'slide') el.append(dots);
+  if (mode === 'none') el.classList.add('hold');
+  const fader = mode === 'fade' ? makeFader(el, () => { dots.remove(); toEnd(); }, base ? playShown(s, base.text) : '') : null;
+  const show = r => { const full = base ? base.text + (/^[\s.,;:!?…'"’”)]/.test(r) ? '' : ' ') + r : r, v = playShown(s, full.replace(/\n\s*\[[^\]\n]*$/, '')); if (fader) return fader.set(v); rich(tx, v); toEnd(); };
   sc.scrollTop = sc.scrollHeight;
   let err = null;
   try {
-    const out = (await streamChat(messages, show, { free: true, proxy: playProxy(s), gen: PLAY_GEN, signal: pr.ctl.signal })).trim();
+    let out;
+    try { out = (await streamChat(messages, show, { free: G === PLAY_GEN, reply: true, proxy: playProxy(s), gen: G, signal: pr.ctl.signal })).trim(); if (fader) await fader.end(); }
+    finally { fader?.flush(); dots.remove(); el.classList.remove('hold'); }
     if (pr.s !== s && !playById(s.id)) return;
-    const sentAs = { messages, proxy: playProxy(s).name || 'Proxy', model: playProxy(s).model, usage: lastUsage, kind };
+    const sentAs = { messages, proxy: playProxy(s).name || 'Proxy', model: playProxy(s).model, usage: lastUsage, kind, preset: playPresetName(s), temperature: G.temperature };
     if (base) { logSent(base, sentAs); if (lastUsage) base.usage = addUsage(base.usage, lastUsage); base.text = (base.text + (/^[\s.,;:!?…'"’”)]/.test(out) ? '' : ' ') + out).trim(); if (s.mode === 'adventure') { const { st } = playSplit(base.text); if (st.location || st.carrying) base.st = { ...base.st, ...st }; } }
     else if (out) { const t = { r: 'ai', text: out, t: Date.now() }; if (s.mode === 'adventure') { const { st } = playSplit(out); if (st.location || st.carrying || st.options) t.st = { location: st.location ?? playState(s).location ?? '', carrying: st.carrying ?? playState(s).carrying ?? '', options: st.options || [] }; } logSent(t, sentAs); if (lastUsage) t.usage = lastUsage; s.turns.push(t); }
     playSave(s);
+    if (s.mode === 'director' && out) setTimeout(() => playAfter(s), 0);
   } catch (e) { if (!isAbort(e)) err = e; }
   finally {
     sc.removeEventListener('scroll', onScroll);
@@ -13303,6 +13900,15 @@ async function playGo(kind) {
     }
     renderPlay();
   }
+}
+// after a Director passage: the Tracker, an automatic Memory update, the vector index, an automatic picture
+async function playAfter(s) {
+  if (!playById(s.id)) return;
+  if (s.trk) await playTrkRun(s);
+  if (playMemDue(s)) await playMemRun(s, true);
+  if (s.vec) vecIndex(playVecKey(s), PLAY_VEC_C, PLAY_VEC_P, playVecHist(s)).then(() => psSync()).catch(() => {});
+  const t = s.turns.at(-1);
+  if (s.autoPics && t?.r === 'ai' && !t.img && playImgOn(s)) playImage(s, t);
 }
 function playBusy(on) {
   $('prGo').classList.toggle('stop', on); $('prGo').setAttribute('aria-label', on ? 'Stop' : 'Send');
