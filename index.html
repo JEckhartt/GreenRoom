@@ -3865,12 +3865,16 @@ function fill(t, c, p) {
   if (!s.includes('{{') && !/<(user|bot|char|group|charifnotgroup)>/i.test(s)) return s;
   const ck = fillCache && `${c?.id || c?.name || ''}|${p?.id || ''}|${s}`;
   if (ck && fillCache.has(ck)) return fillCache.get(ck);
-  const out = fillNow(s, c, p); if (ck) fillCache.set(ck, out); return out;
+  let out;
+  try { out = fillNow(s, c, p); }
+  catch (e) { dbg('error', 'Macro failed: ' + (e?.message || e)); return s; } // a broken macro never stops a reply: the text goes as written
+  if (ck) fillCache.set(ck, out); return out;
 }
 // The newer SillyTavern macro syntax works too: {{if x}}…{{else}}…{{/if}} (also {{#if x}}, which keeps the
 // whitespace, {{if::x}} and {{if !x}}), local variables {{.x}} {{.x = v}} {{.x += 1}} {{.x++}} {{.x == v}} (also != > < >= <=),
 // shared ones with $ ({{$x}}), and {{setvar::x}}…{{/setvar}}. Everything is worked out left to right, so an {{if}}
 // sees the variables set before it. {{.x}} is the same variable as {{getvar::x}}.
+const VAR_MAX = 20000;
 let macroScratch = null, macroDirty = null; // this request's variable values; which stores changed (saved once at the end)
 const MACRO_FALSE = new Set(['', '0', 'false', 'off', 'no', 'null', 'undefined', 'nan']);
 function fillNow(s, c, p, depth = 0, sc = macroScratch || { l: {}, g: {} }) {
@@ -3882,7 +3886,7 @@ function fillNow(s, c, p, depth = 0, sc = macroScratch || { l: {}, g: {} }) {
   const vars = () => (chat ? (chat.vars ||= {}) : {}), gvars = () => (cfg.vars ||= {});
   const readVar = (global, key) => { const o = sc[global ? 'g' : 'l']; return key in o ? o[key] : String((global ? cfg.vars : chat?.vars)?.[key] ?? ''); };
   const writeVar = (global, key, val) => {
-    if (!key) return; val = String(val ?? ''); sc[global ? 'g' : 'l'][key] = val;
+    if (!key) return; val = String(val ?? '').slice(0, VAR_MAX); sc[global ? 'g' : 'l'][key] = val; // a value that adds itself to itself every reply stays bounded
     // stored only while a real request is built (not for previews or What was sent)
     if (macroWrite && (global || chat)) { const V = global ? gvars() : vars(); if (V[key] !== val) { V[key] = val; if (macroDirty) macroDirty[global ? 'g' : 'l'] = true; else global ? saveCfg() : store.set('chats', chats); } }
   };
@@ -4355,10 +4359,11 @@ function renderLayoutBox(box, scope) {
 // off in the new layout (theirs replaces it); blocks SillyTavern doesn't have (memory, group, recalled moments…) are kept.
 function stPresetToGreenRoom(j, name) {
   if (!Array.isArray(j?.prompts)) throw new Error('This is not a SillyTavern chat-completion preset (no prompts in it).');
-  const byId = new Map(j.prompts.map(x => [x.identifier, x]));
-  const orders = Array.isArray(j.prompt_order) ? j.prompt_order : [];
-  const order = (orders.find(o => o.character_id === 100001) || orders.find(o => Array.isArray(o.order)) || {}).order
-    || j.prompts.map(x => ({ identifier: x.identifier, enabled: x.enabled !== false }));
+  const obj = x => x && typeof x === 'object'; // a hand-edited file can have nulls in its lists
+  const prompts = j.prompts.filter(obj), byId = new Map(prompts.map(x => [x.identifier, x]));
+  const orders = Array.isArray(j.prompt_order) ? j.prompt_order.filter(obj) : [];
+  const found = (orders.find(o => o.character_id === 100001 && Array.isArray(o.order)) || orders.find(o => Array.isArray(o.order)) || {}).order;
+  const order = (found || prompts.map(x => ({ identifier: x.identifier, enabled: x.enabled !== false }))).filter(obj);
   const MAP = { charDescription: 'char', charPersonality: 'char', scenario: 'char', personaDescription: 'persona', worldInfoBefore: 'lore', worldInfoAfter: 'lore', dialogueExamples: 'examples', chatHistory: 'chat' };
   const blocks = [], used = new Set();
   for (const o of order) {
@@ -4367,7 +4372,7 @@ function stPresetToGreenRoom(j, name) {
     if (key) { if (used.has(key)) { const b = blocks.find(x => x.key === key); if (on) b.on = true; continue; } used.add(key); blocks.push({ id: 'b_' + key, key, on: key === 'chat' ? true : on, role: 'system', place: 'order' }); continue; }
     if (!pr || pr.marker) continue;
     const text = String(pr.content || '').trim(); if (!text && !on) continue;
-    blocks.push({ id: uid(), name: pr.name || o.identifier, text, on: on && !!text, role: ['system', 'user', 'assistant'].includes(pr.role) ? pr.role : 'system',
+    blocks.push({ id: uid(), name: String(pr.name || o.identifier || 'Block'), text, on: on && !!text, role: ['system', 'user', 'assistant'].includes(pr.role) ? pr.role : 'system',
       place: pr.injection_position === 1 ? 'depth' : 'order', ...(pr.injection_position === 1 ? { depth: Math.max(1, (pr.injection_depth == null ? 4 : +pr.injection_depth) + 1) } : {}) }); // their depth 0 = after the last message = GreenRoom's 1
   }
   if (!used.has('chat')) blocks.push({ id: 'b_chat', key: 'chat', on: true, role: 'system', place: 'order' });
@@ -8392,13 +8397,13 @@ function loreFromJson(j, fallbackName) {
   const d = j?.data || j;
   const book = d?.character_book || j?.character_book || (j?.entries ? j : null);
   if (!book) return null;
-  const raw = Array.isArray(book.entries) ? book.entries : Object.values(book.entries || {});
+  const raw = (Array.isArray(book.entries) ? book.entries : book.entries && typeof book.entries === 'object' ? Object.values(book.entries) : []).filter(x => x && typeof x === 'object');
   const list = v => (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []).map(k => String(k).trim()).filter(Boolean).join(', ');
   const int = v => { const n = parseInt(v, 10); return n > 0 ? n : undefined; };
   const entries = raw.map(x => {
     // SillyTavern world info keeps these on the entry; a character_book (V2) keeps them in extensions
     const X = x.extensions || {}, pick = k => x[k] ?? X[k];
-    const e = { id: uid(), title: x.comment || x.name || '', keys: list(x.key ?? x.keys),
+    const e = { id: uid(), title: htmlToText(x.comment || x.name || ''), keys: list(x.key ?? x.keys),
       content: htmlToText(x.content || ''), always: !!x.constant, on: !(x.enabled === false || x.disable === true) };
     // second keywords only count when the entry is selective (SillyTavern ignores them otherwise)
     const k2 = list(x.keysecondary ?? x.secondary_keys);
@@ -8413,7 +8418,7 @@ function loreFromJson(j, fallbackName) {
     return e;
   }).filter(e => e.content || e.keys);
   if (!entries.length) return null;
-  return { id: uid(), name: book.name || fallbackName || 'Imported lorebook', global: false, depth: Math.min(20, book.scan_depth || 4), entries };
+  return { id: uid(), name: (typeof book.name === 'string' && book.name.trim()) || fallbackName || 'Imported lorebook', global: false, depth: Math.min(20, book.scan_depth || 4), entries };
 }
 $('loreFile').onchange = async () => {
   const f = $('loreFile').files[0]; $('loreFile').value = ''; if (!f) return;
@@ -8588,7 +8593,8 @@ function renderDesc(el, t) {
 
 // HTML (common in JanitorAI/Chub cards) → readable plain text
 function htmlToText(h) {
-  if (!h || !/<\/?[a-z][^>]*>/i.test(h)) return (h || '').trim();
+  if (typeof h !== 'string') h = typeof h === 'number' ? String(h) : ''; // cards from other tools can have null, numbers or objects here
+  if (!h || !/<\/?[a-z][^>]*>/i.test(h)) return h.trim();
   h = h.replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|h[1-6]|li|blockquote|tr|section)>/gi, '\n')
     .replace(/<li[^>]*>/gi, '• ')
@@ -8614,9 +8620,9 @@ function cardChatName(d, name) {
 // Card fields → ours. In other apps "description" is what the AI gets; our description is display-only.
 // JanitorAI-style cards put a public intro (HTML) in "personality"; that becomes our description.
 async function cardToFields(card) {
-  const d = card?.data || card || {}, g = d.extensions?.greenroom;
-  const pers = d.personality || '', persIsIntro = /<\/?[a-z][^>]*>/i.test(pers);
-  const noteParts = [d.creator_notes || '', persIsIntro ? pers : ''].map(x => x.trim()).filter(Boolean);
+  const d = card?.data || card || {}, g = d.extensions?.greenroom, txt = v => typeof v === 'string' ? v : '';
+  const pers = txt(d.personality), persIsIntro = /<\/?[a-z][^>]*>/i.test(pers);
+  const noteParts = [txt(d.creator_notes), persIsIntro ? pers : ''].map(x => x.trim()).filter(Boolean);
   // the description keeps its formatting: HTML stays HTML (cleaned), plain parts are joined in
   const notes = noteParts.some(isHtml) ? sanitizeHtml(noteParts.map(x => isHtml(x) ? mixMarkdown(x) : mdToHtml(x)).join('')) : noteParts.join('\n\n');
   const out = {
@@ -8624,8 +8630,8 @@ async function cardToFields(card) {
     description: g?.description ?? notes,
     personality: g?.personality ?? [htmlToText(d.description), persIsIntro ? '' : htmlToText(pers)].filter(Boolean).join('\n\n'),
     scenario: htmlToText(d.scenario),
-    firstMessages: (g?.firstMessages ?? (g?.firstMessage != null ? [g.firstMessage]
-      : [htmlToText(d.first_mes), ...(d.alternate_greetings || []).map(htmlToText)])).filter(x => x?.trim()),
+    firstMessages: (Array.isArray(g?.firstMessages) ? g.firstMessages : g?.firstMessage != null ? [g.firstMessage]
+      : [htmlToText(d.first_mes), ...(Array.isArray(d.alternate_greetings) ? d.alternate_greetings : []).map(htmlToText)]).filter(x => typeof x === 'string' && x.trim()),
     chatName: g?.chatName || cardChatName(d, htmlToText(d.name)),
     aiFirst: !!g?.aiFirst,
     examples: htmlToText(d.mes_example),
