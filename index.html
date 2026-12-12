@@ -3713,10 +3713,12 @@ const PLAY_LOOK_BASE = { aiFont: 'Fraunces', fs: 17, fw: 400, lh: 1.62, wide: tr
 const playLook = s => ({ ...cfg, ...styleOf(LOOK_DEFAULTS), ...PLAY_LOOK_BASE, ...styleOf(s.look),
   showNames: false, showAvatars: false, aiBubble: false, showTimes: false, spacing: 'normal', ...(s.look?.sides === 'default' ? { sides: 'left' } : {}) });
 const chatLook = () => {
-  if (playLookS) return playLook(playLookS);
+  if (playLookS && !chatOverPlay()) return playLook(playLookS);
   const ch = cur?.chat; if (!ch) return cfg;
   return { ...cfg, ...(followsGlobal(ch) ? {} : styleOf(ch.look)) };
 };
+// a chat opened from inside a session (cast → profile → Chat) sits above it and has its own look
+const chatOverPlay = () => $('chat').classList.contains('open') && viewStack.indexOf('chat') > viewStack.indexOf('playRun');
 const lookToChat = () => lookCtx === 'chat' && !!cur && !followsGlobal(cur.chat);
 const activeLook = () => lookCtx === 'global' && $('settings').classList.contains('open') ? cfg : chatLook();
 function isDark() { const t = activeLook().theme; return t === 'dark' || t === 'dim' || t === 'green' || (t === 'original' && darkMQ.matches); }
@@ -4080,8 +4082,6 @@ function syncChatCost() {
   const { cost, n } = chatCost(history);
   el.hidden = !n; el.innerHTML = n ? `<span class="st-cap">Total cost of this chat</span><b>${usd(cost)}</b>` : '';
 }
-let lastUsage = null; // tokens and cost of the last chat request (OpenRouter reports the cost)
-let lastImageCost = null; // cost of the last picture
 const addUsage = (a, b) => b ? { in: (a?.in || 0) + (b.in || 0), out: (a?.out || 0) + (b.out || 0), cost: (a?.cost || 0) + (b.cost || 0) } : a;
 let lastVecInfo = null; // what vector storage did in the last request (shown in What was sent)
 // Timing (sticky / cooldown / delay) counts messages: "now" is how many messages the chat has before the reply.
@@ -5006,15 +5006,16 @@ async function httpError(res) {
 
 // What the image proxy gets: the pictures, each saying who it shows, the image prompt (Settings or chat),
 // what to make, and the personality texts
-let lastImageSent = null; // the exact text (and reference pictures) of the last image request: kept on the reply for What was sent
+// refs: { list, api (an image proxy other than the open chat's: Play) }; afterwards refs.sent (the exact text and
+// reference pictures, for What was sent) and refs.cost: this picture's own, even with other pictures being made
 async function generateImage(prompt, refs, guide = '', about = '', aspect = '') {
   const list = (refs?.list || []).filter(r => r.url);
   const names = list.length > 1 ? list.map((r, i) => BP('pictures.to-the-image-proxy.2')`Reference ${i + 1} is ${r.label}`).join('\n') : list.length ? BP('pictures.to-the-image-proxy.3')`The reference image is ${list[0].label}` : '';
   const ask = prompt.trim() && (list.length ? BP('pictures.to-the-image-proxy.4')`Image to create: ${prompt.trim()}\nGenerate what the description asks for, not a copy of a reference image.` : prompt.trim());
   // your Image prompt comes first, marked as the one that wins (style and format)
   const text = [guide.trim() && BP('pictures.to-the-image-proxy.1')`Style and instructions for this picture (follow these over anything below):\n${guide.trim()}`, names, ask, about.trim()].filter(Boolean).join('\n\n');
-  lastImageSent = { text, refs: list.map(r => r.label) };
-  return requestImage(list.length ? [...list.map(r => ({ type: 'image_url', image_url: { url: r.url } })), { type: 'text', text }] : text, undefined, aspect);
+  if (refs) refs.sent = { text, refs: list.map(r => r.label) };
+  return requestImage(list.length ? [...list.map(r => ({ type: 'image_url', image_url: { url: r.url } })), { type: 'text', text }] : text, refs?.api, aspect, refs || {});
 }
 var IMAGE_TIMEOUT = 180000;
 // Finds an image anywhere in a response: data URLs, base64 fields, or image links
@@ -5052,19 +5053,19 @@ async function keepImage(src) {
 // OpenRouter serves some image models (GPT Image, MiniMax…) only on its images route (POST /api/v1/images), not on chat.
 // When the chat route says so, the same picture is asked for there, and the model is remembered for next time.
 const ON_IMAGES_ROUTE = /\/api\/v1\/images|images endpoint|cannot be used with the chat\/completions|no endpoints found/i;
-async function requestImage(prompt, api, aspect) {
-  lastImageCost = null;
+async function requestImage(prompt, api, aspect, meta = {}) {
+  meta.cost = null;
   const a = api || imgApi(), known = isOpenRouter(a.url) && cfg.imgRoutes?.[a.model] === 'images';
-  if (known) return requestImagesRoute(prompt, a, aspect);
-  try { return await requestImageOnce(prompt, ['image', 'text'], a, aspect); }
+  if (known) return requestImagesRoute(prompt, a, aspect, meta);
+  try { return await requestImageOnce(prompt, ['image', 'text'], a, aspect, meta); }
   catch (e) {
     if (!isOpenRouter(a.url) || !ON_IMAGES_ROUTE.test(String(e.message || e))) throw e;
-    const img = await requestImagesRoute(prompt, a, aspect);
+    const img = await requestImagesRoute(prompt, a, aspect, meta);
     cfg.imgRoutes = { ...(cfg.imgRoutes || {}), [a.model]: 'images' }; saveCfg();
     return img;
   }
 }
-async function requestImagesRoute(prompt, a, aspect = '') {
+async function requestImagesRoute(prompt, a, aspect = '', meta = {}) {
   const base = a.url.trim().replace(/\/+$/, '').replace(/\/chat\/completions$/, '');
   const parts = Array.isArray(prompt) ? prompt : [{ type: 'text', text: String(prompt) }];
   const text = parts.filter(x => x.type === 'text').map(x => x.text).join('\n\n').trim();
@@ -5085,7 +5086,7 @@ async function requestImagesRoute(prompt, a, aspect = '') {
     throw e;
   } finally { clearTimeout(timer); }
   if (j?.error) throw new Error(errorText(j));
-  if (j?.usage?.cost != null) lastImageCost = j.usage.cost;
+  if (j?.usage?.cost != null) meta.cost = j.usage.cost;
   const d = j?.data?.[0];
   if (d?.b64_json) return `data:${d.media_type || 'image/png'};base64,${d.b64_json}`;
   if (d?.url) return keepImage(d.url);
@@ -5093,7 +5094,7 @@ async function requestImagesRoute(prompt, a, aspect = '') {
 }
 const IMAGES_API = /\/images\/generations\/?$/;
 const IMAGES_API_MSG = 'This image proxy uses /images/generations, which Green Room doesn\'t support: it only takes text, so it can\'t use reference images. Use a chat-style image model instead (a URL ending in /v1, like OpenRouter with an image model).';
-async function requestImageOnce(prompt, modalities, a = imgApi(), aspect = '') {
+async function requestImageOnce(prompt, modalities, a = imgApi(), aspect = '', meta = {}) {
   const url = endpoint(a.url);
   if (!a.url || !a.model) throw new Error('The image proxy has no URL or model filled in.');
   if (IMAGES_API.test(a.url.trim())) throw new Error(IMAGES_API_MSG);
@@ -5128,7 +5129,7 @@ async function requestImageOnce(prompt, modalities, a = imgApi(), aspect = '') {
     j = { choices: [{ message: { content: text }, finish_reason: parts.at(-1)?.choices?.[0]?.finish_reason }] };
   }
   if (j.error) throw new Error(errorText(j));
-  if (j.usage?.cost != null) lastImageCost = j.usage.cost;
+  if (j.usage?.cost != null) meta.cost = j.usage.cost;
 
   {
     const m = j.choices?.[0]?.message || {};
@@ -5221,8 +5222,7 @@ function nativeFetch(url, init = {}) {
 // Every proxy request goes through here: from iOS in the app, the normal way in a browser
 const pfetch = (a, url, init) => NS ? nativeFetch(url, init) : fetch(url, init);
 const api = (chat = cur?.chat) => clean(proxyFor('chat', chat));
-let playImgFor = null; // a Director session while it makes a picture (its own image proxy)
-const imgApi = (chat = playImgFor || cur?.chat) => clean(proxyFor('img', chat));
+const imgApi = (chat = cur?.chat) => clean(proxyFor('img', chat));
 // Generation presets; the open chat may pick its own, otherwise the globally active one
 const presetFor = (chat = cur?.chat) => cfg.presets.find(x => x.id === chat?.presetId) || cfg.presets.find(x => x.id === cfg.presetId) || {};
 const numOr = v => v === '' || v == null || isNaN(+v) ? undefined : +v;
@@ -5256,8 +5256,6 @@ function setBusy(on, live = false) {
   if (!on && autoMemDue) { const ch = autoMemDue; autoMemDue = null; setTimeout(() => maybeAutoMem(ch), 400); }
 }
 
-// Thinking of the last request (reasoning models): { text, secs }
-let lastThink = { text: '', secs: 0 };
 // "<think>…</think>" at the start of the content counts as thinking too
 function splitThink(raw) {
   const m = raw.match(/^\s*<think(?:ing)?>([\s\S]*?)(<\/think(?:ing)?>|$)/i);
@@ -5267,16 +5265,16 @@ function splitThink(raw) {
 // A provider's filter stopping a reply (Gemini via OpenRouter reports e.g. SAFETY or PROHIBITED_CONTENT)
 const FILTER_RE = /content_filter|safety|prohibited|blocklist|spii|recitation/i;
 const filterLabel = r => ({ content_filter: 'content filter', SAFETY: 'safety', PROHIBITED_CONTENT: 'prohibited content', BLOCKLIST: 'blocklist', SPII: 'personal information', RECITATION: 'copyrighted text', IMAGE_SAFETY: 'image safety' })[r] || String(r).toLowerCase().replace(/_/g, ' ');
-let lastFilter = ''; // set when the last reply was cut off by a filter partway
-let lastDropped = ''; // set when the connection failed partway through a reply (opts.keepPartial): the error message
-// opts: { onThink(text, done), free: true = no max length (summaries, generators) }
+// opts: { onThink(text, done), free: true = no max length (summaries, generators), meta: {} gets this request's usage, thinking, filter, dropped }
 async function streamChat(messages, onText, opts = {}) {
   const a = opts.proxy ? clean(opts.proxy) : api(opts.chat ?? cur?.chat), g = opts.gen || gen(opts.chat ?? cur?.chat); // opts.proxy: another proxy (memory); opts.gen: Play's own settings
   const body = { model: a.model, messages, stream: true };
   if (g.temperature !== undefined) body.temperature = g.temperature; // Model default: none sent
   const route = routeBody(a); if (route) body.provider = route;
   if (isOpenRouter(a.url)) body.usage = { include: true }; // OpenRouter: what this request cost
-  lastUsage = null;
+  // what this request reports (tokens and cost, thinking, filter, connection lost) is its own: opts.meta. Requests can
+  // run side by side (a chat reply, its tracker, a Play session's memory), so a shared "last" would mix them up
+  const M = opts.meta || {}; Object.assign(M, { usage: null, think: { text: '', secs: 0 }, filter: '', dropped: '' });
   // The AI is asked to stay well under the max length; the hard limit gets room on top so a reply
   // that runs a little long ends naturally instead of being chopped off mid-sentence
   if (!opts.free && g.maxTokens) body.max_tokens = Math.round(g.maxTokens * 1.5) + 50;
@@ -5291,10 +5289,10 @@ async function streamChat(messages, onText, opts = {}) {
   // reasoning effort: OpenRouter's form, or the OpenAI one for other services
   if (g.reasoning) { if (/openrouter/i.test(a.url)) body.reasoning = g.reasoning === 'none' ? { effort: 'none', exclude: true } : { effort: g.reasoning }; else body.reasoning_effort = g.reasoning === 'none' ? 'minimal' : g.reasoning; }
   // stop strings (also cut here, for services that ignore them); {{char}}/{{user}} from the open chat
-  const stops = opts.free ? [] : g.stop.split('\n').map(x => fill(x, cur?.c || { name: '' }, cur?.p).trim()).filter(Boolean);
+  const stops = opts.free ? [] : g.stop.split('\n').map(x => (opts.gen ? x : fill(x, cur?.c || { name: '' }, cur?.p)).trim()).filter(Boolean); // opts.gen (Play): names already filled in
   if (stops.length) body.stop = stops.slice(0, 4);
   // assistant prefill: only for a character's reply; the reply shown and kept starts with it
-  const prefill = opts.reply && !opts.free && g.prefill.trim() ? fill(g.prefill, cur?.c || { name: '' }, cur?.p) : '';
+  const prefill = opts.reply && !opts.free && g.prefill.trim() ? (opts.gen ? g.prefill : fill(g.prefill, cur?.c || { name: '' }, cur?.p)) : '';
   if (prefill && messages.at(-1)?.role !== 'assistant') body.messages = [...messages, { role: 'assistant', content: prefill }];
   const send = () => pfetch(a, endpoint(a.url), { method: 'POST', headers: authHeaders(a.key), signal: opts.signal ?? (opts.chat ? undefined : abortCtl?.signal), body: JSON.stringify(body) });
   let res = await send();
@@ -5307,16 +5305,14 @@ async function streamChat(messages, onText, opts = {}) {
   }
   if (!res.ok) throw await httpError(res);
   let cutOff = false, filtered = '', stopped = false;
-  lastFilter = ''; lastDropped = '';
   const reader = res.body.getReader(); const dec = new TextDecoder();
   let buf = '', reply = '', raw = '', thinkField = '', t0 = 0, t1 = 0;
   const thinking = () => [thinkField, splitThink(raw).think].filter(Boolean).join('\n').trim();
-  lastThink = { text: '', secs: 0 };
   // Stopped halfway: keep what was written so far
   try { await readStream(); } catch (e) {
     if (isAbort(e) && reply) { finishThink(); return reply; }
     // Connection lost partway (keepPartial: a character's reply): keep what was written, like Stop, and say so
-    if (opts.keepPartial && reply) { finishThink(); lastDropped = e?.message || 'connection lost'; if (filtered) lastFilter = filterLabel(filtered); return prefill + reply; }
+    if (opts.keepPartial && reply) { finishThink(); M.dropped = e?.message || 'connection lost'; if (filtered) M.filter = filterLabel(filtered); return prefill + reply; }
     throw e;
   }
   finishThink();
@@ -5327,15 +5323,15 @@ async function streamChat(messages, onText, opts = {}) {
     const m = reply.match(/^[\s\S]*[.!?…*"”)](?=\s|$)/);
     if (m && m[0].length > reply.length * 0.5) { reply = m[0]; onText(reply); }
   }
-  if (filtered) lastFilter = filterLabel(filtered);
+  if (filtered) M.filter = filterLabel(filtered);
   if (prefill && reply) { reply = prefill + reply; }
   if (!reply && filtered) throw new Error(`Blocked by the provider's filter (${filterLabel(filtered)}), before anything was written. That's ${a.model || 'the model'}'s provider, not the app: try again, change the wording, or use another proxy or model (Chat settings → AI → Proxy).`);
-  if (!reply) throw new Error(lastThink.text ? (cap ? 'The model only returned its thinking, no reply: the thinking used up the max reply length, or the chat fills almost the whole context window. Raise the max reply length or lower the context size, or try again.' : 'The model only returned its thinking, no reply: the model or proxy stopped by itself. Often the chat fills almost the whole context window, leaving no room to answer: lower the context size, or try again.') : 'Received an empty response.');
+  if (!reply) throw new Error(M.think.text ? (cap ? 'The model only returned its thinking, no reply: the thinking used up the max reply length, or the chat fills almost the whole context window. Raise the max reply length or lower the context size, or try again.' : 'The model only returned its thinking, no reply: the model or proxy stopped by itself. Often the chat fills almost the whole context window, leaving no room to answer: lower the context size, or try again.') : 'Received an empty response.');
   return reply;
   function finishThink() {
     const t = thinking();
-    lastThink = { text: t, secs: t ? Math.max(1, Math.round(((t1 || Date.now()) - t0) / 1000)) : 0 };
-    if (t) opts.onThink?.(t, true, lastThink.secs);
+    M.think = { text: t, secs: t ? Math.max(1, Math.round(((t1 || Date.now()) - t0) / 1000)) : 0 };
+    if (t) opts.onThink?.(t, true, M.think.secs);
   }
   async function readStream() {
   while (true) {
@@ -5351,7 +5347,7 @@ async function streamChat(messages, onText, opts = {}) {
       try {
         const j = JSON.parse(data);
         if (j.error) throw new Error(errorText(j));
-        if (j.usage) lastUsage = { in: j.usage.prompt_tokens || 0, out: j.usage.completion_tokens || 0, cost: j.usage.cost };
+        if (j.usage) M.usage = { in: j.usage.prompt_tokens || 0, out: j.usage.completion_tokens || 0, cost: j.usage.cost };
         if (j.choices?.[0]?.finish_reason === 'length') cutOff = true;
         // the provider's own filter stopped it (Gemini: SAFETY, PROHIBITED_CONTENT…; others: content_filter)
         const fr = [j.choices?.[0]?.native_finish_reason, j.choices?.[0]?.finish_reason, j.promptFeedback?.blockReason, j.prompt_feedback?.block_reason].find(x => x && FILTER_RE.test(x));
@@ -5446,27 +5442,27 @@ async function aiTurn(s, hist, messages, bubble, into) {
   const dots = document.createElement('span'); dots.className = 'dots'; dots.innerHTML = '<i></i><i></i><i></i>'; bubble.append(dots);
   const fader = mode === 'fade' ? makeFader(bubble, () => { dots.remove(); follow(); }) : null;
   if (mode === 'none') bubble.classList.add('hold');
-  let reply;
+  let reply; const meta = {};
   try {
     reply = await streamChat(messages, r => {
       const v = visible(r).replace(/^\s+/, ''); // no leading space or blank line before the reply
       if (fader) return fader.set(v);
       setText(bubble, v); if (live && v) dots.remove(); follow();
-    }, { reply: true, keepPartial: true, onThink: (t, done, secs) => { setThink(bubble, t, done, secs); if (!bubble.classList.contains('hold')) dots.remove(); follow(); } });
+    }, { reply: true, keepPartial: true, meta, onThink: (t, done, secs) => { setThink(bubble, t, done, secs); if (!bubble.classList.contains('hold')) dots.remove(); follow(); } });
     if (fader) await fader.end(); // let the shown text catch up and finish fading
   } finally { // stopped or failed: what was written so far shows
     fader?.flush(); dots.remove();
     if (bubble.classList.contains('hold')) { bubble.classList.remove('hold'); follow(); }
   }
-  const dropped = lastDropped; // read now: later requests (pictures) reset it
+  const dropped = meta.dropped; // this request's own: other requests (pictures, tracker, Play) don't touch it
   let imgPrompt = tagPrompt(reply);
-  if (lastFilter && here()) addBubble('err', `Cut off by the provider's filter (${lastFilter}): what was written before that is kept. Try again, or long press › → Different proxy… to use another model.`);
+  if (meta.filter && here()) addBubble('err', `Cut off by the provider's filter (${meta.filter}): what was written before that is kept. Try again, or long press › → Different proxy… to use another model.`);
   let msg = { role: 'assistant', content: applyRules(visible(reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
-  if (lastUsage) { msg.usage = lastUsage; sent.usage = lastUsage; }
+  if (meta.usage) { msg.usage = meta.usage; sent.usage = meta.usage; }
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
   if (via) msg.via = via;
   if (vnote) msg.note = vnote;
-  if (lastThink.text) { msg.thinking = lastThink.text; msg.thinkSecs = lastThink.secs; }
+  if (meta.think?.text) { msg.thinking = meta.think.text; msg.thinkSecs = meta.think.secs; }
   setText(bubble, msg.content);
   if (into) { ensureAlts(into); into.alts.push({ content: msg.content, t: msg.t, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...(vnote ? { note: vnote } : {}), ...(msg.usage ? { usage: msg.usage } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
   else hist.push(msg);
@@ -5540,10 +5536,11 @@ async function attachImage(s, hist, msg, into, bubble, imgPrompt) {
     const prev = [...before].reverse().find(m => m.role === 'assistant' && m.img && m.img !== msg.img);
     const last = prev ? await idb.get(prev.img).catch(() => null) : null;
     const r = await peopleRefs(s, last, imgPrompt);
-    const src = await generateImage(imgPrompt, { list: r.list }, imagePrompt(s.chat, s.c, s.p), r.about);
+    const ref = { list: r.list, api: imgApi(s.chat) }; // the chat it's for, even if you open another meanwhile
+    const src = await generateImage(imgPrompt, ref, imagePrompt(s.chat, s.c, s.p), r.about);
     const id = 'img_' + uid();
     await idb.put(id, src).catch(() => {});
-    msg.img = id; msg.imgPrompt = imgPrompt; if (lastImageSent) msg.imgSent = lastImageSent; if (lastImageCost != null) msg.imgCost = lastImageCost;
+    msg.img = id; msg.imgPrompt = imgPrompt; if (ref.sent) msg.imgSent = ref.sent; if (ref.cost != null) msg.imgCost = ref.cost;
     if (into) selectAlt(into, into.sel);
     saveMsgs(s.chat, hist);
     showImage(fig, src); addFold(fig, msg);
@@ -5573,17 +5570,17 @@ async function continueReply(i) {
     const dots = document.createElement('span'); dots.className = 'dots'; dots.innerHTML = '<i></i><i></i><i></i>';
     if (mode !== 'slide') bubble.append(dots);
     const fader = mode === 'fade' ? makeFader(bubble, () => { dots.remove(); follow(); }, before) : null;
-    let out;
+    let out; const meta = {};
     try {
       out = await streamChat(messages, r => {
         if (fader) return fader.set(join(r));
         if (mode === 'slide') { setText(bubble, join(r)); follow(); }
-      });
+      }, { meta });
       if (fader) await fader.end();
     } finally { fader?.flush(); dots.remove(); }
     const full = applyRules(join(visible(out, true)).trimEnd(), s.chat, 'ai', 'both');
     m.content = full; if (m.alts) m.alts[m.sel || 0].content = full;
-    if (lastUsage) { m.usage = addUsage(m.usage, lastUsage); if (m.alts) m.alts[m.sel || 0].usage = m.usage; }
+    if (meta.usage) { m.usage = addUsage(m.usage, meta.usage); if (m.alts) m.alts[m.sel || 0].usage = m.usage; }
     saveMsgs(s.chat, hist);
   } catch (e) { if (!isAbort(e)) toast('Could not continue: ' + e.message); }
   finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
@@ -5998,8 +5995,9 @@ function openChat(id) {
   if (chat.jan && (chat.memory || '').trim() && chat.summarizedUpTo == null) { chat.summarizedUpTo = history.length; store.set('chats', chats); }
   shownFrom = Math.max(0, history.length - SHOW_MAX);
   step(`open chat (${history.length} messages)`);
+  openView('chat'); // first: the look below knows the chat is on top (also when it's opened from inside a Play session)
   applyLook();
-  toBottom = true; stickUntil = Date.now() + 2500; renderChatHead(); $('scroller').classList.add('settling'); render(); openView('chat'); settleScroll(id);
+  toBottom = true; stickUntil = Date.now() + 2500; renderChatHead(); $('scroller').classList.add('settling'); render(); settleScroll(id);
   for (const t of [80, 300, 700, 1300, 2200]) setTimeout(() => { if (stickNow() && cur?.chat.id === id) scrollDown(); }, t); syncTools(); applyChatBg();
   if (!history.length) startChat();
 }
@@ -6131,7 +6129,7 @@ function closeView(id) {
   if (id === 'chars') { openCharRow = null; gridOpen.clear(); afterSlide('chars', () => renderList('char')); }
   if (id === 'personas') { gridOpen.clear(); afterSlide('personas', () => renderList('persona')); }
   if (id === 'chat') { leaveChat(true); setAttached(null); setDoc(null); clearHelper(); hideSendMenu(); hidePlus(); $('anPanel').hidden = true; $('nvPanel').hidden = true; $('chat').classList.remove('nv-open'); setNarr(false);
-    afterSlide('chat', () => { $('chat').classList.remove('has-bg'); if (!cur) applyLook(); }); }
+    afterSlide('chat', () => { $('chat').classList.remove('has-bg'); if (!cur || playLookS) applyLook(); }); }
   if (id === 'settings') afterSlide('settings', () => applyLook());
   if (id === 'playRun') afterSlide('playRun', () => { if (pr.s && $('playRun').classList.contains('open')) return; playLookS = null; if (lookCtx === 'play') setLookCtx('global'); $('playRun').classList.remove('has-bg'); applyLook(); });
   if (id === 'chars' || id === 'personas') { endSelect(); closeSwipe(); }
@@ -13312,11 +13310,12 @@ async function playImage(s, t) {
       { role: 'user', content: BP('play.image')`The people in the story:\n${plWho}\n\nThe passage:\n${plPassage}\n\nDescribe a picture of the most striking moment in this passage, as a scene seen from the outside: who is there, what they do, how they look, what they wear, where it happens, the light and the mood.` },
     ], () => {}, { free: true, proxy: playProxy(s), gen: PLAY_GEN, signal: new AbortController().signal })).replace(TAG, '').trim();
     const r = await playRefs(s, prompt + '\n' + plPassage);
-    playImgFor = s; let src; try { src = await generateImage(prompt, { list: r.list }, imagePrompt({ imgStyle: s.imgStyle || '', imgPrompt: s.imgPrompt || '' }, { name: '' }, { name: plMe }), r.about); } finally { playImgFor = null; }
+    const ref = { list: r.list, api: imgApi(s) }; // this session's image proxy, whatever chat is open
+    const src = await generateImage(prompt, ref, imagePrompt({ imgStyle: s.imgStyle || '', imgPrompt: s.imgPrompt || '' }, { name: '' }, { name: plMe }), r.about);
     if (t.img) idb.del(t.img).catch(() => {});
     if (!plays.includes(s)) return;
     t.img = 'img_' + uid(); await idb.put(t.img, src).catch(() => {});
-    t.imgPrompt = prompt; if (lastImageSent) t.imgSent = lastImageSent; if (lastImageCost != null) t.imgCost = lastImageCost;
+    t.imgPrompt = prompt; if (ref.sent) t.imgSent = ref.sent; if (ref.cost != null) t.imgCost = ref.cost;
     playSave(s, false);
   } catch (e) { if (!isAbort(e)) toast('Could not create an image: ' + e.message); }
   finally { delete t.imgBusy; playRefreshTurn(s, t); }
@@ -13893,12 +13892,13 @@ async function playGo(kind) {
   let err = null;
   try {
     let out;
-    try { out = (await streamChat(messages, show, { free: G === PLAY_GEN, reply: true, proxy: playProxy(s), gen: G, signal: pr.ctl.signal })).trim(); if (fader) await fader.end(); }
+    const meta = {};
+    try { out = (await streamChat(messages, show, { free: G === PLAY_GEN, reply: true, proxy: playProxy(s), gen: G, signal: pr.ctl.signal, meta })).trim(); if (fader) await fader.end(); }
     finally { fader?.flush(); dots.remove(); el.classList.remove('hold'); }
     if (pr.s !== s && !playById(s.id)) return;
-    const sentAs = { messages, proxy: playProxy(s).name || 'Proxy', model: playProxy(s).model, usage: lastUsage, kind, preset: playPresetName(s), temperature: G.temperature };
-    if (base) { logSent(base, sentAs); if (lastUsage) base.usage = addUsage(base.usage, lastUsage); base.text = (base.text + (/^[\s.,;:!?…'"’”)]/.test(out) ? '' : ' ') + out).trim(); if (s.mode === 'adventure') { const { st } = playSplit(base.text); if (st.location || st.carrying) base.st = { ...base.st, ...st }; } }
-    else if (out) { const t = { r: 'ai', text: out, t: Date.now() }; if (s.mode === 'adventure') { const { st } = playSplit(out); if (st.location || st.carrying || st.options) t.st = { location: st.location ?? playState(s).location ?? '', carrying: st.carrying ?? playState(s).carrying ?? '', options: st.options || [] }; } logSent(t, sentAs); if (lastUsage) t.usage = lastUsage; s.turns.push(t); }
+    const sentAs = { messages, proxy: playProxy(s).name || 'Proxy', model: playProxy(s).model, usage: meta.usage, kind, preset: playPresetName(s), temperature: G.temperature };
+    if (base) { logSent(base, sentAs); if (meta.usage) base.usage = addUsage(base.usage, meta.usage); base.text = (base.text + (/^[\s.,;:!?…'"’”)]/.test(out) ? '' : ' ') + out).trim(); if (s.mode === 'adventure') { const { st } = playSplit(base.text); if (st.location || st.carrying) base.st = { ...base.st, ...st }; } }
+    else if (out) { const t = { r: 'ai', text: out, t: Date.now() }; if (s.mode === 'adventure') { const { st } = playSplit(out); if (st.location || st.carrying || st.options) t.st = { location: st.location ?? playState(s).location ?? '', carrying: st.carrying ?? playState(s).carrying ?? '', options: st.options || [] }; } logSent(t, sentAs); if (meta.usage) t.usage = meta.usage; s.turns.push(t); }
     playSave(s);
     if (s.mode === 'director' && out) setTimeout(() => playAfter(s), 0);
   } catch (e) { if (!isAbort(e)) err = e; }
