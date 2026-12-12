@@ -197,7 +197,9 @@
   /* in a one-to-one chat the messages stop 2px above the box; with the group's pictures (or an attachment) above it, the spacing stays as before */
   #toolsRow:has(> #grpBar:not([hidden]), > #trkPin:not([hidden]), #chipsRow > :not([hidden])) { padding: 6px 16px 4px; }
   /* the scene tracker's pin: left above the box, or at the end of a group's row of pictures; gold with a dot when the scene changed */
-  #prTools { max-width: 760px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 6px 16px 4px; display: flex; }
+  #prTools { max-width: 760px; width: 100%; box-sizing: border-box; margin: -46px auto 0; padding: 6px 16px 4px; display: flex; justify-content: flex-end; position: relative; z-index: 2; pointer-events: none; }
+  #prTools > * { pointer-events: auto; }
+  #playRun:has(#prTools:not([hidden])) #prLog { padding-bottom: 76px; }
   :is(#trkPin, #prTrkPin) { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; padding: 0; background: var(--field); border: 1px solid var(--line); color: var(--ink-soft); cursor: pointer; }
   #toolsRow:has(> #grpBar:not([hidden])) #trkPin { margin-left: auto; }
   :is(#trkPin, #prTrkPin).new { border-color: var(--accent); color: var(--accent-ink); }
