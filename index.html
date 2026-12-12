@@ -1887,7 +1887,7 @@
     <div class="gsec" data-g="proxy"><div class="line gsame"><span>Same as Settings</span><input type="checkbox" class="tgl"></div><div class="gbody"><div class="card" id="psPxBox"></div></div><div class="hint gnote"></div></div>
   </div>
   <div class="page-inner ps-pane" data-t="ctx" data-up="ai" data-title="Context" hidden><div class="card" style="margin-top:12px">
-    <label class="f" for="psCtx">Context size (tokens)</label><input id="psCtx" type="number" inputmode="numeric" min="2000" step="1000" placeholder="24000"></div></div>
+    <label class="f" for="psCtx">Context size (tokens)</label><input id="psCtx" type="number" inputmode="numeric" min="2000" step="1000" placeholder="No limit"></div></div>
   <div class="page-inner ps-pane" data-t="gen" data-up="ai" data-title="Generation" hidden><div class="card" id="psGen" style="margin-top:12px"></div></div>
   <div class="page-inner ps-pane" data-t="lay" data-up="ai" data-title="Prompt &amp; layout" hidden>
     <p class="group-title">Layout</p><div class="card"><div id="psLay"></div></div>
@@ -13277,7 +13277,7 @@ Writing:
   const wrap = t => { const plText = t.text; return adv ? BP('play.turn.2')`> ${plText}` : BP('play.turn.1')`DIRECTION: ${plText}`; };
   let turns = s.turns.map(t => ({ role: t.r === 'me' ? 'user' : 'assistant', content: t.r === 'me' ? wrap(t) : adv ? playSplit(t.text).body : t.text })); // the state goes along once, from the app (Current state)
   // the oldest turns go first when it's too long (the newest always stays)
-  const ctx = adv ? PLAY_CTX : parseInt(s.contextSize, 10) || PLAY_CTX, all = turns.length;
+  const ctx = adv ? PLAY_CTX : parseInt(s.contextSize, 10) || Infinity, all = turns.length;
   const fixed = tokCount(system) + head.reduce((n, m) => n + tokCount(m.content) + 4, 0) + after.reduce((n, m) => n + tokCount(m.t) + 4, 0) + deep.reduce((n, m) => n + tokCount(m.t) + 4, 0);
   const size = () => fixed + turns.reduce((n, m) => n + tokCount(m.content) + 4, 0);
   while (turns.length > 2 && size() > ctx) turns.shift();
@@ -13349,8 +13349,9 @@ async function playMemRun(s, auto = false) {
 function playMemDue(s) {
   if (!s.memAuto || s.memBusy) return false;
   const rest = s.turns.slice(Math.min(s.memUpTo || 0, s.turns.length));
-  if (s.memWhen === 'n') return rest.filter(t => t.r === 'ai').length >= Math.max(2, parseInt(s.memN, 10) || 10);
-  const ctx = parseInt(s.contextSize, 10) || PLAY_CTX, req = playMacros(s, false, () => playRequest(s, 'turn'));
+  const ctx = parseInt(s.contextSize, 10) || 0; // no context size: every few passages instead, like chats
+  if (s.memWhen === 'n' || !ctx) return rest.filter(t => t.r === 'ai').length >= Math.max(2, parseInt(s.memN, 10) || 10);
+  const req = playMacros(s, false, () => playRequest(s, 'turn'));
   return rest.length > 1 && req.reduce((n, m) => n + tokCount(m.content), 0) > ctx * 0.85;
 }
 
@@ -13678,7 +13679,7 @@ function psSync() {
   $('psVecV').textContent = s.vec ? 'on' : 'off';
   const px = playProxy(s), model = (px.model || '').split('/').pop(), pn = (px.name || '').trim();
   $('psPxV').textContent = (pn && (pn === px.model || pn === model) ? [pn] : [pn, model]).filter(Boolean).join(' · ') || 'none set';
-  $('psCtxV').textContent = `${k(parseInt(s.contextSize, 10) || PLAY_CTX)} tokens`;
+  $('psCtxV').textContent = parseInt(s.contextSize, 10) ? `${k(parseInt(s.contextSize, 10))} tokens` : 'no limit';
   $('psGenV').textContent = playPresetName(s);
   $('psLayV').textContent = playLayoutFor(s)?.name || 'Director';
   const ip = proxyFor('img', s);
@@ -13705,7 +13706,7 @@ function psSync() {
   $('psMemUndo').hidden = !s.memPrev || !!s.memBusy;
   $('psMemAuto').checked = !!s.memAuto;
   $('psMemWhenRow').hidden = $('psMemNRow').hidden = !s.memAuto; $('psMemWhen').value = s.memWhen || 'ctx';
-  if (s.memAuto && (s.memWhen || 'ctx') !== 'n') $('psMemNRow').hidden = true;
+  if (s.memAuto && (s.memWhen || 'ctx') !== 'n' && parseInt(s.contextSize, 10)) $('psMemNRow').hidden = true;
   if (document.activeElement !== $('psMemN')) $('psMemN').value = parseInt(s.memN, 10) || 10;
   $('psMemPxOn').checked = !!s.memPxOn; $('psMemPxRow').hidden = !s.memPxOn; fillMemProxy($('psMemPx'), playSideProxy(s, 'mem')?.id);
   // Tracker
