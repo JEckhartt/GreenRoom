@@ -197,11 +197,12 @@
   /* in a one-to-one chat the messages stop 2px above the box; with the group's pictures (or an attachment) above it, the spacing stays as before */
   #toolsRow:has(> #grpBar:not([hidden]), > #trkPin:not([hidden]), #chipsRow > :not([hidden])) { padding: 6px 16px 4px; }
   /* the scene tracker's pin: left above the box, or at the end of a group's row of pictures; gold with a dot when the scene changed */
-  #trkPin { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; padding: 0; background: var(--field); border: 1px solid var(--line); color: var(--ink-soft); cursor: pointer; }
+  #prTools { max-width: 760px; width: 100%; box-sizing: border-box; margin: 0 auto; padding: 6px 16px 4px; display: flex; }
+  :is(#trkPin, #prTrkPin) { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; padding: 0; background: var(--field); border: 1px solid var(--line); color: var(--ink-soft); cursor: pointer; }
   #toolsRow:has(> #grpBar:not([hidden])) #trkPin { margin-left: auto; }
-  #trkPin.new { border-color: var(--accent); color: var(--accent-ink); }
-  #trkPin.new::after { content: ''; position: absolute; top: 1px; right: 1px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-  #trkPin.live svg { animation: memblink 1.2s ease-in-out infinite; }
+  :is(#trkPin, #prTrkPin).new { border-color: var(--accent); color: var(--accent-ink); }
+  :is(#trkPin, #prTrkPin).new::after { content: ''; position: absolute; top: 1px; right: 1px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  :is(#trkPin, #prTrkPin).live svg { animation: memblink 1.2s ease-in-out infinite; }
   .trk-list { margin: 6px 0 4px; }
   .trk-row { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); cursor: text; }
   .trk-row:last-child { border-bottom: 0; }
@@ -1808,6 +1809,7 @@
   </div>
   <div id="prBar" hidden></div>
   <main id="prScroll"><div id="prLog"></div></main>
+  <div id="prTools" hidden><button type="button" id="prTrkPin" aria-label="Scene"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button></div>
   <form id="prForm"><div class="field"><textarea id="prIn" rows="1" enterkeyhint="enter" autocomplete="off" aria-label="Your turn"></textarea><button id="prGo" type="submit" aria-label="Send"><svg class="i-send" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg><svg class="i-stop" width="16" height="16" viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="2.5" fill="currentColor"/></svg></button></div></form>
 </section>
 
@@ -13359,6 +13361,55 @@ function playTrkText(s) {
   const L = playTrkLatest(s); if (!L) return '';
   return trkFields(s).filter(f => f.on !== false && L.trk.fields[f.name]?.trim()).map(f => `${f.name}: ${L.trk.fields[f.name].trim()}`).join('\n');
 }
+// Director: the scene pin above the box (like a chat's): gold with a dot when the scene changed since you looked
+function syncPlayTrkPin() {
+  const s = pr.s, on = !!s && s.mode === 'director' && !!s.trk;
+  $('prTools').hidden = !on; if (!on) return;
+  const L = playTrkLatest(s), b = $('prTrkPin');
+  b.classList.toggle('new', !!(L && L.trk.t > (s.trkSeen || 0)));
+  b.classList.toggle('live', !!s.trkBusy);
+}
+function openPlayTracker() {
+  const s = pr.s; if (!s) return;
+  const L = playTrkLatest(s);
+  if (L) { s.trkSeen = L.trk.t; playSave(s, false); syncPlayTrkPin(); }
+  showSheet('', [], true);
+  const o = $('sheetOpts'); o.innerHTML = '';
+  const wrap = document.createElement('div'); wrap.className = 'ms trk';
+  wrap.innerHTML = '<div class="trk-hd"><div class="ms-h">Scene</div><div class="ms-s"></div></div><div class="trk-list"></div><div class="ms-s ms-n"></div>';
+  const list = wrap.querySelector('.trk-list');
+  if (!L) {
+    wrap.querySelector('.ms-n').textContent = s.trkBusy ? 'Writing the scene…' : "No scene yet: it's written after the next passage.";
+    const b = document.createElement('div'); b.className = 'ms-b';
+    b.innerHTML = '<span></span><button class="btn primary" type="button">Update now</button>';
+    const go = b.querySelector('button'); go.hidden = !!s.trkBusy || pr.busy || !s.turns.some(x => x.r === 'ai');
+    go.onclick = () => { hideSheet(); playTrkRun(s, true); };
+    wrap.append(b); o.append(wrap); return;
+  }
+  const T = L.trk;
+  wrap.querySelector('.ms-s').textContent = `after the passage · ${hhmm(T.t)}`;
+  wrap.querySelector('.ms-n').textContent = (T.changed?.length ? 'New this turn in gold · ' : '') + 'tap a field to change it';
+  for (const f of trkFields(s).filter(f => f.on !== false && f.name?.trim())) {
+    const r = document.createElement('div'); r.className = 'trk-row';
+    const b = document.createElement('b'), v = document.createElement('span');
+    b.textContent = f.name;
+    v.innerHTML = trkValueHtml(T.fields[f.name] || '', T.was?.[f.name], T.changed?.includes(f.name)) || '<span style="opacity:.5">–</span>';
+    r.append(b, v); list.append(r);
+    r.onclick = () => {
+      if (r.querySelector('textarea')) return;
+      const ta = document.createElement('textarea'); ta.value = T.fields[f.name] || ''; ta.rows = 1;
+      const fit = () => { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; };
+      ta.oninput = () => {
+        T.fields = { ...T.fields, [f.name]: ta.value }; if (!ta.value.trim()) delete T.fields[f.name];
+        T.changed = (T.changed || []).filter(x => x !== f.name); playSave(s, false); fit();
+      };
+      v.replaceWith(ta); fit(); ta.focus();
+    };
+  }
+  o.append(wrap);
+}
+$('prTrkPin').onclick = () => { if ($('prTrkPin').dataset.long) return delete $('prTrkPin').dataset.long; openPlayTracker(); };
+holdToOpen($('prTrkPin'), () => { const s = pr.s; if (!s || pr.busy || s.trkBusy) return; showSheet('', [{ label: 'Update now', onClick: () => playTrkRun(s, true) }]); });
 async function playTrkRun(s, force = false) {
   if (!s.trk || s.trkBusy) return;
   let at = s.turns.length - 1; while (at >= 0 && s.turns[at].r !== 'ai') at--;
@@ -13370,7 +13421,7 @@ async function playTrkRun(s, force = false) {
   const plPeople = playPeople(s).map(playName).join(', ') || 'unknown';
   const plBefore = prev ? fields.map(f => `${f.name}: ${prev[f.name] || 'unknown'}`).join('\n') : '(nothing yet: work it out from the story)';
   const plStory = playTranscript(s.turns.slice(Math.max(0, at + 1 - trkDepth(s)), at + 1));
-  s.trkBusy = true; psSync();
+  s.trkBusy = true; psSync(); syncPlayTrkPin();
   try {
     const out = await streamChat([{ role: 'system', content: BPS('play.trk.system', 'You keep track of the current scene in an interactive story. You get the fields to track, the scene as it was, and the newest part of the story. Write the scene as it is now, after the last passage.\n\nRules:\n- Exactly one line per field, in the order given, as "Field: value". Nothing else.\n- Short values: a few words, at most one short sentence. Except fields marked "full list": list every item, comma-separated.\n- Change a value only when the story changed it. Otherwise repeat it exactly as it was.\n- Fields marked "per person": one entry for each person in the scene, as "Name: value; Name: value".\n- When the story doesn\'t say, make a sensible guess from what you know, or write "unknown".') },
       { role: 'user', content: BP('play.trk.ask')`Fields:\n${plFields}\n\nPeople: ${plPeople}\n\nThe scene as it was:\n${plBefore}\n\nThe newest part of the story:\n\n${plStory}\n\n---\n\nWrite the scene as it is now.` }],
@@ -13385,7 +13436,7 @@ async function playTrkRun(s, force = false) {
     }
     t.trk = { fields: F, changed, was, t: Date.now() }; playSave(s, false);
   } catch (e) { toast('Tracker update failed: ' + e.message); }
-  finally { delete s.trkBusy; psSync(); }
+  finally { delete s.trkBusy; psSync(); syncPlayTrkPin(); }
 }
 
 // ---------- Director: vector storage ----------
@@ -13613,6 +13664,7 @@ $('psBody').addEventListener('click', e => {
 });
 // the rows and the open page show the session as it is now
 function psSync() {
+  syncPlayTrkPin();
   const s = psS; if (!s) return;
   const mem = (s.memory || '').trim(), words = (mem.match(/\S+/g) || []).length;
   const k = n => n >= 1000 ? (Math.round(n / 100) / 10).toLocaleString() + 'k' : n.toLocaleString();
@@ -13854,6 +13906,7 @@ function playImportPreset(s, done) {
 const playShown = (s, text) => s.mode === 'adventure' ? playSplit(text).body : text;
 function renderPlayRun(toEnd = false) {
   const s = pr.s, log = $('prLog'), sc = $('prScroll'); if (!s) return;
+  syncPlayTrkPin();
   const atEnd = toEnd || sc.scrollHeight - sc.scrollTop - sc.clientHeight < 80;
   log.innerHTML = '';
   if (!s.turns.length && !pr.busy) {
