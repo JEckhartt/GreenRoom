@@ -1822,10 +1822,17 @@
     </details>
   </div>
   <div class="page-inner ps-pane" data-t="mem" data-up="story" data-title="Memory" hidden>
-    <div class="card" style="margin-top:12px">
+    <div class="card">
       <div class="tokbar" id="psMemBar"></div>
-      <textarea id="psMem" placeholder="What happened so far, in short. Written by Summarize, or by you."></textarea>
+      <details class="pitem fold" id="psMemFold"><summary><span class="pname" id="psMemSum">Memory text</span></summary>
+        <textarea id="psMem" placeholder="What happened so far, in short. Written by Summarize, or by you."></textarea>
+      </details>
       <div class="actions" style="align-items:center"><button class="btn primary" type="button" id="psSum" style="padding:10px 18px">Summarize</button><button class="btn" type="button" id="psMemUndo" hidden>Undo</button></div>
+      <details class="edf" id="psMemPromptFold">
+        <summary>Memory prompt</summary>
+        <textarea id="psMemPrompt" placeholder="e.g. Keep a compact record of the story so far: events, decisions, relationships, promises, secrets, places and names. Past tense, short."></textarea>
+        <div class="actions"><button class="btn" type="button" id="psMemPromptEx">Use the GreenRoom memory prompt</button></div>
+      </details>
     </div>
     <div class="group-title" style="padding:20px 2px 10px">Automatic</div>
     <div class="card">
@@ -1869,7 +1876,9 @@
     <button type="button" class="csrow" data-go="lay"><span class="cr-n">Prompt &amp; layout</span><span class="cr-v" id="psLayV"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button type="button" class="csrow" data-go="img"><span class="cr-n">Images</span><span class="cr-v" id="psImgV"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
-  <div class="page-inner ps-pane" data-t="px" data-up="ai" data-title="Proxy" hidden><div class="card" style="margin-top:12px"><div class="chips" id="psPx"></div></div></div>
+  <div class="page-inner ps-pane" data-t="px" data-up="ai" data-title="Proxy" hidden>
+    <div class="gsec" data-g="proxy"><div class="line gsame"><span>Same as Settings</span><input type="checkbox" class="tgl"></div><div class="gbody"><div class="card" id="psPxBox"></div></div><div class="hint gnote"></div></div>
+  </div>
   <div class="page-inner ps-pane" data-t="ctx" data-up="ai" data-title="Context" hidden><div class="card" style="margin-top:12px">
     <label class="f" for="psCtx">Context size (tokens)</label><input id="psCtx" type="number" inputmode="numeric" min="2000" step="1000" placeholder="24000"></div></div>
   <div class="page-inner ps-pane" data-t="gen" data-up="ai" data-title="Generation" hidden><div class="card" id="psGen" style="margin-top:12px"></div></div>
@@ -1879,8 +1888,8 @@
   <div class="page-inner ps-pane" data-t="img" data-up="ai" data-title="Images" hidden>
     <div class="card" style="margin-top:12px"><div class="line"><span>Images in this session</span><input type="checkbox" class="tgl" id="psImgOn"></div></div>
     <div id="psImgMore">
-      <div class="card cs-gap"><label class="f">Image proxy</label><div class="chips" id="psImgPx"></div></div>
-      <div class="card cs-gap"><label class="f">Style</label><div class="chips" id="psImgStyles"></div></div>
+      <div class="gsec cs-gap" data-g="img"><p class="group-title">Image proxy</p><div class="line gsame"><span>Same as Settings</span><input type="checkbox" class="tgl"></div><div class="gbody"><div class="card" id="psImgBox"></div></div><div class="hint gnote"></div></div>
+      <div class="card cs-gap"><label class="f">Style</label><div class="chips" id="psImgStyles"></div><div class="hint" id="psImgStyleAdds" style="margin-top:10px"></div></div>
       <div class="card cs-gap"><label class="f" for="psImgPrompt">Image prompt</label><textarea id="psImgPrompt" placeholder="e.g. Wide shot, moody light"></textarea></div>
       <div class="card cs-gap"><div class="line"><span>Make images automatically</span><input type="checkbox" class="tgl" id="psAutoPics"></div></div>
     </div>
@@ -8443,17 +8452,18 @@ async function exportLore(b) {
 }
 // Lorebook chips (character editor / chat settings): tap to link or unlink
 // Lorebooks in use here (tap one to take it off), the ones used everywhere, and + Add lorebook for the rest
-function loreChips(box, selected, onToggle) {
+function loreChips(box, selected, onToggle, play = false) {
   box.innerHTML = '';
   if (!lorebooks.length) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'No lorebooks yet. Create them on the title screen → Lorebooks.'; return box.append(h); }
+  const every = b => b.global && !play; // "everywhere" means every chat; a Play session only uses the ones it picks
   for (const b of lorebooks) {
-    if (!b.global && !selected.has(b.id)) continue;
+    if (!every(b) && !selected.has(b.id)) continue;
     const btn = document.createElement('button'); btn.type = 'button';
-    if (b.global) { btn.className = 'on global'; btn.textContent = `${b.name} (everywhere)`; btn.disabled = true; }
+    if (every(b)) { btn.className = 'on global'; btn.textContent = `${b.name} (everywhere)`; btn.disabled = true; }
     else { btn.className = 'on'; btn.textContent = `${b.name || 'Untitled'} ✕`; btn.setAttribute('aria-label', `Remove ${b.name || 'Untitled'}`); btn.onclick = () => onToggle(b.id); }
     box.append(btn);
   }
-  const free = lorebooks.filter(b => !b.global && !selected.has(b.id));
+  const free = lorebooks.filter(b => !every(b) && !selected.has(b.id));
   if (free.length) {
     const add = document.createElement('button'); add.type = 'button'; add.className = 'add'; add.textContent = '+ Add lorebook';
     add.onclick = () => showSheet('', free.map(b => ({ label: b.name || 'Untitled', onClick: () => onToggle(b.id) })));
@@ -9130,6 +9140,7 @@ function renderProxyBoxes() {
   renderProxyBox($('gProxyBox'), 'chat', 'global'); renderProxyBox($('gImgBox'), 'img', 'global');
   if (cur) { renderProxyBox($('cProxyBox'), 'chat', 'chat'); renderProxyBox($('cImgBox'), 'img', 'chat'); }
   renderPresetBox($('gPresetBox'), 'global'); if (cur) renderPresetBox($('cPresetBox'), 'chat');
+  if (psS && plays.includes(psS)) { renderProxyBox($('psPxBox'), 'chat', psS); renderProxyBox($('psImgBox'), 'img', psS); psSync(); }
 }
 // Presets: tap one to make it active; every field empty = the model's own default
 // Every setting: [key, label, step, placeholder, short explanation]
@@ -9379,10 +9390,10 @@ function providerPicker(body, pr) {
   }
 }
 function renderProxyBox(box, kind, scope) {
-  const list = proxyList(kind), k = proxyKey(kind), chat = scope === 'chat' ? cur?.chat : null;
+  const sess = typeof scope === 'object' ? scope : null, list = proxyList(kind), k = proxyKey(kind), chat = scope === 'chat' ? cur?.chat : sess;
   const selId = chat ? (list.some(x => x.id === chat[k]) ? chat[k] : '') : cfg[k];
-  const save = () => { saveCfg(); if (chat) store.set('chats', chats); };
-  const okey = id => scope + kind + id;
+  const save = () => { saveCfg(); if (sess) playSave(sess, false); else if (chat) store.set('chats', chats); };
+  const okey = id => (sess ? 'play' : scope) + kind + id;
   const select = id => { if (chat) chat[k] = id; else cfg[k] = id; for (const x of list) openProx.delete(okey(x.id)); openProx.add(okey(id)); save(); clearErrs(); renderProxyBoxes(); };
   const mkey = 'proxy-' + kind, moving = moveMode.has(mkey);
   const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...src, id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); select(pr.id); toast('Duplicated'); } },
@@ -9408,7 +9419,7 @@ function renderProxyBox(box, kind, scope) {
     d.append(sm, body); box.append(d);
   }
   if (moving) return moveDone(box, mkey, renderProxyBoxes);
-  if (chat && !selId && list.length) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Pick one for this chat.'; box.append(h); }
+  if (chat && !selId && list.length) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = `Pick one for this ${sess ? 'session' : 'chat'}.`; box.append(h); }
   const add = document.createElement('button'); add.type = 'button'; add.className = 'btn'; add.textContent = kind === 'img' ? '+ New image proxy' : '+ New proxy';
   add.onclick = () => { const pr = { id: uid(), name: `${kind === 'img' ? 'Image proxy' : 'Proxy'} ${list.length + 1}`, url: '', key: '', model: '' }; list.push(pr); select(pr.id); };
   const a = document.createElement('div'); a.className = 'actions'; a.append(add);
@@ -9562,15 +9573,17 @@ const IMG_STYLES = [
 const imgStyleList = () => [...IMG_STYLES, ...(cfg.imgStyles || []).map(x => ({ ...x, own: true }))];
 const imgStyleName = chat => chat && 'imgStyle' in chat ? chat.imgStyle : cfg.imgStyle || '';
 const imgStyleOf = chat => imgStyleList().find(x => x.name === imgStyleName(chat)) || null;
+const saveStyleOwner = o => plays.includes(o) ? playSave(o, false) : store.set('chats', chats);
 function renderImgStyles(box, adds, chat) {
-  const sel = imgStyleName(chat), set = name => { if (chat) { chat.imgStyle = name; store.set('chats', chats); } else { cfg.imgStyle = name; saveCfg(); } syncImgStyles(); };
+  if (chat && plays.includes(chat) && !('imgStyle' in chat)) chat.imgStyle = ''; // Play: no style unless picked
+  const sel = imgStyleName(chat), set = name => { if (chat) { chat.imgStyle = name; saveStyleOwner(chat); } else { cfg.imgStyle = name; saveCfg(); } syncImgStyles(); };
   box.innerHTML = '';
   const chip = (label, name, x) => {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.classList.toggle('on', sel === name);
     b.onclick = () => { if (b.dataset.long) return delete b.dataset.long; set(name); };
     if (x?.own) holdToOpen(b, () => showSheet('', [
       { label: 'Edit', onClick: () => setTimeout(() => editImgStyle(x), 250) },
-      { label: 'Delete', onClick: () => { if (!confirm(`Delete the style "${x.name}"?`)) return; cfg.imgStyles = cfg.imgStyles.filter(y => y.name !== x.name); if (cfg.imgStyle === x.name) cfg.imgStyle = ''; for (const c of chats) if (c.imgStyle === x.name) delete c.imgStyle; store.set('chats', chats); saveCfg(); syncImgStyles(); } }]));
+      { label: 'Delete', onClick: () => { if (!confirm(`Delete the style "${x.name}"?`)) return; cfg.imgStyles = cfg.imgStyles.filter(y => y.name !== x.name); if (cfg.imgStyle === x.name) cfg.imgStyle = ''; for (const c of chats) if (c.imgStyle === x.name) delete c.imgStyle; for (const s of plays) if (s.imgStyle === x.name) { s.imgStyle = ''; playSave(s, false); } store.set('chats', chats); saveCfg(); syncImgStyles(); } }]));
     box.append(b);
   };
   chip('None', '');
@@ -9583,13 +9596,14 @@ function editImgStyle(x, chat) {
   if (imgStyleList().some(y => y.name.toLowerCase() === name.toLowerCase() && y !== x && y.name !== x?.name)) return toast('There is a style with that name already');
   const add = prompt('The words it adds to every image (e.g. "neon noir, rain, purple and teal light")', x?.add || '')?.trim(); if (!add) return;
   const list = cfg.imgStyles || (cfg.imgStyles = []);
-  if (x) { const o = list.find(y => y.name === x.name); if (o) { if (cfg.imgStyle === o.name) cfg.imgStyle = name; for (const c of chats) if (c.imgStyle === o.name) c.imgStyle = name; o.name = name; o.add = add; } }
-  else { list.push({ name, add }); if (chat) chat.imgStyle = name; else cfg.imgStyle = name; }
+  if (x) { const o = list.find(y => y.name === x.name); if (o) { if (cfg.imgStyle === o.name) cfg.imgStyle = name; for (const c of chats) if (c.imgStyle === o.name) c.imgStyle = name; for (const s of plays) if (s.imgStyle === o.name) { s.imgStyle = name; playSave(s, false); } o.name = name; o.add = add; } }
+  else { list.push({ name, add }); if (chat) { chat.imgStyle = name; if (plays.includes(chat)) playSave(chat, false); } else cfg.imgStyle = name; }
   store.set('chats', chats); saveCfg(); syncImgStyles();
 }
 function syncImgStyles() {
   renderImgStyles($('gImgStyles'), $('gImgStyleAdds'), null);
   if (cur) renderImgStyles($('csImgStyles'), $('csImgStyleAdds'), cur.chat);
+  if (psS && plays.includes(psS)) psSync();
 }
 function syncImgPrompt() {
   if (!cur) return;
@@ -13219,6 +13233,7 @@ const playPeople = s => [playMe(s), ...playCast(s)].filter(Boolean);
 // ---------- Director: Memory ----------
 // Summarize writes what happened so far into the session's Memory (s.memory, up to turn s.memUpTo); Update adds what came after.
 // By itself (s.memAuto): every few passages, or when the story nearly fills the context. Undo puts back the version before.
+const PLAY_MEM_SYS = 'You keep the memory of an interactive story: a compact record of what has happened so far, so the author keeps continuity. Keep what matters later: events, decisions, relationships, promises, secrets, injuries, places, objects and the names of minor characters. Past tense, short paragraphs or a list. No commentary.';
 async function playMemRun(s, auto = false) {
   if (s.memBusy || !playReady(s)) return;
   const from = Math.min(s.memUpTo || 0, s.turns.length), rest = s.turns.slice(from); if (!rest.length) return;
@@ -13227,7 +13242,7 @@ async function playMemRun(s, auto = false) {
     : BP('play.memory.first')`The story so far:\n\n${plStory}\n\n---\n\nWrite the memory. Output the memory only.`;
   s.memBusy = true; psSync();
   try {
-    const out = (await streamChat([{ role: 'system', content: BPS('play.memory.system', 'You keep the memory of an interactive story: a compact record of what has happened so far, so the author keeps continuity. Keep what matters later: events, decisions, relationships, promises, secrets, injuries, places, objects and the names of minor characters. Past tense, short paragraphs or a list. No commentary.') }, { role: 'user', content: ask }],
+    const out = (await streamChat([{ role: 'system', content: s.memPrompt?.trim() || BPS('play.memory.system', PLAY_MEM_SYS) }, { role: 'user', content: ask }],
       () => {}, { free: true, proxy: playSideProxy(s, 'mem') || playProxy(s), gen: PLAY_GEN, signal: new AbortController().signal })).trim();
     if (!out) throw new Error('the reply was empty');
     s.memPrev = { text: s.memory || '', upTo: s.memUpTo || 0 };
@@ -13494,6 +13509,9 @@ function setPsTab(t) {
   if (t === 'look') playLookOpen(psS);
   if (t === 'gen') renderPresetBox($('psGen'), psS);
   if (t === 'lay') renderPlayLayoutBox($('psLay'), psS);
+  if (t === 'px') renderProxyBox($('psPxBox'), 'chat', psS);
+  if (t === 'img') renderProxyBox($('psImgBox'), 'img', psS);
+  if (t === 'mem') { $('psMemFold').open = false; $('psMemPromptFold').open = false; }
   psSync();
   $('psBody').scrollTop = 0;
   requestAnimationFrame(() => autosizeAll(pane));
@@ -13503,27 +13521,41 @@ $('psBody').addEventListener('click', e => {
   const r = e.target.closest('.csrow[data-go]'); if (!r || !psS) return;
   if (r.dataset.go === 'setup') openPlayNew(psS.mode, psS); else setPsTab(r.dataset.go);
 });
-const psChips = (box, items, on, tap) => $(box).replaceChildren(...items.map(([v, label]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (on(v)) b.className = 'on'; b.onclick = () => { tap(v); playSave(psS, false); psSync(); }; return b; }));
 // the rows and the open page show the session as it is now
 function psSync() {
   const s = psS; if (!s) return;
-  const mem = (s.memory || '').trim();
+  const mem = (s.memory || '').trim(), words = (mem.match(/\S+/g) || []).length;
+  const k = n => n >= 1000 ? (Math.round(n / 100) / 10).toLocaleString() + 'k' : n.toLocaleString();
   $('psSetupV').textContent = [PLAY_POV[s.pov || 'close'], PLAY_LEN[s.len || 'medium']].join(' · ');
-  $('psMemV').textContent = mem ? `${tokCount(mem).toLocaleString()} tokens${s.memAuto ? ' · auto' : ''}` : s.memAuto ? 'Empty · auto' : 'Empty';
-  $('psTrkV').textContent = s.trk ? 'On' : 'Off';
-  const lb = (s.lore || []).filter(id => lorebooks.some(l => l.id === id));
-  $('psLoreV').textContent = lb.length ? lb.length === 1 ? lorebooks.find(l => l.id === lb[0]).name || 'Lorebook' : `${lb.length} lorebooks` : 'None';
-  $('psVecV').textContent = s.vec ? 'On' : 'Off';
-  const px = playProxy(s);
-  $('psPxV').textContent = px.name || px.model || 'None';
-  $('psCtxV').textContent = `${(parseInt(s.contextSize, 10) || PLAY_CTX).toLocaleString()} tokens`;
+  $('psMemV').textContent = words ? `${words.toLocaleString()} words` : 'empty';
+  $('psTrkV').textContent = s.trk ? 'on' : 'off';
+  const lb = (s.lore || []).map(id => lorebooks.find(l => l.id === id)?.name).filter(Boolean);
+  $('psLoreV').textContent = lb.length ? lb.join(', ') : 'none';
+  $('psVecV').textContent = s.vec ? 'on' : 'off';
+  const px = playProxy(s), model = (px.model || '').split('/').pop(), pn = (px.name || '').trim();
+  $('psPxV').textContent = (pn && (pn === px.model || pn === model) ? [pn] : [pn, model]).filter(Boolean).join(' · ') || 'none set';
+  $('psCtxV').textContent = `${k(parseInt(s.contextSize, 10) || PLAY_CTX)} tokens`;
   $('psGenV').textContent = playPresetName(s);
   $('psLayV').textContent = playLayoutFor(s)?.name || 'Director';
-  $('psImgV').textContent = s.genImages === false ? 'Off' : s.autoPics ? 'Automatic' : 'On';
+  const ip = proxyFor('img', s);
+  $('psImgV').textContent = s.genImages === false ? 'off' : [ip.name || 'no image proxy', s.autoPics ? 'automatic' : 'on tap'].join(' · ');
+  // Same as Settings (Proxy, Image proxy): on = the session has none of its own and uses the one from Settings
+  for (const d of document.querySelectorAll('#playSet .gsec')) {
+    const own = !!s[GSECS[d.dataset.g][0]];
+    d.querySelector('.gsame input').checked = !own;
+    d.querySelector('.gbody').hidden = !own;
+    const n = d.querySelector('.gnote'); n.hidden = own || d.dataset.g === 'img'; n.textContent = 'Now: ' + gsum(d.dataset.g) + '. Turn it off to give this session its own.';
+  }
   // Memory
   const ta = $('psMem'); if (document.activeElement !== ta) { ta.value = s.memory || ''; autosize(ta); }
-  const rest = s.turns.length - Math.min(s.memUpTo || 0, s.turns.length);
-  $('psMemBar').textContent = mem ? `${tokCount(mem).toLocaleString()} tokens · ${rest ? `${rest} turn${rest === 1 ? '' : 's'} since the last update` : 'up to date'}` : `${s.turns.length} turn${s.turns.length === 1 ? '' : 's'} so far`;
+  $('psMemSum').textContent = words ? `Memory text · ${words.toLocaleString()} words` : 'Memory text · empty';
+  const mp = $('psMemPrompt'); if (document.activeElement !== mp) { mp.value = s.memPrompt || ''; autosize(mp); }
+  const from = Math.min(s.memUpTo || 0, s.turns.length), rest = s.turns.length - from;
+  const bar = $('psMemBar'); bar.innerHTML = '';
+  const a = document.createElement('span');
+  if (rest) { const b = document.createElement('b'); b.textContent = `≈ ${estTokens(playTranscript(s.turns.slice(from))).toLocaleString()} tokens`; a.append(b, ` not summarized yet (${rest} passage${rest === 1 ? '' : 's'})`); }
+  else a.textContent = 'Everything is summarized.';
+  bar.append(a);
   $('psSum').textContent = s.memBusy ? 'Writing…' : mem ? 'Update memory' : 'Summarize';
   $('psSum').disabled = !!s.memBusy || !rest;
   $('psMemUndo').hidden = !s.memPrev || !!s.memBusy;
@@ -13553,20 +13585,14 @@ function psSync() {
   if (document.activeElement !== $('psTrkN')) $('psTrkN').value = trkDepth(s);
   $('psTrkPxOn').checked = !!s.trkPxOn; $('psTrkPxRow').hidden = !s.trkPxOn; fillMemProxy($('psTrkPx'), playSideProxy(s, 'trk')?.id);
   // Lorebooks
-  $('psLore').replaceChildren(...lorebooks.map(l => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l.name || 'Lorebook'; if ((s.lore || []).includes(l.id)) b.className = 'on';
-    b.onclick = () => { s.lore = (s.lore || []).includes(l.id) ? s.lore.filter(x => x !== l.id) : [...(s.lore || []), l.id]; playSave(s, false); psSync(); }; return b; }));
-  if (!lorebooks.length) { const h = document.createElement('div'); h.className = 'hint'; h.style.margin = '0'; h.textContent = 'No lorebooks yet.'; $('psLore').append(h); }
+  loreChips($('psLore'), new Set(s.lore || []), id => { s.lore = (s.lore || []).includes(id) ? s.lore.filter(x => x !== id) : [...(s.lore || []), id]; playSave(s, false); psSync(); }, true);
   // Vector storage
   $('psVec').checked = !!s.vec; psVecState(s);
-  // AI: proxy and context
-  psChips('psPx', proxyList('chat').filter(x => x.url && x.model).map(x => [x.id, x.name || x.model]), id => px.id === id, id => { s.proxyId = id; });
+  // AI: context (the proxies are drawn when their page opens)
   if (document.activeElement !== $('psCtx')) $('psCtx').value = s.contextSize || '';
   // Images
   $('psImgOn').checked = s.genImages !== false; $('psImgMore').hidden = s.genImages === false;
-  const ip = proxyFor('img', s);
-  psChips('psImgPx', proxyList('img').filter(x => x.url && x.model).map(x => [x.id, x.name || x.model]), id => ip.id === id, id => { s.imgProxyId = id; });
-  if (!$('psImgPx').children.length) { const h = document.createElement('div'); h.className = 'hint'; h.style.margin = '0'; h.textContent = 'No image proxy yet (Settings → Images).'; $('psImgPx').append(h); }
-  psChips('psImgStyles', [['', 'None'], ...imgStyleList().map(x => [x.name, x.name])], v => (s.imgStyle || '') === v, v => { s.imgStyle = v; });
+  renderImgStyles($('psImgStyles'), $('psImgStyleAdds'), s);
   if (document.activeElement !== $('psImgPrompt')) { $('psImgPrompt').value = s.imgPrompt || ''; autosize($('psImgPrompt')); }
   $('psAutoPics').checked = !!s.autoPics;
 }
@@ -13591,6 +13617,16 @@ const psSet = (fn, redraw = true) => () => { if (!psS) return; fn(psS); playSave
 $('psMem').oninput = psSet(s => { s.memory = $('psMem').value; autosize($('psMem')); }, false);
 $('psMem').onchange = psSet(() => {});
 $('psSum').onclick = () => psS && playMemRun(psS);
+$('psMemPrompt').oninput = psSet(s => { const v = $('psMemPrompt').value; if (v.trim()) s.memPrompt = v; else delete s.memPrompt; autosize($('psMemPrompt')); }, false);
+$('psMemPromptEx').onclick = () => {
+  if ($('psMemPrompt').value.trim() && !confirm('Replace your memory prompt with the GreenRoom one?')) return;
+  $('psMemPrompt').value = BPS('play.memory.system', PLAY_MEM_SYS); $('psMemPrompt').dispatchEvent(new Event('input'));
+};
+for (const d of document.querySelectorAll('#playSet .gsec')) d.querySelector('.gsame input').onchange = e => {
+  const s = psS; if (!s) return; const [key, def] = GSECS[d.dataset.g];
+  if (e.target.checked) delete s[key]; else s[key] = def() || proxyList(d.dataset.g === 'img' ? 'img' : 'chat')[0]?.id || '';
+  playSave(s, false); renderProxyBoxes();
+};
 $('psMemUndo').onclick = psSet(s => { if (!s.memPrev) return; s.memory = s.memPrev.text; s.memUpTo = s.memPrev.upTo; delete s.memPrev; });
 $('psMemAuto').onchange = psSet(s => { s.memAuto = $('psMemAuto').checked; });
 $('psMemWhen').onchange = psSet(s => { s.memWhen = $('psMemWhen').value; });
