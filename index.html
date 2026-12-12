@@ -10450,7 +10450,7 @@ function initFolds() {
 // Settings, Chat settings and Built-in prompts: one fold open at a time. Opening one (a section, a prompt, a proxy, a
 // preset's row, a layout block…) closes every other open fold on that screen, except the ones it sits in; the heading
 // you tapped stays where it was on the screen
-const FOLD_VIEWS = ['settings', 'chatset', 'builtins'];
+const FOLD_VIEWS = ['settings', 'chatset', 'playSet', 'builtins'];
 document.addEventListener('toggle', e => {
   const d = e.target;
   if (!(d instanceof HTMLDetailsElement) || !d.open) return;
@@ -10463,7 +10463,7 @@ document.addEventListener('toggle', e => {
 // Back on Home: every fold on those screens closes, and the lists forget which item was open
 function foldSettings() {
   for (const id of FOLD_VIEWS) for (const o of $(id).querySelectorAll('details[open]')) o.open = false;
-  openPrompts.clear(); openProx.clear(); openBlocks.clear();
+  openPrompts.clear(); openProx.clear(); openBlocks.clear(); openPlayBlocks.clear();
 }
 
 $('bkExport').onclick = exportBackup;
@@ -10859,7 +10859,7 @@ $('chatSearch').addEventListener('input', () => {
     if (e.touches.length !== 1 || lb.classList.contains('open') || $('sheet').classList.contains('open')) return;
     const t = e.touches[0]; if (t.clientX > 28) return;
     v = topView(); if (!v) return;
-    el = v.id === 'chatset' && csPane(csTab)?.dataset.up != null ? csPane(csTab) : v.id === 'settings' && stPage !== 'main' ? stPane(stPage) : v; // a (Chat) settings page: only the page slides
+    el = v.id === 'chatset' && csPane(csTab)?.dataset.up != null ? csPane(csTab) : v.id === 'playSet' && psPane(psTab)?.dataset.up != null ? psPane(psTab) : v.id === 'settings' && stPage !== 'main' ? stPane(stPage) : v; // a (Chat) settings page: only the page slides
     x0 = t.clientX; y0 = t.clientY; dx = 0; t0 = Date.now(); active = false;
   }, { passive: true });
   document.addEventListener('touchmove', e => {
