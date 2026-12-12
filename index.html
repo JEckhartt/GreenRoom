@@ -5949,6 +5949,7 @@ async function writeOpening() {
 const lastText = h => (h.at(-1)?.content || '').slice(0, 200);
 // quiet: a change that isn't a new message (fold, pin, edit, swipe…) keeps the chat's time and place in the list
 function saveMsgs(chat, hist, quiet = false) {
+  if (!chats.some(x => x.id === chat.id)) return; // deleted while a memory, tracker or picture was still running
   msgSet(chat.id, hist);
   if (!quiet) chat.updated = Date.now();
   chat.preview = lastText(hist); chat.count = hist.length;
@@ -9229,7 +9230,7 @@ function renderPresetBox(box, scope) {
     box.append(row);
   }
   if (!sess) { const n = document.createElement('div'); n.className = 'hint'; n.style.marginTop = '10px'; n.textContent = (chat ? 'Presets are shared with Settings and other chats. ' : '') + 'Long press a preset to duplicate it.'; box.append(n); }
-  if (!locked && (list.length > 1 || sess)) {
+  if (!locked && list.length > 1) {
     const acts = document.createElement('div'); acts.className = 'actions';
     const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Delete this preset';
     del.onclick = () => {
@@ -13034,6 +13035,7 @@ const playLayoutFor = s => playLayouts().find(l => l.id === s.layoutId) || null;
 let plays = [];
 const playById = id => plays.find(x => x.id === id);
 function playSave(s, touch = true) {
+  if (!plays.includes(s)) return; // deleted while a picture, memory or index update was still running: it stays deleted
   if (touch) s.updated = Date.now();
   idb.put('play.' + s.id, s).catch(e => { dbg('error', 'Saving a Play session failed: ' + (e?.message || e)); toast('The session could not be saved'); });
 }
@@ -13300,7 +13302,7 @@ const playImgOn = s => s.genImages !== false && imageProxyOk(s);
 async function playImage(s, t) {
   if (!playImgOn(s)) return toast(s.genImages === false ? 'Images are off in this session (Session settings → AI → Images)' : 'No image proxy is set up (Settings → Images)');
   if (t.imgBusy) return;
-  t.imgBusy = true; if (pr.s === s) renderPlayRun();
+  t.imgBusy = true; playRefreshTurn(s, t);
   try {
     const me = playMe(s), plMe = me ? playName(me) : '';
     const plWho = playPeople(s).map(x => `${playName(x)}: ${playAbout(x, plMe) || '(nothing written)'}`).join('\n\n');
@@ -13312,11 +13314,12 @@ async function playImage(s, t) {
     const r = await playRefs(s, prompt + '\n' + plPassage);
     playImgFor = s; let src; try { src = await generateImage(prompt, { list: r.list }, imagePrompt({ imgStyle: s.imgStyle || '', imgPrompt: s.imgPrompt || '' }, { name: '' }, { name: plMe }), r.about); } finally { playImgFor = null; }
     if (t.img) idb.del(t.img).catch(() => {});
+    if (!plays.includes(s)) return;
     t.img = 'img_' + uid(); await idb.put(t.img, src).catch(() => {});
     t.imgPrompt = prompt; if (lastImageSent) t.imgSent = lastImageSent; if (lastImageCost != null) t.imgCost = lastImageCost;
     playSave(s, false);
   } catch (e) { if (!isAbort(e)) toast('Could not create an image: ' + e.message); }
-  finally { delete t.imgBusy; if (pr.s === s) renderPlayRun(); }
+  finally { delete t.imgBusy; playRefreshTurn(s, t); }
 }
 
 // ---------- The Play screen: every session, newest first ----------
@@ -13748,6 +13751,18 @@ function playFig(t) {
   idb.get(t.img).then(src => { if (src) { im.src = src; im.onclick = e => { e.stopPropagation(); openLightbox(src); }; } else f.remove(); }).catch(() => f.remove());
   return f;
 }
+// one passage drawn again in place (its picture came or went), without touching a passage being written
+function playRefreshTurn(s, t) {
+  if (pr.s !== s) return; const i = s.turns.indexOf(t); if (i < 0) return;
+  const old = $('prLog').querySelector(`.pr-ai[data-i="${i}"]:not(.writing)`); if (old) old.replaceWith(playTurnEl(s, t, i));
+}
+// Memory goes back when passages it covers go or change (Retry, Undo, Delete from here, Edit): to the version before,
+// when that one still fits; otherwise it stays, covering what's before the change
+function playMemTrim(s, from = s.turns.length) {
+  if ((s.memUpTo || 0) <= from) return;
+  if (s.memPrev && s.memPrev.upTo <= from) { s.memory = s.memPrev.text; s.memUpTo = s.memPrev.upTo; delete s.memPrev; }
+  else s.memUpTo = from;
+}
 // pictures of passages that go (Retry, Undo, Delete from here, the whole session)
 const playDropImgs = turns => { for (const t of turns) if (t.img) idb.del(t.img).catch(() => {}); };
 function playBar() {
@@ -13782,6 +13797,7 @@ function playUndo() {
   const k = s.turns.map(t => t.r).lastIndexOf('me');
   playDropImgs(s.turns.slice(Math.max(0, k)));
   if (k < 0) { s.turns = []; } else { const mine = s.turns[k].text; s.turns = s.turns.slice(0, k); if (!$('prIn').value.trim()) { $('prIn').value = mine; fitPlayIn(); } }
+  playMemTrim(s);
   playSave(s); renderPlayRun(true);
 }
 function playTurnMenu(i) {
@@ -13792,7 +13808,7 @@ function playTurnMenu(i) {
     ...(t.r === 'ai' && s.mode === 'director' && s.genImages !== false ? t.img ? [{ label: 'New image', onClick: () => playImage(s, t) }, { label: 'Delete image', onClick: () => { idb.del(t.img).catch(() => {}); delete t.img; delete t.imgPrompt; playSave(s, false); renderPlayRun(); } }]
       : [{ label: 'Generate image', onClick: () => playImage(s, t) }] : []),
     ...(t.r === 'ai' ? [{ label: 'What was sent', onClick: () => playSent(i) }] : []),
-    { label: 'Delete from here', onClick: () => { if (!confirm(i ? 'Delete this and everything after it?' : 'Delete the whole story so far?')) return; playDropImgs(s.turns.slice(i)); s.turns = s.turns.slice(0, i); playSave(s); renderPlayRun(true); } },
+    { label: 'Delete from here', onClick: () => { if (!confirm(i ? 'Delete this and everything after it?' : 'Delete the whole story so far?')) return; playDropImgs(s.turns.slice(i)); s.turns = s.turns.slice(0, i); playMemTrim(s); playSave(s); renderPlayRun(true); } },
   ]);
 }
 // What was sent for a passage: the exact request when it was written since the app was opened (the last one, for a passage
@@ -13828,11 +13844,11 @@ function playEdit(i) {
   const wrap = document.createElement('div'); wrap.className = 'ms';
   wrap.innerHTML = '<div class="ms-h"></div><textarea class="ms-box" aria-label="Text"></textarea><div class="ms-b"><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Save</button></div>';
   wrap.querySelector('.ms-h').textContent = t.r === 'me' ? (s.mode === 'adventure' ? 'Edit command' : 'Edit direction') : 'Edit passage';
-  const ta = wrap.querySelector('textarea'); ta.value = t.r === 'me' ? t.text : playShown(s, t.text);
+  const ta = wrap.querySelector('textarea'); ta.value = t.r === 'me' ? t.text : playShown(s, t.text); const was = ta.value.trim();
   const [cancel, save] = wrap.querySelectorAll('.ms-b button');
   ta.oninput = () => { save.disabled = !ta.value.trim(); };
   cancel.onclick = () => hideSheet();
-  save.onclick = () => { const v = ta.value.trim(); if (!v) return; hideSheet(); t.text = v; playSave(s); renderPlayRun(); }; // the state of a passage stays as it was
+  save.onclick = () => { const v = ta.value.trim(); if (!v) return; hideSheet(); if (v !== was) playMemTrim(s, i); t.text = v; playSave(s); renderPlayRun(); }; // the state of a passage stays as it was
   o.append(wrap);
   ta.style.height = Math.min(innerHeight * 0.46, Math.max(120, ta.scrollHeight + 4)) + 'px';
 }
@@ -13845,7 +13861,7 @@ function playSend(text) {
 // Writes: 'turn' (a reply to your newest turn), 'open', 'retry' (the newest passage again), 'continue' (more of it)
 async function playGo(kind) {
   const s = pr.s; if (!s || pr.busy || !playReady(s)) return;
-  if (kind === 'retry') { if (s.turns.at(-1)?.r !== 'ai') return; playDropImgs([s.turns.pop()]); kind = s.turns.length ? 'turn' : 'open'; }
+  if (kind === 'retry') { if (s.turns.at(-1)?.r !== 'ai') return; playDropImgs([s.turns.pop()]); playMemTrim(s); kind = s.turns.length ? 'turn' : 'open'; }
   if (kind === 'turn' && s.turns.at(-1)?.r !== 'me') return;
   const base = kind === 'continue' ? s.turns.at(-1) : null;
   if (kind === 'continue' && base?.r !== 'ai') return;
@@ -13926,8 +13942,10 @@ $('prForm').onsubmit = e => {
 $('prIn').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); $('prForm').requestSubmit(); } });
 
 // Loading; sessions from the first build of Play lived among the chats, and move over once
+// work in progress is never true after a restart (a session saved while Memory, the Tracker or a picture was being written)
+function playClearBusy(s) { delete s.memBusy; delete s.trkBusy; delete s.vecBusy; for (const t of s.turns || []) delete t.imgBusy; }
 async function playLoad() {
-  try { for (const k of await idb.keys()) if (typeof k === 'string' && k.startsWith('play.')) { const s = await idb.get(k); if (s?.id && !playById(s.id)) plays.push(s); } }
+  try { for (const k of await idb.keys()) if (typeof k === 'string' && k.startsWith('play.')) { const s = await idb.get(k); if (s?.id && !playById(s.id)) { playClearBusy(s); plays.push(s); } } }
   catch (e) { dbg('error', 'Loading Play sessions failed: ' + (e?.message || e)); }
   for (const ch of chats.filter(x => x.play)) {
     const P = ch.play, s = { id: ch.id, mode: PLAY_MODES[P.mode] ? P.mode : 'director', title: ch.title || 'Untitled', premise: P.premise || '', cast: P.cast || [],
@@ -14294,12 +14312,14 @@ async function vecIndex(chat, c, p, hist, onProgress) {
   for (let i = 0; i < missing.length; i += 64) {
     const part = missing.slice(i, i + 64), vs = await vecEmbed(part.map(u => u.text));
     part.forEach((u, k) => { idx.v[u.key] = vecPack(vs[k]); });
+    if (vecGone(chat.id)) return { units, idx }; // the chat or session was deleted meanwhile: nothing is stored for it
     await idb.put('vec_' + chat.id, idx);
     onProgress?.(units.length - missing.length + Math.min(missing.length, i + 64), units.length);
   }
-  if (missing.length) await idb.put('vec_' + chat.id, idx);
+  if (missing.length && !vecGone(chat.id)) await idb.put('vec_' + chat.id, idx);
   return { units, idx };
 }
+const vecGone = id => String(id).startsWith('play_') ? !plays.some(x => 'play_' + x.id === id) : !chats.some(x => x.id === id);
 // How far a chat's index is: indexed / total exchanges (for the current embedding model)
 async function vecStatus(chat, c, p, hist) {
   const units = vecUnits(hist, c, p), idx = await idb.get('vec_' + chat.id).catch(() => null);
