@@ -751,6 +751,7 @@
   #reader.scroll .rd-flow h2 { margin-top: 2.4em; }
   #reader.scroll .rd-flow .rd-cover { height: 70vh; }
   .rd-bottom { display: flex; flex-direction: column; gap: 6px; padding: 6px 18px max(10px, env(safe-area-inset-bottom)); font-size: 12px; color: var(--rd-soft); transition: opacity .25s; text-align: center; }
+  #rdWhere:empty::before { content: '\200b'; } /* the bar is as high before its text is there: pages are counted with the final page height */
   .rd-bar { height: 2px; background: color-mix(in srgb, var(--rd-soft) 30%, transparent); border-radius: 2px; overflow: hidden; }
   .rd-bar i { display: block; height: 100%; width: 0; background: var(--rd-soft); }
   #reader.chromeless .rd-top, #reader.chromeless .rd-bottom { opacity: 0; pointer-events: none; }
@@ -12742,11 +12743,10 @@ function applyReader(at = null) {
       rd.page = Math.min(rd.pages - 1, Math.round(frac * (rd.pages - 1)));
       rdGo(rd.page, false);
       requestAnimationFrame(() => { flow.style.transition = ''; });
-      bkPump();
     });
   } else {
     flow.style.columnWidth = flow.style.columnGap = ''; flow.style.transform = '';
-    requestAnimationFrame(() => { stage.scrollTop = frac * (stage.scrollHeight - stage.clientHeight); rdWhere(); bkPump(); });
+    requestAnimationFrame(() => { stage.scrollTop = frac * (stage.scrollHeight - stage.clientHeight); rdWhere(); bkTurn(); });
   }
   if (rd.kind === 'book') bkLangChips();
   for (const [box, list, key] of [[$('rdFonts'), RD_FONTS, 'font'], [$('rdThemes'), RD_THEMES, 'theme'], [$('rdModes'), [['pages', 'Pages'], ['scroll', 'Scroll']], 'mode']]) {
@@ -12759,7 +12759,7 @@ function rdGo(n, anim = true) {
   const flow = $('rdFlow'); if (!anim) flow.style.transition = 'none';
   flow.style.transform = `translateX(${-rd.page * rd.W}px)`;
   if (!anim) requestAnimationFrame(() => { flow.style.transition = ''; });
-  rdWhere(); if (anim) bkPump();
+  rdWhere(); bkTurn();
 }
 function rdWhere() {
   const frac = rdFrac(); $('rdFill').style.width = (frac * 100).toFixed(1) + '%';
@@ -12788,7 +12788,7 @@ function rdWhere() {
     $('reader').classList.toggle('chromeless');
   });
   let scT = 0;
-  stage.addEventListener('scroll', () => { if (rdPrefs.mode !== 'scroll') return; rdWhere(); clearTimeout(scT); scT = setTimeout(bkPump, 400); }, { passive: true });
+  stage.addEventListener('scroll', () => { if (rdPrefs.mode !== 'scroll') return; rdWhere(); clearTimeout(scT); scT = setTimeout(bkTurn, 400); }, { passive: true });
   addEventListener('resize', () => { if ($('reader').classList.contains('open')) applyReader(); });
 })();
 $('sbMore').onclick = () => {
@@ -12944,8 +12944,18 @@ function deleteLibBook(b) {
   libCovers.delete(b.id); renderLibrary(); renderHome();
 }
 // Reading a book: the Stories reader, with the text made into lines that fit the page and a translation under each
-const bk = { busy: false, ctl: null, tried: new Set(), warned: false };
-function bkStop() { bk.ctl?.abort(); bk.ctl = null; bk.busy = false; }
+const bk = { busy: false, ctl: null, tried: new Set(), warned: false, asked: new Set() };
+function bkStop() { bk.ctl?.abort(); bk.ctl = null; bk.busy = false; bk.asked = new Set(); }
+// The page you're on (opening the book, a tap, a swipe, Contents): its missing lines are asked for now; lines that
+// failed or came back empty are asked again, and a request for a page you've left is cancelled so it can't hold this one up
+function bkTurn() {
+  if (rd.kind !== 'book' || rd.bkKey !== bkKey() || !$('reader').classList.contains('open')) return;
+  bkShow(0); bkShow(1);
+  const here = bkPageLines(0).map(i => rd.lines[i].t).filter(t => !Object.hasOwn(rd.tr, t) || !rd.tr[t]);
+  for (const t of here) bk.tried.delete(t);
+  if (bk.busy && here.some(t => !bk.asked.has(t))) { dbg('info', 'Library: page changed, the running translation is cancelled'); bkStop(); }
+  bkPump();
+}
 async function openLibBook(id) {
   const b = books.find(x => x.id === id); if (!b) return;
   const body = await idb.get('book_' + id).catch(() => null); if (!body?.chapters?.length) return toast('This book could not be opened');
@@ -13026,8 +13036,11 @@ async function bkPump() {
   let txt = '', prev = null;
   idx.forEach((i, n) => { const l = L[i]; if (prev && (l.ci !== prev.ci || l.pi !== prev.pi)) txt += '\n'; txt += `${n + 1}. ${l.t}\n`; prev = l; });
   const ctx = L.slice(Math.max(0, idx[0] - 4), idx[0]).map(l => l.t).join('\n');
-  const ctl = new AbortController(); bk.ctl = ctl; bk.busy = true;
-  const got = new Set(), W = bkWidth() - 2;
+  const ctl = new AbortController(); bk.ctl = ctl; bk.busy = true; bk.asked = new Set(idx.map(i => L[i].t));
+  const got = new Set(), W = bkWidth() - 2, t0 = Date.now(), where = rdPrefs.mode === 'pages' ? `page ${rd.page + 1}` : `${Math.round(rdFrac() * 100)}%`;
+  // nothing arriving for 30 seconds (the app was paused, the connection dropped): stop waiting
+  let last = Date.now(), stalled = false;
+  const dog = setInterval(() => { if (Date.now() - last > 30000) { stalled = true; ctl.abort(); } }, 5000);
   const put = (n, text) => {
     const i = idx[n - 1]; if (i == null || got.has(n) || !text) return; got.add(n);
     const l = L[i]; tr[l.t] = text;
@@ -13043,15 +13056,23 @@ async function bkPump() {
 The page is split into numbered lines, exactly as they appear on the reader's screen; a sentence often runs over several lines, and a blank line separates paragraphs. Write one line for every numbered line, starting with the same number: the ${lang} for what that line says. Your lines are shown right under the original ones, so keep each one to its own line's words and keep the order of the ideas close to the original, while your lines read in order still give a natural, correct ${lang} translation. Keep names as they are. Output only the numbered lines.${ctx ? BP('library.translate/2')`\n\nThe text just before this page (for context only; don't translate it):\n${ctx}` : ''}
 
 ${txt}` },
-    ], o => take(o, false), { chat: { proxyId: pr.id }, free: true, signal: ctl.signal });
+    ], o => { last = Date.now(); take(o, false); }, { chat: { proxyId: pr.id }, free: true, signal: ctl.signal });
     take(out, true); ok = true;
+    dbg('info', `Library: ${where}, ${idx.length} lines asked, ${got.size} translated, ${((Date.now() - t0) / 1000).toFixed(1)} s (${pr.model})`);
   } catch (e) {
-    if (e?.name !== 'AbortError') { dbg('error', 'Translating: ' + (e?.message || e)); toast('Translating failed: ' + errText(e)); }
+    if (stalled) dbg('warn', `Library: ${where}, nothing came for 30 s, stopped after ${got.size} of ${idx.length} lines`);
+    else if (e?.name !== 'AbortError') { dbg('error', `Library: ${where}, translating failed after ${got.size} of ${idx.length} lines: ${e?.message || e}`); toast('Translating failed: ' + errText(e)); }
   } finally {
-    if (ok) for (const i of idx) bk.tried.add(L[i].t); // a line the AI skipped isn't asked again until the book is opened again
+    clearInterval(dog);
+    if (ok) for (const i of idx) bk.tried.add(L[i].t); // a line the AI skipped is asked again when you come back to its page
     if (got.size) idb.put(`btr_${b.id}_${b.lang}`, tr).catch(e => dbg('error', 'Saving translations: ' + errText(e)));
-    if (bk.ctl === ctl) { bk.ctl = null; bk.busy = false; if (ok) setTimeout(bkPump, 0); }
+    if (bk.ctl === ctl) { bk.ctl = null; bk.busy = false; bk.asked = new Set(); if (ok) { if (rd.bkKey === key) { bkShow(0); bkShow(1); } setTimeout(bkPump, 0); } }
   }
+}
+// lines on a page that are the same as a line translated elsewhere ("Yes.") get that translation
+function bkShow(off) {
+  const W = bkWidth() - 2;
+  for (const i of bkPageLines(off)) { const l = rd.lines[i], t = rd.tr[l.t], el = l.el.lastElementChild; if (t && Object.hasOwn(rd.tr, l.t) && !el.textContent) el.innerHTML = bkFit(t, l.tCss, W); }
 }
 function bkLangChips() {
   $('rdLangs').replaceChildren(...LIB_LANGS.map(([l, n]) => {
