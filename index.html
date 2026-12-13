@@ -763,7 +763,7 @@
   .rd-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 0; }
   .rd-row[hidden] + .rd-row { border-top: 0; }
   /* Library: a book with each line's translation right under it */
-  .lib-proxy { margin-bottom: 22px; }
+  .lib-proxy { margin: 0 0 22px; border-top: 1px solid var(--line); }
   #reader.book .rd-flow { text-align: left; -webkit-hyphens: none; hyphens: none; }
   .bk-ch + .bk-ch { break-before: column; -webkit-column-break-before: always; }
   #reader.scroll .bk-ch + .bk-ch { margin-top: 2.4em; }
@@ -1444,10 +1444,10 @@
   details.sec > summary > .gt { flex: 1; }
   .gsec .gnote { margin: 0 4px; }
   /* Chat settings: one row per setting with what it's set to now; a tap opens its page */
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-n { flex: none; font-size: 15px; font-weight: 400; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-v { flex: 1; min-width: 0; text-align: right; color: var(--ink-soft); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-chev { flex: none; color: var(--ink-soft); opacity: .7; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow .cr-n { flex: none; font-size: 15px; font-weight: 400; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow .cr-v { flex: 1; min-width: 0; text-align: right; color: var(--ink-soft); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow .cr-chev { flex: none; color: var(--ink-soft); opacity: .7; }
   #chatset .csrow.cs-tglrow { justify-content: space-between; cursor: default; border-bottom: 0; padding-bottom: 2px; }
   #chatset .cs-rowhint { margin: 0 2px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
   #chatset .cr-dot { flex: none; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-ink); }
@@ -1612,7 +1612,7 @@
     transform: rotate(-45deg) !important; margin: 0 5px 0 auto !important; opacity: 1 !important; flex: none; order: 9; }
   details[open] > summary::after { transform: rotate(45deg) translate(-2px, -2px) !important; }
   .pfold > summary::after { margin-left: 12px !important; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-chev { width: 15px; height: 15px; margin-right: 1px; opacity: 1; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow .cr-chev { width: 15px; height: 15px; margin-right: 1px; opacity: 1; }
   /* a fold that opens a group of settings reads like a row you tap (Background, Saved styles, Theme, Font…), as on the Settings list */
   :is(#settings, #chatset) details.fold > summary.sub, #chatset #bgFold > summary.group-title {
     font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
@@ -2630,12 +2630,17 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
   <div class="page-head"><button class="back" data-close="library" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Library</h1><span class="head-acts"><button class="act plus" id="libNew" type="button" aria-label="Import a book"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4.5v15M4.5 12h15"/></svg></button></span></div>
   <div class="page-body"><div class="page-inner ed-form" style="padding-top:12px">
     <h2 class="ed-title">Library</h2>
-    <div class="card lib-proxy">
-      <label class="f" for="libProxy">Proxy</label>
-      <select id="libProxy" class="ss-select"></select>
-    </div>
+    <div class="lib-proxy"><button type="button" class="csrow" id="libPxRow"><span class="cr-n">Proxy</span><span class="cr-v" id="libPxName"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
     <div class="st-grid" id="libGrid"></div>
     <input type="file" id="libFile" accept=".epub,application/epub+zip" hidden>
+  </div></div>
+</section>
+
+<section id="libPx" class="view" aria-label="Library proxy">
+  <div class="page-head"><button class="back" data-close="libPx" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Proxy</h1><span></span></div>
+  <div class="page-body"><div class="page-inner" style="padding-top:12px">
+    <h2 class="ed-title">Proxy</h2>
+    <div class="card" id="libPxBox"></div>
   </div></div>
 </section>
 
@@ -5120,7 +5125,9 @@ async function streamChat(messages, onText, opts = {}) {
   if (g.topA !== undefined) body.top_a = g.topA;
   if (g.seed !== undefined) body.seed = Math.round(g.seed);
   // reasoning effort: OpenRouter's form, or the OpenAI one for other services
-  if (g.reasoning) { if (/openrouter/i.test(a.url)) body.reasoning = g.reasoning === 'none' ? { effort: 'none', exclude: true } : { effort: g.reasoning }; else body.reasoning_effort = g.reasoning === 'none' ? 'minimal' : g.reasoning; }
+  // opts.reasoning: this request's own setting instead of the preset's (Library: 'none', thinking off)
+  const rsn = opts.reasoning ?? g.reasoning;
+  if (rsn) { if (/openrouter/i.test(a.url)) body.reasoning = rsn === 'none' ? { effort: 'none', exclude: true } : { effort: rsn }; else body.reasoning_effort = rsn === 'none' ? 'minimal' : rsn; }
   // stop strings (also cut here, for services that ignore them); {{char}}/{{user}} from the open chat
   const stops = opts.free ? [] : g.stop.split('\n').map(x => fill(x, cur?.c || { name: '' }, cur?.p).trim()).filter(Boolean);
   if (stops.length) body.stop = stops.slice(0, 4);
@@ -5134,6 +5141,14 @@ async function streamChat(messages, onText, opts = {}) {
     const err = await httpError(res);
     if (!/max_tokens|max_completion_tokens/i.test(err.message)) throw err;
     body.max_completion_tokens = body.max_tokens; delete body.max_tokens;
+    res = await send();
+  }
+  // A model that can't switch its thinking off (or doesn't know the setting): send it without
+  if (!res.ok && opts.reasoning && res.status === 400 && (body.reasoning || body.reasoning_effort)) {
+    const err = await httpError(res);
+    if (!/reason|think|effort/i.test(err.message)) throw err;
+    delete body.reasoning; delete body.reasoning_effort;
+    dbg('warn', `Thinking can't be switched off for ${a.model}: sent without the setting`);
     res = await send();
   }
   if (!res.ok) throw await httpError(res);
@@ -8940,6 +8955,8 @@ function longPressRow(el, onLong) {
 function renderProxyBoxes() {
   renderProxyBox($('gProxyBox'), 'chat', 'global'); renderProxyBox($('gImgBox'), 'img', 'global');
   if (cur) { renderProxyBox($('cProxyBox'), 'chat', 'chat'); renderProxyBox($('cImgBox'), 'img', 'chat'); }
+  if ($('libPx').classList.contains('open')) renderProxyBox($('libPxBox'), 'chat', 'library');
+  libPxName();
   renderPresetBox($('gPresetBox'), 'global'); if (cur) renderPresetBox($('cPresetBox'), 'chat');
 }
 // Presets: tap one to make it active; every field empty = the model's own default
@@ -9185,11 +9202,12 @@ function providerPicker(body, pr) {
   }
 }
 function renderProxyBox(box, kind, scope) {
-  const list = proxyList(kind), k = proxyKey(kind), chat = scope === 'chat' ? cur?.chat : null;
-  const selId = chat ? (list.some(x => x.id === chat[k]) ? chat[k] : '') : cfg[k];
+  const list = proxyList(kind), k = proxyKey(kind), chat = scope === 'chat' ? cur?.chat : null, lib = scope === 'library';
+  // Library: its own proxy (cfg.libProxyId), Settings' one until one is picked here
+  const selId = chat ? (list.some(x => x.id === chat[k]) ? chat[k] : '') : lib ? (list.some(x => x.id === cfg.libProxyId) ? cfg.libProxyId : cfg[k]) : cfg[k];
   const save = () => { saveCfg(); if (chat) store.set('chats', chats); };
   const okey = id => scope + kind + id;
-  const select = id => { if (chat) chat[k] = id; else cfg[k] = id; for (const x of list) openProx.delete(okey(x.id)); openProx.add(okey(id)); save(); clearErrs(); renderProxyBoxes(); };
+  const select = id => { if (chat) chat[k] = id; else if (lib) cfg.libProxyId = id; else cfg[k] = id; for (const x of list) openProx.delete(okey(x.id)); openProx.add(okey(id)); save(); clearErrs(); renderProxyBoxes(); };
   const mkey = 'proxy-' + kind, moving = moveMode.has(mkey);
   const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...src, id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); select(pr.id); toast('Duplicated'); } },
     { label: 'Move', onClick: () => { moveMode.add(mkey); renderProxyBoxes(); } }]);
@@ -9218,7 +9236,7 @@ function renderProxyBox(box, kind, scope) {
   const add = document.createElement('button'); add.type = 'button'; add.className = 'btn'; add.textContent = kind === 'img' ? '+ New image proxy' : '+ New proxy';
   add.onclick = () => { const pr = { id: uid(), name: `${kind === 'img' ? 'Image proxy' : 'Proxy'} ${list.length + 1}`, url: '', key: '', model: '' }; list.push(pr); select(pr.id); };
   const a = document.createElement('div'); a.className = 'actions'; a.append(add);
-  if (!chat && kind === 'chat') {
+  if (!chat && !lib && kind === 'chat') {
     const imp = document.createElement('button'); imp.type = 'button'; imp.className = 'btn'; imp.textContent = 'Import';
     imp.onclick = () => showSheet('Import JanitorAI proxies', [
       { label: 'Paste from clipboard', onClick: pasteJanitorProxies },
@@ -9227,7 +9245,7 @@ function renderProxyBox(box, kind, scope) {
     a.append(imp);
   }
   const hint = document.createElement('div'); hint.className = 'hint';
-  hint.textContent = (list.length ? 'Tap a proxy to use it and see its settings. Long press to duplicate or move it.' : 'No proxy yet. Tap + New.') + (chat ? ' Saved proxies are shared with Settings and other chats.' : '');
+  hint.textContent = (list.length ? 'Tap a proxy to use it and see its settings. Long press to duplicate or move it.' : 'No proxy yet. Tap + New.') + (chat ? ' Saved proxies are shared with Settings and other chats.' : lib ? ' Saved proxies are shared with Settings and chats.' : '');
   box.append(a, hint);
 
   function proxyBody(body, pr) {
@@ -9280,6 +9298,7 @@ function renderProxyBox(box, kind, scope) {
     if (!confirm(`Delete "${pr.name || 'this proxy'}"? Chats that use it switch to the global one.`)) return;
     list.splice(list.indexOf(pr), 1);
     if (cfg[k] === pr.id) cfg[k] = list[0]?.id || '';
+    if (kind === 'chat' && cfg.libProxyId === pr.id) delete cfg.libProxyId;
     for (const ch of chats) if (ch[k] === pr.id) delete ch[k];
     saveCfg(); store.set('chats', chats); renderProxyBoxes();
   };
@@ -12898,9 +12917,7 @@ async function parseEpub(buf) {
 // The Library page: a proxy for translating, and every book as a cover
 const libCovers = new Map();
 function renderLibrary() {
-  const sel = $('libProxy'); sel.innerHTML = '';
-  for (const pr of cfg.proxies) { const o = document.createElement('option'); o.value = pr.id; o.textContent = pr.name || 'Unnamed'; sel.append(o); }
-  sel.value = cfg.proxies.some(x => x.id === cfg.libProxyId) ? cfg.libProxyId : (cfg.proxyId || cfg.proxies[0]?.id || '');
+  libPxName();
   const g = $('libGrid'); g.innerHTML = '';
   if (!books.length) { const e = document.createElement('div'); e.className = 'st-empty'; e.textContent = 'No books yet. Tap + to add an EPUB.'; g.append(e); return; }
   const pos = store.get('bookPos', {});
@@ -12919,7 +12936,10 @@ function renderLibrary() {
     g.append(card);
   }
 }
-$('libProxy').onchange = () => { cfg.libProxyId = $('libProxy').value; saveCfg(); };
+// the Library's proxy: its own, or Settings' one until one is picked
+function libProxy() { return cfg.proxies.find(x => x.id === cfg.libProxyId) || cfg.proxies.find(x => x.id === cfg.proxyId); }
+function libPxName() { const pr = libProxy(); $('libPxName').textContent = pr ? pr.name || 'Unnamed' : 'None'; }
+$('libPxRow').onclick = () => { renderProxyBox($('libPxBox'), 'chat', 'library'); openView('libPx'); };
 $('goLibrary').onclick = () => { renderLibrary(); openView('library'); };
 $('libNew').onclick = () => { $('libFile').value = ''; $('libFile').click(); };
 $('libFile').onchange = async () => {
@@ -13030,7 +13050,7 @@ async function bkPump() {
   const need = off => bkPageLines(off).filter(i => !Object.hasOwn(tr, L[i].t) && !bk.tried.has(L[i].t));
   let idx = need(0); if (!idx.length) idx = need(1); if (!idx.length) return;
   idx = idx.slice(0, 80);
-  const pr = cfg.proxies.find(x => x.id === cfg.libProxyId) || cfg.proxies.find(x => x.id === cfg.proxyId);
+  const pr = libProxy();
   if (!pr?.url || !pr?.model) { if (!bk.warned) { bk.warned = true; toast('Choose a proxy in the Library to translate'); } return; }
   const lang = langName(b.lang);
   let txt = '', prev = null;
@@ -13047,7 +13067,9 @@ async function bkPump() {
     if (rd.bkKey === key && l.el.isConnected) l.el.lastElementChild.innerHTML = bkFit(text, l.tCss, W);
   };
   const take = (out, all) => { const rows = out.split('\n'); if (!all) rows.pop(); for (const r of rows) { const m = r.match(/^\s*\**(\d+)\**[.):]\**\s*(.*)$/); if (m) put(+m[1], m[2].replace(/\*\*/g, '').trim()); } };
-  let ok = false;
+  let ok = false, said = '';
+  // the AI said no (or its provider's filter stopped it): say so, with the filter's reason when known
+  const refused = why => toast(`The model wouldn't translate this page${why ? ` (${why})` : ''}`);
   try {
     const out = await streamChat([
       { role: 'system', content: BPS('library.translator', 'You are a literary translator. You translate books line by line for people learning a language: faithful, natural and easy to follow.') },
@@ -13056,12 +13078,19 @@ async function bkPump() {
 The page is split into numbered lines, exactly as they appear on the reader's screen; a sentence often runs over several lines, and a blank line separates paragraphs. Write one line for every numbered line, starting with the same number: the ${lang} for what that line says. Your lines are shown right under the original ones, so keep each one to its own line's words and keep the order of the ideas close to the original, while your lines read in order still give a natural, correct ${lang} translation. Keep names as they are. Output only the numbered lines.${ctx ? BP('library.translate/2')`\n\nThe text just before this page (for context only; don't translate it):\n${ctx}` : ''}
 
 ${txt}` },
-    ], o => { last = Date.now(); take(o, false); }, { chat: { proxyId: pr.id }, free: true, signal: ctl.signal });
-    take(out, true); ok = true;
+    ], o => { last = Date.now(); said = o; take(o, false); }, { chat: { proxyId: pr.id }, free: true, signal: ctl.signal, reasoning: 'none' });
+    said = out; take(out, true); ok = true;
     dbg('info', `Library: ${where}, ${idx.length} lines asked, ${got.size} translated, ${((Date.now() - t0) / 1000).toFixed(1)} s (${pr.model})`);
+    // lines missing: what came back instead, and why it stopped
+    if (got.size < idx.length) dbg('warn', `Library: ${where}, ${idx.length - got.size} lines missing${lastFilter ? `, stopped by the filter (${lastFilter})` : ''}. The reply began: ${JSON.stringify(said.slice(0, 300))}`);
+    if (!got.size) refused(lastFilter);
   } catch (e) {
     if (stalled) dbg('warn', `Library: ${where}, nothing came for 30 s, stopped after ${got.size} of ${idx.length} lines`);
-    else if (e?.name !== 'AbortError') { dbg('error', `Library: ${where}, translating failed after ${got.size} of ${idx.length} lines: ${e?.message || e}`); toast('Translating failed: ' + errText(e)); }
+    else if (e?.name !== 'AbortError') {
+      dbg('error', `Library: ${where}, translating failed after ${got.size} of ${idx.length} lines: ${e?.message || e}${said ? `. The reply began: ${JSON.stringify(said.slice(0, 300))}` : ''}`);
+      const f = /^Blocked by the provider's filter \(([^)]*)\)/.exec(e?.message || '');
+      if (f) refused(f[1]); else toast('Translating failed: ' + errText(e));
+    }
   } finally {
     clearInterval(dog);
     if (ok) for (const i of idx) bk.tried.add(L[i].t); // a line the AI skipped is asked again when you come back to its page
