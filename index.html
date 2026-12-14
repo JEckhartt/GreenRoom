@@ -9972,6 +9972,9 @@ async function sbRun(chat, why) {
   if (!pr?.url || !pr?.model) { if (!st.noProxy) { st.noProxy = true; sbLog(chat, { kind: 'error', text: 'No proxy: pick one in Storyline → Settings → Proxy.' }); sbSave(); syncSb(); } return; }
   delete st.noProxy;
   const ctl = new AbortController(); sbCtl.set(chat.id, ctl); syncSb(); sbRender();
+  // a tracker update for the newest reply goes first, so the scene it reads is the current one (at most a minute)
+  for (const t0 = Date.now(); trkCtl && cur?.chat === chat && Date.now() - t0 < 60000;) await new Promise(r => setTimeout(r, 300));
+  if (ctl.signal.aborted) { if (sbCtl.get(chat.id) === ctl) sbCtl.delete(chat.id); syncSb(); sbRender(); return; }
   const hist = sbHist(chat), c = chars.find(x => x.id === chat.charId), p = personaOf(chat), n = hist.length;
   const people = chat.group ? chat.group.members.map(id => chars.find(x => x.id === id)).filter(Boolean) : [c].filter(Boolean);
   const cut = (t, k) => { t = String(t || '').trim(); return t.length > k ? t.slice(0, k) + '…' : t; };
