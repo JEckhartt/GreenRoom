@@ -224,7 +224,8 @@
   .sb-join { display: block; width: 100%; height: 24px; }
   .sb-join path { fill: none; stroke: var(--line); stroke-width: 1; }
   .sb-end { color: var(--ink-soft); font-size: 20px; letter-spacing: .3em; padding-top: 2px; }
-  .sb-add { display: block; margin: 22px auto 0; background: none; border: 0; font: 700 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-ink); cursor: pointer; }
+  .sb-acts { display: flex; justify-content: center; gap: 28px; margin-top: 22px; }
+  .sb-add { display: block; margin: 0; background: none; border: 0; font: 700 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-ink); cursor: pointer; }
   .sb-empty { display: flex; justify-content: center; padding: 60px 0; }
   .sb-state { text-align: center; color: var(--ink-soft); font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; margin: -4px 0 14px; }
   .sb-log { padding: 6px 0 30px; }
@@ -9938,7 +9939,7 @@ const SB_TOOLS = [
     now: ['string', 'Where the story is now'],
     future: ['array', '3 to 6 steps ahead, in order; each step is a list of 1 to 3 beats that are alternatives', { type: 'array', items: { type: 'string' } }],
     arc: ['string', 'Where the whole story is heading in the end'], why: ['string', 'One sentence: why this map'] }, ['now', 'future', 'arc', 'why']],
-  ['add_beat', 'Add a beat ahead. With after: a new step right after that beat (the NOW beat or one ahead). With alternative_to: side by side with that beat, as another way it could go. With neither: a new step at the end.', { text: ['string', 'The beat, one sentence'], after: ['string', 'Beat id'], alternative_to: ['string', 'Beat id'], why: ['string', 'One sentence: why'] }, ['text', 'why']],
+  ['add_beat', 'Add a beat ahead (never about what the user\'s character does). With after: a new step right after that beat (the NOW beat or one ahead). With alternative_to: side by side with that beat, as another way it could go. With neither: a new step at the end.', { text: ['string', 'The beat, one sentence'], after: ['string', 'Beat id'], alternative_to: ['string', 'Beat id'], why: ['string', 'One sentence: why'] }, ['text', 'why']],
   ['edit_beat', 'Rewrite a beat (not a locked one).', { id: ['string', 'Beat id'], text: ['string', 'The new text'], why: ['string', 'One sentence: why'] }, ['id', 'text', 'why']],
   ['remove_beat', 'Remove a beat ahead that no longer fits (not a locked one, not NOW).', { id: ['string', 'Beat id'], why: ['string', 'One sentence: why'] }, ['id', 'why']],
   ['advance', 'The story reached this beat (or went there): it becomes NOW and the old NOW counts as happened. Steps it skips are dropped, except locked beats.', { id: ['string', 'Beat id ahead'], why: ['string', 'One sentence: why'] }, ['id', 'why']],
@@ -10008,6 +10009,7 @@ How you work:
 - You get the characters, the map and the newest messages. Use read_messages and search_chat to look further back when you need to know what was set up earlier.
 - Keep the map honest: when the story has reached a beat, advance to it. When the story went somewhere else, change the map instead of dragging the story back. The user's choices are canon.
 - A beat is one short sentence: an event or a turn in the story, not a line of dialogue. Two alternatives at a step are fine when the story could go either way.
+- Beats ahead are never about what the user's character does, says, decides or feels: only events, the world and the other characters. The user alone decides their character. Beats that already happened may say what the user's character did.
 - Beats marked locked are the user's: never edit or remove them, and work toward them.
 - A direction (nudge) is one or two sentences for the next few replies: a mood, a tension, something to bring up or hold back. Never a script, never what the user's character does, says or feels, never a resolution the story hasn't earned. Often the best move is no new direction at all.
 - Pace: one beat every several replies is plenty. Let scenes breathe.
@@ -10066,7 +10068,7 @@ function sbTool(chat, name, A, hist, changed) {
       const now = txt(A.now); if (!now) return { text: 'now is missing.' };
       const past = (Array.isArray(A.past) ? A.past : []).slice(0, 4).map(x => ({ beats: [{ id: sbId(), text: txt(x?.text ?? x), by: 'agent' }], msg: parseInt(x?.msg, 10) || undefined })).filter(s => s.beats[0].text);
       const fut = (Array.isArray(A.future) ? A.future : []).slice(0, 6).map(s => ({ beats: (Array.isArray(s) ? s : [s]).slice(0, 3).map(t => ({ id: sbId(), text: txt(t), by: 'agent' })).filter(b => b.text) })).filter(s => s.beats.length);
-      st.steps = [...past, { beats: [{ id: sbId(), text: now, by: 'agent' }] }, ...fut]; st.now = past.length; st.arc = txt(A.arc);
+      st.steps = [...past, { beats: [{ id: sbId(), text: now, by: 'agent' }] }, ...fut, ...(st.keep || []).map(b => ({ beats: [b] }))]; st.now = past.length; st.arc = txt(A.arc); delete st.keep;
       return log('map', `Drew the map: ${past.length} beat${past.length === 1 ? '' : 's'} behind, ${fut.length} step${fut.length === 1 ? '' : 's'} ahead.`);
     }
     case 'add_beat': {
@@ -10189,8 +10191,11 @@ function sbRender() {
     if (st.steps.length) col.insertAdjacentHTML('beforeend', '<div class="sb-end">⋯</div>');
     map.append(col);
     const add = document.createElement('button'); add.type = 'button'; add.className = 'sb-add'; add.textContent = '+ Add a beat';
+    const redo = document.createElement('button'); redo.type = 'button'; redo.className = 'sb-add'; redo.textContent = 'Redraw map';
+    redo.onclick = () => { if (busy || !confirm('Redraw the map? Your own beats stay.')) return; sbRedraw(ch); };
+    const acts = document.createElement('div'); acts.className = 'sb-acts';
     add.onclick = () => { const t = prompt('New beat')?.trim(); if (!t) return; if (!st.steps.length) { st.steps.push({ beats: [{ id: sbId(), text: t, by: 'user', locked: true }] }); st.now = 0; } else st.steps.push({ beats: [{ id: sbId(), text: t, by: 'user', locked: true }] }); sbSave(); sbRender(); };
-    map.append(add);
+    acts.append(add); if (st.steps.length) acts.append(redo); map.append(acts);
   }
   // Log
   const lg = $('sbLog'); lg.innerHTML = '';
@@ -10214,6 +10219,14 @@ function sbBeatMenu(ch, b) {
   opts.push({ label: b.locked ? 'Unlock' : 'Lock', onClick: () => { b.locked = !b.locked; sbSave(); sbRender(); } });
   if (f.i > st.now) opts.push({ label: 'Delete', onClick: () => { f.s.beats.splice(f.s.beats.indexOf(b), 1); if (!f.s.beats.length) st.steps.splice(f.i, 1); sbSave(); sbRender(); } });
   showSheet('', opts);
+}
+// start over: the user's own beats ahead stay (they go after the new map), the rest and the direction go
+function sbRedraw(ch) {
+  const st = ch.story;
+  st.keep = st.steps.slice(st.now + 1).flatMap(s => s.beats.filter(b => b.by === 'user'));
+  st.steps = []; st.now = -1; st.arc = ''; st.nudge = null;
+  sbLog(ch, { kind: 'map', text: 'You asked for a new map.' }); st.seen = st.log.length;
+  sbSave(); sbRender(); sbRun(ch, 'the user asked for a new map');
 }
 // a beat ahead becomes the very next step; the agent looks again at the next reply to steer toward it
 function sbMakeNext(ch, b) {
