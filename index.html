@@ -4427,7 +4427,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
     return items.map(([, t]) => t).join('\n\n');
   };
   for (const b of sysBlocks) textOf(b); // filled in the same order as always (macros: top to bottom)
-  const sbOrd = opts.nudge !== false ? await sbOrderWait(chat, hist) : null;
+  const sbOrd = opts.nudge !== false ? await sbBrief(chat, hist) : null;
   const charNote = fill(c.note || '', c, p).trim() ? BP('chat-replies.character-s-note')`[${cn(c)}'s note: ${fill(c.note.trim(), c, p)}]` : '';
   const nudge = chat?.group && opts.nudge !== false ? BP('group-chats.whose-turn')`[Write the next reply only as ${cn(c)}. Do not write for ${userName(p)} or the other characters, and do not start with a name.]` : '';
   const groupOpening = chat?.group && !hist.length && chat.group.opening !== false ? groupOpeningAsk(c, p, chat) : '';
@@ -5167,7 +5167,6 @@ function setBusy(on, live = false) {
   $('send').setAttribute('aria-label', on ? 'Stop' : 'Send');
   if (!on && !matchMedia('(pointer: coarse)').matches) $('input').focus(); // no auto keyboard on phones
   if (!on && trkDue) { const ch = trkDue; trkDue = null; setTimeout(() => trkRun(ch), 300); }
-  if (!on && sbDue) { const ch = sbDue; sbDue = null; setTimeout(() => sbMaybe(ch), 500); }
   if (!on && autoMemDue) { const ch = autoMemDue; autoMemDue = null; setTimeout(() => maybeAutoMem(ch), 400); }
 }
 
@@ -5400,7 +5399,6 @@ async function aiTurn(s, hist, messages, bubble, into) {
   if (sent.ctx) ctxSeen.set(s.chat.id, sent.ctx);
   if (autoMemOn(s.chat)) autoMemDue = s.chat; // checked once the whole turn is done (setBusy(false))
   if (trkOn(s.chat)) trkDue = s.chat; // the tracker too
-  if (sbOn(s.chat)) sbDue = s.chat; // and the storyline
   const idx = hist.indexOf(into || msg);
   bubble.dataset.i = idx;
   if (dropped) {
@@ -9902,7 +9900,7 @@ $('gTrkProxy').onchange = () => { cfg.trkProxyId = $('gTrkProxy').value; saveCfg
 
 // ---------- Storyline: a director that reads the chat after every reply and gives the actor a brief for the next one ----------
 // chat.story = { on, paused, steps: [{ beats: [{ id, text, by, locked }], msg }], now, arc, scene: { title, purpose, at },
-// orders: [{ id, text, msg, res }] (the newest 3 briefs), notes (its own, for the next look), seenKey, log: [{ t, msg, kind, text, why }], seen }.
+// orders: [{ id, text, msg, res }] (the newest 3 briefs), notes (its own, for the next look), log: [{ t, msg, kind, text, why }], seen }.
 // Steps before `now` happened (beats[0] is the one taken, msg = the message it was reached at); steps after it are the
 // events ahead, up to three beats side by side. It never writes the story: the chat's own AI (the actor) writes every reply.
 const SB_KIND = { map: 'Map', order: 'Brief', error: 'Problem', nudge: 'Direction', enforce: 'Enforce', lore: 'Lorebook', mem: 'Memory', scene: 'Tracker', note: "Author's note" };
@@ -9911,7 +9909,7 @@ const sbHist = chat => cur?.chat === chat ? history : msgGet(chat.id);
 function sbProxy() { return cfg.proxies.find(x => x.id === cfg.sbProxyId) || cfg.proxies.find(x => x.id === cfg.proxyId); }
 function sbNew() { return { on: true, paused: false, steps: [], now: -1, arc: '', scene: null, orders: [], notes: '', log: [], seen: 0 }; }
 // the newest reply of the actor: its place and how many versions it has (a new version is a new reply to look at)
-function sbKey(hist) { let i = hist.length - 1; while (i >= 0 && (hist[i].role !== 'assistant' || hist[i].narr)) i--; return i < 0 ? '' : `${i}:${hist[i].alts?.length || 1}`; }
+function sbLastReply(hist) { let i = hist.length - 1; while (i >= 0 && (hist[i].role !== 'assistant' || hist[i].narr)) i--; return i; }
 const sbBeats = st => st.steps.flatMap((s, i) => s.beats.map(b => ({ b, s, i })));
 const sbFind = (st, id) => sbBeats(st).find(x => x.b.id === id);
 const sbId = () => 'b' + Math.random().toString(36).slice(2, 7);
@@ -9923,19 +9921,24 @@ function sbLog(chat, e) {
 // The brief for the reply about to be written: one given after the messages this request has, with no reply of the actor
 // since (it holds for that one reply, and for new versions of it)
 function sbOrderFor(chat, hist) {
-  const st = chat?.story; if (!st?.on || st.paused || !st.orders?.length) return null;
-  for (let k = st.orders.length - 1; k >= 0; k--) {
-    const o = st.orders[k];
-    if (hist.length >= o.msg && !hist.slice(o.msg).some(m => m.role === 'assistant' && !m.narr)) return o;
-  }
-  return null;
+  const st = chat?.story; if (!st?.on || st.paused) return null;
+  return [...(st.orders || [])].reverse().find(o => o.msg === hist.length) || null;
 }
-// a reply that's being written while the director is still looking waits for its brief (at most 45 seconds);
-// one that goes without it is in the Log
-async function sbOrderWait(chat, hist) {
-  if (chat && busy) for (const t0 = Date.now(); sbCtl.has(chat.id) && !sbOrderFor(chat, hist) && Date.now() - t0 < 45000 && !abortCtl?.signal.aborted;) await new Promise(r => setTimeout(r, 200));
+// Before a reply is written (you sent, or asked for a new version): the director reads the chat up to here, your
+// newest message included, and writes the brief; the reply waits for it (at most 60 seconds). A new version of a
+// reply gets the brief that reply had. One that goes without a brief is in the Log.
+async function sbBrief(chat, hist) {
+  if (!chat || !busy || !hist.length || !sbOn(chat) || chat.story.paused) return sbOrderFor(chat, hist);
+  const t0 = Date.now(), live = () => !abortCtl?.signal.aborted && Date.now() - t0 < 60000;
+  const wait = async () => { while (sbCtl.has(chat.id) && !sbOrderFor(chat, hist) && live()) await new Promise(r => setTimeout(r, 200)); };
+  await wait(); // a look that's already running (Redo from here, a new map)
+  if (!sbOrderFor(chat, hist) && live() && !sbCtl.has(chat.id)) {
+    const u = hist.at(-1)?.role === 'user';
+    sbRun(chat, u ? `the user just sent message #${hist.length}; the actor writes the next reply` : `the actor writes the next reply (#${hist.length + 1})`, hist);
+    await wait();
+  }
   const o = sbOrderFor(chat, hist);
-  if (!o && busy && sbOn(chat) && !chat.story.paused && sbCtl.has(chat.id)) { sbLog(chat, { kind: 'error', text: 'This reply went without a brief: the director took too long.' }); sbSave(); syncSb(); }
+  if (!o && !abortCtl?.signal.aborted && sbCtl.has(chat.id)) { sbLog(chat, { kind: 'error', text: 'This reply went without a brief: the director took too long.' }); sbSave(); syncSb(); }
   return o;
 }
 // the map as the director reads it
@@ -9968,25 +9971,20 @@ const SB_TOOLS = [
   ['advance', 'The story reached this beat: it becomes NOW and the old NOW counts as happened. Steps it skips are dropped, except locked beats.', { id: ['string', 'Beat id ahead'], why: ['string', 'One sentence: why'] }, ['id', 'why']],
   ['set_arc', 'Change where the whole story is heading.', { text: ['string', 'The arc, one or two sentences'], why: ['string', 'One sentence: why'] }, ['text', 'why']],
   ['new_scene', 'The next scene starts: its title and its purpose (what it is for in the story). Your brief makes the cut.', { title: ['string', 'A few words'], purpose: ['string', 'What this scene is for'], why: ['string', 'One sentence: why now'] }, ['title', 'purpose', 'why']],
-  ['direct', 'Every time, last: judge your last brief and write the brief for the next reply. This ends your turn.', { last: ['string', 'Your last brief, judged against the newest reply: done, partly, ignored, or none when there was none'], brief: ['string', 'The brief for the next reply: what happens, in what order, and where the reply ends. Never what the user\'s character does.'], notes: ['string', 'Your notes for next time: what you are driving at, and what you will do if it doesn\'t work'], why: ['string', 'One sentence: why this brief'] }, ['last', 'brief', 'notes', 'why']],
+  ['direct', 'Every time, last: judge your last brief and write the brief for the next reply. This ends your turn.', { last: ['string', 'Your last brief, judged against the newest reply: done, partly, ignored, or none when there was none'], brief: ['string', 'What happens in the next reply, in one to three sentences, and where the reply ends: an event, a turn, a decision or a reveal. No acting notes. Never what the user\'s character does.'], notes: ['string', 'Your notes for next time: what you are driving at, and what you will do if it doesn\'t work'], why: ['string', 'One sentence: why this brief'] }, ['last', 'brief', 'notes', 'why']],
 ].map(([name, description, props, required]) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties: Object.fromEntries(Object.entries(props).map(([k, [type, d, items]]) => [k, { type, description: d, ...(items ? { items } : {}) }])), required } } }));
 const sbCtl = new Map(); // chat id → the running look
-let sbDue = null;
-// after every reply of the actor (and a new version of one); and when there is no map yet
+// when there is no map yet (Start, Resume); otherwise it looks before every reply (sbBrief)
 function sbMaybe(chat) {
   if (!sbOn(chat) || chat.story.paused || sbCtl.has(chat.id) || !chats.includes(chat)) return;
-  const st = chat.story, hist = sbHist(chat), k = sbKey(hist);
-  if (!st.steps.length) return sbRun(chat, 'there is no map yet');
-  if (!k || k === st.seenKey) return;
-  const [i] = k.split(':'), was = (st.seenKey || '').split(':')[0];
-  sbRun(chat, i === was ? `there is a new version of reply #${+i + 1}` : `the actor wrote reply #${+i + 1}`);
+  if (!chat.story.steps.length) sbRun(chat, 'there is no map yet');
 }
-async function sbRun(chat, why) {
+async function sbRun(chat, why, hist = sbHist(chat)) {
   const st = chat.story, pr = sbProxy();
   if (!pr?.url || !pr?.model) { if (!st.noProxy) { st.noProxy = true; sbLog(chat, { kind: 'error', text: 'No proxy: pick one in Storyline → Settings → Proxy.' }); sbSave(); syncSb(); } return; }
   delete st.noProxy;
   const ctl = new AbortController(); sbCtl.set(chat.id, ctl); syncSb(); sbRender();
-  const hist = sbHist(chat), c = chars.find(x => x.id === chat.charId), p = personaOf(chat), n = hist.length;
+  const c = chars.find(x => x.id === chat.charId), p = personaOf(chat), n = hist.length;
   const people = chat.group ? chat.group.members.map(id => chars.find(x => x.id === id)).filter(Boolean) : [c].filter(Boolean);
   const cut = (t, k) => { t = String(t || '').trim(); return t.length > k ? t.slice(0, k) + '…' : t; };
   const card = x => `${cn(x)}:\n${cut(fill(x.personality || '', x, p), 20000)}${x.scenario?.trim() ? `\n\nScenario:\n${cut(fill(x.scenario, x, p), 20000)}` : ''}`;
@@ -9994,9 +9992,8 @@ async function sbRun(chat, why) {
   const from = Math.max(0, n - 40, Math.min(n - 12, st.scene?.at ?? n - 12)), msgs = hist.slice(from);
   const lines = (part, at) => part.map((m, k) => `#${at + k + 1} ${m.narr ? 'Narration' : m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${cut(m.content, 20000)}`).join('\n\n');
   // the reply it judges, and the brief that reply was written with
-  const look = { key: sbKey(hist) }; look.ji = look.key ? +look.key.split(':')[0] : -1;
+  const look = { ji: sbLastReply(hist) };
   look.lastOrd = look.ji >= 0 ? sbOrderFor(chat, hist.slice(0, look.ji)) : null;
-  st.seenKey = look.key;
   const lookWhy = why, lookCast = people.map(card).join('\n\n'), lookUser = userName(p) + (p?.personality?.trim() ? `: ${cut(fill(p.personality, c, p), 20000)}` : '');
   const lookMem = cut(chat.memory, 20000) || '(empty)', lookMap = sbMapText(st);
   const lookNotes = st.notes?.trim() || '(none yet)';
@@ -10031,10 +10028,10 @@ ${lookMap}
 ${lookChat}${!st.steps.length ? BP('storyline.look/2')`\n\nThere is no map yet: start with draft_map.` : ''}`;
   const sys = BPS('storyline.agent', `You are the director of a roleplay story. The user plays their own character. Another AI, the actor, writes every reply. You are in control of the story: the actor does what you order.
 
-After every reply you get the characters, the memory, the map, your notes, your last brief and the chat. Each time:
+Before every reply you get the characters, the memory, the map, your notes, your last brief and the chat, up to the user's newest message. Each time:
 
-1. Judge your last brief against the newest reply: done, partly or ignored.
-2. Write the brief for the next reply (direct): what happens in it, in what order, and where it ends. Concrete events and actions by the world and the other characters. If the last brief was ignored or only partly done, the next one is harder: shorter, blunter, impossible to miss.
+1. Judge your last brief against the actor's newest reply: done, partly or ignored.
+2. Write the brief for the next reply (direct): what happens in it, in one to three sentences, and where the reply ends. An event, a turn, a decision, a reveal: something that moves the story on from where the user's newest message left it. Never acting notes (how the characters talk, move or behave): their cards cover that. Set no limits of your own on tone or content. If the last brief was ignored or only partly done, the next one is blunter and impossible to miss.
 3. Keep the map: the events ahead you are driving toward (at most 3) and the arc. Advance when one happens. When the current scene has done its job, start the next one (new_scene) and make the brief cut to it.
 4. Write your notes for next time: what you're driving at, and what you'll do if it doesn't work.
 
