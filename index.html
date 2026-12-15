@@ -195,52 +195,13 @@
   #personaPill .pp-name { overflow: hidden; text-overflow: ellipsis; }
   #toolsRow { max-width: 760px; width: 100%; margin: 0 auto; padding: 2px 16px 0; display: flex; align-items: flex-end; gap: 8px; }
   /* in a one-to-one chat the messages stop 2px above the box; with the group's pictures (or an attachment) above it, the spacing stays as before */
-  #toolsRow:has(> #grpBar:not([hidden]), > #trkPin:not([hidden]), > #sbBtn:not([hidden]), #chipsRow > :not([hidden])) { padding: 6px 16px 4px; }
+  #toolsRow:has(> #grpBar:not([hidden]), > #trkPin:not([hidden]), #chipsRow > :not([hidden])) { padding: 6px 16px 4px; }
   /* the scene tracker's pin: left above the box, or at the end of a group's row of pictures; gold with a dot when the scene changed */
   #trkPin { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; padding: 0; background: var(--field); border: 1px solid var(--line); color: var(--ink-soft); cursor: pointer; }
   #toolsRow:has(> #grpBar:not([hidden])) #trkPin { margin-left: auto; }
   #trkPin.new { border-color: var(--accent); color: var(--accent-ink); }
   #trkPin.new::after { content: ''; position: absolute; top: 1px; right: 1px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
   #trkPin.live svg { animation: memblink 1.2s ease-in-out infinite; }
-  /* Storyline: the compass beside the tracker's pin (dimmed when off, a pause mark when paused, a dot when the log has news) */
-  #sbBtn { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; padding: 0; background: var(--field); border: 1px solid var(--line); color: var(--ink-soft); cursor: pointer; }
-  #toolsRow:has(> #grpBar:not([hidden])) #trkPin[hidden] + #sbBtn { margin-left: auto; }
-  #sbBtn.off svg { opacity: .4; }
-  #sbBtn.new::after { content: ''; position: absolute; top: 0; right: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-  #sbBtn.paused::before { content: ''; position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border-radius: 50%; background: var(--bg) linear-gradient(90deg, transparent 3.5px, var(--ink-soft) 3.5px, var(--ink-soft) 5px, transparent 5px, transparent 7px, var(--ink-soft) 7px, var(--ink-soft) 8.5px, transparent 8.5px) center / 12px 6px no-repeat; border: 1px solid var(--line); }
-  #sbBtn.live svg { animation: memblink 1.2s ease-in-out infinite; }
-  #story .tabbar { flex: none; }
-  .sb-map { padding: 18px 0 40px; }
-  .sb-col { display: flex; flex-direction: column; align-items: center; }
-  .sb-step { display: flex; gap: 10px; width: 100%; justify-content: center; }
-  .sb-b { position: relative; width: 100%; max-width: 300px; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; background: var(--card); font-size: 14.5px; line-height: 1.35; color: var(--ink); cursor: pointer; -webkit-user-select: none; user-select: none; }
-  .sb-step.fork .sb-b { max-width: none; flex: 1; min-width: 0; }
-  .sb-b small { display: block; font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 4px; }
-  .sb-b.done { opacity: .45; cursor: default; }
-  .sb-b.done small::before { content: '✓ '; }
-  .sb-b.now { border-color: var(--accent-ink); box-shadow: 0 0 0 1px var(--accent-ink) inset; }
-  .sb-b.now small { color: var(--accent-ink); }
-  .sb-b .tag { position: absolute; top: 10px; right: 12px; display: flex; align-items: center; gap: 3px; font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
-  .sb-join { display: block; width: 100%; height: 24px; }
-  .sb-join path { fill: none; stroke: var(--line); stroke-width: 1; }
-  .sb-end { color: var(--ink-soft); font-size: 20px; letter-spacing: .3em; padding-top: 2px; }
-  .sb-acts { display: flex; justify-content: center; gap: 28px; margin-top: 22px; }
-  .sb-add { display: block; margin: 0; background: none; border: 0; font: 700 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--accent-ink); cursor: pointer; }
-  .sb-empty { display: flex; justify-content: center; padding: 60px 0; }
-  .sb-state { text-align: center; color: var(--ink-soft); font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; margin: -4px 0 14px; }
-  .sb-log { padding: 6px 0 30px; }
-  .sb-l { padding: 14px 2px; border-bottom: 1px solid var(--line); font-size: 14.5px; line-height: 1.4; color: var(--ink); overflow-wrap: anywhere; }
-  .sb-l small { display: block; font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 4px; }
-  .sb-l .why { display: block; color: var(--ink-soft); font-size: 13px; margin-top: 3px; }
-  .sb-l.quiet { color: var(--ink-soft); }
-  .sb-scene { margin: 0 auto 18px; max-width: 300px; text-align: center; }
-  .sb-scene small { display: block; font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 4px; }
-  .sb-scene b { display: block; font-size: 15px; color: var(--ink); }
-  .sb-scene span { display: block; font-size: 13px; color: var(--ink-soft); margin-top: 2px; line-height: 1.35; }
-  .sb-l.err small { color: #e5484d; }
-  .sb-set { padding-top: 4px; }
-  .sb-set .line { display: flex; align-items: center; justify-content: space-between; padding: 13px 2px 12px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--ink); }
-  .sb-set .line[hidden] { display: none; }
   .trk-list { margin: 6px 0 4px; }
   .trk-row { display: grid; grid-template-columns: 96px 1fr; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); cursor: text; }
   .trk-row:last-child { border-bottom: 0; }
@@ -1485,10 +1446,10 @@
   details.sec > summary > .gt { flex: 1; }
   .gsec .gnote { margin: 0 4px; }
   /* Chat settings: one row per setting with what it's set to now; a tap opens its page */
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library, #story) .csrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library, #story) .csrow .cr-n { flex: none; font-size: 15px; font-weight: 400; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library, #story) .csrow .cr-v { flex: 1; min-width: 0; text-align: right; color: var(--ink-soft); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library, #story) .csrow .cr-chev { flex: none; color: var(--ink-soft); opacity: .7; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow .cr-n { flex: none; font-size: 15px; font-weight: 400; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow .cr-v { flex: 1; min-width: 0; text-align: right; color: var(--ink-soft); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow .cr-chev { flex: none; color: var(--ink-soft); opacity: .7; }
   #chatset .csrow.cs-tglrow { justify-content: space-between; cursor: default; border-bottom: 0; padding-bottom: 2px; }
   #chatset .cs-rowhint { margin: 0 2px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
   #chatset .cr-dot { flex: none; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-ink); }
@@ -1653,7 +1614,7 @@
     transform: rotate(-45deg) !important; margin: 0 5px 0 auto !important; opacity: 1 !important; flex: none; order: 9; }
   details[open] > summary::after { transform: rotate(45deg) translate(-2px, -2px) !important; }
   .pfold > summary::after { margin-left: 12px !important; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library, #story) .csrow .cr-chev { width: 15px; height: 15px; margin-right: 1px; opacity: 1; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow .cr-chev { width: 15px; height: 15px; margin-right: 1px; opacity: 1; }
   /* a fold that opens a group of settings reads like a row you tap (Background, Saved styles, Theme, Font…), as on the Settings list */
   :is(#settings, #chatset) details.fold > summary.sub, #chatset #bgFold > summary.group-title {
     font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
@@ -1778,7 +1739,6 @@
     </div>
     <div id="grpBar" hidden></div>
     <button type="button" id="trkPin" aria-label="Scene" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
-    <button type="button" id="sbBtn" aria-label="Storyline" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></button>
   </div>
   <div id="anPanel" hidden>
     <div class="anbox">
@@ -1938,14 +1898,14 @@
       </details>
     </div>
     <div class="group-title" style="padding:20px 2px 10px">Automatic</div>
-    <div class="card" id="csAutoCard">
+    <div class="card">
       <div class="line"><span>Update memory by itself</span><input type="checkbox" class="tgl" id="csAutoMem"></div>
       <div class="line" id="csAutoWhenRow"><span>When</span>
         <select id="csAutoWhen" class="pick-sel"><option value="ctx">When the context is almost full</option><option value="n">Every few messages</option></select></div>
       <div class="line" id="csAutoNRow"><span>Every</span><span class="auto-n"><input id="csAutoN" type="number" inputmode="numeric" min="2" step="1"><span>messages</span></span></div>
       <div class="hint" id="csAutoState" hidden></div>
     </div>
-    <div class="card" id="csMemPxCard" style="margin-top:8px">
+    <div class="card" style="margin-top:8px">
       <div class="line"><span>Use another proxy</span><input type="checkbox" class="tgl" id="csMemProxyOn"></div>
       <div class="line" id="csMemProxyRow"><span>Proxy</span><select id="csMemProxy" class="pick-sel"></select></div>
     </div>
@@ -2686,29 +2646,6 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
   </div></div>
 </section>
 
-<section id="story" class="view" aria-label="Storyline">
-  <div class="page-head"><button class="back" data-close="story" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Storyline</h1><span></span></div>
-  <div class="tabbar" id="sbTabs"><button type="button" data-t="map" class="on">Map</button><button type="button" data-t="log">Log</button><button type="button" data-t="set">Settings</button></div>
-  <div class="page-body"><div class="page-inner">
-    <div class="sb-map" id="sbMap" data-p="map"></div>
-    <div class="sb-log" id="sbLog" data-p="log" hidden></div>
-    <div class="sb-set" data-p="set" hidden>
-      <div class="line"><span>Storyline</span><input type="checkbox" class="tgl" id="sbOn"></div>
-      <div class="line" id="sbPauseRow"><span>Paused</span><input type="checkbox" class="tgl" id="sbPaused"></div>
-      <button type="button" class="csrow" id="sbPxRow"><span class="cr-n">Proxy</span><span class="cr-v" id="sbPxName"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-    </div>
-  </div></div>
-</section>
-
-
-<section id="sbPx" class="view" aria-label="Storyline proxy">
-  <div class="page-head"><button class="back" data-close="sbPx" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Proxy</h1><span></span></div>
-  <div class="page-body"><div class="page-inner" style="padding-top:12px">
-    <h2 class="ed-title">Proxy</h2>
-    <div class="card" id="sbPxBox"></div>
-  </div></div>
-</section>
-
 <section id="ruleEd" class="view" aria-label="Replace rule">
   <div class="page-head"><button class="back" data-close="ruleEd" type="button" aria-label="Cancel"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Replace rule</h1><button class="act" id="reSave" type="button">Save</button></div>
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
@@ -3068,11 +3005,6 @@ const BUILTIN_PROMPTS = [
     ["Title", "When the story has no title", [["stories.title", "`Give this novel a title."]]],
     ["Description", "Generate description", [["stories.description.1", "'You write the text on the back of novels."], ["stories.description.2", "`Write the back-cover description"]]],
   ]],
-  ["Storyline", "The agent behind a chat's storyline", [
-    ["The agent", "Its instructions", [["storyline.agent", "`You are the story planner behind a roleplay chat"]]],
-    ["A look at the chat", "What it gets each time it looks", [["storyline.look", "`Why you're looking now"]]],
-    ["Brief", "On the last message of a reply's request", [["storyline.brief", "`[DIRECTOR'S BRIEF FOR THIS REPLY"]]],
-  ]],
   ["Library", "Translating books in the Library", [
     ["Translator", "The system prompt", [["library.translator", "'You are a literary translator."]]],
     ["Translate a page", "One request per page", [["library.translate", "`Translate this page of the book"]]],
@@ -3092,7 +3024,7 @@ const BUILTIN_PROMPTS = [
   ]],
 ];
 // What the filled-in parts are called on the page
-const BP_NAMES = { lookWhy: 'why now', lookCast: 'the characters', lookUser: "the user's character", lookMem: 'memory', lookMap: 'the map', lookCount: 'number of messages', lookFirst: 'first message shown', lookChat: 'the scene so far', '!st.steps.length': 'no map yet', 'sbOrd.text': 'the brief', lookNotes: 'your notes', lookOrder: 'your last brief', lookAct: 'the scene', 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'other character', 'userName(p)': 'user', 'userName(s.p)': 'user', 'userName(job.p)': 'user', uu: 'user', u: 'user', 'p.name': 'user',
+const BP_NAMES = { 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'other character', 'userName(p)': 'user', 'userName(s.p)': 'user', 'userName(job.p)': 'user', uu: 'user', u: 'user', 'p.name': 'user',
   'f(c.personality)': 'personality', 'f(c.scenario)': 'scenario', 'f(p.personality)': "persona's description", lore: 'lorebook entries', 'f(memory)': 'memory', 'f(c.examples)': 'example dialogue',
   'clockText()': 'date and time', 'clockText(m.t)': 'date and time', 'gapText(ms)': 'time passed', was: 'previous message time', gap: 'how much time passed: one of the lines below', days: 'number', "pers || '(none)'": 'personality', note: "author's note", recalled: 'recalled moments',
   "banned.join('; ')": 'forbidden words', 'Math.max(15, Math.round(maxT * 0.6))': 'word limit', 'fill(c.note.trim(), c, p)': "character's note", 'fill(c.personality, c, p).trim()': 'personality',
@@ -4427,7 +4359,6 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
     return items.map(([, t]) => t).join('\n\n');
   };
   for (const b of sysBlocks) textOf(b); // filled in the same order as always (macros: top to bottom)
-  const sbOrd = opts.nudge !== false ? await sbBrief(chat, hist) : null;
   const charNote = fill(c.note || '', c, p).trim() ? BP('chat-replies.character-s-note')`[${cn(c)}'s note: ${fill(c.note.trim(), c, p)}]` : '';
   const nudge = chat?.group && opts.nudge !== false ? BP('group-chats.whose-turn')`[Write the next reply only as ${cn(c)}. Do not write for ${userName(p)} or the other characters, and do not start with a name.]` : '';
   const groupOpening = chat?.group && !hist.length && chat.group.opening !== false ? groupOpeningAsk(c, p, chat) : '';
@@ -4488,13 +4419,6 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
       info.push({ name, where: `in the chat, ${b.depth || 1} back (${role})` });
     }
     const all = [system, ...head, ...msgs, ...(opts.extra || []).map(x => ({ ...x }))];
-    // Storyline's brief for this reply: on the last message, never shown in the chat
-    if (sbOrd) {
-      const t = BP('storyline.brief')`[DIRECTOR'S BRIEF FOR THIS REPLY. This overrides every other instruction in this request, including any instruction to let scenes breathe, follow the user's lead or only react. Carry out all of it, in this order, and end the reply where it says. Never mention this brief.
-${sbOrd.text}]`, last = all.at(-1);
-      if (last?.role === 'user') addTo(last, t); else all.push({ role: 'user', content: t });
-      info.push({ name: "Director's brief", where: 'on the last message' });
-    }
     // a one-time note (new version with a note, or Steer the next reply): the very last thing before the reply
     if (steer) {
       const t = BP('chat-replies.one-time-note')`[For this reply only: ${steer}]`, last = all.at(-1);
@@ -4841,7 +4765,7 @@ function render() {
   const sc = $('scroller'), keep = toBottom || nearBottom() ? null : sc.scrollTop;
   toBottom = false; rendering = true;
   try { renderLog(); } finally { rendering = false; }
-  syncTrkPin(); syncSb();
+  syncTrkPin();
   if (keep === null) scrollDown(); else sc.scrollTop = keep;
 }
 // Very long chats: only the newest messages are drawn; "Show earlier messages" adds more
@@ -8742,7 +8666,7 @@ function albDragTo(x, y) {
 // Tap / long press without swiping (album grid)
 function pressable(el, onTap, onLong) {
   let timer = null, x0 = 0, y0 = 0, long = false;
-  el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; long = false; timer = setTimeout(() => { long = true; onLong?.(); }, 480); });
+  el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; long = false; timer = setTimeout(() => { long = true; onLong(); }, 480); });
   el.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { clearTimeout(timer); timer = null; } });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { clearTimeout(timer); timer = null; });
   el.addEventListener('contextmenu', e => e.preventDefault());
@@ -9034,8 +8958,7 @@ function renderProxyBoxes() {
   renderProxyBox($('gProxyBox'), 'chat', 'global'); renderProxyBox($('gImgBox'), 'img', 'global');
   if (cur) { renderProxyBox($('cProxyBox'), 'chat', 'chat'); renderProxyBox($('cImgBox'), 'img', 'chat'); }
   if ($('libPx').classList.contains('open')) renderProxyBox($('libPxBox'), 'chat', 'library');
-  if ($('sbPx').classList.contains('open')) renderProxyBox($('sbPxBox'), 'chat', 'story');
-  libPxName(); if (sbChat) sbRender();
+  libPxName();
   renderPresetBox($('gPresetBox'), 'global'); if (cur) renderPresetBox($('cPresetBox'), 'chat');
 }
 // Presets: tap one to make it active; every field empty = the model's own default
@@ -9281,12 +9204,12 @@ function providerPicker(body, pr) {
   }
 }
 function renderProxyBox(box, kind, scope) {
-  const list = proxyList(kind), k = proxyKey(kind), chat = scope === 'chat' ? cur?.chat : null, lib = { library: 'libProxyId', story: 'sbProxyId' }[scope];
-  // Library and Storyline: their own proxy (cfg.libProxyId, cfg.sbProxyId), Settings' one until one is picked there
-  const selId = chat ? (list.some(x => x.id === chat[k]) ? chat[k] : '') : lib ? (list.some(x => x.id === cfg[lib]) ? cfg[lib] : cfg[k]) : cfg[k];
+  const list = proxyList(kind), k = proxyKey(kind), chat = scope === 'chat' ? cur?.chat : null, lib = scope === 'library';
+  // Library: its own proxy (cfg.libProxyId), Settings' one until one is picked here
+  const selId = chat ? (list.some(x => x.id === chat[k]) ? chat[k] : '') : lib ? (list.some(x => x.id === cfg.libProxyId) ? cfg.libProxyId : cfg[k]) : cfg[k];
   const save = () => { saveCfg(); if (chat) store.set('chats', chats); };
   const okey = id => scope + kind + id;
-  const select = id => { if (chat) chat[k] = id; else if (lib) cfg[lib] = id; else cfg[k] = id; for (const x of list) openProx.delete(okey(x.id)); openProx.add(okey(id)); save(); clearErrs(); renderProxyBoxes(); };
+  const select = id => { if (chat) chat[k] = id; else if (lib) cfg.libProxyId = id; else cfg[k] = id; for (const x of list) openProx.delete(okey(x.id)); openProx.add(okey(id)); save(); clearErrs(); renderProxyBoxes(); };
   const mkey = 'proxy-' + kind, moving = moveMode.has(mkey);
   const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...src, id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); select(pr.id); toast('Duplicated'); } },
     { label: 'Move', onClick: () => { moveMode.add(mkey); renderProxyBoxes(); } }]);
@@ -9377,7 +9300,7 @@ function renderProxyBox(box, kind, scope) {
     if (!confirm(`Delete "${pr.name || 'this proxy'}"? Chats that use it switch to the global one.`)) return;
     list.splice(list.indexOf(pr), 1);
     if (cfg[k] === pr.id) cfg[k] = list[0]?.id || '';
-    if (kind === 'chat') for (const x of ['libProxyId', 'sbProxyId']) if (cfg[x] === pr.id) delete cfg[x];
+    if (kind === 'chat' && cfg.libProxyId === pr.id) delete cfg.libProxyId;
     for (const ch of chats) if (ch[k] === pr.id) delete ch[k];
     saveCfg(); store.set('chats', chats); renderProxyBoxes();
   };
@@ -9544,17 +9467,15 @@ $('sumExample').onclick = () => {
   $('sumPrompt').value = BPS('memory.summary-prompt-example', MEMORY_PROMPT);
   $('sumPrompt').dispatchEvent(new Event('input', { bubbles: true }));
 };
-// what a memory update asks for: the memory and the messages it doesn't cover yet (also Storyline's update_memory)
-const memAsk = (prev, rest, s) => prev
-    ? BP('memory.update')`Current memory:\n\n${prev}\n\n---\n\nThe chat since the memory was last updated:\n\n${transcriptOf(rest, s.c, s.p)}\n\n---\n\nUpdate the current memory with what happened since: change what changed, add what's new, keep what still matters. Output the complete updated memory only.`
-    : BP('memory.first-summary')`The chat so far:\n\n${transcriptOf(rest, s.c, s.p)}\n\n---\n\nWrite the memory. Output the memory only.`;
 // Summarize / Update memory, by tap or by itself (auto: a line in the chat says so instead of a toast)
 async function runSummary(s, auto = false) {
   if (busy || !s || !ready()) return;
   const rest = unsummarized(); if (!rest.length) return;
   const from = Math.min(s.chat.summarizedUpTo || 0, history.length), upTo = history.length, before = $('memory').value;
   const prev = (s.chat.memory || '').trim();
-  const ask = memAsk(prev, rest, s);
+  const ask = prev
+    ? BP('memory.update')`Current memory:\n\n${prev}\n\n---\n\nThe chat since the memory was last updated:\n\n${transcriptOf(rest, s.c, s.p)}\n\n---\n\nUpdate the current memory with what happened since: change what changed, add what's new, keep what still matters. Output the complete updated memory only.`
+    : BP('memory.first-summary')`The chat so far:\n\n${transcriptOf(rest, s.c, s.p)}\n\n---\n\nWrite the memory. Output the memory only.`;
   setBusy(true); $('sumBtn').textContent = prev ? 'Updating…' : 'Summarizing…'; syncSummary();
   let live = null;
   if (auto && cur === s) { live = addMemLine(null); if (nearBottom()) scrollDown(); }
@@ -9897,406 +9818,6 @@ function syncTrkSettings() {
 $('gTrkOn').onchange = () => { cfg.trkOn = $('gTrkOn').checked; saveCfg(); syncTrkSettings(); syncTrkPin(); };
 $('gTrkProxyOn').onchange = () => { cfg.trkProxyOn = $('gTrkProxyOn').checked; if (cfg.trkProxyOn && !cfg.trkProxyId) cfg.trkProxyId = $('gTrkProxy').value; saveCfg(); syncTrkSettings(); };
 $('gTrkProxy').onchange = () => { cfg.trkProxyId = $('gTrkProxy').value; saveCfg(); };
-
-// ---------- Storyline: a director that reads the chat after every reply and gives the actor a brief for the next one ----------
-// chat.story = { on, paused, steps: [{ beats: [{ id, text, by, locked }], msg }], now, arc, scene: { title, purpose, at },
-// orders: [{ id, text, msg, res }] (the newest 3 briefs), notes (its own, for the next look), log: [{ t, msg, kind, text, why }], seen }.
-// Steps before `now` happened (beats[0] is the one taken, msg = the message it was reached at); steps after it are the
-// events ahead, up to three beats side by side. It never writes the story: the chat's own AI (the actor) writes every reply.
-const SB_KIND = { map: 'Map', order: 'Brief', error: 'Problem', nudge: 'Direction', enforce: 'Enforce', lore: 'Lorebook', mem: 'Memory', scene: 'Tracker', note: "Author's note" };
-const sbOn = chat => !!chat?.story?.on;
-const sbHist = chat => cur?.chat === chat ? history : msgGet(chat.id);
-function sbProxy() { return cfg.proxies.find(x => x.id === cfg.sbProxyId) || cfg.proxies.find(x => x.id === cfg.proxyId); }
-function sbNew() { return { on: true, paused: false, steps: [], now: -1, arc: '', scene: null, orders: [], notes: '', log: [], seen: 0 }; }
-// the newest reply of the actor: its place and how many versions it has (a new version is a new reply to look at)
-function sbLastReply(hist) { let i = hist.length - 1; while (i >= 0 && (hist[i].role !== 'assistant' || hist[i].narr)) i--; return i; }
-const sbBeats = st => st.steps.flatMap((s, i) => s.beats.map(b => ({ b, s, i })));
-const sbFind = (st, id) => sbBeats(st).find(x => x.b.id === id);
-const sbId = () => 'b' + Math.random().toString(36).slice(2, 7);
-const sbSave = () => store.set('chats', chats);
-function sbLog(chat, e) {
-  const st = chat.story; st.log.push({ t: Date.now(), msg: sbHist(chat).length, ...e });
-  if (st.log.length > 200) { const cut = st.log.length - 200; st.log.splice(0, cut); st.seen = Math.max(0, st.seen - cut); }
-}
-// The brief for the reply about to be written: one given after the messages this request has, with no reply of the actor
-// since (it holds for that one reply, and for new versions of it)
-function sbOrderFor(chat, hist) {
-  const st = chat?.story; if (!st?.on || st.paused) return null;
-  return [...(st.orders || [])].reverse().find(o => o.msg === hist.length) || null;
-}
-// Before a reply is written (you sent, or asked for a new version): the director reads the chat up to here, your
-// newest message included, and writes the brief; the reply waits for it (at most 60 seconds). A new version of a
-// reply gets the brief that reply had. One that goes without a brief is in the Log.
-async function sbBrief(chat, hist) {
-  if (!chat || !busy || !hist.length || !sbOn(chat) || chat.story.paused) return sbOrderFor(chat, hist);
-  const t0 = Date.now(), live = () => !abortCtl?.signal.aborted && Date.now() - t0 < 60000;
-  const wait = async () => { while (sbCtl.has(chat.id) && !sbOrderFor(chat, hist) && live()) await new Promise(r => setTimeout(r, 200)); };
-  await wait(); // a look that's already running (Redo from here, a new map)
-  if (!sbOrderFor(chat, hist) && live() && !sbCtl.has(chat.id)) {
-    const u = hist.at(-1)?.role === 'user';
-    sbRun(chat, u ? `the user just sent message #${hist.length}; the actor writes the next reply` : `the actor writes the next reply (#${hist.length + 1})`, hist);
-    await wait();
-  }
-  const o = sbOrderFor(chat, hist);
-  if (!o && !abortCtl?.signal.aborted && sbCtl.has(chat.id)) { sbLog(chat, { kind: 'error', text: 'This reply went without a brief: the director took too long.' }); sbSave(); syncSb(); }
-  return o;
-}
-// the map as the director reads it
-function sbMapText(st) {
-  if (!st.steps.length) return '(no map yet)';
-  const tag = b => `[${b.id}]${b.locked ? ' (locked, the user\'s)' : b.by === 'user' ? ' (the user\'s)' : ''} ${b.text}`;
-  const out = [];
-  st.steps.forEach((s, i) => {
-    if (i < st.now) out.push(`Happened (msg ${s.msg ?? '?'}): ${tag(s.beats[0])}`);
-    else if (i === st.now) out.push(`NOW: ${tag(s.beats[0])}`);
-    else out.push(`${i === st.now + 1 ? 'Next' : 'Later'}: ${s.beats.map(tag).join('  OR  ')}`);
-  });
-  if (st.arc) out.push(`Arc (where it's heading in the end): ${st.arc}`);
-  return out.join('\n');
-}
-// at most this many steps ahead of NOW; steps that only hold the user's own beats don't count
-const SB_AHEAD = 3;
-const sbAhead = st => st.steps.slice(st.now + 1).filter(s => s.beats.some(b => b.by !== 'user')).length;
-const SB_TOOLS = [
-  ['read_messages', 'Read messages of the chat by number (1 = the first). At most 30 at a time.', { from: ['integer', 'First message number'], to: ['integer', 'Last message number'] }, ['from', 'to']],
-  ['search_chat', 'Find the messages that mention something (a name, a thing, a word). Gives message numbers and the text around it.', { query: ['string', 'What to look for'] }, ['query']],
-  ['draft_map', 'Only when there is no map yet: draw the first map.', {
-    past: ['array', 'The beats that already happened, oldest first (at most 4): { "text": "…", "msg": message number }', { type: 'object', properties: { text: { type: 'string' }, msg: { type: 'integer' } }, required: ['text'] }],
-    now: ['string', 'Where the story is now'],
-    future: ['array', '1 to 3 steps ahead, in order; each step is a list of 1 to 3 beats that are alternatives', { type: 'array', items: { type: 'string' } }],
-    arc: ['string', 'Where the whole story is heading in the end'], why: ['string', 'One sentence: why this map'] }, ['now', 'future', 'arc', 'why']],
-  ['add_beat', 'Add a beat ahead (never about what the user\'s character does). With after: a new step right after that beat (the NOW beat or one ahead). With alternative_to: side by side with that beat, as another way it could go. With neither: a new step at the end.', { text: ['string', 'The beat, one sentence'], after: ['string', 'Beat id'], alternative_to: ['string', 'Beat id'], why: ['string', 'One sentence: why'] }, ['text', 'why']],
-  ['edit_beat', 'Rewrite a beat (not a locked one).', { id: ['string', 'Beat id'], text: ['string', 'The new text'], why: ['string', 'One sentence: why'] }, ['id', 'text', 'why']],
-  ['remove_beat', 'Remove a beat ahead that no longer fits (not a locked one, not NOW).', { id: ['string', 'Beat id'], why: ['string', 'One sentence: why'] }, ['id', 'why']],
-  ['advance', 'The story reached this beat: it becomes NOW and the old NOW counts as happened. Steps it skips are dropped, except locked beats.', { id: ['string', 'Beat id ahead'], why: ['string', 'One sentence: why'] }, ['id', 'why']],
-  ['set_arc', 'Change where the whole story is heading.', { text: ['string', 'The arc, one or two sentences'], why: ['string', 'One sentence: why'] }, ['text', 'why']],
-  ['new_scene', 'The next scene starts: its title and its purpose (what it is for in the story). Your brief makes the cut.', { title: ['string', 'A few words'], purpose: ['string', 'What this scene is for'], why: ['string', 'One sentence: why now'] }, ['title', 'purpose', 'why']],
-  ['direct', 'Every time, last: judge your last brief and write the brief for the next reply. This ends your turn.', { last: ['string', 'Your last brief, judged against the newest reply: done, partly, ignored, or none when there was none'], brief: ['string', 'What happens in the next reply, in one to three sentences, and where the reply ends: an event, a turn, a decision or a reveal. No acting notes. Never what the user\'s character does.'], notes: ['string', 'Your notes for next time: what you are driving at, and what you will do if it doesn\'t work'], why: ['string', 'One sentence: why this brief'] }, ['last', 'brief', 'notes', 'why']],
-].map(([name, description, props, required]) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties: Object.fromEntries(Object.entries(props).map(([k, [type, d, items]]) => [k, { type, description: d, ...(items ? { items } : {}) }])), required } } }));
-const sbCtl = new Map(); // chat id → the running look
-// when there is no map yet (Start, Resume); otherwise it looks before every reply (sbBrief)
-function sbMaybe(chat) {
-  if (!sbOn(chat) || chat.story.paused || sbCtl.has(chat.id) || !chats.includes(chat)) return;
-  if (!chat.story.steps.length) sbRun(chat, 'there is no map yet');
-}
-async function sbRun(chat, why, hist = sbHist(chat)) {
-  const st = chat.story, pr = sbProxy();
-  if (!pr?.url || !pr?.model) { if (!st.noProxy) { st.noProxy = true; sbLog(chat, { kind: 'error', text: 'No proxy: pick one in Storyline → Settings → Proxy.' }); sbSave(); syncSb(); } return; }
-  delete st.noProxy;
-  const ctl = new AbortController(); sbCtl.set(chat.id, ctl); syncSb(); sbRender();
-  const c = chars.find(x => x.id === chat.charId), p = personaOf(chat), n = hist.length;
-  const people = chat.group ? chat.group.members.map(id => chars.find(x => x.id === id)).filter(Boolean) : [c].filter(Boolean);
-  const cut = (t, k) => { t = String(t || '').trim(); return t.length > k ? t.slice(0, k) + '…' : t; };
-  const card = x => `${cn(x)}:\n${cut(fill(x.personality || '', x, p), 20000)}${x.scenario?.trim() ? `\n\nScenario:\n${cut(fill(x.scenario, x, p), 20000)}` : ''}`;
-  // the scene so far (at least the newest 12 messages, at most 40), every message whole
-  const from = Math.max(0, n - 40, Math.min(n - 12, st.scene?.at ?? n - 12)), msgs = hist.slice(from);
-  const lines = (part, at) => part.map((m, k) => `#${at + k + 1} ${m.narr ? 'Narration' : m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${cut(m.content, 20000)}`).join('\n\n');
-  // the reply it judges, and the brief that reply was written with
-  const look = { ji: sbLastReply(hist) };
-  look.lastOrd = look.ji >= 0 ? sbOrderFor(chat, hist.slice(0, look.ji)) : null;
-  const lookWhy = why, lookCast = people.map(card).join('\n\n'), lookUser = userName(p) + (p?.personality?.trim() ? `: ${cut(fill(p.personality, c, p), 20000)}` : '');
-  const lookMem = cut(chat.memory, 20000) || '(empty)', lookMap = sbMapText(st);
-  const lookNotes = st.notes?.trim() || '(none yet)';
-  const lookOrder = look.lastOrd ? `"${look.lastOrd.text}": for reply #${look.ji + 1}` : look.ji >= 0 ? `none: reply #${look.ji + 1} had no brief` : 'none';
-  const sceneN = st.scene ? hist.slice(st.scene.at).filter(m => m.role === 'assistant' && !m.narr).length : 0;
-  const lookAct = st.scene ? `${st.scene.title}: ${st.scene.purpose} (since #${st.scene.at + 1}, ${sceneN} repl${sceneN === 1 ? 'y' : 'ies'} so far)` : 'none set yet: set one with new_scene.';
-  const lookCount = n, lookFirst = from + 1, lookChat = lines(msgs, from);
-  const ask = BP('storyline.look')`Why you're looking now: ${lookWhy}.
-
---- Characters ---
-${lookCast}
-
---- The user's character ---
-${lookUser}
-
---- Memory of this chat ---
-${lookMem}
-
---- Your notes from last time ---
-${lookNotes}
-
---- Your last brief ---
-${lookOrder}
-
---- The scene ---
-${lookAct}
-
---- The map ---
-${lookMap}
-
---- The chat: ${lookCount} messages; the scene so far (#${lookFirst}–#${lookCount}) ---
-${lookChat}${!st.steps.length ? BP('storyline.look/2')`\n\nThere is no map yet: start with draft_map.` : ''}`;
-  const sys = BPS('storyline.agent', `You are the director of a roleplay story. The user plays their own character. Another AI, the actor, writes every reply. You are in control of the story: the actor does what you order.
-
-Before every reply you get the characters, the memory, the map, your notes, your last brief and the chat, up to the user's newest message. Each time:
-
-1. Judge your last brief against the actor's newest reply: done, partly or ignored.
-2. Write the brief for the next reply (direct): what happens in it, in one to three sentences, and where the reply ends. An event, a turn, a decision, a reveal: something that moves the story on from where the user's newest message left it. Never acting notes (how the characters talk, move or behave): their cards cover that. Set no limits of your own on tone or content. If the last brief was ignored or only partly done, the next one is blunter and impossible to miss.
-3. Keep the map: the events ahead you are driving toward (at most 3) and the arc. Advance when one happens. When the current scene has done its job, start the next one (new_scene) and make the brief cut to it.
-4. Write your notes for next time: what you're driving at, and what you'll do if it doesn't work.
-
-You never decide what the user's character does, says, thinks or feels. Beats marked locked are the user's: drive toward them, never change them.
-
-Make your map changes first; direct comes last and ends your turn.`);
-  const M = [{ role: 'system', content: sys }, { role: 'user', content: ask }];
-  const a = clean(pr), route = routeBody(a), changed = [];
-  const t0 = Date.now();
-  try {
-    for (let round = 0; round < 8 && !changed.includes('order'); round++) {
-      const body = { model: a.model, messages: M, tools: SB_TOOLS, tool_choice: 'auto', max_tokens: 2000, ...(route ? { provider: route } : {}) };
-      const res = await pfetch(a, endpoint(a.url), { method: 'POST', headers: authHeaders(a.key), signal: ctl.signal, body: JSON.stringify(body) });
-      if (!res.ok) throw await httpError(res);
-      const j = await res.json(); if (j.error) throw new Error(errorText(j));
-      const msg = j.choices?.[0]?.message; if (!msg) throw new Error('the answer was empty');
-      const calls = msg.tool_calls || [];
-      M.push({ role: 'assistant', content: msg.content || '', ...(calls.length ? { tool_calls: calls } : {}) });
-      if (!calls.length) break;
-      for (const call of calls) {
-        let args = {}; try { args = JSON.parse(call.function?.arguments || '{}'); } catch {}
-        const out = sbTool(chat, call.function?.name, args, hist, changed, look);
-        M.push({ role: 'tool', tool_call_id: call.id, content: out?.text ?? String(out) });
-      }
-    }
-    if (!changed.includes('order')) sbLog(chat, { kind: 'error', text: 'It gave no brief for the next reply.' });
-    dbg('info', `Storyline: ${why}; ${changed.length} change${changed.length === 1 ? '' : 's'}, ${((Date.now() - t0) / 1000).toFixed(1)} s (${a.model})`);
-  } catch (e) {
-    if (!isAbort(e)) { sbLog(chat, { kind: 'error', text: 'It failed: ' + errText(e) }); dbg('error', 'Storyline: ' + (e?.message || e)); }
-  } finally {
-    if (sbCtl.get(chat.id) === ctl) sbCtl.delete(chat.id);
-    if (chats.includes(chat)) sbSave();
-    syncSb(); sbRender();
-  }
-}
-// one tool call; changes go to the map, the log and `changed`
-function sbTool(chat, name, A, hist, changed, look = {}) {
-  const st = chat.story, txt = x => String(x || '').trim().replace(/\s+/g, ' ').slice(0, 400), why = txt(A.why);
-  const log = (kind, text) => { changed.push(kind); sbLog(chat, { kind, text, why }); return { text: 'Done.' }; };
-  const ahead = id => { const f = sbFind(st, id); return f && f.i > st.now ? f : null; };
-  const p = personaOf(chat), c = chars.find(x => x.id === chat.charId);
-  switch (name) {
-    case 'read_messages': {
-      const a = Math.max(1, parseInt(A.from, 10) || 1), b = Math.min(hist.length, Math.max(a, parseInt(A.to, 10) || a), a + 29);
-      return { text: hist.slice(a - 1, b).map((m, k) => `#${a + k} ${m.narr ? 'Narration' : m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${m.content || ''}`).join('\n\n') || 'No messages there.' };
-    }
-    case 'search_chat': {
-      const q = txt(A.query).toLowerCase(); if (!q) return { text: 'Nothing to look for.' };
-      const hits = [];
-      hist.forEach((m, k) => { const t = m.content || '', at = t.toLowerCase().indexOf(q); if (at >= 0) hits.push(`#${k + 1}: …${t.slice(Math.max(0, at - 160), at + q.length + 160).replace(/\s+/g, ' ')}…`); });
-      return { text: hits.length ? `${hits.length} message${hits.length === 1 ? '' : 's'}${hits.length > 12 ? ' (the newest 12)' : ''}:\n${hits.slice(-12).join('\n')}` : 'Not found in the chat.' };
-    }
-    case 'draft_map': {
-      if (st.steps.length) return { text: 'There is a map already: change it with the other tools.' };
-      const now = txt(A.now); if (!now) return { text: 'now is missing.' };
-      const past = (Array.isArray(A.past) ? A.past : []).slice(0, 4).map(x => ({ beats: [{ id: sbId(), text: txt(x?.text ?? x), by: 'agent' }], msg: parseInt(x?.msg, 10) || undefined })).filter(s => s.beats[0].text);
-      const fut = (Array.isArray(A.future) ? A.future : []).slice(0, SB_AHEAD).map(s => ({ beats: (Array.isArray(s) ? s : [s]).slice(0, 3).map(t => ({ id: sbId(), text: txt(t), by: 'agent' })).filter(b => b.text) })).filter(s => s.beats.length);
-      st.steps = [...past, { beats: [{ id: sbId(), text: now, by: 'agent' }] }, ...fut, ...(st.keep || []).map(b => ({ beats: [b] }))]; st.now = past.length; st.arc = txt(A.arc); delete st.keep;
-      return log('map', `Drew the map: ${past.length} beat${past.length === 1 ? '' : 's'} behind, ${fut.length} step${fut.length === 1 ? '' : 's'} ahead.`);
-    }
-    case 'add_beat': {
-      const text = txt(A.text); if (!text) return { text: 'text is missing.' };
-      const b = { id: sbId(), text, by: 'agent' };
-      if (!A.alternative_to && sbAhead(st) >= SB_AHEAD) return { text: `There are ${SB_AHEAD} steps ahead already: that's the most. Advance, change or remove one first.` };
-      if (A.alternative_to) {
-        const f = ahead(A.alternative_to); if (!f) return { text: 'alternative_to must be a beat ahead of NOW.' };
-        if (f.s.beats.length >= 3) return { text: 'That step has three ways already.' };
-        f.s.beats.push(b);
-      } else if (A.after) {
-        const f = sbFind(st, A.after); if (!f || f.i < st.now) return { text: 'after must be NOW or a beat ahead.' };
-        st.steps.splice(f.i + 1, 0, { beats: [b] });
-      } else st.steps.push({ beats: [b] });
-      return { ...log('map', `Added: ${text}`), text: `Added as ${b.id}.` };
-    }
-    case 'edit_beat': {
-      const f = sbFind(st, A.id); if (!f || f.i < st.now) return { text: 'No such beat (NOW or ahead).' };
-      if (f.b.locked) return { text: 'That beat is locked.' };
-      const text = txt(A.text); if (!text) return { text: 'text is missing.' };
-      const was = f.b.text; f.b.text = text;
-      return log('map', `Changed: ${was} → ${text}`);
-    }
-    case 'remove_beat': {
-      const f = ahead(A.id); if (!f) return { text: 'No such beat ahead of NOW.' };
-      if (f.b.locked) return { text: 'That beat is locked.' };
-      f.s.beats.splice(f.s.beats.indexOf(f.b), 1); if (!f.s.beats.length) st.steps.splice(f.i, 1);
-      return log('map', `Removed: ${f.b.text}`);
-    }
-    case 'advance': {
-      const f = ahead(A.id); if (!f) return { text: 'id must be a beat ahead of NOW.' };
-      const keep = [];
-      for (let i = st.now + 1; i <= f.i; i++) for (const b of st.steps[i].beats) if (b !== f.b && b.locked) keep.push({ beats: [b] });
-      st.steps[st.now].msg = hist.length;
-      st.steps.splice(st.now + 1, f.i - st.now, { beats: [f.b] }, ...keep);
-      st.now++;
-      return log('map', `Now: ${f.b.text}`);
-    }
-    case 'set_arc': { const text = txt(A.text); if (!text) return { text: 'text is missing.' }; st.arc = text; return log('map', `Arc: ${text}`); }
-    case 'new_scene': {
-      const title = txt(A.title), purpose = txt(A.purpose); if (!title || !purpose) return { text: 'title and purpose are needed.' };
-      st.scene = { title, purpose, at: hist.length };
-      return log('map', `New scene: ${title}. ${purpose}`);
-    }
-    case 'direct': {
-      const brief = String(A.brief || '').trim().slice(0, 3000); if (!brief) return { text: 'brief is missing.' };
-      const res = ['done', 'partly', 'ignored'].includes(String(A.last).toLowerCase()) ? String(A.last).toLowerCase() : '';
-      const L = look.lastOrd;
-      if (L && res) { L.res = res; const e = st.log.find(x => x.oid === L.id); if (e) e.res = res; }
-      st.notes = String(A.notes || '').trim().slice(0, 4000);
-      const o = { id: sbId(), text: brief, msg: hist.length, t: Date.now() };
-      st.orders = [...(st.orders || []).filter(x => x.msg !== o.msg), o].slice(-3);
-      changed.push('order'); sbLog(chat, { kind: 'order', text: brief, why, oid: o.id });
-      return { text: 'Given: it goes to the actor with the next reply.' };
-    }
-  }
-  return { text: `There is no tool called ${name}.` };
-}
-// the compass above the box: dimmed when off, a pause mark when paused, a dot for what's new in the log
-function syncSb() {
-  const b = $('sbBtn'), ch = cur?.chat;
-  b.hidden = !ch; if (!ch) return;
-  const st = ch.story, on = sbOn(ch);
-  b.classList.toggle('off', !on);
-  b.classList.toggle('paused', !!(on && st.paused));
-  b.classList.toggle('live', sbCtl.has(ch.id));
-  b.classList.toggle('new', !!(on && st.log.slice(st.seen).some(e => e.kind !== 'order')));
-}
-$('sbBtn').onclick = () => { if ($('sbBtn').dataset.long) return delete $('sbBtn').dataset.long; openStory(); };
-holdToOpen($('sbBtn'), () => {
-  const ch = cur?.chat; if (!ch) return;
-  if (!sbOn(ch)) return showSheet('', [{ label: 'Start storyline', onClick: () => sbStart(ch) }]);
-  showSheet('', [{ label: ch.story.paused ? 'Resume storyline' : 'Pause storyline', onClick: () => sbPause(ch, !ch.story.paused) }]);
-});
-function sbStart(chat) {
-  if (!chat.story) chat.story = sbNew(); else chat.story.on = true;
-  chat.story.paused = false; sbSave(); syncSb(); sbRender(); sbMaybe(chat);
-}
-function sbPause(chat, on) {
-  chat.story.paused = on; if (on) sbCtl.get(chat.id)?.abort();
-  sbSave(); syncSb(); sbRender(); if (!on) sbMaybe(chat);
-}
-function sbStop(chat) { sbCtl.get(chat.id)?.abort(); chat.story.on = false; sbSave(); syncSb(); sbRender(); }
-// ---- the Storyline screen: Map, Log, Settings ----
-let sbTab = 'map', sbChat = null;
-function openStory() { if (!cur) return; sbChat = cur.chat; sbSetTab('map'); openView('story'); }
-function sbSetTab(t) {
-  sbTab = t;
-  for (const b of $('sbTabs').children) b.classList.toggle('on', b.dataset.t === t);
-  if (t === 'log' && sbChat?.story) { sbChat.story.seen = sbChat.story.log.length; sbSave(); syncSb(); }
-  sbRender();
-}
-$('sbTabs').onclick = e => { const b = e.target.closest('button[data-t]'); if (b) sbSetTab(b.dataset.t); };
-const SB_LOCK = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
-// the lines between two steps: from each beat above to each beat below
-function sbJoin(k, m) {
-  const xs = n => Array.from({ length: n }, (_, i) => (i + .5) / n * 100), A = xs(k), B = xs(m);
-  const d = k === m ? A.map(x => `M${x} 0V24`).join('') : [...A.map(x => `M${x} 0V12`), `M${Math.min(...A, ...B)} 12H${Math.max(...A, ...B)}`, ...B.map(x => `M${x} 12V24`)].join('');
-  return `<svg class="sb-join" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" vector-effect="non-scaling-stroke"/></svg>`;
-}
-function sbRender() {
-  const ch = sbChat; if (!ch) return;
-  const st = ch.story, on = sbOn(ch), busy = sbCtl.has(ch.id);
-  for (const el of $('story').querySelectorAll('[data-p]')) el.hidden = el.dataset.p !== sbTab;
-  // Map
-  const map = $('sbMap'); map.innerHTML = '';
-  if (!on) {
-    const e = document.createElement('div'); e.className = 'sb-empty';
-    const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'btn primary'; bt.textContent = 'Start storyline'; bt.onclick = () => sbStart(ch);
-    e.append(bt); map.append(e);
-  } else {
-    if (busy || st.paused) { const s = document.createElement('div'); s.className = 'sb-state'; s.textContent = st.paused ? 'Paused' : 'Reading the chat…'; map.append(s); }
-    if (st.scene) {
-      const h = sbHist(ch), n = h.slice(st.scene.at).filter(m => m.role === 'assistant' && !m.narr).length;
-      const sc = document.createElement('div'); sc.className = 'sb-scene'; sc.innerHTML = '<small></small><b></b><span></span>';
-      sc.children[0].textContent = `Scene · ${n} repl${n === 1 ? 'y' : 'ies'}`; sc.children[1].textContent = st.scene.title; sc.children[2].textContent = st.scene.purpose;
-      map.append(sc);
-    }
-    const col = document.createElement('div'); col.className = 'sb-col';
-    let prev = 0;
-    st.steps.forEach((s, i) => {
-      if (prev) col.insertAdjacentHTML('beforeend', sbJoin(prev, s.beats.length));
-      const row = document.createElement('div'); row.className = 'sb-step' + (s.beats.length > 1 ? ' fork' : '');
-      s.beats.forEach((b, k) => {
-        const el = document.createElement('div'); el.className = 'sb-b' + (i < st.now ? ' done' : i === st.now ? ' now' : '');
-        const lab = i < st.now ? `Msg ${s.msg ?? '?'}` : i === st.now ? 'Now' : i === st.now + 1 ? (k ? 'Or' : 'Next') : (k ? 'Or' : 'Later');
-        el.innerHTML = `<small></small><span class="sb-t"></span>`; el.firstChild.textContent = lab; el.lastChild.textContent = b.text;
-        if (b.by === 'user' || b.locked) { const t = document.createElement('span'); t.className = 'tag'; t.innerHTML = (b.by === 'user' ? 'You' : '') + (b.by === 'user' && b.locked ? ' · ' : '') + (b.locked ? SB_LOCK : ''); el.append(t); }
-        if (i >= st.now) pressable(el, () => sbBeatMenu(ch, b), i > st.now ? () => { navigator.vibrate?.(12); sbRedo(ch, b); } : () => {});
-        row.append(el);
-      });
-      col.append(row); prev = s.beats.length;
-    });
-    if (st.arc) {
-      if (prev) col.insertAdjacentHTML('beforeend', sbJoin(prev, 1));
-      const el = document.createElement('div'); el.className = 'sb-b arc'; el.innerHTML = '<small>Arc</small><span class="sb-t"></span>'; el.lastChild.textContent = st.arc;
-      pressable(el, () => { const t = prompt('Arc', st.arc); if (t?.trim()) { st.arc = t.trim(); sbSave(); sbRender(); } });
-      col.append(el);
-    }
-    if (st.steps.length) col.insertAdjacentHTML('beforeend', '<div class="sb-end">⋯</div>');
-    map.append(col);
-    const add = document.createElement('button'); add.type = 'button'; add.className = 'sb-add'; add.textContent = '+ Add a beat';
-    const redo = document.createElement('button'); redo.type = 'button'; redo.className = 'sb-add'; redo.textContent = 'Redraw map';
-    redo.onclick = () => { if (busy || !confirm('Redraw the map? Your own beats stay.')) return; sbRedraw(ch); };
-    const acts = document.createElement('div'); acts.className = 'sb-acts';
-    add.onclick = () => { const t = prompt('New beat')?.trim(); if (!t) return; if (!st.steps.length) { st.steps.push({ beats: [{ id: sbId(), text: t, by: 'user', locked: true }] }); st.now = 0; } else st.steps.push({ beats: [{ id: sbId(), text: t, by: 'user', locked: true }] }); sbSave(); sbRender(); };
-    acts.append(add); if (st.steps.length) acts.append(redo); map.append(acts);
-  }
-  // Log
-  const lg = $('sbLog'); lg.innerHTML = '';
-  if (!st?.log.length) { const e = document.createElement('div'); e.className = 'sb-l quiet'; e.textContent = 'Nothing yet.'; lg.append(e); }
-  else for (const e of [...st.log].reverse()) {
-    const d = document.createElement('div'); d.className = 'sb-l' + (e.kind === 'quiet' ? ' quiet' : e.kind === 'error' ? ' err' : '');
-    const k = e.kind === 'ask' ? SB_KIND[e.chg?.kind] : SB_KIND[e.kind];
-    const tagT = { done: 'Done', partly: 'Partly done', ignored: 'Ignored' }[e.res];
-    d.innerHTML = '<small></small><span></span>'; d.firstChild.textContent = `Msg ${e.msg}${k ? ' · ' + k : ''}${tagT ? ' · ' + tagT : ''}`; d.children[1].textContent = e.text;
-    if (e.state === 'skipped' || e.state === 'undone') d.classList.add('quiet');
-    if (e.why) { const w = document.createElement('span'); w.className = 'why'; w.textContent = e.why; d.append(w); }
-    lg.append(d);
-  }
-  // Settings
-  $('sbOn').checked = on; $('sbPauseRow').hidden = !on; $('sbPaused').checked = !!st?.paused;
-  const pr = sbProxy(); $('sbPxName').textContent = pr ? pr.name || 'Unnamed' : 'None';
-}
-function sbBeatMenu(ch, b) {
-  const st = ch.story, f = sbFind(st, b.id); if (!f) return;
-  const opts = [{ label: 'Edit', onClick: () => { const t = prompt('Beat', b.text)?.trim(); if (t) { b.text = t; sbSave(); sbRender(); } } }];
-  if (f.i > st.now && !(f.i === st.now + 1 && f.s.beats.length === 1)) opts.push({ label: 'Make this happen next', onClick: () => sbMakeNext(ch, b) });
-  opts.push({ label: b.locked ? 'Unlock' : 'Lock', onClick: () => { b.locked = !b.locked; sbSave(); sbRender(); } });
-  if (f.i > st.now) opts.push({ label: 'Delete', onClick: () => { f.s.beats.splice(f.s.beats.indexOf(b), 1); if (!f.s.beats.length) st.steps.splice(f.i, 1); sbSave(); sbRender(); } });
-  showSheet('', opts);
-}
-// start over: the user's own beats ahead stay (they go after the new map), the rest and the direction go
-function sbRedraw(ch) {
-  const st = ch.story;
-  st.keep = st.steps.slice(st.now + 1).flatMap(s => s.beats.filter(b => b.by === 'user'));
-  st.steps = []; st.now = -1; st.arc = '';
-  sbLog(ch, { kind: 'map', text: 'You asked for a new map.' }); st.seen = st.log.length;
-  sbSave(); sbRender(); sbRun(ch, 'the user asked for a new map');
-}
-// replan from this beat's step on: the agent's beats there and after go (yours and locked ones stay), then the agent fills in with the user's note
-function sbRedo(ch, b) {
-  const st = ch.story, f = sbFind(st, b.id); if (!f || f.i <= st.now) return;
-  const note = prompt('Redo from here. A note for the agent (optional)'); if (note === null) return;
-  const gone = [];
-  for (let i = st.steps.length - 1; i >= f.i; i--) {
-    const s = st.steps[i];
-    const keep = x => x.by === 'user' || x.locked;
-    gone.unshift(...s.beats.filter(x => !keep(x)).map(x => x.text));
-    s.beats = s.beats.filter(keep); if (!s.beats.length) st.steps.splice(i, 1);
-  }
-  const n = note.trim();
-  sbLog(ch, { kind: 'map', text: `You asked to redo from: ${b.text}`, why: n }); st.seen = st.log.length;
-  sbCtl.get(ch.id)?.abort(); sbCtl.delete(ch.id);
-  sbSave(); sbRender();
-  sbRun(ch, `the user asked you to replan the beats ahead. They removed these beats: ${gone.map(t => `"${t}"`).join(', ')}. Don't bring them back. Add new beats with add_beat${n ? `. Their note: "${n}"` : ''}`);
-}
-// a beat ahead becomes the very next step; the agent looks again at the next reply to steer toward it
-function sbMakeNext(ch, b) {
-  const st = ch.story, f = sbFind(st, b.id); if (!f || f.i <= st.now) return;
-  f.s.beats.splice(f.s.beats.indexOf(b), 1); if (!f.s.beats.length) st.steps.splice(f.i, 1);
-  st.steps.splice(st.now + 1, 0, { beats: [b] });
-  sbSave(); sbRender();
-}
-$('sbOn').onchange = () => { const ch = sbChat; if (!ch) return; if ($('sbOn').checked) sbStart(ch); else sbStop(ch); };
-$('sbPaused').onchange = () => { const ch = sbChat; if (ch?.story) sbPause(ch, $('sbPaused').checked); };
-$('sbPxRow').onclick = () => { renderProxyBox($('sbPxBox'), 'chat', 'story'); openView('sbPx'); };
 
 // ---------- Automatic memory ----------
 // On per chat (or for all chats in Settings → Memory). When: the context is almost full (the default: only once
@@ -12114,13 +11635,13 @@ $('scroller').addEventListener('scroll', syncToBottom, { passive: true });
   const row = $('toolsRow'), chat = $('chat');
   const sync = () => {
     // it floats only on its own: with the author's note, a picture to send or the writing-help bar open, it sits below them as before
-    const on = (!$('grpBar').hidden || !$('trkPin').hidden || !$('sbBtn').hidden || [...$('chipsRow').children].some(x => !x.hidden)) && $('anPanel').hidden && $('giPanel').hidden && $('helpBar').hidden && $('nvPanel').hidden && $('steerPanel').hidden && $('narrBar').hidden, h = on ? row.offsetHeight : 0, atEnd = nearBottom();
+    const on = (!$('grpBar').hidden || !$('trkPin').hidden || [...$('chipsRow').children].some(x => !x.hidden)) && $('anPanel').hidden && $('giPanel').hidden && $('helpBar').hidden && $('nvPanel').hidden && $('steerPanel').hidden && $('narrBar').hidden, h = on ? row.offsetHeight : 0, atEnd = nearBottom();
     row.classList.toggle('float', on); chat.classList.toggle('tools-float', on);
     chat.style.setProperty('--tools-h', h + 'px'); row.style.setProperty('--tools-h', h + 'px');
     if (atEnd) scrollDown();
   };
   new ResizeObserver(sync).observe(row);
-  for (const id of ['grpBar', 'trkPin', 'sbBtn', 'anPanel', 'giPanel', 'helpBar', 'nvPanel', 'steerPanel', 'narrBar', 'chipsRow']) new MutationObserver(sync).observe($(id), { attributes: true, subtree: id === 'chipsRow', attributeFilter: ['hidden'] });
+  for (const id of ['grpBar', 'trkPin', 'anPanel', 'giPanel', 'helpBar', 'nvPanel', 'steerPanel', 'narrBar', 'chipsRow']) new MutationObserver(sync).observe($(id), { attributes: true, subtree: id === 'chipsRow', attributeFilter: ['hidden'] });
 }
 new ResizeObserver(syncToBottom).observe($('log'));
 new ResizeObserver(syncToBottom).observe($('scroller'));
