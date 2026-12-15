@@ -9931,13 +9931,16 @@ function sbMapText(st) {
   if (st.arc) out.push(`Arc (where it's heading in the end): ${st.arc}`);
   return out.join('\n');
 }
+// at most this many steps ahead of NOW; steps that only hold the user's own beats don't count
+const SB_AHEAD = 3;
+const sbAhead = st => st.steps.slice(st.now + 1).filter(s => s.beats.some(b => b.by !== 'user')).length;
 const SB_TOOLS = [
   ['read_messages', 'Read messages of the chat by number (1 = the first). At most 30 at a time.', { from: ['integer', 'First message number'], to: ['integer', 'Last message number'] }, ['from', 'to']],
   ['search_chat', 'Find the messages that mention something (a name, a thing, a word). Gives message numbers and the text around it.', { query: ['string', 'What to look for'] }, ['query']],
   ['draft_map', 'Only when there is no map yet: draw the first map.', {
     past: ['array', 'The beats that already happened, oldest first (at most 4): { "text": "…", "msg": message number }', { type: 'object', properties: { text: { type: 'string' }, msg: { type: 'integer' } }, required: ['text'] }],
     now: ['string', 'Where the story is now'],
-    future: ['array', '3 to 6 steps ahead, in order; each step is a list of 1 to 3 beats that are alternatives', { type: 'array', items: { type: 'string' } }],
+    future: ['array', '1 to 3 steps ahead, in order; each step is a list of 1 to 3 beats that are alternatives', { type: 'array', items: { type: 'string' } }],
     arc: ['string', 'Where the whole story is heading in the end'], why: ['string', 'One sentence: why this map'] }, ['now', 'future', 'arc', 'why']],
   ['add_beat', 'Add a beat ahead (never about what the user\'s character does). With after: a new step right after that beat (the NOW beat or one ahead). With alternative_to: side by side with that beat, as another way it could go. With neither: a new step at the end.', { text: ['string', 'The beat, one sentence'], after: ['string', 'Beat id'], alternative_to: ['string', 'Beat id'], why: ['string', 'One sentence: why'] }, ['text', 'why']],
   ['edit_beat', 'Rewrite a beat (not a locked one).', { id: ['string', 'Beat id'], text: ['string', 'The new text'], why: ['string', 'One sentence: why'] }, ['id', 'text', 'why']],
@@ -10012,7 +10015,9 @@ How you work:
 - Beats ahead are never about what the user's character does, says, decides or feels: only events, the world and the other characters. The user alone decides their character. Beats that already happened may say what the user's character did.
 - Beats marked locked are the user's: never edit or remove them, and work toward them.
 - A direction (nudge) is one or two sentences for the next few replies: a mood, a tension, something to bring up or hold back. Never a script, never what the user's character does, says or feels, never a resolution the story hasn't earned. Often the best move is no new direction at all.
+- Plan at most 3 steps ahead (Next and two Later); the user's own beats don't count. Keep them close: steps the story can reach soon, not a rush to the arc.
 - Pace: one beat every several replies is plenty. Let scenes breathe.
+- Match the story's pace. If tension is building, the beats ahead build it. They don't cash it in. Nothing resolves until the chat has earned it.
 - End with check_again: after how many replies you want to look again.`);
   const M = [{ role: 'system', content: sys }, { role: 'user', content: ask }];
   const a = clean(pr), route = routeBody(a);
@@ -10067,13 +10072,14 @@ function sbTool(chat, name, A, hist, changed) {
       if (st.steps.length) return { text: 'There is a map already: change it with the other tools.' };
       const now = txt(A.now); if (!now) return { text: 'now is missing.' };
       const past = (Array.isArray(A.past) ? A.past : []).slice(0, 4).map(x => ({ beats: [{ id: sbId(), text: txt(x?.text ?? x), by: 'agent' }], msg: parseInt(x?.msg, 10) || undefined })).filter(s => s.beats[0].text);
-      const fut = (Array.isArray(A.future) ? A.future : []).slice(0, 6).map(s => ({ beats: (Array.isArray(s) ? s : [s]).slice(0, 3).map(t => ({ id: sbId(), text: txt(t), by: 'agent' })).filter(b => b.text) })).filter(s => s.beats.length);
+      const fut = (Array.isArray(A.future) ? A.future : []).slice(0, SB_AHEAD).map(s => ({ beats: (Array.isArray(s) ? s : [s]).slice(0, 3).map(t => ({ id: sbId(), text: txt(t), by: 'agent' })).filter(b => b.text) })).filter(s => s.beats.length);
       st.steps = [...past, { beats: [{ id: sbId(), text: now, by: 'agent' }] }, ...fut, ...(st.keep || []).map(b => ({ beats: [b] }))]; st.now = past.length; st.arc = txt(A.arc); delete st.keep;
       return log('map', `Drew the map: ${past.length} beat${past.length === 1 ? '' : 's'} behind, ${fut.length} step${fut.length === 1 ? '' : 's'} ahead.`);
     }
     case 'add_beat': {
       const text = txt(A.text); if (!text) return { text: 'text is missing.' };
       const b = { id: sbId(), text, by: 'agent' };
+      if (!A.alternative_to && sbAhead(st) >= SB_AHEAD) return { text: `There are ${SB_AHEAD} steps ahead already: that's the most. Advance, change or remove one first.` };
       if (A.alternative_to) {
         const f = ahead(A.alternative_to); if (!f) return { text: 'alternative_to must be a beat ahead of NOW.' };
         if (f.s.beats.length >= 3) return { text: 'That step has three ways already.' };
@@ -10177,7 +10183,7 @@ function sbRender() {
         const lab = i < st.now ? `Msg ${s.msg ?? '?'}` : i === st.now ? 'Now' : i === st.now + 1 ? (k ? 'Or' : 'Next') : (k ? 'Or' : 'Later');
         el.innerHTML = `<small></small><span class="sb-t"></span>`; el.firstChild.textContent = lab; el.lastChild.textContent = b.text;
         if (b.by === 'user' || b.locked) { const t = document.createElement('span'); t.className = 'tag'; t.innerHTML = (b.by === 'user' ? 'You' : '') + (b.by === 'user' && b.locked ? ' · ' : '') + (b.locked ? SB_LOCK : ''); el.append(t); }
-        if (i >= st.now) pressable(el, () => sbBeatMenu(ch, b), () => { navigator.vibrate?.(12); sbMakeNext(ch, b); });
+        if (i >= st.now) pressable(el, () => sbBeatMenu(ch, b), i > st.now ? () => { navigator.vibrate?.(12); sbRedo(ch, b); } : () => {});
         row.append(el);
       });
       col.append(row); prev = s.beats.length;
@@ -10227,6 +10233,23 @@ function sbRedraw(ch) {
   st.steps = []; st.now = -1; st.arc = ''; st.nudge = null;
   sbLog(ch, { kind: 'map', text: 'You asked for a new map.' }); st.seen = st.log.length;
   sbSave(); sbRender(); sbRun(ch, 'the user asked for a new map');
+}
+// replan from this beat's step on: the agent's beats there and after go (yours and locked ones stay), then the agent fills in with the user's note
+function sbRedo(ch, b) {
+  const st = ch.story, f = sbFind(st, b.id); if (!f || f.i <= st.now) return;
+  const note = prompt('Redo from here. A note for the agent (optional)'); if (note === null) return;
+  const gone = [];
+  for (let i = st.steps.length - 1; i >= f.i; i--) {
+    const s = st.steps[i];
+    const keep = x => x.by === 'user' || x.locked;
+    gone.unshift(...s.beats.filter(x => !keep(x)).map(x => x.text));
+    s.beats = s.beats.filter(keep); if (!s.beats.length) st.steps.splice(i, 1);
+  }
+  const n = note.trim();
+  sbLog(ch, { kind: 'map', text: `You asked to redo from: ${b.text}`, why: n }); st.seen = st.log.length;
+  sbCtl.get(ch.id)?.abort(); sbCtl.delete(ch.id);
+  sbSave(); sbRender();
+  sbRun(ch, `the user asked you to replan the beats ahead. They removed these beats: ${gone.map(t => `"${t}"`).join(', ')}. Don't bring them back. Add new beats with add_beat${n ? `. Their note: "${n}"` : ''}`);
 }
 // a beat ahead becomes the very next step; the agent looks again at the next reply to steer toward it
 function sbMakeNext(ch, b) {
