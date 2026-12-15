@@ -13647,6 +13647,15 @@ async function dropPlayData() {
   if (changed) saveCfg();
   for (const ch of chats.filter(x => x.play)) deleteChat(ch.id);
 }
+// Storyline was removed: its map, log and briefs on each chat, its proxy and its edited prompts go
+function dropStorylineData() {
+  let cc = false; for (const ch of chats) if ('story' in ch) { delete ch.story; cc = true; }
+  if (cc) store.set('chats', chats);
+  let changed = 'sbProxyId' in cfg; delete cfg.sbProxyId;
+  for (const id of Object.keys(cfg.bpEdits || {})) if (id.startsWith('storyline.')) { delete cfg.bpEdits[id]; changed = true; }
+  if (changed) saveCfg();
+}
+dropStorylineData();
 loadMsgs().then(async () => { await dropPlayData(); deliverReach(); renderChats(); renderHome(); step('started'); });
 if (sessionStorage.getItem('restored')) {
   const r = sessionStorage.getItem('restored'); sessionStorage.removeItem('restored');
