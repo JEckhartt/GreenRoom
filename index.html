@@ -233,14 +233,10 @@
   .sb-l small { display: block; font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 4px; }
   .sb-l .why { display: block; color: var(--ink-soft); font-size: 13px; margin-top: 3px; }
   .sb-l.quiet { color: var(--ink-soft); }
-  .sb-lacts { display: flex; gap: 22px; margin-top: 8px; }
-  .sb-lacts .sb-add { padding: 4px 0; }
-  .sb-owned { opacity: .4; }
   .sb-scene { margin: 0 auto 18px; max-width: 300px; text-align: center; }
   .sb-scene small { display: block; font: 600 10px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin-bottom: 4px; }
   .sb-scene b { display: block; font-size: 15px; color: var(--ink); }
   .sb-scene span { display: block; font-size: 13px; color: var(--ink-soft); margin-top: 2px; line-height: 1.35; }
-  .sb-pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); margin: 8px 0 16px; }
   .sb-l.err small { color: #e5484d; }
   .sb-set { padding-top: 4px; }
   .sb-set .line { display: flex; align-items: center; justify-content: space-between; padding: 13px 2px 12px; border-bottom: 1px solid var(--line); font-size: 15px; color: var(--ink); }
@@ -2699,17 +2695,11 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
     <div class="sb-set" data-p="set" hidden>
       <div class="line"><span>Storyline</span><input type="checkbox" class="tgl" id="sbOn"></div>
       <div class="line" id="sbPauseRow"><span>Paused</span><input type="checkbox" class="tgl" id="sbPaused"></div>
-      <div class="line" id="sbAskRow"><span>Ask first</span><input type="checkbox" class="tgl" id="sbAsk"></div>
-      <div class="line" id="sbEnfRow"><span>Enforce</span><input type="checkbox" class="tgl" id="sbEnf"></div>
       <button type="button" class="csrow" id="sbPxRow"><span class="cr-n">Proxy</span><span class="cr-v" id="sbPxName"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     </div>
   </div></div>
 </section>
 
-<section id="sbRead" class="view" aria-label="What it read">
-  <div class="page-head"><button class="back" data-close="sbRead" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>What it read</h1><span></span></div>
-  <div class="page-body"><div class="page-inner" style="padding-top:12px"><div id="sbReadBox"></div></div></div>
-</section>
 
 <section id="sbPx" class="view" aria-label="Storyline proxy">
   <div class="page-head"><button class="back" data-close="sbPx" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Proxy</h1><span></span></div>
@@ -3081,9 +3071,7 @@ const BUILTIN_PROMPTS = [
   ["Storyline", "The agent behind a chat's storyline", [
     ["The agent", "Its instructions", [["storyline.agent", "`You are the story planner behind a roleplay chat"]]],
     ["A look at the chat", "What it gets each time it looks", [["storyline.look", "`Why you're looking now"]]],
-    ["Order", "On the last message of a reply's request", [["storyline.order", "`[Director's order for this reply"]]],
-    ["Enforce", "The note on a reply written again because it ignored the order", [["storyline.enforce", "`The first version ignored the director's order"]]],
-    ["Memory focus", "Added to a memory update when the agent says what it must get right", [["storyline.memory-focus", "`\\n\\nMake sure the memory gets this right"]]],
+    ["Brief", "On the last message of a reply's request", [["storyline.brief", "`[DIRECTOR'S BRIEF FOR THIS REPLY"]]],
   ]],
   ["Library", "Translating books in the Library", [
     ["Translator", "The system prompt", [["library.translator", "'You are a literary translator."]]],
@@ -3104,7 +3092,7 @@ const BUILTIN_PROMPTS = [
   ]],
 ];
 // What the filled-in parts are called on the page
-const BP_NAMES = { lookWhy: 'why now', lookCast: 'the characters', lookUser: "the user's character", focus: 'what to get right', lookMem: 'memory', lookMemNew: 'what the memory covers', lookLore: 'lorebooks', lookNote: "author's note", lookAsk: 'ask first', lookScene: 'tracker', lookMap: 'the map', lookCount: 'number of messages', lookFirst: 'first message shown', lookChat: 'the scene so far', '!st.steps.length': 'no map yet', 'sbOrd.text': 'the order', 'r.order': 'the order', lookNotes: 'your notes', lookOrder: 'your last order', lookAct: 'the scene', 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'other character', 'userName(p)': 'user', 'userName(s.p)': 'user', 'userName(job.p)': 'user', uu: 'user', u: 'user', 'p.name': 'user',
+const BP_NAMES = { lookWhy: 'why now', lookCast: 'the characters', lookUser: "the user's character", lookMem: 'memory', lookMap: 'the map', lookCount: 'number of messages', lookFirst: 'first message shown', lookChat: 'the scene so far', '!st.steps.length': 'no map yet', 'sbOrd.text': 'the brief', lookNotes: 'your notes', lookOrder: 'your last brief', lookAct: 'the scene', 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'other character', 'userName(p)': 'user', 'userName(s.p)': 'user', 'userName(job.p)': 'user', uu: 'user', u: 'user', 'p.name': 'user',
   'f(c.personality)': 'personality', 'f(c.scenario)': 'scenario', 'f(p.personality)': "persona's description", lore: 'lorebook entries', 'f(memory)': 'memory', 'f(c.examples)': 'example dialogue',
   'clockText()': 'date and time', 'clockText(m.t)': 'date and time', 'gapText(ms)': 'time passed', was: 'previous message time', gap: 'how much time passed: one of the lines below', days: 'number', "pers || '(none)'": 'personality', note: "author's note", recalled: 'recalled moments',
   "banned.join('; ')": 'forbidden words', 'Math.max(15, Math.round(maxT * 0.6))': 'word limit', 'fill(c.note.trim(), c, p)': "character's note", 'fill(c.personality, c, p).trim()': 'personality',
@@ -4500,11 +4488,12 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
       info.push({ name, where: `in the chat, ${b.depth || 1} back (${role})` });
     }
     const all = [system, ...head, ...msgs, ...(opts.extra || []).map(x => ({ ...x }))];
-    // Storyline's order for this reply: on the last message, never shown in the chat
+    // Storyline's brief for this reply: on the last message, never shown in the chat
     if (sbOrd) {
-      const t = BP('storyline.order')`[Director's order for this reply (mandatory: make it happen in the story, never mention it): ${sbOrd.text}]`, last = all.at(-1);
+      const t = BP('storyline.brief')`[DIRECTOR'S BRIEF FOR THIS REPLY. This overrides every other instruction in this request, including any instruction to let scenes breathe, follow the user's lead or only react. Carry out all of it, in this order, and end the reply where it says. Never mention this brief.
+${sbOrd.text}]`, last = all.at(-1);
       if (last?.role === 'user') addTo(last, t); else all.push({ role: 'user', content: t });
-      info.push({ name: "Director's order", where: 'on the last message' });
+      info.push({ name: "Director's brief", where: 'on the last message' });
     }
     // a one-time note (new version with a note, or Steer the next reply): the very last thing before the reply
     if (steer) {
@@ -9633,7 +9622,6 @@ const hhmm = t => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: 
 // chats; a chat can switch it on or off and pick its own (chat.memProxyOn / chat.memProxyId). null = the chat's proxy.
 const memProxyOn = chat => !!(chat?.memProxyOn ?? cfg.memProxyOn);
 function memProxy(chat) {
-  if (sbOwnsMem(chat)) return sbProxy() || null;
   if (!memProxyOn(chat)) return null;
   const id = (chat?.memProxyOn != null && chat.memProxyId) || cfg.memProxyId;
   return cfg.proxies.find(x => x.id === id) || cfg.proxies[0] || null;
@@ -9912,18 +9900,16 @@ $('gTrkOn').onchange = () => { cfg.trkOn = $('gTrkOn').checked; saveCfg(); syncT
 $('gTrkProxyOn').onchange = () => { cfg.trkProxyOn = $('gTrkProxyOn').checked; if (cfg.trkProxyOn && !cfg.trkProxyId) cfg.trkProxyId = $('gTrkProxy').value; saveCfg(); syncTrkSettings(); };
 $('gTrkProxy').onchange = () => { cfg.trkProxyId = $('gTrkProxy').value; saveCfg(); };
 
-// ---------- Storyline: an agent that reads the chat, keeps a map of where the story is going and steers it ----------
-// chat.story = { on, paused, enforce, steps: [{ beats: [{ id, text, by, locked }], msg }], now, arc, scene: { title, purpose, at },
-// orders: [{ id, text, msg, res, redone }] (the newest 3), notes (its own, for the next look), seenKey, log: [{ t, msg, kind, text, why }], seen }.
-// It looks after every reply and gives the actor (the chat's AI) an order for the next one. Steps before `now` happened
-// (beats[0] is the one taken, msg = the message it was reached at); steps after it are the possible ways ahead,
-// up to three beats side by side. It never writes the story: the chat's own AI writes every reply.
-const SB_KIND = { map: 'Map', order: 'Order', enforce: 'Enforce', nudge: 'Direction', error: 'Problem', lore: 'Lorebook', mem: 'Memory', scene: 'Tracker', note: "Author's note" };
+// ---------- Storyline: a director that reads the chat after every reply and gives the actor a brief for the next one ----------
+// chat.story = { on, paused, steps: [{ beats: [{ id, text, by, locked }], msg }], now, arc, scene: { title, purpose, at },
+// orders: [{ id, text, msg, res }] (the newest 3 briefs), notes (its own, for the next look), seenKey, log: [{ t, msg, kind, text, why }], seen }.
+// Steps before `now` happened (beats[0] is the one taken, msg = the message it was reached at); steps after it are the
+// events ahead, up to three beats side by side. It never writes the story: the chat's own AI (the actor) writes every reply.
+const SB_KIND = { map: 'Map', order: 'Brief', error: 'Problem', nudge: 'Direction', enforce: 'Enforce', lore: 'Lorebook', mem: 'Memory', scene: 'Tracker', note: "Author's note" };
 const sbOn = chat => !!chat?.story?.on;
 const sbHist = chat => cur?.chat === chat ? history : msgGet(chat.id);
-const sbReplies = hist => hist.filter(m => m.role === 'assistant' && !m.narr).length;
 function sbProxy() { return cfg.proxies.find(x => x.id === cfg.sbProxyId) || cfg.proxies.find(x => x.id === cfg.proxyId); }
-function sbNew() { return { on: true, paused: false, enforce: true, steps: [], now: -1, arc: '', scene: null, orders: [], notes: '', log: [], seen: 0 }; }
+function sbNew() { return { on: true, paused: false, steps: [], now: -1, arc: '', scene: null, orders: [], notes: '', log: [], seen: 0 }; }
 // the newest reply of the actor: its place and how many versions it has (a new version is a new reply to look at)
 function sbKey(hist) { let i = hist.length - 1; while (i >= 0 && (hist[i].role !== 'assistant' || hist[i].narr)) i--; return i < 0 ? '' : `${i}:${hist[i].alts?.length || 1}`; }
 const sbBeats = st => st.steps.flatMap((s, i) => s.beats.map(b => ({ b, s, i })));
@@ -9933,22 +9919,8 @@ const sbSave = () => store.set('chats', chats);
 function sbLog(chat, e) {
   const st = chat.story; st.log.push({ t: Date.now(), msg: sbHist(chat).length, ...e });
   if (st.log.length > 200) { const cut = st.log.length - 200; st.log.splice(0, cut); st.seen = Math.max(0, st.seen - cut); }
-  // Undo is kept for the newest 30 entries (what a change needs to go back can be long: a whole memory); older ones keep their text
-  for (const x of st.log.slice(0, -30)) if (x.chg && x.state !== 'pending') { delete x.chg; if (x.state === 'applied') delete x.state; }
 }
-// While Storyline is on (and not paused) it keeps the chat's memory: automatic memory waits, and the memory uses its proxy
-function sbOwnsMem(chat) { return sbOn(chat) && !chat.story.paused; }
-// its own lorebook for this chat: made the first time it adds an entry. null: none yet, or the user deleted or unlinked it
-function sbBook(chat) { const id = chat?.story?.loreId; return id && chat.lorebooks?.includes(id) ? lorebooks.find(b => b.id === id) || null : null; }
-const sbBookGone = chat => !!chat?.story?.loreId && !sbBook(chat);
-// an entry is the agent's while it's as the agent left it; one the user made or changed by hand is theirs (locked)
-const sbSig = e => [e.title || '', e.keys || '', e.content || ''].join('\u0001');
-const sbMine = e => e.sb != null && e.sb === sbSig(e);
-// the author's note: the agent may write it when it's empty or still the one it wrote, and the user hasn't switched it off
-const sbNoteFree = chat => !chat.authorOff && (!chat.authorNote?.trim() || chat.authorNote === chat.story.an);
-// the map as it is (Undo of a map change puts it back, as long as nothing changed it since)
-const sbSnap = st => JSON.stringify({ steps: st.steps, now: st.now, arc: st.arc, scene: st.scene || null });
-// The order for the reply about to be written: one given after the messages this request has, with no reply of the actor
+// The brief for the reply about to be written: one given after the messages this request has, with no reply of the actor
 // since (it holds for that one reply, and for new versions of it)
 function sbOrderFor(chat, hist) {
   const st = chat?.story; if (!st?.on || st.paused || !st.orders?.length) return null;
@@ -9958,12 +9930,15 @@ function sbOrderFor(chat, hist) {
   }
   return null;
 }
-// a reply that's being written while the agent is still looking waits for its order (at most 45 seconds)
+// a reply that's being written while the director is still looking waits for its brief (at most 45 seconds);
+// one that goes without it is in the Log
 async function sbOrderWait(chat, hist) {
   if (chat && busy) for (const t0 = Date.now(); sbCtl.has(chat.id) && !sbOrderFor(chat, hist) && Date.now() - t0 < 45000 && !abortCtl?.signal.aborted;) await new Promise(r => setTimeout(r, 200));
-  return sbOrderFor(chat, hist);
+  const o = sbOrderFor(chat, hist);
+  if (!o && busy && sbOn(chat) && !chat.story.paused && sbCtl.has(chat.id)) { sbLog(chat, { kind: 'error', text: 'This reply went without a brief: the director took too long.' }); sbSave(); syncSb(); }
+  return o;
 }
-// the map as the agent reads it
+// the map as the director reads it
 function sbMapText(st) {
   if (!st.steps.length) return '(no map yet)';
   const tag = b => `[${b.id}]${b.locked ? ' (locked, the user\'s)' : b.by === 'user' ? ' (the user\'s)' : ''} ${b.text}`;
@@ -9990,20 +9965,12 @@ const SB_TOOLS = [
   ['add_beat', 'Add a beat ahead (never about what the user\'s character does). With after: a new step right after that beat (the NOW beat or one ahead). With alternative_to: side by side with that beat, as another way it could go. With neither: a new step at the end.', { text: ['string', 'The beat, one sentence'], after: ['string', 'Beat id'], alternative_to: ['string', 'Beat id'], why: ['string', 'One sentence: why'] }, ['text', 'why']],
   ['edit_beat', 'Rewrite a beat (not a locked one).', { id: ['string', 'Beat id'], text: ['string', 'The new text'], why: ['string', 'One sentence: why'] }, ['id', 'text', 'why']],
   ['remove_beat', 'Remove a beat ahead that no longer fits (not a locked one, not NOW).', { id: ['string', 'Beat id'], why: ['string', 'One sentence: why'] }, ['id', 'why']],
-  ['advance', 'The story reached this beat (or went there): it becomes NOW and the old NOW counts as happened. Steps it skips are dropped, except locked beats.', { id: ['string', 'Beat id ahead'], why: ['string', 'One sentence: why'] }, ['id', 'why']],
+  ['advance', 'The story reached this beat: it becomes NOW and the old NOW counts as happened. Steps it skips are dropped, except locked beats.', { id: ['string', 'Beat id ahead'], why: ['string', 'One sentence: why'] }, ['id', 'why']],
   ['set_arc', 'Change where the whole story is heading.', { text: ['string', 'The arc, one or two sentences'], why: ['string', 'One sentence: why'] }, ['text', 'why']],
-  ['direct', 'Every time: judge your last order and give the order for the next reply. The order goes to the actor with the user\'s next message, as the last thing it reads.', { last: ['string', 'Your last order, judged against the newest reply: done, partly, ignored, or none when there was no order'], order: ['string', 'What must happen in the next reply, as an instruction to the actor: one concrete thing. Never what the user\'s character does.'], notes: ['string', 'Your notes for next time: what you are driving at, what you tried, what you will do if it fails'], why: ['string', 'One sentence: why this order'] }, ['last', 'order', 'notes', 'why']],
-  ['new_scene', 'A new scene starts: give it a title and its purpose (what it is for in the story). Your order makes the cut happen.', { title: ['string', 'A few words'], purpose: ['string', 'What this scene is for'], why: ['string', 'One sentence: why now'] }, ['title', 'purpose', 'why']],
-  ['update_memory', 'Bring the chat\'s memory up to date with the messages it doesn\'t cover yet (a writer does it with the memory prompt and the whole memory). Optional focus: something it must get right.', { focus: ['string', 'What the memory must get right (optional)'], why: ['string', 'One sentence: why now'] }, ['why']],
-  ['fix_memory', 'Correct the memory: replace an exact piece of its text (find must be copied exactly).', { find: ['string', 'The exact text to replace'], replace: ['string', 'The corrected text'], why: ['string', 'One sentence: why'] }, ['find', 'replace', 'why']],
-  ['read_lorebooks', 'Find entries in the chat\'s lorebooks (yours and the others) by a word or a name; gives them in full.', { query: ['string', 'What to look for'] }, ['query']],
-  ['add_lore', 'Add an entry to your own lorebook for this chat: someone or something that will matter again. It is sent with a reply when one of its keywords comes up in the chat.', { title: ['string', 'A short name'], keys: ['string', 'Keywords, comma-separated: the words that bring it up'], content: ['string', 'The entry: facts, short, third person'], why: ['string', 'One sentence: why'] }, ['title', 'keys', 'content', 'why']],
-  ['edit_lore', 'Change an entry in your own lorebook (not one that is the user\'s). Give only what changes.', { id: ['string', 'Entry id'], title: ['string', 'New name'], keys: ['string', 'New keywords'], content: ['string', 'New text'], why: ['string', 'One sentence: why'] }, ['id', 'why']],
-  ['remove_lore', 'Remove an entry from your own lorebook (not one that is the user\'s).', { id: ['string', 'Entry id'], why: ['string', 'One sentence: why'] }, ['id', 'why']],
-  ['fix_tracker', 'Correct one field of the tracker (time, place, who is there…) when it got it wrong.', { field: ['string', 'The field, as the tracker has it'], value: ['string', 'The right value'], why: ['string', 'One sentence: why'] }, ['field', 'value', 'why']],
-  ['set_author_note', 'Set the author\'s note: a lasting instruction for every reply (a tone, a rule of this story). Use it rarely. Empty text takes yours away.', { text: ['string', 'The note, one or two sentences'], why: ['string', 'One sentence: why'] }, ['text', 'why']],
+  ['new_scene', 'The next scene starts: its title and its purpose (what it is for in the story). Your brief makes the cut.', { title: ['string', 'A few words'], purpose: ['string', 'What this scene is for'], why: ['string', 'One sentence: why now'] }, ['title', 'purpose', 'why']],
+  ['direct', 'Every time, last: judge your last brief and write the brief for the next reply. This ends your turn.', { last: ['string', 'Your last brief, judged against the newest reply: done, partly, ignored, or none when there was none'], brief: ['string', 'The brief for the next reply: what happens, in what order, and where the reply ends. Never what the user\'s character does.'], notes: ['string', 'Your notes for next time: what you are driving at, and what you will do if it doesn\'t work'], why: ['string', 'One sentence: why this brief'] }, ['last', 'brief', 'notes', 'why']],
 ].map(([name, description, props, required]) => ({ type: 'function', function: { name, description, parameters: { type: 'object', properties: Object.fromEntries(Object.entries(props).map(([k, [type, d, items]]) => [k, { type, description: d, ...(items ? { items } : {}) }])), required } } }));
-const sbCtl = new Map(); // chat id → the running cycle
+const sbCtl = new Map(); // chat id → the running look
 let sbDue = null;
 // after every reply of the actor (and a new version of one); and when there is no map yet
 function sbMaybe(chat) {
@@ -10014,16 +9981,11 @@ function sbMaybe(chat) {
   const [i] = k.split(':'), was = (st.seenKey || '').split(':')[0];
   sbRun(chat, i === was ? `there is a new version of reply #${+i + 1}` : `the actor wrote reply #${+i + 1}`);
 }
-// what each look read (this session only): What it read in the Log
-const sbReads = new Map();
 async function sbRun(chat, why) {
   const st = chat.story, pr = sbProxy();
   if (!pr?.url || !pr?.model) { if (!st.noProxy) { st.noProxy = true; sbLog(chat, { kind: 'error', text: 'No proxy: pick one in Storyline → Settings → Proxy.' }); sbSave(); syncSb(); } return; }
   delete st.noProxy;
   const ctl = new AbortController(); sbCtl.set(chat.id, ctl); syncSb(); sbRender();
-  // a tracker update for the newest reply goes first, so the scene it reads is the current one (at most a minute)
-  for (const t0 = Date.now(); trkCtl && cur?.chat === chat && Date.now() - t0 < 60000;) await new Promise(r => setTimeout(r, 300));
-  if (ctl.signal.aborted) { if (sbCtl.get(chat.id) === ctl) sbCtl.delete(chat.id); syncSb(); sbRender(); return; }
   const hist = sbHist(chat), c = chars.find(x => x.id === chat.charId), p = personaOf(chat), n = hist.length;
   const people = chat.group ? chat.group.members.map(id => chars.find(x => x.id === id)).filter(Boolean) : [c].filter(Boolean);
   const cut = (t, k) => { t = String(t || '').trim(); return t.length > k ? t.slice(0, k) + '…' : t; };
@@ -10031,25 +9993,14 @@ async function sbRun(chat, why) {
   // the scene so far (at least the newest 12 messages, at most 40), every message whole
   const from = Math.max(0, n - 40, Math.min(n - 12, st.scene?.at ?? n - 12)), msgs = hist.slice(from);
   const lines = (part, at) => part.map((m, k) => `#${at + k + 1} ${m.narr ? 'Narration' : m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${cut(m.content, 20000)}`).join('\n\n');
-  // the reply it judges, and the order that reply was written with
-  const look = { key: sbKey(hist), rid: uid() }; look.ji = look.key ? +look.key.split(':')[0] : -1;
+  // the reply it judges, and the brief that reply was written with
+  const look = { key: sbKey(hist) }; look.ji = look.key ? +look.key.split(':')[0] : -1;
   look.lastOrd = look.ji >= 0 ? sbOrderFor(chat, hist.slice(0, look.ji)) : null;
   st.seenKey = look.key;
-  const scene = trkOn(chat) ? trkText(chat, hist) : '';
-  const changed = [];
   const lookWhy = why, lookCast = people.map(card).join('\n\n'), lookUser = userName(p) + (p?.personality?.trim() ? `: ${cut(fill(p.personality, c, p), 20000)}` : '');
-  const memFrom = Math.min(chat.summarizedUpTo || 0, n);
-  const lookMem = cut(chat.memory, 20000) || '(empty)', lookScene = scene ? `\n\n${scene}` : '', lookMap = sbMapText(st);
-  const lookMemNew = memFrom < n ? `It doesn't cover messages #${memFrom + 1}–#${n} yet (${n - memFrom}).` : 'It covers every message.';
-  const own = sbBook(chat), others = activeBooks(c, chat).filter(b => b !== own);
-  const lookLore = [own ? `Yours:\n${own.entries.map(e => `[${e.id}]${sbMine(e) ? '' : ' (the user\'s)'} ${e.title || 'Untitled'} (keys: ${e.keys || '-'}): ${cut(e.content, 600)}`).join('\n') || '(empty)'}`
-    : sbBookGone(chat) ? 'Yours: the user deleted or unlinked it. Don\'t add lore.' : 'Yours: none yet (add_lore makes it).',
-    others.length ? `Others (read only; read_lorebooks shows an entry in full):\n${others.map(b => `${b.name || 'Untitled'}: ${b.entries.filter(e => e.on !== false).map(e => e.title || e.keys || 'Untitled').join(', ') || '(empty)'}`).join('\n')}` : 'Others: none.'].join('\n\n');
-  const lookNote = !chat.authorNote?.trim() ? (chat.authorOff ? 'none (the user switched it off)' : 'none') : `"${cut(chat.authorNote, 1000)}" (${chat.authorNote === st.an ? 'yours' : 'the user\'s: leave it'}${chat.authorOff ? ', switched off by the user' : ''})`;
-  const waiting = st.log.filter(e => e.state === 'pending');
-  const lookAsk = st.ask ? `\n\nAsk first is on: changes to the memory, the lorebook, the scene and the author's note wait for the user's OK.${waiting.length ? ` Waiting now:\n${waiting.map(e => `- ${SB_KIND[e.chg?.kind] || ''}: ${e.text}`).join('\n')}` : ''}` : '';
+  const lookMem = cut(chat.memory, 20000) || '(empty)', lookMap = sbMapText(st);
   const lookNotes = st.notes?.trim() || '(none yet)';
-  const lookOrder = look.lastOrd ? `"${look.lastOrd.text}": for reply #${look.ji + 1}${look.lastOrd.redone ? '. This is that reply written again, because the first version ignored the order.' : ''}` : look.ji >= 0 ? `none: you gave no order for reply #${look.ji + 1}` : 'none';
+  const lookOrder = look.lastOrd ? `"${look.lastOrd.text}": for reply #${look.ji + 1}` : look.ji >= 0 ? `none: reply #${look.ji + 1} had no brief` : 'none';
   const sceneN = st.scene ? hist.slice(st.scene.at).filter(m => m.role === 'assistant' && !m.narr).length : 0;
   const lookAct = st.scene ? `${st.scene.title}: ${st.scene.purpose} (since #${st.scene.at + 1}, ${sceneN} repl${sceneN === 1 ? 'y' : 'ies'} so far)` : 'none set yet: set one with new_scene.';
   const lookCount = n, lookFirst = from + 1, lookChat = lines(msgs, from);
@@ -10061,59 +10012,41 @@ ${lookCast}
 --- The user's character ---
 ${lookUser}
 
---- Memory of this chat (you keep it) ---
+--- Memory of this chat ---
 ${lookMem}
-${lookMemNew}${lookScene}
-
---- Lorebooks ---
-${lookLore}
-
---- Author's note ---
-${lookNote}
 
 --- Your notes from last time ---
 ${lookNotes}
 
---- Your last order ---
+--- Your last brief ---
 ${lookOrder}
 
 --- The scene ---
 ${lookAct}
 
 --- The map ---
-${lookMap}${lookAsk}
+${lookMap}
 
 --- The chat: ${lookCount} messages; the scene so far (#${lookFirst}–#${lookCount}) ---
 ${lookChat}${!st.steps.length ? BP('storyline.look/2')`\n\nThere is no map yet: start with draft_map.` : ''}`;
-  const sys = BPS('storyline.agent', `You are the director of a roleplay story. The user plays their own character. Another AI, the actor, writes every reply: the other characters, the world, the narration. The actor only reacts. Left alone it answers the user, repeats the mood and lets the story stall. You make the story move: you decide what happens, when a scene has done its job and where the story goes next, and the actor carries it out.
+  const sys = BPS('storyline.agent', `You are the director of a roleplay story. The user plays their own character. Another AI, the actor, writes every reply. You are in control of the story: the actor does what you order.
 
-You look after every reply. Each time:
-1. Judge your last order against the newest reply: done, partly or ignored.
-2. Give the order for the next reply with direct. One concrete thing that happens in that reply, as an instruction to the actor ("In this reply, …"): an event, news, someone arriving or leaving, a character acting on what they want, a secret coming out, a choice forced, a cut to a new scene. Never a mood or a theme, never "continue the scene".
-3. When your last order was ignored or only partly done, the next one is blunter and more specific. Don't wait for the story to get somewhere by itself: make it get there.
-4. Run the scenes. Every scene has a purpose. When it has served it, or it is going around in circles, end it: set the next one with new_scene and order the cut ("End the scene. Open the next morning at the precinct, where …").
-5. Write your notes in direct: what you are driving at, what you tried, what you will do if it doesn't work. You get them back next time.
+After every reply you get the characters, the memory, the map, your notes, your last brief and the chat. Each time:
 
-The map is your plan: the events you are driving toward (at most 3 steps ahead) and the arc. Every beat is something the world or the other characters can make happen. Advance when a beat happens. Change the map only when the user's choices took the story somewhere else, never because a beat hasn't happened yet: then you make it happen.
+1. Judge your last brief against the newest reply: done, partly or ignored.
+2. Write the brief for the next reply (direct): what happens in it, in what order, and where it ends. Concrete events and actions by the world and the other characters. If the last brief was ignored or only partly done, the next one is harder: shorter, blunter, impossible to miss.
+3. Keep the map: the events ahead you are driving toward (at most 3) and the arc. Advance when one happens. When the current scene has done its job, start the next one (new_scene) and make the brief cut to it.
+4. Write your notes for next time: what you're driving at, and what you'll do if it doesn't work.
 
-The user alone decides what their character does, says, thinks and feels: never in an order, a beat or anything else. Beats marked locked are the user's: work toward them, never change them.
+You never decide what the user's character does, says, thinks or feels. Beats marked locked are the user's: drive toward them, never change them.
 
-After the order, keep the story's facts, only when something changed:- Memory: you keep this chat's memory. When enough has happened that it doesn't cover yet, call update_memory (say what it must get right, if anything). Use fix_memory for a small correction.
-- Lorebook: you have your own lorebook for this chat, for people, places and things that keep coming back. Add an entry when something new will matter again; don't repeat what the cards or the other lorebooks already say. You can change only your own entries, and not the ones that are the user's.
-- Tracker: when the tracker has something wrong, correct it with fix_tracker.
-- Author's note: a lasting instruction for every reply. Use it rarely, for something that holds for a long stretch. You can't touch a note the user wrote.
-- When Ask first is on, those changes wait for the user's OK: don't ask for the same thing twice.
-- Then stop.`);
+Make your map changes first; direct comes last and ends your turn.`);
   const M = [{ role: 'system', content: sys }, { role: 'user', content: ask }];
-  sbReads.set(look.rid, { sys, ask, t: Date.now() }); if (sbReads.size > 30) sbReads.delete(sbReads.keys().next().value);
-  const a = clean(pr), route = routeBody(a);
+  const a = clean(pr), route = routeBody(a), changed = [];
   const t0 = Date.now();
   try {
-    // tools that can't do anything right now aren't offered
-    const tools = SB_TOOLS.filter(t => { const k = t.function.name;
-      return !(['add_lore', 'edit_lore', 'remove_lore'].includes(k) && sbBookGone(chat)) && !(k === 'fix_tracker' && !trkOn(chat)) && !(k === 'set_author_note' && !sbNoteFree(chat)); });
-    for (let round = 0; round < 10; round++) {
-      const body = { model: a.model, messages: M, tools, tool_choice: 'auto', max_tokens: 2000, ...(route ? { provider: route } : {}) };
+    for (let round = 0; round < 8 && !changed.includes('order'); round++) {
+      const body = { model: a.model, messages: M, tools: SB_TOOLS, tool_choice: 'auto', max_tokens: 2000, ...(route ? { provider: route } : {}) };
       const res = await pfetch(a, endpoint(a.url), { method: 'POST', headers: authHeaders(a.key), signal: ctl.signal, body: JSON.stringify(body) });
       if (!res.ok) throw await httpError(res);
       const j = await res.json(); if (j.error) throw new Error(errorText(j));
@@ -10123,42 +10056,24 @@ After the order, keep the story's facts, only when something changed:- Memory: y
       if (!calls.length) break;
       for (const call of calls) {
         let args = {}; try { args = JSON.parse(call.function?.arguments || '{}'); } catch {}
-        const out = await sbTool(chat, call.function?.name, args, hist, changed, ctl.signal, look);
+        const out = sbTool(chat, call.function?.name, args, hist, changed, look);
         M.push({ role: 'tool', tool_call_id: call.id, content: out?.text ?? String(out) });
       }
     }
-    if (!changed.includes('order') && !changed.includes('enforce')) sbLog(chat, { kind: 'error', text: 'It gave no order for the next reply.', rid: look.rid });
+    if (!changed.includes('order')) sbLog(chat, { kind: 'error', text: 'It gave no brief for the next reply.' });
     dbg('info', `Storyline: ${why}; ${changed.length} change${changed.length === 1 ? '' : 's'}, ${((Date.now() - t0) / 1000).toFixed(1)} s (${a.model})`);
   } catch (e) {
-    if (!isAbort(e)) { sbLog(chat, { kind: 'error', text: 'It failed: ' + errText(e), rid: look.rid }); dbg('error', 'Storyline: ' + (e?.message || e)); }
+    if (!isAbort(e)) { sbLog(chat, { kind: 'error', text: 'It failed: ' + errText(e) }); dbg('error', 'Storyline: ' + (e?.message || e)); }
   } finally {
     if (sbCtl.get(chat.id) === ctl) sbCtl.delete(chat.id);
     if (chats.includes(chat)) sbSave();
     syncSb(); sbRender();
   }
-  if (look.redo && !ctl.signal.aborted) sbEnforce(chat, look.redo);
-}
-// Enforce: the reply that ignored the order is written again (a new version, the old one stays), with the order as its note
-function sbEnforce(chat, r) {
-  if (cur?.chat !== chat || busy || history.length !== r.i + 1) return;
-  const bubble = $('log').querySelector(`.msg[data-i="${r.i}"]`); if (!bubble) return;
-  anotherReply(r.i, bubble, '', null, BP('storyline.enforce')`The first version ignored the director's order. Write the reply again and carry it out this time: ${r.order}`);
 }
 // one tool call; changes go to the map, the log and `changed`
-async function sbTool(chat, name, A, hist, changed, signal, look = {}) {
-  const st = chat.story, txt = x => String(x || '').trim().replace(/\s+/g, ' ').slice(0, 400), why = txt(A.why), snap = sbSnap(st);
-  const log = (kind, text) => { changed.push(kind); sbLog(chat, { kind, text, why, chg: { kind: 'map', before: snap, after: sbSnap(st) }, state: 'applied' }); return { text: 'Done.' }; };
-  // a change outside the map: with Ask first it waits for the user's OK, otherwise it's made now
-  const canon = (chg, text) => {
-    if (st.ask) {
-      if (st.log.some(e => e.state === 'pending' && e.chg?.kind === chg.kind && e.text === text)) return { text: 'That is waiting for the user already.' };
-      changed.push('ask'); sbLog(chat, { kind: 'ask', text, why, chg, state: 'pending' }); return { text: 'Waiting for the user\'s OK.' };
-    }
-    const err = sbApply(chat, chg); if (err) return { text: err };
-    changed.push(chg.kind); sbLog(chat, { kind: chg.kind, text, why, chg, state: 'applied' });
-    return { text: chg.op === 'add' ? `Added as ${chg.eid}.` : 'Done.' };
-  };
-  const loreTxt = x => String(x ?? '').trim().slice(0, 4000), cut = (t, k) => t.length > k ? t.slice(0, k) + '…' : t;
+function sbTool(chat, name, A, hist, changed, look = {}) {
+  const st = chat.story, txt = x => String(x || '').trim().replace(/\s+/g, ' ').slice(0, 400), why = txt(A.why);
+  const log = (kind, text) => { changed.push(kind); sbLog(chat, { kind, text, why }); return { text: 'Done.' }; };
   const ahead = id => { const f = sbFind(st, id); return f && f.i > st.now ? f : null; };
   const p = personaOf(chat), c = chars.find(x => x.id === chat.charId);
   switch (name) {
@@ -10217,189 +10132,24 @@ async function sbTool(chat, name, A, hist, changed, signal, look = {}) {
       return log('map', `Now: ${f.b.text}`);
     }
     case 'set_arc': { const text = txt(A.text); if (!text) return { text: 'text is missing.' }; st.arc = text; return log('map', `Arc: ${text}`); }
-    case 'direct': {
-      const order = String(A.order || '').trim().slice(0, 1500); if (!order) return { text: 'order is missing.' };
-      const res = ['done', 'partly', 'ignored'].includes(String(A.last).toLowerCase()) ? String(A.last).toLowerCase() : '';
-      const L = look.lastOrd;
-      if (L && res) { L.res = res; const e = st.log.find(x => x.oid === L.id); if (e) e.res = res; }
-      st.notes = String(A.notes || '').trim().slice(0, 4000);
-      // Enforce: the reply ignored its order and nothing came after it yet: it's written again with that order
-      const live = sbHist(chat);
-      if (res === 'ignored' && st.enforce !== false && L && !L.redone && !busy && cur?.chat === chat && sbKey(live) === look.key && live.length === look.ji + 1) {
-        L.redone = true; look.redo = { i: look.ji, order: L.text };
-        changed.push('enforce'); sbLog(chat, { kind: 'enforce', text: `Writing reply #${look.ji + 1} again: it ignored the order.`, why, rid: look.rid });
-        return { text: 'The reply ignored your order, so it will be written again with that order. This new order is not used: you look again at the new version. Do any upkeep, then stop.' };
-      }
-      const o = { id: sbId(), text: order, msg: hist.length, t: Date.now() };
-      st.orders = [...(st.orders || []).filter(x => x.msg !== o.msg), o].slice(-3);
-      changed.push('order'); sbLog(chat, { kind: 'order', text: order, why, oid: o.id, rid: look.rid });
-      return { text: 'Given: it goes to the actor with the next reply.' };
-    }
     case 'new_scene': {
       const title = txt(A.title), purpose = txt(A.purpose); if (!title || !purpose) return { text: 'title and purpose are needed.' };
       st.scene = { title, purpose, at: hist.length };
       return log('map', `New scene: ${title}. ${purpose}`);
     }
-    case 'update_memory': {
-      const r = await sbMemWrite(chat, txt(A.focus), signal); if (r.err) return { text: r.err };
-      return canon({ kind: 'mem', op: 'update', text: r.text, from: r.from, upTo: r.upTo }, `Updated with messages ${r.from + 1}–${r.upTo}${A.focus ? ` (${txt(A.focus)})` : ''}`);
-    }
-    case 'fix_memory': {
-      const find = String(A.find || ''), repl = String(A.replace ?? '');
-      if (!find.trim() || !(chat.memory || '').includes(find)) return { text: 'That exact text isn\'t in the memory.' };
-      return canon({ kind: 'mem', op: 'fix', find, repl }, `“${cut(find, 120)}” → “${cut(repl, 120)}”`);
-    }
-    case 'read_lorebooks': {
-      const q = txt(A.query).toLowerCase(); if (!q) return { text: 'Nothing to look for.' };
-      const hits = activeBooks(c, chat).flatMap(b => b.entries.filter(e => [e.title, e.keys, e.content].some(x => String(x || '').toLowerCase().includes(q))).map(e => `${b.name || 'Untitled'} → [${e.id}] ${e.title || 'Untitled'} (keys: ${e.keys || '-'}):\n${e.content || ''}`));
-      return { text: hits.length ? hits.slice(0, 8).join('\n\n') + (hits.length > 8 ? `\n\n(${hits.length - 8} more)` : '') : 'Not in the lorebooks.' };
-    }
-    case 'add_lore': {
-      if (sbBookGone(chat)) return { text: 'The user deleted or unlinked your lorebook.' };
-      const title = txt(A.title), content = loreTxt(A.content); if (!title || !content) return { text: 'title and content are needed.' };
-      return canon({ kind: 'lore', op: 'add', title, keys: txt(A.keys) || title, content, eid: uid() }, `New entry “${title}”`);
-    }
-    case 'edit_lore': {
-      const b = sbBook(chat), e = b?.entries.find(x => x.id === A.id); if (!e) return { text: 'No such entry in your lorebook.' };
-      if (!sbMine(e)) return { text: 'That entry is the user\'s.' };
-      const after = { title: A.title != null ? txt(A.title) || e.title : e.title, keys: A.keys != null ? txt(A.keys) || e.keys : e.keys, content: A.content != null ? loreTxt(A.content) || e.content : e.content };
-      return canon({ kind: 'lore', op: 'edit', eid: e.id, after }, `Changed “${after.title || 'Untitled'}”`);
-    }
-    case 'remove_lore': {
-      const b = sbBook(chat), e = b?.entries.find(x => x.id === A.id); if (!e) return { text: 'No such entry in your lorebook.' };
-      if (!sbMine(e)) return { text: 'That entry is the user\'s.' };
-      return canon({ kind: 'lore', op: 'remove', eid: e.id }, `Removed “${e.title || 'Untitled'}”`);
-    }
-    case 'fix_tracker': {
-      const L = trkLatest(hist); if (!trkOn(chat) || !L) return { text: 'The tracker has nothing yet.' };
-      const f = trkFields(chat).find(x => x.on !== false && x.name?.trim().toLowerCase() === txt(A.field).toLowerCase()); if (!f) return { text: 'The tracker has no such field.' };
-      const value = txt(A.value); if (!value) return { text: 'value is missing.' };
-      return canon({ kind: 'scene', field: f.name, value, at: L.at, mt: L.m.t }, `${f.name}: ${value}`);
-    }
-    case 'set_author_note': {
-      if (!sbNoteFree(chat)) return { text: 'The author\'s note is the user\'s.' };
-      const text = String(A.text || '').trim().slice(0, 1000);
-      if (!text && chat.authorNote !== st.an) return { text: 'You have no note to take away.' };
-      return canon({ kind: 'note', text }, text ? `“${text}”` : 'Took mine away');
+    case 'direct': {
+      const brief = String(A.brief || '').trim().slice(0, 3000); if (!brief) return { text: 'brief is missing.' };
+      const res = ['done', 'partly', 'ignored'].includes(String(A.last).toLowerCase()) ? String(A.last).toLowerCase() : '';
+      const L = look.lastOrd;
+      if (L && res) { L.res = res; const e = st.log.find(x => x.oid === L.id); if (e) e.res = res; }
+      st.notes = String(A.notes || '').trim().slice(0, 4000);
+      const o = { id: sbId(), text: brief, msg: hist.length, t: Date.now() };
+      st.orders = [...(st.orders || []).filter(x => x.msg !== o.msg), o].slice(-3);
+      changed.push('order'); sbLog(chat, { kind: 'order', text: brief, why, oid: o.id });
+      return { text: 'Given: it goes to the actor with the next reply.' };
     }
   }
   return { text: `There is no tool called ${name}.` };
-}
-// The memory, written the way Update memory writes it (the memory prompt and the messages it doesn't cover yet), with the agent's proxy
-async function sbMemWrite(chat, focus, signal) {
-  const hist = sbHist(chat), s = { c: chars.find(x => x.id === chat.charId), p: personaOf(chat) };
-  const from = Math.min(chat.summarizedUpTo || 0, hist.length), upTo = hist.length, rest = hist.slice(from);
-  if (!rest.length) return { err: 'The memory covers every message already.' };
-  const prev = (chat.memory || '').trim();
-  const ask = memAsk(prev, rest, s) + (focus ? BP('storyline.memory-focus')`\n\nMake sure the memory gets this right: ${focus}` : '');
-  try {
-    const out = await streamChat([{ role: 'system', content: fill(cfg.summaryPrompt?.trim() || MEMORY_PROMPT, s.c, s.p) }, { role: 'user', content: ask }], () => {}, { free: true, chat, proxy: sbProxy(), signal });
-    if (signal?.aborted) throw new DOMException('Stopped', 'AbortError');
-    if (!out.trim()) return { err: 'The memory writer gave nothing back.' };
-    return { text: out.trim(), from, upTo };
-  } catch (e) { if (isAbort(e)) throw e; return { err: 'The memory writer failed: ' + errText(e) }; }
-}
-// a change outside the map: made now ('' = done, otherwise why not); `chg` keeps what Undo needs
-function sbApply(chat, chg) {
-  const st = chat.story, hist = sbHist(chat);
-  if (chg.kind === 'lore') {
-    if (sbBookGone(chat)) return 'The user deleted or unlinked your lorebook.';
-    let b = sbBook(chat);
-    if (chg.op === 'add') {
-      if (!b) {
-        const c = chars.find(x => x.id === chat.charId);
-        b = { id: uid(), name: `Storyline · ${chat.title || chat.group?.name || (c ? cn(c) : 'chat')}`, global: false, depth: 4, entries: [] };
-        lorebooks.unshift(b); st.loreId = b.id; chat.lorebooks = [...new Set([...(chat.lorebooks || []), b.id])];
-      }
-      const e = { id: chg.eid, title: chg.title, keys: chg.keys, content: chg.content, always: false, on: true }; e.sb = sbSig(e);
-      b.entries.push(e);
-    } else {
-      const e = b?.entries.find(x => x.id === chg.eid); if (!e) return 'That entry is gone.';
-      if (!sbMine(e)) return 'That entry is the user\'s now.';
-      if (chg.op === 'edit') { chg.before = { title: e.title, keys: e.keys, content: e.content }; Object.assign(e, chg.after); e.sb = sbSig(e); }
-      else { chg.entry = { ...e }; chg.at = b.entries.indexOf(e); b.entries.splice(chg.at, 1); }
-    }
-    saveLore(); store.set('chats', chats); if (cur?.chat === chat) renderCsLore?.();
-  } else if (chg.kind === 'mem') {
-    const before = { text: chat.memory || '', upTo: chat.summarizedUpTo || 0, t: chat.memT || 0 };
-    if (chg.op === 'fix') {
-      if (!(chat.memory || '').includes(chg.find)) return 'That text isn\'t in the memory any more.';
-      chat.memory = chat.memory.replace(chg.find, chg.repl);
-    } else {
-      const H = memVersions(chat); H.push(before); if (H.length > 10) H.splice(0, H.length - 10);
-      chat.memory = chg.text; chat.summarizedUpTo = Math.min(chg.upTo, hist.length); chat.memT = Date.now(); delete chat.memEdited; delete chat.memUndone;
-      chat.memLast = { before: before.text.trim(), from: chg.from, to: chat.summarizedUpTo, n: chat.summarizedUpTo - chg.from, t: chat.memT };
-    }
-    chg.before = before; chg.after = chat.memory;
-    store.set('chats', chats);
-    if (cur?.chat === chat) { $('memory').value = chat.memory; autosize($('memory')); syncMemSum(); syncSummary(); if (!busy) render(); }
-  } else if (chg.kind === 'scene') {
-    const m = hist[chg.at]; if (!m?.trk || m.t !== chg.mt) return 'That scene is gone.';
-    chg.before = m.trk.fields[chg.field] || '';
-    setTrk(m, { ...m.trk, fields: { ...m.trk.fields, [chg.field]: chg.value } }); saveMsgs(chat, hist);
-    if (cur?.chat === chat) syncTrkPin();
-  } else if (chg.kind === 'note') {
-    if (!sbNoteFree(chat)) return 'The author\'s note is the user\'s now.';
-    chg.before = chat.authorNote === st.an ? st.an || '' : '';
-    if (chg.text) { chat.authorNote = chg.text; st.an = chg.text; } else { delete chat.authorNote; delete st.an; }
-    store.set('chats', chats); if (cur?.chat === chat) syncTools();
-  }
-  return '';
-}
-// Undo is there while the thing is still as the agent left it
-function sbCanUndo(chat, chg) {
-  const st = chat.story, hist = sbHist(chat);
-  if (chg.kind === 'map') return sbSnap(st) === chg.after;
-  if (chg.kind === 'lore') {
-    const b = sbBook(chat), e = b?.entries.find(x => x.id === chg.eid);
-    return chg.op === 'remove' ? !!b && !e && !!chg.entry : !!e && sbMine(e) && (chg.op === 'add' || !!chg.before);
-  }
-  if (chg.kind === 'mem') return chg.before != null && chat.memory === chg.after;
-  if (chg.kind === 'scene') { const m = hist[chg.at]; return chg.before != null && m?.t === chg.mt && m.trk?.fields[chg.field] === chg.value; }
-  if (chg.kind === 'note') return chg.before != null && (chat.authorNote || '') === chg.text && !chat.authorOff;
-  return false;
-}
-function sbUndo(chat, chg) {
-  const st = chat.story, hist = sbHist(chat);
-  if (chg.kind === 'map') { const o = JSON.parse(chg.before); st.steps = o.steps; st.now = o.now; st.arc = o.arc; st.scene = o.scene || null; }
-  else if (chg.kind === 'lore') {
-    const b = sbBook(chat);
-    if (chg.op === 'add') b.entries = b.entries.filter(x => x.id !== chg.eid);
-    else if (chg.op === 'edit') { const e = b.entries.find(x => x.id === chg.eid); Object.assign(e, chg.before); e.sb = sbSig(e); }
-    else b.entries.splice(Math.min(chg.at, b.entries.length), 0, chg.entry);
-    saveLore(); if (cur?.chat === chat) renderCsLore?.();
-  } else if (chg.kind === 'mem') {
-    chat.memory = chg.before.text; chat.summarizedUpTo = chg.before.upTo; chat.memT = chg.before.t;
-    if (chg.op === 'update') { const H = memVersions(chat); if (H.at(-1)?.text === chg.before.text) H.pop(); delete chat.memLast; }
-    if (cur?.chat === chat) { $('memory').value = chat.memory; autosize($('memory')); syncMemSum(); syncSummary(); if (!busy) render(); }
-  } else if (chg.kind === 'scene') {
-    const m = hist[chg.at]; setTrk(m, { ...m.trk, fields: { ...m.trk.fields, [chg.field]: chg.before } }); saveMsgs(chat, hist);
-    if (cur?.chat === chat) syncTrkPin();
-  } else if (chg.kind === 'note') {
-    if (chg.before) { chat.authorNote = chg.before; st.an = chg.before; } else { delete chat.authorNote; delete st.an; }
-    if (cur?.chat === chat) syncTools();
-  }
-  store.set('chats', chats);
-}
-// the Log's buttons: Apply / Skip on what waits for you (Ask first), Undo on what was done
-function sbLogAct(ch, e, act) {
-  if (act === 'read') return sbShowRead(e.rid);
-  if (act === 'apply') { const err = sbApply(ch, e.chg); if (err) return toast(err); e.state = 'applied'; }
-  else if (act === 'skip') e.state = 'skipped';
-  else { if (!sbCanUndo(ch, e.chg)) return toast('It changed since, so it can\'t be undone'); sbUndo(ch, e.chg); e.state = 'undone'; }
-  sbSave(); syncSb(); sbRender();
-}
-// What it read: its instructions and everything it was given for that look
-function sbShowRead(rid) {
-  const r = sbReads.get(rid); if (!r) return;
-  const box = $('sbReadBox'); box.innerHTML = '';
-  for (const [t, x, open] of [['Its instructions', r.sys, false], ['The look', r.ask, true]]) {
-    const d = document.createElement('details'); d.className = 'edf'; d.open = open;
-    const sm = document.createElement('summary'); sm.textContent = t;
-    const pre = document.createElement('pre'); pre.className = 'sb-pre'; pre.textContent = x;
-    d.append(sm, pre); box.append(d);
-  }
-  openView('sbRead'); $('sbRead').querySelector('.page-body').scrollTop = 0;
 }
 // the compass above the box: dimmed when off, a pause mark when paused, a dot for what's new in the log
 function syncSb() {
@@ -10497,23 +10247,14 @@ function sbRender() {
   else for (const e of [...st.log].reverse()) {
     const d = document.createElement('div'); d.className = 'sb-l' + (e.kind === 'quiet' ? ' quiet' : e.kind === 'error' ? ' err' : '');
     const k = e.kind === 'ask' ? SB_KIND[e.chg?.kind] : SB_KIND[e.kind];
-    const tagT = { pending: 'Waiting for you', skipped: 'Skipped', undone: 'Undone' }[e.state] || { done: 'Done', partly: 'Partly done', ignored: 'Ignored' }[e.res];
+    const tagT = { done: 'Done', partly: 'Partly done', ignored: 'Ignored' }[e.res];
     d.innerHTML = '<small></small><span></span>'; d.firstChild.textContent = `Msg ${e.msg}${k ? ' · ' + k : ''}${tagT ? ' · ' + tagT : ''}`; d.children[1].textContent = e.text;
     if (e.state === 'skipped' || e.state === 'undone') d.classList.add('quiet');
     if (e.why) { const w = document.createElement('span'); w.className = 'why'; w.textContent = e.why; d.append(w); }
-    const acts = e.state === 'pending' && e.chg ? [['Apply', 'apply'], ['Skip', 'skip']] : e.state === 'applied' && e.chg && sbCanUndo(ch, e.chg) ? [['Undo', 'undo']] : [];
-    if (e.rid && sbReads.has(e.rid)) acts.push(['What it read', 'read']);
-    if (acts.length) {
-      const r = document.createElement('div'); r.className = 'sb-lacts';
-      for (const [l, a] of acts) { const b = document.createElement('button'); b.type = 'button'; b.className = 'sb-add'; b.textContent = l; b.onclick = () => sbLogAct(ch, e, a); r.append(b); }
-      d.append(r);
-    }
     lg.append(d);
   }
   // Settings
   $('sbOn').checked = on; $('sbPauseRow').hidden = !on; $('sbPaused').checked = !!st?.paused;
-  $('sbAskRow').hidden = !on; $('sbAsk').checked = !!st?.ask;
-  $('sbEnfRow').hidden = !on; $('sbEnf').checked = st?.enforce !== false;
   const pr = sbProxy(); $('sbPxName').textContent = pr ? pr.name || 'Unnamed' : 'None';
 }
 function sbBeatMenu(ch, b) {
@@ -10557,9 +10298,7 @@ function sbMakeNext(ch, b) {
   sbSave(); sbRender();
 }
 $('sbOn').onchange = () => { const ch = sbChat; if (!ch) return; if ($('sbOn').checked) sbStart(ch); else sbStop(ch); };
-$('sbAsk').onchange = () => { const ch = sbChat; if (!ch?.story) return; ch.story.ask = $('sbAsk').checked; sbSave(); };
 $('sbPaused').onchange = () => { const ch = sbChat; if (ch?.story) sbPause(ch, $('sbPaused').checked); };
-$('sbEnf').onchange = () => { const ch = sbChat; if (!ch?.story) return; ch.story.enforce = $('sbEnf').checked; sbSave(); };
 $('sbPxRow').onclick = () => { renderProxyBox($('sbPxBox'), 'chat', 'story'); openView('sbPx'); };
 
 // ---------- Automatic memory ----------
@@ -10582,7 +10321,7 @@ function autoMemNeeded(chat, hist) {
   return rest >= autoMemN(chat);
 }
 function maybeAutoMem(chat) {
-  if (busy || !cur || cur.chat !== chat || !autoMemOn(chat) || !cfg.summaryPrompt?.trim() || sbOwnsMem(chat)) return;
+  if (busy || !cur || cur.chat !== chat || !autoMemOn(chat) || !cfg.summaryPrompt?.trim()) return;
   if (autoMemNeeded(chat, history)) runSummary(cur, true);
 }
 // The line in the chat where the memory was last updated (null: while it's being written)
@@ -10660,9 +10399,6 @@ function openMemDiff() {
 function syncAutoMem() {
   const ch = cur?.chat; if (!ch) return;
   syncMemProxy();
-  // Storyline keeps this chat's memory: its own switch and proxy are greyed out
-  const sbm = sbOwnsMem(ch);
-  for (const id of ['csAutoCard', 'csMemPxCard']) { $(id).classList.toggle('sb-owned', sbm); $(id).inert = sbm; }
   const on = autoMemOn(ch), limit = gen(ch).contextSize, ctxMode = autoMemWhen(ch) === 'ctx', N = autoMemN(ch);
   $('csAutoMem').checked = on; $('csAutoWhen').value = autoMemWhen(ch);
   if (document.activeElement !== $('csAutoN')) $('csAutoN').value = N;
