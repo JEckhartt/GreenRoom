@@ -2257,7 +2257,7 @@ Empty = send everything.</div>
       <label class="f" style="margin-top:12px">Prompt layout</label>
       <div class="hint" style="margin-top:0">The order of everything a request is made of. Drag blocks up or down with the arrows, switch them off, add your own text, or put a block after the chat or inside it. Standard is GreenRoom's own layout and can't be changed; + New makes an editable copy.</div>
       <div id="gLayoutBox"></div>
-      <div class="actions"><button class="btn" type="button" id="stImport">Import SillyTavern preset</button></div>
+      <div class="actions"><button class="btn" type="button" id="stImport">Import preset</button></div>
     </div>
     <div class="card" style="margin-top:8px">
       <div class="line"><span>Repeat the character card near the latest message</span><input type="checkbox" class="tgl" data-k="cardRepeat"></div>
@@ -4092,6 +4092,7 @@ function renderLayoutBox(box, scope) {
   const menu = l => showSheet(l.name || 'Layout', [
     { label: 'Duplicate', onClick: () => { const n = { ...JSON.parse(JSON.stringify(l)), id: uid(), name: `${l.name} copy` }; list.push(n); save(); pick(n.id); } },
     { label: 'Rename', onClick: () => { const t = prompt('Name', l.name); if (t?.trim()) { l.name = t.trim(); save(); rerender(); } } },
+    { label: 'Export', onClick: () => exportLayout(l, chat) },
     { label: 'Delete', onClick: () => { if (!confirm(`Delete "${l.name}"? Chats that use it go back to Standard.`)) return; list.splice(list.indexOf(l), 1); if (cfg.layoutId === l.id) cfg.layoutId = ''; for (const ch of chats) { if (ch.layoutId === l.id) ch.layoutId = 'builtin'; if (ch.layoutIdStash === l.id) ch.layoutIdStash = 'builtin'; if (ch.blockOn) delete ch.blockOn[l.id]; } save(); rerender(); } },
   ]);
   // the chip that's on is the layout in use (a chat that never picked one uses Settings')
@@ -4228,13 +4229,43 @@ function stPresetToGreenRoom(j, name) {
   if (String(j.assistant_prefill || '').trim()) pre.prefill = j.assistant_prefill;
   return { layout: { id: uid(), name, blocks }, preset: pre };
 }
+// ---------- GreenRoom's own preset file: a layout and the system prompt it's used with ----------
+async function exportLayout(l, chat) {
+  const id = chat && 'prompt' in chat ? chat.promptSel : cfg.promptSel, sp = promptLib().find(x => x.id === id);
+  const out = { greenroom: 'layout', version: 1, name: l.name || 'Layout', blocks: JSON.parse(JSON.stringify(l.blocks || [])), systemPrompt: sp ? { name: sp.name || 'Prompt', text: sp.text || '' } : null };
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+  try { await shareFile(`${(l.name || 'layout').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'layout'}.json`, blob); }
+  catch (e) { if (!(isAbort(e) || /cancel/i.test(e?.message || ''))) toast('Export failed: ' + e.message); }
+}
+function importLayout(j, fname) {
+  if (!Array.isArray(j.blocks)) throw new Error('This GreenRoom preset has no layout in it.');
+  const keys = new Set(PROMPT_BLOCKS.map(([k]) => k)), seen = new Set(), blocks = [];
+  for (const b of j.blocks) {
+    if (!b || typeof b !== 'object' || (b.key ? !keys.has(b.key) || seen.has(b.key) : typeof b.text !== 'string')) continue;
+    if (b.key) seen.add(b.key);
+    const role = ['system', 'user', 'assistant'].includes(b.role) ? b.role : 'system', depth = b.place === 'depth' ? Math.max(1, parseInt(b.depth, 10) || 1) : undefined;
+    blocks.push({ ...b, id: b.key ? 'b_' + b.key : uid(), on: b.key === 'chat' ? true : b.on !== false, role, place: depth ? 'depth' : 'order', ...(depth ? { depth } : {}), ...(typeof b.text === 'string' ? { text: b.text } : {}), ...(b.name != null ? { name: String(b.name) } : {}) });
+    if (!depth) delete blocks.at(-1).depth;
+  }
+  if (!seen.has('chat')) blocks.push({ id: 'b_chat', key: 'chat', on: true, role: 'system', place: 'order' });
+  const layout = { id: uid(), name: String(j.name || fname || 'Layout').trim() || 'Layout', blocks };
+  layoutList().push(layout);
+  // its system prompt: one you already have with the same text is used, otherwise it's added to your prompts
+  let sp = null; const t = typeof j.systemPrompt?.text === 'string' ? j.systemPrompt.text : '';
+  if (t.trim()) { sp = promptLib().find(x => x.text === t); if (!sp) { sp = { id: uid(), name: String(j.systemPrompt.name || layout.name), text: t }; promptLib().push(sp); } }
+  if (confirm(`Imported "${layout.name}": a layout with ${blocks.length} blocks${sp ? ` and the system prompt "${sp.name}"` : ''}.\n\nUse ${sp ? 'both' : 'it'} now?`)) { cfg.layoutId = layout.id; if (sp) cfg.promptSel = sp.id; }
+  saveCfg(); syncControls(); renderLayoutBox($('gLayoutBox'), 'global'); renderPromptBox($('gPromptBox'), 'global');
+  if (cur) { renderLayoutBox($('cLayoutBox'), 'chat'); renderPromptBox($('cPromptBox'), 'chat'); }
+}
 $('stImport').onclick = () => {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = async () => {
     const f = inp.files[0]; if (!f) return;
     try {
+      const j = JSON.parse(await f.text());
+      if (j?.greenroom === 'layout') return importLayout(j, f.name.replace(/\.json$/i, '').trim());
       const name = f.name.replace(/\.json$/i, '').trim() || 'SillyTavern preset';
-      const { layout, preset } = stPresetToGreenRoom(JSON.parse(await f.text()), name);
+      const { layout, preset } = stPresetToGreenRoom(j, name);
       layoutList().push(layout); cfg.presets.push(preset);
       cfg.cardReminder = false; // the preset brings its own instructions; GreenRoom's card reminder would be sent on top of them
       const own = layout.blocks.filter(b => !b.key).length;
