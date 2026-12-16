@@ -2718,7 +2718,7 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
     <div class="hint" style="margin:0 2px 6px">Every instruction the app writes itself, around what you write. Read straight from the app's code, so this is exactly what is sent. Colored words are filled in when it's sent: {{char}} is the character's name, {{user}} your persona's name.</div>
     <div class="card" id="bpSwitches" style="margin-bottom:10px">
       <div class="line"><span>Character card reminder</span><input type="checkbox" class="tgl" data-k="cardReminder"></div>
-      <div class="hint">Adds "stay true to the character card" to your last message (or the whole card, with Repeat the character card on). Fights a character drifting into a generic voice. Importing a SillyTavern preset switches this off, since the preset brings its own instructions.</div>
+      <div class="hint">Adds "stay true to the character card" to your last message (or the whole card, with Repeat the character card on). Fights a character drifting into a generic voice, but can make them repeat the same habits every reply. Off by default. Importing a SillyTavern preset switches it off, since the preset brings its own instructions.</div>
       <div class="line"><span>Length note on your last message</span><input type="checkbox" class="tgl" data-k="lengthNote"></div>
       <div class="hint">When a maximum reply length is set, adds "keep your reply under N words" to your last message, so replies end before they're cut off. The Reply length block in the prompt layout is switched separately.</div>
     </div>
@@ -2922,7 +2922,7 @@ const LOOK_DEFAULTS = {
 const DEFAULTS = {
   proxyUrl: '', apiKey: '', model: '',
   imgUrl: '', imgKey: '', imgModel: '',
-  systemPrompt: '', forbidden: '', cardReminder: true, lengthNote: true, imgPrompt: '', contextSize: '', loreBudget: 3000, genImages: true, showThinking: true, presets: [], presetId: '',
+  systemPrompt: '', forbidden: '', cardReminder: false, lengthNote: true, imgPrompt: '', contextSize: '', loreBudget: 3000, genImages: true, showThinking: true, presets: [], presetId: '',
   proxies: [], proxyId: '', imgProxies: [], imgProxyId: '',
   ...LOOK_DEFAULTS,
 };
