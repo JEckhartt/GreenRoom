@@ -5601,7 +5601,11 @@ $('msgMenu').onclick = e => {
   const i = +el.dataset.i, m = history[i]; if (!m) return;
   if (act === 'pin') { if (m.pinned) delete m.pinned; else m.pinned = true; saveMsgs(cur.chat, history, true); render(); toast(m.pinned ? 'Pinned. Find it by swiping left.' : 'Unpinned'); }
   if (act === 'branch') branchFrom(i);
-  if (act === 'copy') navigator.clipboard?.writeText(m.content).then(() => toast('Copied'), () => toast('Could not copy'));
+  // Copy: the reply; with its thinking too while the thinking is unfolded
+  if (act === 'copy') {
+    const d = el.querySelector(':scope > details.think'), think = d?.open ? d.querySelector('.tbody')?.textContent.trim() : '';
+    navigator.clipboard?.writeText(think ? `Thinking:\n${think}\n\nReply:\n${m.content}` : m.content).then(() => toast(think ? 'Copied with the thinking' : 'Copied'), () => toast('Could not copy'));
+  }
   if (act === 'resend') resendFrom(i, m.content);
   if (act === 'edit') editMessage(el, i);
   if (act === 'regen') resendFrom(i - 1, history[i - 1].content);
