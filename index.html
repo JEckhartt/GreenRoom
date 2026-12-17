@@ -5169,19 +5169,21 @@ async function streamChat(messages, onText, opts = {}) {
   if (prefill && messages.at(-1)?.role !== 'assistant') body.messages = [...messages, { role: 'assistant', content: prefill }];
   const send = () => pfetch(a, endpoint(a.url), { method: 'POST', headers: authHeaders(a.key), signal: opts.signal ?? (opts.chat ? undefined : abortCtl?.signal), body: JSON.stringify(body) });
   let res = await send();
-  // Some models (OpenAI's newer ones) want max_completion_tokens instead of max_tokens
-  if (!res.ok && body.max_tokens && res.status === 400) {
+  // A 400 the request can be changed for: each fix is tried once, then the error stands
+  const pens = ['presence_penalty', 'frequency_penalty', 'repetition_penalty'];
+  const fixes = [
+    // Some models (OpenAI's newer ones) want max_completion_tokens instead of max_tokens
+    [m => body.max_tokens && /max_tokens|max_completion_tokens/i.test(m), () => { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; }],
+    // Reasoning models that set their own penalties (Mistral's reject them, and the error may name only one): send without
+    [m => pens.some(k => k in body) && /penalty/i.test(m), () => { pens.forEach(k => delete body[k]); dbg('warn', `${a.model} doesn't take penalty settings: sent without them`); }],
+    // A model that can't switch its thinking off (or doesn't know the setting): send it without
+    [m => opts.reasoning && (body.reasoning || body.reasoning_effort) && /reason|think|effort/i.test(m), () => { delete body.reasoning; delete body.reasoning_effort; dbg('warn', `Thinking can't be switched off for ${a.model}: sent without the setting`); }],
+  ];
+  while (!res.ok && res.status === 400) {
     const err = await httpError(res);
-    if (!/max_tokens|max_completion_tokens/i.test(err.message)) throw err;
-    body.max_completion_tokens = body.max_tokens; delete body.max_tokens;
-    res = await send();
-  }
-  // A model that can't switch its thinking off (or doesn't know the setting): send it without
-  if (!res.ok && opts.reasoning && res.status === 400 && (body.reasoning || body.reasoning_effort)) {
-    const err = await httpError(res);
-    if (!/reason|think|effort/i.test(err.message)) throw err;
-    delete body.reasoning; delete body.reasoning_effort;
-    dbg('warn', `Thinking can't be switched off for ${a.model}: sent without the setting`);
+    const i = fixes.findIndex(([when]) => when(err.message));
+    if (i < 0) throw err;
+    fixes.splice(i, 1)[0][1]();
     res = await send();
   }
   if (!res.ok) throw await httpError(res);
