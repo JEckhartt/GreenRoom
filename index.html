@@ -5174,7 +5174,9 @@ async function streamChat(messages, onText, opts = {}) {
   const fixes = [
     // Some models (OpenAI's newer ones) want max_completion_tokens instead of max_tokens
     [m => body.max_tokens && /max_tokens|max_completion_tokens/i.test(m), () => { body.max_completion_tokens = body.max_tokens; delete body.max_tokens; }],
-    // Reasoning models that set their own penalties (Mistral's reject them, and the error may name only one): send without
+    // Mistral's reasoning models (through OpenRouter too) take no penalties but 0, even when none was sent (a default
+    // gets added on the way): send both as 0, and if that's refused as well, none at all
+    [m => /penalty/i.test(m), () => { delete body.repetition_penalty; body.presence_penalty = 0; body.frequency_penalty = 0; dbg('warn', `${a.model} doesn't take penalty settings: sent with them at 0`); }],
     [m => pens.some(k => k in body) && /penalty/i.test(m), () => { pens.forEach(k => delete body[k]); dbg('warn', `${a.model} doesn't take penalty settings: sent without them`); }],
     // A model that can't switch its thinking off (or doesn't know the setting): send it without
     [m => opts.reasoning && (body.reasoning || body.reasoning_effort) && /reason|think|effort/i.test(m), () => { delete body.reasoning; delete body.reasoning_effort; dbg('warn', `Thinking can't be switched off for ${a.model}: sent without the setting`); }],
