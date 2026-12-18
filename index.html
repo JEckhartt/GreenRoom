@@ -1029,6 +1029,15 @@
   .prov-chips button.two { line-height: 1.2; padding-top: 6px; padding-bottom: 6px; }
   .prov-chips .psub { display: block; font-size: 11px; opacity: .65; margin-top: 1px; }
   .prov-chips .psub.pdrop { color: var(--accent); opacity: .9; }
+  /* Logs */
+  .logs-tot { display: flex; padding: 14px 0 12px !important; }
+  .logs-tot div { flex: 1; text-align: center; } .logs-tot b { display: block; font-size: 20px; font-weight: 600; } .logs-tot span { font-size: 12px; color: var(--ink-soft); }
+  .logs-row { padding: 11px 0; border-top: 1px solid var(--line); cursor: pointer; } .logs-row:first-child { border-top: 0; }
+  .logs-r1, .logs-r2 { display: flex; justify-content: space-between; gap: 10px; } .logs-r1 { font-size: 15px; } .logs-r2 { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
+  .logs-r2 > span:first-child { min-width: 0; overflow-wrap: anywhere; } .logs-r1 > span:last-child, .logs-r2 > span:last-child { flex: none; }
+  .logs-bad { color: var(--accent-ink); } .logs-err { color: #e5534b; }
+  .logs-det { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .logs-det > span:nth-child(odd) { color: var(--ink-soft); } .logs-det > span { overflow-wrap: anywhere; } .logs-det .logs-full { grid-column: 1 / 3; color: var(--ink) !important; margin-top: 4px; }
   .prov input[type=text] { margin-top: 8px; }
   .chips button.add { border-style: dashed; color: var(--accent-ink); }
   .card input[type=number] { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; outline: none; }
@@ -2528,6 +2537,11 @@ Switches (newer SillyTavern presets): {{if .x}}…{{else}}…{{/if}} · {{#if .x
 Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}} · {{.x == on}} (also != &gt; &lt;) · {{$x}} = shared · {{setvar::x}}longer text{{/setvar}}</div>
     </div>
   </div>
+  <div class="page-inner st-pane" data-p="logs" data-title="Logs" data-up="app" hidden>
+    <div id="logsBox"></div>
+    <div class="actions"><button class="btn" type="button" id="logsClear">Clear logs</button></div>
+    <div class="hint">The last 500 requests, kept on this phone. Tap one for details.</div>
+  </div>
   <div class="page-inner st-pane" data-p="app" data-title="App" hidden>
     <div id="privacySec">
     <p class="group-title">Privacy</p>
@@ -2539,6 +2553,8 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <div class="actions"><button class="btn" type="button" id="dummyReset">Reset dummy account</button></div>
     </div>
     </div>
+    <p class="group-title">Requests</p>
+    <button type="button" class="csrow" data-go="logs"><span class="cr-n">Logs</span><span class="cr-v" id="srLogs"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <p class="group-title">Debug</p>
     <div class="card">
       <div class="hint" id="dbgSummary" style="margin-top:12px"></div>
@@ -3925,6 +3941,53 @@ function syncChatCost() {
 let lastUsage = null; // tokens and cost of the last chat request (OpenRouter reports the cost)
 let lastProvider = ''; // who served the last chat request (OpenRouter names the provider in each chunk)
 let lastImageCost = null; // cost of the last picture
+// Logs (Settings → App → Logs): the last 500 requests, newest first, kept on this phone
+let reqLog = store.get('reqlog', []);
+function logRequest(rec, opts, err) {
+  const ch = opts.chat ?? cur?.chat, u = rec.usage || {}, now = Date.now();
+  reqLog.unshift({
+    t: rec.t, k: opts.kind || (opts.reply ? 'Reply' : 'Other'), c: ch ? (chars.find(x => x.id === ch.charId)?.name || ch.name || '') : '',
+    m: rec.model || '', p: rec.prov || '', i: u.prompt_tokens, o: u.completion_tokens, $: u.cost,
+    th: u.completion_tokens_details?.reasoning_tokens, ca: u.prompt_tokens_details?.cached_tokens,
+    f: rec.first ? rec.first - rec.t : 0, d: now - rec.t,
+    s: err ? (isAbort(err) ? 'stopped' : 'error') : rec.status || '', e: err && !isAbort(err) ? String(err.message || err).slice(0, 400) : '',
+  });
+  if (reqLog.length > 500) reqLog.length = 500;
+  store.set('reqlog', reqLog);
+  if (stPage === 'logs') renderLogs();
+}
+function renderLogs() {
+  const box = $('logsBox'); box.innerHTML = '';
+  const money = v => v == null ? '' : '$' + (v > 0 && v < 0.1 ? v.toFixed(4) : v.toFixed(2));
+  const kn = n => n == null ? '—' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+  const day = new Date(); day.setHours(0, 0, 0, 0);
+  const sum = since => reqLog.filter(x => x.t >= since).reduce((a, x) => a + (x.$ || 0), 0);
+  const tot = document.createElement('div'); tot.className = 'card logs-tot';
+  for (const [v, l] of [[sum(+day), 'Today'], [sum(Date.now() - 7 * 864e5), '7 days'], [sum(0), 'All']]) {
+    const d = document.createElement('div'); d.innerHTML = `<b>${v > 0 && v < 0.01 ? '$' + v.toFixed(4) : '$' + v.toFixed(2)}</b><span>${l}</span>`; tot.append(d);
+  }
+  const title = document.createElement('p'); title.className = 'group-title'; title.textContent = `${reqLog.length} request${reqLog.length === 1 ? '' : 's'}`;
+  const list = document.createElement('div'); list.className = 'card';
+  box.append(tot, title, list);
+  if (!reqLog.length) { const h = document.createElement('div'); h.className = 'hint'; h.style.margin = '12px 0'; h.textContent = 'No requests yet.'; list.append(h); }
+  for (const x of reqLog) {
+    const dt = new Date(x.t), when = (x.t >= +day ? '' : dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ') + dt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+    const row = document.createElement('div'); row.className = 'logs-row';
+    const st = x.s ? `<span class="${x.s === 'error' ? 'logs-err' : 'logs-bad'}">${escHtml(x.s)}</span>` : '';
+    row.innerHTML = `<div class="logs-r1"><span>${escHtml([when, x.c, x.k].filter(Boolean).join(' · '))}</span><span>${money(x.$) || '—'}</span></div>`
+      + `<div class="logs-r2"><span>${escHtml((x.m.split('/').pop() || 'model unknown') + (x.p ? ' via ' + x.p : ''))} · ${kn(x.i)} → ${kn(x.o)}</span>${st}</div>`;
+    row.onclick = () => {
+      const open = row.querySelector('.logs-det'); if (open) { open.remove(); return; }
+      const d = document.createElement('div'); d.className = 'logs-det';
+      const sec = ms => ms ? (ms / 1000).toFixed(1) + 's' : '—';
+      const gen = x.o && x.d - (x.f || 0) > 500 ? Math.round(x.o / ((x.d - (x.f || 0)) / 1000)) : 0; // tokens over the time spent writing
+      const rows = [['Model', x.m || '—'], ['First word', sec(x.f)], ['Total', sec(x.d)], ['Speed', gen ? gen + ' tokens/s' : '—'], ['Thinking', x.th ? kn(x.th) + ' tokens' : '—'], ['Cached', x.ca ? kn(x.ca) + ' tokens' : '—']];
+      d.innerHTML = rows.map(([k, v]) => `<span>${k}</span><span>${escHtml(String(v))}</span>`).join('') + (x.e ? `<span class="logs-full">${escHtml(x.e)}</span>` : '');
+      row.append(d);
+    };
+    list.append(row);
+  }
+}
 const addUsage = (a, b) => b ? { in: (a?.in || 0) + (b.in || 0), out: (a?.out || 0) + (b.out || 0), cost: (a?.cost || 0) + (b.cost || 0) } : a;
 let lastVecInfo = null; // what vector storage did in the last request (shown in What was sent)
 // Timing (sticky / cooldown / delay) counts messages: "now" is how many messages the chat has before the reply.
@@ -5143,9 +5206,17 @@ const FILTER_RE = /content_filter|safety|prohibited|blocklist|spii|recitation/i;
 const filterLabel = r => ({ content_filter: 'content filter', SAFETY: 'safety', PROHIBITED_CONTENT: 'prohibited content', BLOCKLIST: 'blocklist', SPII: 'personal information', RECITATION: 'copyrighted text', IMAGE_SAFETY: 'image safety' })[r] || String(r).toLowerCase().replace(/_/g, ' ');
 let lastFilter = ''; // set when the last reply was cut off by a filter partway
 let lastDropped = ''; // set when the connection failed partway through a reply (opts.keepPartial): the error message
-// opts: { onThink(text, done), free: true = no max length (summaries, generators) }
+// Every request goes in the log (Settings → App → Logs): what it was, model, provider, tokens, cost, timing, how it ended
 async function streamChat(messages, onText, opts = {}) {
+  const rec = { t: Date.now() }; let err = null;
+  try { return await streamChatRaw(messages, onText, { ...opts, _rec: rec }); }
+  catch (e) { err = e; throw e; }
+  finally { try { logRequest(rec, opts, err); } catch {} }
+}
+// opts: { onThink(text, done), free: true = no max length (summaries, generators), kind: what it is, for the log }
+async function streamChatRaw(messages, onText, opts = {}) {
   const a = opts.proxy ? clean(opts.proxy) : api(opts.chat ?? cur?.chat), g = gen(opts.chat ?? cur?.chat); // opts.proxy: another proxy (memory)
+  const rec = opts._rec || {}; rec.model = a.model || '';
   const body = { model: a.model, messages, stream: true };
   if (g.temperature !== undefined) body.temperature = g.temperature; // Model default: none sent
   const route = routeBody(a); if (route) body.provider = route;
@@ -5201,9 +5272,9 @@ async function streamChat(messages, onText, opts = {}) {
   lastThink = { text: '', secs: 0 };
   // Stopped halfway: keep what was written so far
   try { await readStream(); } catch (e) {
-    if (isAbort(e) && reply) { finishThink(); return reply; }
+    if (isAbort(e) && reply) { finishThink(); rec.status = 'stopped'; return reply; }
     // Connection lost partway (keepPartial: a character's reply): keep what was written, like Stop, and say so
-    if (opts.keepPartial && reply) { finishThink(); lastDropped = e?.message || 'connection lost'; if (filtered) lastFilter = filterLabel(filtered); return prefill + reply; }
+    if (opts.keepPartial && reply) { finishThink(); rec.status = 'connection lost'; lastDropped = e?.message || 'connection lost'; if (filtered) lastFilter = filterLabel(filtered); return prefill + reply; }
     throw e;
   }
   finishThink();
@@ -5216,6 +5287,7 @@ async function streamChat(messages, onText, opts = {}) {
   }
   if (filtered) lastFilter = filterLabel(filtered);
   if (prefill && reply) { reply = prefill + reply; }
+  if (reply) rec.status = filtered ? 'filtered' : cutOff ? 'cut off' : '';
   if (!reply && filtered) throw new Error(`Blocked by the provider's filter (${filterLabel(filtered)}), before anything was written. That's ${a.model || 'the model'}'s provider, not the app: try again, change the wording, or use another proxy or model (Chat settings → AI → Proxy).`);
   // why there's thinking but no reply: what the service reported ('length': ran out of room)
   if (!reply) throw new Error(lastThink.text ? (finish === 'length' ? (body.max_tokens || body.max_completion_tokens ? 'The model only returned its thinking, no reply: it used up the max length. Raise the max reply length, or try again.' : 'The model only returned its thinking, no reply: it ran out of room. The chat fills almost the whole context window, or the provider limits how long a reply can be. Lower the context size or the thinking effort, or try again.') : 'The model stopped after thinking, without writing a reply. Try again.') : 'Received an empty response.');
@@ -5239,8 +5311,8 @@ async function streamChat(messages, onText, opts = {}) {
       try {
         const j = JSON.parse(data);
         if (j.error) throw new Error(errorText(j));
-        if (j.usage) lastUsage = { in: j.usage.prompt_tokens || 0, out: j.usage.completion_tokens || 0, cost: j.usage.cost };
-        if (j.provider) lastProvider = String(j.provider);
+        if (j.usage) { lastUsage = { in: j.usage.prompt_tokens || 0, out: j.usage.completion_tokens || 0, cost: j.usage.cost }; rec.usage = j.usage; }
+        if (j.provider) lastProvider = rec.prov = String(j.provider);
         if (j.choices?.[0]?.finish_reason) finish = j.choices[0].finish_reason;
         if (finish === 'length') cutOff = true;
         // the provider's own filter stopped it (Gemini: SAFETY, PROHIBITED_CONTENT…; others: content_filter)
@@ -5248,6 +5320,7 @@ async function streamChat(messages, onText, opts = {}) {
         if (fr) filtered = String(fr);
         const d = j.choices?.[0]?.delta || {};
         const rz = d.reasoning ?? d.reasoning_content ?? (Array.isArray(d.reasoning_details) ? d.reasoning_details.map(x => x.text || x.summary || '').join('') : '') ?? '';
+        if ((rz || d.content) && !rec.first) rec.first = Date.now();
         if (rz) { if (!t0) t0 = Date.now(); thinkField += rz; opts.onThink?.(thinking(), false); }
         const delta = d.content ?? '';
         if (delta) {
@@ -5344,7 +5417,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
       const v = visible(r).replace(/^\s+/, ''); // no leading space or blank line before the reply
       if (fader) return fader.set(v);
       setText(bubble, v); if (live && v) dots.remove(); follow();
-    }, { reply: true, keepPartial: true, onThink: (t, done, secs) => { setThink(bubble, t, done, secs); if (!bubble.classList.contains('hold')) dots.remove(); follow(); } });
+    }, { reply: true, keepPartial: true, kind: into ? 'Swipe' : 'Reply', onThink: (t, done, secs) => { setThink(bubble, t, done, secs); if (!bubble.classList.contains('hold')) dots.remove(); follow(); } });
     if (fader) await fader.end(); // let the shown text catch up and finish fading
   } finally { // stopped or failed: what was written so far shows
     fader?.flush(); dots.remove();
@@ -5414,13 +5487,13 @@ async function describeImage(s, userText, replyText, scene = false, others = [])
     const out = await streamChat([
       { role: 'system', content: BPS('pictures.picture-the-character-sends.1', 'You write prompts for an image generator. Output only the prompt: one paragraph in English, no quotes, no preamble.') },
       { role: 'user', content: BP('pictures.create-image')`${bothAbout(c, p, others)}\n\n${userText ? BP('pictures.create-image/2')`${userName(p)} wrote: "${userText}"\n` : ''}${cn(c)} wrote: "${replyText}"\n\nDescribe a picture of the moment in ${cn(c)}'s message, as a scene seen from the outside (an onlooker's view): not a selfie and not a photo someone takes, unless the message itself is about taking one. Show who is in the scene (name them: ${inScene}) and only them, what they are doing, their poses, expressions and clothing, the setting, the lighting and a viewpoint and framing that fit the moment. Do not name an art style, medium or kind of image (no "illustration", "photo", "film still", "painting", "anime"…): the style is set separately.` },
-    ], () => {}, { free: true });
+    ], () => {}, { free: true, kind: 'Image prompt' });
     return out.replace(TAG, '').trim();
   }
   const out = await streamChat([
     { role: 'system', content: 'You write prompts for an image generator. Output only the prompt: one paragraph in English, no quotes, no preamble.' },
     { role: 'user', content: BP('pictures.picture-the-character-sends.2')`${bothAbout(c, p, others)}\n\n${userText ? BP('pictures.picture-the-character-sends.2/2')`${userName(p)} asked: "${userText}"\n` : ''}${cn(c)} replied: "${replyText}"\n\nDescribe the picture ${cn(c)} sends now. Show exactly what the message says the picture is of: that may be ${cn(c)} (a selfie), ${userName(p)}, both of them ("us"), but also a pet, food, a place or anything else; only include a person if the picture is of them, and name them (${inScene}). Cover subject, appearance, pose, expression, clothing, setting, lighting and framing. Do not name an art style or medium: the style is set separately.` },
-  ], () => {}, { free: true });
+  ], () => {}, { free: true, kind: 'Image prompt' });
   return out.replace(TAG, '').trim();
 }
 // Generates an image for a reply and stores it on that reply (or the selected alternative)
@@ -5472,7 +5545,7 @@ async function continueReply(i) {
       out = await streamChat(messages, r => {
         if (fader) return fader.set(join(r));
         if (mode === 'slide') { setText(bubble, join(r)); follow(); }
-      });
+      }, { kind: 'Continue' });
       if (fader) await fader.end();
     } finally { fader?.flush(); dots.remove(); }
     const full = applyRules(join(visible(out, true)).trimEnd(), s.chat, 'ai', 'both');
@@ -6003,7 +6076,7 @@ function openView(id) {
 // Work that redraws a screen waits until it has slid away (so the slide stays smooth); skipped if it was opened again
 const afterSlide = (id, fn) => setTimeout(() => { if (!$(id).classList.contains('open')) fn(); }, 340);
 function closeView(id) {
-  if (id === 'settings' && stPage !== 'main') { document.activeElement?.blur(); return setStPage('main'); } // a Settings page: back to the list
+  if (id === 'settings' && stPage !== 'main') { document.activeElement?.blur(); return setStPage(stPane(stPage)?.dataset.up || 'main'); } // a Settings page: back to the list (or the page it opened from)
   if (id === 'chatset' && csPane(csTab)?.dataset.up != null) { document.activeElement?.blur(); return setCsTab(+csPane(csTab).dataset.up); } // a Chat settings page: back to its tab
   document.activeElement?.blur(); $(id).classList.remove('open');
   if (id === 'chatset' && waitOpening) { const w = waitOpening; waitOpening = null; if (cur?.chat.id === w && !history.length && !busy && cur.c.aiFirst && !cur.chat.group) writeOpening(); else if (cur) render(); }
@@ -9546,7 +9619,7 @@ async function runSummary(s, auto = false) {
   if (auto && cur === s) { live = addMemLine(null); if (nearBottom()) scrollDown(); }
   try {
     const out = await streamChat([{ role: 'system', content: fill(cfg.summaryPrompt, s.c, s.p) }, { role: 'user', content: ask }],
-      r => { if (cur === s) $('sumBtn').textContent = `${prev ? 'Updating' : 'Summarizing'}… ${r.length.toLocaleString()} characters`; }, { free: true, chat: s.chat, proxy: memProxy(s.chat), signal: abortCtl?.signal });
+      r => { if (cur === s) $('sumBtn').textContent = `${prev ? 'Updating' : 'Summarizing'}… ${r.length.toLocaleString()} characters`; }, { free: true, chat: s.chat, proxy: memProxy(s.chat), signal: abortCtl?.signal, kind: 'Memory' });
     if (abortCtl?.signal.aborted) throw new DOMException('Stopped', 'AbortError'); // Stop: no half-written memory
     if (!out.trim()) throw new Error('the reply was empty');
     // the memory before this update is kept (the last 10), with the message it was written at: Undo, and going
@@ -9686,7 +9759,7 @@ async function trkRun(chat, force = false) {
   const ctl = trkCtl = new AbortController(), alt = m.alts?.[m.sel || 0];
   syncTrkPin();
   try {
-    const out = await streamChat([{ role: 'system', content: sys }, { role: 'user', content: ask }], () => {}, { free: true, chat, proxy: trkProxy(chat), signal: ctl.signal });
+    const out = await streamChat([{ role: 'system', content: sys }, { role: 'user', content: ask }], () => {}, { free: true, chat, proxy: trkProxy(chat), signal: ctl.signal, kind: 'Tracker' });
     if (ctl.signal.aborted) return;
     const got = trkParse(out, fields);
     if (!Object.keys(got).length) throw new Error('the reply had none of the fields');
@@ -9747,7 +9820,7 @@ async function trkScan(chat) {
   const fieldList = G => G.map(f => `- ${f.name}${[f.per && 'per person', f.list && 'full list'].filter(Boolean).map(x => ` (${x})`).join('')}${f.hint?.trim() ? `: ${f.hint.trim()}` : ''}${F[f.name]?.trim() && !TRK_UNKNOWN.test(F[f.name].trim()) ? ` [known so far: ${F[f.name]}]` : ''}`).join('\n');
   const known = () => fields.filter(f => !trkGap(f, F[f.name], people)).map(f => `${f.name}: ${F[f.name]}`).join('\n') || '(nothing yet)';
   const ask = async (sys, user) => {
-    const out = await streamChat([{ role: 'system', content: sys }, { role: 'user', content: user }], () => {}, { free: true, chat, proxy: trkProxy(chat), signal: ctl.signal });
+    const out = await streamChat([{ role: 'system', content: sys }, { role: 'user', content: user }], () => {}, { free: true, chat, proxy: trkProxy(chat), signal: ctl.signal, kind: 'Tracker' });
     if (ctl.signal.aborted) throw new DOMException('Stopped', 'AbortError');
     const got = trkParse(out, fields);
     for (const f of gaps()) { const v = got[f.name]; if (v && !TRK_UNKNOWN.test(v)) F[f.name] = trkMerge(f, F[f.name], v); }
@@ -10362,6 +10435,7 @@ function syncDebug() {
   const crashes = dbgLog.filter(e => e.type === 'crash').length, errors = dbgLog.filter(e => e.type === 'error').length;
   $('dbgSummary').textContent = dbgLog.length ? `${dbgLog.length} entries in the log: ${crashes} crash${crashes === 1 ? '' : 'es'}, ${errors} error${errors === 1 ? '' : 's'}.` : 'The log is empty.';
 }
+$('logsClear').onclick = () => { if (!confirm('Clear the logs?')) return; reqLog = []; store.set('reqlog', []); renderLogs(); };
 $('dbgClear').onclick = () => { if (!confirm('Clear the debug log?')) return; dbgLog = []; store.set('debug', []); syncDebug(); };
 $('dbgReport').onclick = async () => {
   try { await shareFile(`Green-Room-debug-${new Date().toISOString().slice(0, 16).replace(':', '')}.txt`, new Blob([await debugReport()], { type: 'text/plain' })); }
@@ -10403,10 +10477,12 @@ function setStPage(p) {
   for (const x of document.querySelectorAll('#stBody .st-pane')) x.hidden = x !== pane;
   $('settings').classList.toggle('titled', sub); // a page has no big title: its name sits in the bar
   if (!sub) syncStRows();
+  if (p === 'logs') renderLogs();
+  if (p === 'app') { const t = new Date(); t.setHours(0, 0, 0, 0); const v = reqLog.filter(x => x.t >= +t).reduce((a, x) => a + (x.$ || 0), 0); $('srLogs').textContent = reqLog.length ? `$${v > 0 && v < 0.01 ? v.toFixed(4) : v.toFixed(2)} today` : ''; }
   $('stBody').scrollTop = 0;
   requestAnimationFrame(() => autosizeAll(pane));
 }
-$('stBody').addEventListener('click', e => { const r = e.target.closest('.csrow[data-go]'); if (r && stPage === 'main') setStPage(r.dataset.go); });
+$('stBody').addEventListener('click', e => { const r = e.target.closest('.csrow[data-go]'); if (r) setStPage(r.dataset.go); });
 function syncStRows() {
   const set = (id, v) => { $(id).textContent = v; };
   const pr = proxyFor('chat', null), m = (pr.model || '').split('/').pop(), pn = (pr.name || '').trim();
@@ -10487,7 +10563,7 @@ async function queueReachOut(chat) {
   try {
     const ask = BP('on-their-own.message-on-their-own')`[Out of character: ${userName(p)} has been away for ${awayText(mins)} without writing. Write the message ${cn(c)} now sends on their own initiative, like a text message, fully in character: maybe they miss ${userName(p)}, share what they are doing, ask something or pick up the story. Keep it short. Reply with the message only.${chat.realTime ? BP('on-their-own.message-on-their-own/5')` It arrives on ${clockText(Date.now() + mins * 60000)}; fit it to that moment.` : ''}]`;
     const messages = await buildMessages(c, p, hist, chat.memory, chat, { extra: [{ role: 'user', content: ask }] });
-    const text = visible(await streamChat(messages, () => {}, { chat }), true).trim();
+    const text = visible(await streamChat(messages, () => {}, { chat, kind: 'Reach out' }), true).trim();
     if (!text) return;
     const at = Date.now() + mins * 60000, nid = Math.floor(Math.random() * 2e9);
     chat.pendingReach = { text, at, nid }; store.set('chats', chats);
@@ -11167,7 +11243,7 @@ async function runHelper(mode, original) {
     // in a group every message starts with its name; the AI copies that, so "Wyatt:" is taken off
     const noName = t => dropName(t, userName(p)) ?? t;
     const show = r => { input.value = noName(visible(r)); input.dispatchEvent(new Event('input')); };
-    const text = await streamChat(base, show), note = '';
+    const text = await streamChat(base, show, { kind: 'Helper' }), note = '';
     input.value = noName(visible(text, true).replace(/^\s*\[[^\]]*\]\s*/, '')); input.dispatchEvent(new Event('input'));
     $('helpState').textContent = (mode === 'enhance' ? 'Enhanced by AI' : 'Written by AI') + note;
   } catch (e) {
@@ -11364,7 +11440,7 @@ $('giGo').onclick = async () => {
       prompt = (await streamChat([
         { role: 'system', content: 'You write prompts for an image generator. Output only the prompt: one paragraph in English, no quotes, no preamble.' },
         { role: 'user', content: BP('pictures.picture-you-send.1')`${userName(p)} is chatting with ${cn(c)}.\n\n${bothAbout(c, p)}\n\nThe chat so far (most recent part):\n${recent.slice(-3000)}\n\n${userName(p)} is about to send this message with a picture:\n"${typed}"${extra ? BP('pictures.picture-you-send.1/7')`\n\nExtra direction for the picture: ${named}` : ''}\n\nDescribe the picture ${userName(p)} sends with that message, so it fits the message and the moment. Only include ${userName(p)} if the picture is of them. Cover subject, appearance, pose, expression, clothing, setting, lighting and framing. Do not name an art style or medium: the style is set separately.` },
-      ], () => {}, { free: true, signal: giCtl.signal })).replace(TAG, '').trim();
+      ], () => {}, { free: true, signal: giCtl.signal, kind: 'Image prompt' })).replace(TAG, '').trim();
     }
     const src = await userPicture(s, prompt);
     if (cur?.chat.id !== s.chat.id) return;
@@ -12418,7 +12494,7 @@ $('lfcGo').onclick = async () => {
       $('lfcFound').textContent = `${job.entries.length} entr${job.entries.length === 1 ? 'y' : 'ies'} so far`;
       let found = null;
       for (let tries = 0; tries < 2 && !found; tries++) { // a garbled answer gets one more try
-        const reply = await streamChat(lfcAsk(job, k), () => {}, { chat: job.chat, free: true, signal: job.ctl.signal });
+        const reply = await streamChat(lfcAsk(job, k), () => {}, { chat: job.chat, free: true, signal: job.ctl.signal, kind: 'Lorebook' });
         try { found = lfcParse(reply); } catch (e) { if (tries) throw e; }
       }
       for (const e of found) {
