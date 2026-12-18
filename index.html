@@ -5348,11 +5348,12 @@ async function aiTurn(s, hist, messages, bubble, into) {
   if (lastUsage) { msg.usage = lastUsage; sent.usage = lastUsage; }
   if (lastProvider) { msg.provider = lastProvider; sent.provider = lastProvider; }
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
+  if (sent.model) { msg.model = sent.model; msg.proxyName = sent.proxy; } // kept on the reply, so each version says which model wrote it
   if (via) msg.via = via;
   if (vnote) msg.note = vnote;
   if (lastThink.text) { msg.thinking = lastThink.text; msg.thinkSecs = lastThink.secs; }
   setText(bubble, msg.content);
-  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, t: msg.t, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...(vnote ? { note: vnote } : {}), ...(msg.usage ? { usage: msg.usage } : {}), ...(msg.provider ? { provider: msg.provider } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
+  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, t: msg.t, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...(vnote ? { note: vnote } : {}), ...(msg.usage ? { usage: msg.usage } : {}), ...(msg.provider ? { provider: msg.provider } : {}), ...(msg.model ? { model: msg.model, proxyName: msg.proxyName } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
   else hist.push(msg);
   logSent(msg, sent);
   saveMsgs(s.chat, hist);
@@ -5753,11 +5754,11 @@ async function resendFrom(i, text) {
 }
 
 // ---------- Alternative replies: ‹ › under every reply of the character ----------
-function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.t ? { t: m.t } : {}), ...(m.via ? { via: m.via } : {}), ...(m.provider ? { provider: m.provider } : {}), ...(m.note ? { note: m.note } : {}), ...(m.trk ? { trk: m.trk } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
+function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.t ? { t: m.t } : {}), ...(m.via ? { via: m.via } : {}), ...(m.provider ? { provider: m.provider } : {}), ...(m.model ? { model: m.model, proxyName: m.proxyName } : {}), ...(m.note ? { note: m.note } : {}), ...(m.trk ? { trk: m.trk } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
 function selectAlt(m, k) {
   m.sel = k; const a = m.alts[k];
   m.content = a.content; if (a.t) m.t = a.t; // old versions without a time keep the message's
-  for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via', 'provider', 'note', 'trk']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
+  for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via', 'provider', 'model', 'proxyName', 'note', 'trk']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
 }
 const imagesOf = m => [m.img, ...(m.alts || []).map(a => a.img)].filter((x, i, arr) => x && arr.indexOf(x) === i);
 function addAltNav(bubble, m, i) {
@@ -6172,14 +6173,16 @@ $('chatFile').onchange = async () => {
 // Reads a chat file into messages
 function parseChat(text, c) {
   const time = v => { const t = typeof v === 'number' ? v : Date.parse(String(v || '').replace(/(\d)(am|pm)$/i, '$1 $2')); return isNaN(t) ? undefined : t; };
-  const out = [], add = (user, content, t, alts, swipeId) => {
+  const out = [], add = (user, content, t, alts, swipeId, model, info) => {
     content = String(content ?? '').trim(); if (!content) return;
     const m = { role: user ? 'user' : 'assistant', content };
     if (t) m.t = t;
+    if (!user && typeof model === 'string' && model) m.model = model;
     if (!user && Array.isArray(alts) && alts.length > 1) {
-      m.alts = alts.map(a => ({ content: String(a ?? '') }));
+      m.alts = alts.map((a, k) => { const md = info?.[k]?.extra?.model, at = time(info?.[k]?.send_date); return { content: String(a ?? ''), ...(typeof md === 'string' && md ? { model: md } : {}), ...(at ? { t: at } : {}) }; });
       const i = Number.isInteger(swipeId) && swipeId >= 0 && swipeId < alts.length ? swipeId : alts.findIndex(a => String(a ?? '').trim() === content);
       m.sel = Math.max(0, i); m.content = m.alts[m.sel].content.trim() || content;
+      if (m.alts[m.sel].model) m.model = m.alts[m.sel].model; else delete m.model;
     }
     out.push(m);
   };
@@ -6188,7 +6191,7 @@ function parseChat(text, c) {
   if (t.startsWith('{') && t.includes('\n')) {
     const rows = t.split('\n').map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
     if (rows.some(r => 'mes' in r)) {
-      for (const r of rows) if ('mes' in r && !r.is_system) add(r.is_user, r.mes, time(r.send_date), r.swipes, r.swipe_id);
+      for (const r of rows) if ('mes' in r && !r.is_system) add(r.is_user, r.mes, time(r.send_date), r.swipes, r.swipe_id, r.extra?.model, r.swipe_info);
       return out;
     }
   }
@@ -6482,8 +6485,8 @@ async function exportChat(ch, c, fmt) {
     const rows = [{ user_name: pn, character_name: who, create_date: t(ch.created || Date.now()), chat_metadata: {} },
       ...msgs.map(m => {
         if (m.t) last = m.t;
-        const r = { name: nameOf(m), is_user: m.role === 'user', is_system: false, send_date: t(last), mes: m.content || '', extra: {} };
-        if (m.alts?.length > 1) { r.swipes = m.alts.map(a => a.content || ''); r.swipe_id = Math.min(m.sel || 0, m.alts.length - 1); r.swipe_info = m.alts.map(() => ({ send_date: t(last), extra: {} })); }
+        const r = { name: nameOf(m), is_user: m.role === 'user', is_system: false, send_date: t(last), mes: m.content || '', extra: m.model ? { model: m.model } : {} };
+        if (m.alts?.length > 1) { r.swipes = m.alts.map(a => a.content || ''); r.swipe_id = Math.min(m.sel || 0, m.alts.length - 1); r.swipe_info = m.alts.map(a => ({ send_date: t(a.t || last), extra: a.model ? { model: a.model } : {} })); }
         return r;
       })];
     blob = new Blob([rows.map(r => JSON.stringify(r)).join('\n')], { type: 'application/jsonl' });
@@ -12472,7 +12475,7 @@ async function openSent(i) {
   let info = sentLog.get(target), rebuilt = false;
   if (!info) {
     const c = speakerChar(m, cur.c);
-    try { info = { messages: await buildMessages(c, cur.p, history.slice(0, i), cur.chat.memory, cur.chat, { vec: false }), proxy: proxyFor('chat', cur.chat).name || 'Proxy', model: api(cur.chat).model, prompt: promptNameFor(cur.chat) }; info.lore = lastLoreHits; info.layout = lastLayoutInfo; info.ctx = lastCtxInfo; rebuilt = true; }
+    try { info = { messages: await buildMessages(c, cur.p, history.slice(0, i), cur.chat.memory, cur.chat, { vec: false }), proxy: target.proxyName || (m.role === 'assistant' && !target.model ? 'Proxy not recorded' : proxyFor('chat', cur.chat).name || 'Proxy'), model: target.model || (m.role === 'assistant' ? '' : api(cur.chat).model), prompt: promptNameFor(cur.chat) }; info.lore = lastLoreHits; info.layout = lastLayoutInfo; info.ctx = lastCtxInfo; rebuilt = true; }
     catch (e) { return toast('Could not rebuild it: ' + e.message); }
   }
   const box = $('sentBox'); box.innerHTML = '';
@@ -12488,7 +12491,7 @@ async function openSent(i) {
     + (real ? `<div>The proxy counted ${real.toLocaleString()} prompt tokens · the estimate was ${cx.tokens === real ? 'exact' : `${Math.abs(Math.round((cx.tokens - real) / real * 100))}% ${cx.tokens > real ? 'high' : 'low'}`}</div>` : '');
   const info1 = document.createElement('div'); info1.className = 'card sent-info'; info1.style.padding = '12px 16px';
   const prov = info.provider || target.provider; // kept on the reply, so a rebuilt one still shows who served it
-  info1.innerHTML = `<div><b>${escHtml(info.proxy)}</b> · ${escHtml(info.model || 'model not set')}${prov ? ` via ${escHtml(prov)}` : ''}</div><div>Prompt: ${escHtml(info.prompt)}</div>`
+  info1.innerHTML = `<div><b>${escHtml(info.proxy)}</b> · ${escHtml(info.model || (rebuilt && m.role === 'assistant' ? 'model not recorded (this reply is older than the fix that keeps it)' : 'model not set'))}${prov ? ` via ${escHtml(prov)}` : ''}</div><div>Prompt: ${escHtml(info.prompt)}</div>`
     + `<div>${info.messages.length} messages · ${all.length.toLocaleString()} characters${cx ? '' : ` · ${lib ? '' : '~'}${tok(all).toLocaleString()} tokens`}</div>` + ctxRows
     // what this reply cost (OpenRouter reports it), and its picture
     + (() => { const U = target.usage || info.usage, c = U?.cost, ic = target.imgCost;
