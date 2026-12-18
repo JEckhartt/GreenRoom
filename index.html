@@ -5153,7 +5153,7 @@ async function streamChat(messages, onText, opts = {}) {
   lastUsage = null; lastProvider = '';
   // The AI is asked to stay well under the max length; the hard limit gets room on top so a reply
   // that runs a little long ends naturally instead of being chopped off mid-sentence
-  if (!opts.free && g.maxTokens) body.max_tokens = Math.round(g.maxTokens * 1.5) + 50;
+  const replyCap = !opts.free && g.maxTokens ? Math.round(g.maxTokens * 1.5) + 50 : 0;
   if (g.topP !== undefined) body.top_p = g.topP;
   if (g.topK !== undefined) body.top_k = g.topK;
   if (g.minP !== undefined) body.min_p = g.minP;
@@ -5166,6 +5166,9 @@ async function streamChat(messages, onText, opts = {}) {
   // opts.reasoning: this request's own setting instead of the preset's (Library: 'none', thinking off)
   const rsn = opts.reasoning ?? g.reasoning;
   if (rsn) { if (/openrouter/i.test(a.url)) body.reasoning = rsn === 'none' ? { effort: 'none', exclude: true } : { effort: rsn }; else body.reasoning_effort = rsn === 'none' ? 'minimal' : rsn; }
+  // thinking counts toward the limit, so it gets 4000 tokens of its own on top (unless it's off);
+  // the reply itself is still held to replyCap below (stopped once past it)
+  if (replyCap) body.max_tokens = replyCap + (rsn === 'none' ? 0 : 4000);
   // stop strings (also cut here, for services that ignore them); {{char}}/{{user}} from the open chat
   const stops = opts.free ? [] : g.stop.split('\n').map(x => fill(x, cur?.c || { name: '' }, cur?.p).trim()).filter(Boolean);
   if (stops.length) body.stop = stops.slice(0, 4);
@@ -5190,7 +5193,7 @@ async function streamChat(messages, onText, opts = {}) {
     res = await send();
   }
   if (!res.ok) throw await httpError(res);
-  let cutOff = false, filtered = '', stopped = false;
+  let cutOff = false, filtered = '', stopped = false, finish = '';
   lastFilter = ''; lastDropped = '';
   const reader = res.body.getReader(); const dec = new TextDecoder();
   let buf = '', reply = '', raw = '', thinkField = '', t0 = 0, t1 = 0;
@@ -5205,7 +5208,7 @@ async function streamChat(messages, onText, opts = {}) {
   }
   finishThink();
   // Cut off at the max length: end at the last finished sentence instead of mid-word
-  const cap = body.max_tokens || body.max_completion_tokens;
+  const cap = replyCap;
   if (!cutOff && cap && reply.length / 4 > cap * 0.85 && !/[.!?…*"”)]\s*$/.test(reply)) cutOff = true;
   if (cutOff && reply) {
     const m = reply.match(/^[\s\S]*[.!?…*"”)](?=\s|$)/);
@@ -5214,7 +5217,8 @@ async function streamChat(messages, onText, opts = {}) {
   if (filtered) lastFilter = filterLabel(filtered);
   if (prefill && reply) { reply = prefill + reply; }
   if (!reply && filtered) throw new Error(`Blocked by the provider's filter (${filterLabel(filtered)}), before anything was written. That's ${a.model || 'the model'}'s provider, not the app: try again, change the wording, or use another proxy or model (Chat settings → AI → Proxy).`);
-  if (!reply) throw new Error(lastThink.text ? (cap ? 'The model only returned its thinking, no reply: the thinking used up the max reply length, or the chat fills almost the whole context window. Raise the max reply length or lower the context size, or try again.' : 'The model only returned its thinking, no reply: the model or proxy stopped by itself. Often the chat fills almost the whole context window, leaving no room to answer: lower the context size, or try again.') : 'Received an empty response.');
+  // why there's thinking but no reply: what the service reported ('length': ran out of room)
+  if (!reply) throw new Error(lastThink.text ? (finish === 'length' ? 'The model only returned its thinking, no reply: the thinking used up the max length, or the chat fills almost the whole context window. Raise the max reply length, lower the thinking effort or the context size, or try again.' : 'The model stopped after thinking, without writing a reply. Try again.') : 'Received an empty response.');
   return reply;
   function finishThink() {
     const t = thinking();
@@ -5237,7 +5241,8 @@ async function streamChat(messages, onText, opts = {}) {
         if (j.error) throw new Error(errorText(j));
         if (j.usage) lastUsage = { in: j.usage.prompt_tokens || 0, out: j.usage.completion_tokens || 0, cost: j.usage.cost };
         if (j.provider) lastProvider = String(j.provider);
-        if (j.choices?.[0]?.finish_reason === 'length') cutOff = true;
+        if (j.choices?.[0]?.finish_reason) finish = j.choices[0].finish_reason;
+        if (finish === 'length') cutOff = true;
         // the provider's own filter stopped it (Gemini: SAFETY, PROHIBITED_CONTENT…; others: content_filter)
         const fr = [j.choices?.[0]?.native_finish_reason, j.choices?.[0]?.finish_reason, j.promptFeedback?.blockReason, j.prompt_feedback?.block_reason].find(x => x && FILTER_RE.test(x));
         if (fr) filtered = String(fr);
@@ -5253,6 +5258,8 @@ async function streamChat(messages, onText, opts = {}) {
           if (sp.text !== reply) {
             reply = sp.text;
             if (stops.length) { const at = Math.min(...stops.map(x => { const i = reply.indexOf(x); return i < 0 ? Infinity : i; })); if (isFinite(at)) { reply = reply.slice(0, at).trimEnd(); stopped = true; } }
+            // past the reply's own limit (the request's is higher, for the thinking): stop here
+            if (replyCap && reply.length / 4 > replyCap) { cutOff = true; stopped = true; }
             onText(prefill + reply);
             if (stopped) { try { reader.cancel(); } catch {} return; }
           }
