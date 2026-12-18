@@ -9174,8 +9174,9 @@ async function providersFor(pr) {
     if (Array.isArray(pr)) { const f = b => pr.find(x => x.billable === b && x.unit === 'token')?.cost_usd; return { in: f('input_text'), out: f('output_text'), img: f('output_image') }; }
     return pr ? { in: +pr.prompt || 0, out: +pr.completion || 0, img: +pr.image_output || undefined } : null;
   };
-  const list = eps.map(e => ({ name: e.provider_name || e.name, tag: String(e.provider_tag || e.provider_slug || e.tag || '').split('/')[0] || provTag(e.provider_name || e.name || ''), price: priceOf(e.pricing) })).filter(x => x.name)
-    .filter((x, i, a) => a.findIndex(y => y.tag === x.tag) === i);
+  // quant: how compressed each provider's copy of the model is (fp8, fp4…); one provider can serve several
+  const list = eps.map(e => ({ name: e.provider_name || e.name, tag: String(e.provider_tag || e.provider_slug || e.tag || '').split('/')[0] || provTag(e.provider_name || e.name || ''), price: priceOf(e.pricing), quant: String(e.quantization || '').trim().toLowerCase() })).filter(x => x.name)
+    .filter((x, i, a) => { const f = a.findIndex(y => y.tag === x.tag); if (f < i && x.quant && !a[f].quant.split('/').includes(x.quant)) a[f].quant = a[f].quant ? a[f].quant + '/' + x.quant : x.quant; return f === i; });
   return (provCache[m] = list);
 }
 const provTag = name => name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -9212,7 +9213,8 @@ function providerPicker(body, pr) {
     for (const x of all) {
       const u = r.use.findIndex(y => y.tag === x.tag), n = r.never.some(y => y.tag === x.tag);
       const b = document.createElement('button'); b.type = 'button';
-      b.textContent = (u >= 0 && r.use.length > 1 ? `${u + 1}. ` : '') + x.name + (provTag(x.name) !== x.tag ? ` (${x.tag})` : '');
+      const q = known.find(y => y.tag === x.tag)?.quant; // saved choices carry no quant: it comes from OpenRouter's list
+      b.textContent = (u >= 0 && r.use.length > 1 ? `${u + 1}. ` : '') + x.name + (provTag(x.name) !== x.tag ? ` (${x.tag})` : '') + (q ? ` · ${q}` : '');
       if (u >= 0) b.className = 'on'; else if (n) b.className = 'prov-never';
       b.onclick = () => {
         const rr = R();
