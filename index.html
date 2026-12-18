@@ -1035,6 +1035,7 @@
   .logs-row { padding: 11px 0; border-top: 1px solid var(--line); cursor: pointer; } .logs-row:first-child { border-top: 0; }
   .logs-r1, .logs-r2 { display: flex; justify-content: space-between; gap: 10px; } .logs-r1 { font-size: 15px; } .logs-r2 { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
   .logs-r2 > span:first-child { min-width: 0; overflow-wrap: anywhere; } .logs-r1 > span:last-child, .logs-r2 > span:last-child { flex: none; }
+  .logs-tot .logs-bal b { color: var(--accent-ink); }
   .logs-bad { color: var(--accent-ink); } .logs-err { color: #e5534b; }
   .logs-det { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
   .logs-det > span:nth-child(odd) { color: var(--ink-soft); } .logs-det > span { overflow-wrap: anywhere; } .logs-det .logs-full { grid-column: 1 / 3; color: var(--ink) !important; margin-top: 4px; }
@@ -3956,6 +3957,18 @@ function logRequest(rec, opts, err) {
   store.set('reqlog', reqLog);
   if (stPage === 'logs') renderLogs();
 }
+let balCache = null;
+// the key of an OpenRouter proxy (Settings' chat proxy first); null without one or when OpenRouter won't say
+async function fetchBalance() {
+  const cp = proxyFor('chat', null), pr = isOpenRouter(cp?.url) ? cp : proxyList('chat').find(x => isOpenRouter(x.url) && (x.key || '').trim());
+  if (!pr || !(pr.key || '').trim()) return null;
+  try {
+    const res = await pfetch(pr, 'https://openrouter.ai/api/v1/credits', { headers: authHeaders(pr.key.trim()) });
+    if (!res.ok) return null;
+    const d = (await res.json())?.data; if (!d || d.total_credits == null) return null;
+    return (balCache = (+d.total_credits || 0) - (+d.total_usage || 0));
+  } catch { return null; }
+}
 function renderLogs() {
   const box = $('logsBox'); box.innerHTML = '';
   const money = v => v == null ? '' : '$' + (v > 0 && v < 0.1 ? v.toFixed(4) : v.toFixed(2));
@@ -3966,6 +3979,11 @@ function renderLogs() {
   for (const [v, l] of [[sum(+day), 'Today'], [sum(Date.now() - 7 * 864e5), '7 days'], [sum(0), 'All']]) {
     const d = document.createElement('div'); d.innerHTML = `<b>${v > 0 && v < 0.01 ? '$' + v.toFixed(4) : '$' + v.toFixed(2)}</b><span>${l}</span>`; tot.append(d);
   }
+  // OpenRouter balance (credits bought minus used): first column, once OpenRouter answers
+  const bal = document.createElement('div'); bal.className = 'logs-bal'; bal.hidden = balCache == null; tot.prepend(bal);
+  const showBal = v => { bal.innerHTML = `<b>$${v.toFixed(2)}</b><span>Balance</span>`; bal.hidden = false; };
+  if (balCache != null) showBal(balCache);
+  fetchBalance().then(v => { if (v != null && bal.isConnected) showBal(v); });
   const title = document.createElement('p'); title.className = 'group-title'; title.textContent = `${reqLog.length} request${reqLog.length === 1 ? '' : 's'}`;
   const list = document.createElement('div'); list.className = 'card';
   box.append(tot, title, list);
