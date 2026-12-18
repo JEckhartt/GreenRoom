@@ -1027,6 +1027,7 @@
   .prov .prov-chips { margin-top: 6px; }
   .prov-chips button.two { line-height: 1.2; padding-top: 6px; padding-bottom: 6px; }
   .prov-chips .psub { display: block; font-size: 11px; opacity: .65; margin-top: 1px; }
+  .prov-chips .psub.pdrop { color: var(--accent); opacity: .9; }
   .prov input[type=text] { margin-top: 8px; }
   .chips button.add { border-style: dashed; color: var(--accent-ink); }
   .card input[type=number] { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; outline: none; }
@@ -9183,10 +9184,13 @@ async function providersFor(pr) {
     return pr ? { in: +pr.prompt || 0, out: +pr.completion || 0, img: +pr.image_output || undefined } : null;
   };
   // quant: how compressed each provider's copy of the model is (fp8, fp4…); one provider can serve several
-  const list = eps.map(e => ({ name: e.provider_name || e.name, tag: String(e.provider_tag || e.provider_slug || e.tag || '').split('/')[0] || provTag(e.provider_name || e.name || ''), price: priceOf(e.pricing), quant: String(e.quantization || '').trim().toLowerCase(), ctx: +e.context_length || 0, out: +e.max_completion_tokens || 0 })).filter(x => x.name)
-    .filter((x, i, a) => { const f = a.findIndex(y => y.tag === x.tag); if (f < i && x.quant && !a[f].quant.split('/').includes(x.quant)) a[f].quant = a[f].quant ? a[f].quant + '/' + x.quant : x.quant; if (f < i) { a[f].ctx = Math.max(a[f].ctx, x.ctx); a[f].out = Math.max(a[f].out, x.out); } return f === i; });
+  const list = eps.map(e => ({ name: e.provider_name || e.name, tag: String(e.provider_tag || e.provider_slug || e.tag || '').split('/')[0] || provTag(e.provider_name || e.name || ''), price: priceOf(e.pricing), quant: String(e.quantization || '').trim().toLowerCase(), ctx: +e.context_length || 0, out: +e.max_completion_tokens || 0, params: Array.isArray(e.supported_parameters) ? e.supported_parameters : null })).filter(x => x.name)
+    .filter((x, i, a) => { const f = a.findIndex(y => y.tag === x.tag); if (f < i && x.quant && !a[f].quant.split('/').includes(x.quant)) a[f].quant = a[f].quant ? a[f].quant + '/' + x.quant : x.quant; if (f < i) { a[f].ctx = Math.max(a[f].ctx, x.ctx); a[f].out = Math.max(a[f].out, x.out); if (a[f].params && x.params) a[f].params = [...new Set([...a[f].params, ...x.params])]; } return f === i; });
   return (provCache[m] = list);
 }
+// the samplers a request can carry: setting, OpenRouter's parameter name, short label
+const SAMPLERS = [['temperature', 'temperature', 'temp'], ['topP', 'top_p', 'top-p'], ['topK', 'top_k', 'top-k'], ['minP', 'min_p', 'min-p'], ['topA', 'top_a', 'top-a'],
+  ['repPenalty', 'repetition_penalty', 'rep pen'], ['freqPenalty', 'frequency_penalty', 'freq pen'], ['presPenalty', 'presence_penalty', 'pres pen']];
 const provTag = name => name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 function providerPicker(body, pr) {
   const wrap = document.createElement('div'); wrap.className = 'prov';
@@ -9214,7 +9218,7 @@ function providerPicker(body, pr) {
   const R = () => pr.route || (pr.route = { use: [], never: [], fallback: false });
   const save = () => { if (pr.route && !pr.route.use.length && !pr.route.never.length) delete pr.route; saveCfg(); draw(); showPrice(); };
   const draw = () => {
-    const r = pr.route || { use: [], never: [], fallback: false };
+    const r = pr.route || { use: [], never: [], fallback: false }, g = gen();
     // alphabetical, so a provider stays where it is when tapped (the order to try them in shows as 1., 2.…)
     const all = [...r.use, ...r.never, ...known].filter((x, i, a) => a.findIndex(y => y.tag === x.tag) === i).sort((a, b) => a.name.localeCompare(b.name));
     chips.innerHTML = '';
@@ -9228,6 +9232,9 @@ function providerPicker(body, pr) {
       const kn = n => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`;
       const sub = [kx?.ctx && `${kn(kx.ctx)} context`, kx?.out && `${kn(kx.out)} reply`].filter(Boolean).join(' · ');
       if (sub) { const sp = document.createElement('span'); sp.className = 'psub'; sp.textContent = sub; b.append(sp); b.classList.add('two'); }
+      // samplers the generation preset sends that this provider drops, e.g. "ignores min-p · rep pen"
+      const drop = kx?.params ? SAMPLERS.filter(([k, p]) => g[k] !== undefined && !kx.params.includes(p)).map(s => s[2]) : [];
+      if (drop.length) { const sp = document.createElement('span'); sp.className = 'psub pdrop'; sp.textContent = 'ignores ' + drop.join(' · '); b.append(sp); b.classList.add('two'); }
       if (u >= 0) b.classList.add('on'); else if (n) b.classList.add('prov-never');
       b.onclick = () => {
         const rr = R();
