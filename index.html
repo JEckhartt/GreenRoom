@@ -174,8 +174,7 @@
   .field:has(#input:focus) { border-color: var(--accent-ink); }
   form#composer .field.open { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "g g g" "t t t" "p . s"; align-items: end; }
   #inputGrip { display: none; }
-  /* shown whenever the box is open, so the first letter changes no sizes */
-  form#composer .field.open #inputGrip { display: block; grid-area: g; justify-self: center; width: 60px; height: 16px; margin-bottom: -6px; cursor: ns-resize; touch-action: none; position: relative; }
+  form#composer .field.open.has-text #inputGrip { display: block; grid-area: g; justify-self: center; width: 60px; height: 16px; margin-bottom: -6px; cursor: ns-resize; touch-action: none; position: relative; }
   #inputGrip::after { content: ''; position: absolute; left: 14px; right: 14px; top: 7px; height: 4px; border-radius: 2px; background: var(--line); }
   form#composer .field.open #input { grid-area: t; width: 100%; max-height: none; min-height: 0; padding: 12px 14px 4px; line-height: 21px; overflow-y: auto; }
   form#composer .field.open #plusBtn { grid-area: p; margin-top: 4px; }
@@ -1196,17 +1195,13 @@
   html #sheet .opt + .opt, html #sheet .pdesc + .opt, html #sheet h2 { border-color: var(--menu-edge); }
   html #sheet .opt:active { background: var(--menu-press); }
   #msgMenu .sep { height: 7px; flex: none; background: rgba(0,0,0,.35); }
-  /* editing: the text stays where it was, the same width, font and size, without colors, in a thin frame.
-     The box grows with its text (the chat scrolls, not the box). */
-  .msg.ai.editing, .msg.me.editing { width: var(--ew, 85%); min-width: 50%; }
-  .msg.ai.editing { padding: 0; outline: 1px solid var(--line); outline-offset: 8px; border-radius: 8px; }
-  .msg.narr.editing { text-align: left; border: 1px solid var(--line); border-radius: 8px; }
-  .msg.editing textarea { display: block; width: 100%; min-height: 1.5em; margin: 0; padding: 0; border: 0; border-radius: 0; outline: none; background: none; color: inherit;
-    resize: none; overflow: hidden; -webkit-user-select: text; user-select: text; }
-  .msg.me.editing textarea { font-family: var(--me-font); font-size: var(--u-fs); font-weight: var(--u-fw); line-height: var(--u-lh); letter-spacing: var(--u-ls); font-style: var(--u-fst); }
-  .msg.ai.editing textarea { font-family: var(--ai-font); font-size: var(--fs); font-weight: var(--fw); line-height: var(--lh); letter-spacing: var(--ls); font-style: var(--fst); }
-  .msg.narr.editing textarea { font: inherit; font-family: var(--ai-font); font-style: italic; } /* the narration line's own size */
-  .edit-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  .msg.me.editing { width: 85%; padding: 8px; }
+  .msg.me.editing textarea { display: block; width: 100%; min-height: 60px; resize: none; overflow: hidden; border: 0; outline: none; background: none; color: var(--ink);
+    font-family: var(--me-font); font-size: 16px; line-height: var(--u-lh); padding: 4px 6px; -webkit-user-select: text; user-select: text; }
+  .msg.ai.editing { width: 85%; padding: 8px; }
+  .msg.ai.editing textarea { display: block; width: 100%; min-height: 70px; resize: none; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; outline: none; background: var(--card, transparent); color: var(--ink);
+    font: inherit; font-size: 16px; padding: 8px 10px; -webkit-user-select: text; user-select: text; }
+  .edit-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
   .edit-acts .btn { padding: 7px 14px; font-size: 14px; }
   .edit-acts .btn.primary { background: var(--accent); color: var(--on-accent); border: 0; }
 
@@ -4884,7 +4879,6 @@ function showImage(fig, src) {
 }
 
 function render() {
-  selOff();
   const sc = $('scroller'), keep = toBottom || nearBottom() ? null : sc.scrollTop;
   toBottom = false; rendering = true;
   try { renderLog(); } finally { rendering = false; }
@@ -5755,40 +5749,17 @@ function editImagePrompt(i) {
   o.append(wrap);
   ta.style.height = Math.min(innerHeight * 0.46, Math.max(120, ta.scrollHeight + 4)) + 'px';
 }
-// An edit box is as tall as its text
-function editFit(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; }
-// Opens the keyboard with the cursor already above where the keyboard will be. Otherwise iOS slides the whole
-// page up to show it: the header goes off screen and taps land in the wrong place.
-let lastKb = 0; // the keyboard's height the last time it was open
-function editFocus(t) {
-  const sc = $('scroller'), kb = document.body.classList.contains('kb-open') ? 0 : (lastKb || Math.round(innerHeight * 0.4));
-  const c = caretOffset(t), y = t.getBoundingClientRect().top + c.y + c.h, b = sc.getBoundingClientRect().bottom - kb - 24;
-  if (y > b) {
-    const room = sc.scrollHeight - sc.clientHeight - sc.scrollTop; // near the end of the chat: room to scroll, until the keyboard opens
-    if (y - b > room) t.closest('.msg').style.marginBottom = y - b - room + 'px';
-    sc.scrollTop += y - b;
-  }
-  t.focus({ preventScroll: true });
-}
-// Starts editing message el: the box keeps the message's width
-function editStart(el, text) {
-  el.style.setProperty('--ew', el.offsetWidth + 4 + 'px'); // + room for the cursor
-  el.classList.add('editing'); el.textContent = '';
-  const t = document.createElement('textarea'); t.rows = 1; t.value = text;
-  t.style.setProperty('background-color', 'transparent', 'important'); // not the tint other text boxes get
-  t.addEventListener('input', () => { editFit(t); reveal(t); });
-  t.addEventListener('focus', selOn); t.addEventListener('blur', selOff);
-  return t;
-}
 // Edit the character's reply in place (nothing is resent)
 function editReply(el, i) {
   const m = history[i];
-  const t = editStart(el, m.content);
+  el.classList.add('editing'); el.textContent = '';
+  const t = document.createElement('textarea'); t.value = m.content;
   const acts = document.createElement('div'); acts.className = 'edit-acts';
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = 'Cancel';
   const save = document.createElement('button'); save.type = 'button'; save.className = 'btn primary'; save.textContent = 'Save';
   acts.append(cancel, save); el.append(t, acts);
-  editFit(t); editFocus(t);
+  const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+  t.addEventListener('input', fit); fit(); t.focus();
   cancel.onclick = () => render();
   save.onclick = () => {
     const v = t.value.trim(); if (!v) return t.focus();
@@ -5853,12 +5824,15 @@ async function rewriteOpening() {
   await writeOpening();
 }
 function editMessage(el, i) {
-  const t = editStart(el, history[i].content);
+  el.classList.add('editing'); el.textContent = '';
+  const t = document.createElement('textarea'); t.value = history[i].content;
   const acts = document.createElement('div'); acts.className = 'edit-acts';
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = 'Cancel';
   const send = document.createElement('button'); send.type = 'button'; send.className = 'btn primary'; send.textContent = 'Send';
   acts.append(cancel, send); el.append(t, acts);
-  t.setSelectionRange(t.value.length, t.value.length); editFit(t); editFocus(t);
+  const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+  t.addEventListener('input', fit); fit();
+  t.focus(); t.setSelectionRange(t.value.length, t.value.length);
   cancel.onclick = () => render();
   send.onclick = () => { const v = t.value.trim(); if (v) resendFrom(i, v); };
 }
@@ -6004,7 +5978,7 @@ function openChat(id) {
   if (chat.pendingReach) cancelReach(chat); // back before the character wrote: cancel it
   if (cur && cur.chat.id !== id) leaveChat();
   cur = { chat, c, p: personaOf(chat) };
-  input.value = draftOf(chat); clearTimeout(draftTimer); // its unsent text, if any
+  input.value = chat.draft || ''; clearTimeout(draftTimer); // its unsent text, if any
   requestAnimationFrame(fitInput);
   store.set('lastChat', id);
   $('profile').classList.remove('open'); // the chat view sits below the profile
@@ -6025,7 +5999,7 @@ function leaveChat(lookLater = false) {
   const s = cur; cur = null; if (s && waitOpening === s.chat.id) waitOpening = null;
   if (s) setTimeout(() => queueReachOut(s.chat), 400);
   if (!lookLater) applyLook(); // when the chat slides away, the app's own look comes back once it's gone
-  if (s && !busy && !history.length && !s.chat.group && !draftOf(s.chat)) deleteChat(s.chat.id); // only chats with nothing in them go (a set-up group stays)
+  if (s && !busy && !history.length && !s.chat.group && !s.chat.draft) deleteChat(s.chat.id); // only chats with nothing in them go (a set-up group stays)
 }
 function startChat() {
   const { c, p } = cur;
@@ -10915,12 +10889,12 @@ document.addEventListener('input', e => {
 
 // ---------- Keyboard: views end above it, the focused field is scrolled into sight ----------
 // Where the cursor is inside a text box (px from its top), measured with an invisible copy of the box
-function caretOffset(el, pos = el.selectionEnd ?? el.value.length) {
+function caretOffset(el) {
   const cs = getComputedStyle(el), d = document.createElement('div');
   for (const k of ['boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
     'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textTransform', 'wordSpacing', 'textIndent', 'tabSize']) d.style[k] = cs[k];
   Object.assign(d.style, { position: 'absolute', visibility: 'hidden', top: '0', left: '-9999px', whiteSpace: 'pre-wrap', overflowWrap: 'break-word' });
-  d.textContent = el.value.slice(0, pos);
+  d.textContent = el.value.slice(0, el.selectionEnd ?? el.value.length);
   const mark = document.createElement('span'); mark.textContent = '\u200b'; d.append(mark); document.body.append(d);
   const y = mark.offsetTop, h = mark.offsetHeight || parseFloat(cs.lineHeight) || 20; d.remove();
   return { y, h };
@@ -10948,54 +10922,10 @@ function setKb(h) {
   }
   document.documentElement.style.setProperty('--kb', h + 'px');
   document.body.classList.toggle('kb-open', h > 0);
-  if (h) { lastKb = h; if (selListening) { const e = document.querySelector('.msg.editing'); if (e) e.style.marginBottom = ''; } } // editFocus()'s room
   if (h > 0) setTimeout(() => {
     const a = document.activeElement;
     if (a?.id === 'input') { if (kbFollow) scrollDown(); } else reveal(a);
   }, 80);
-}
-// While editing a message: the screens are fixed, so the page itself never scrolls, but iOS still slides it up
-// to show the edit box's cursor and leaves it there (the header goes off screen, taps land in the wrong place).
-// Put it straight back; reveal() scrolls the chat to the cursor instead. Only while editing (selOn / selOff):
-// on the chat's text box it fought iOS and held up typing.
-const editUnshift = () => {
-  if (!window.scrollY && !window.scrollX) return;
-  window.scrollTo(0, 0);
-  const a = document.activeElement; if (a && a.id !== 'input') reveal(a);
-};
-// Dragging a selection handle to the top or bottom of the chat scrolls it while editing (iOS only does that
-// for the page, which never scrolls here). It goes by your finger: while a touch has changed the selection,
-// the chat scrolls as long as the finger is near an edge (faster closer to it), until you lift it or move away.
-const selDrag = { on: false, sel: false, y: 0, raf: 0 };
-const selBox = () => { const t = document.activeElement; return t?.tagName === 'TEXTAREA' && t.closest('.msg.editing') && t.selectionStart !== t.selectionEnd ? t : null; };
-// Everything for editing listens only while an edit box has focus (editStart: focus / blur; render() ends it too)
-const selH = {
-  touchstart: e => { Object.assign(selDrag, { on: true, sel: false, y: e.touches[0]?.clientY || 0 }); },
-  touchmove: e => { selDrag.y = e.touches[0]?.clientY || selDrag.y; selGo(); },
-  touchend: e => { if (!e.touches.length) selDrag.on = false; },
-  touchcancel: e => { if (!e.touches.length) selDrag.on = false; },
-  selectionchange: () => { if (selDrag.on && selBox()) { selDrag.sel = true; selGo(); } },
-};
-var selListening = false; // var: render() can run before this line
-function selOn() {
-  if (selListening) return; selListening = true;
-  for (const [ev, f] of Object.entries(selH)) document.addEventListener(ev, f, { passive: true, capture: true });
-  window.addEventListener('scroll', editUnshift, { passive: true });
-}
-function selOff() {
-  if (!selListening) return; selListening = false; Object.assign(selDrag, { on: false, sel: false });
-  for (const [ev, f] of Object.entries(selH)) document.removeEventListener(ev, f, { passive: true, capture: true });
-  window.removeEventListener('scroll', editUnshift, { passive: true });
-}
-function selGo() { if (!selDrag.raf && selDrag.on && selDrag.sel) selDrag.raf = requestAnimationFrame(selStep); }
-function selStep() {
-  selDrag.raf = 0;
-  if (!selDrag.on || !selDrag.sel || !selBox()) return;
-  const sc = $('scroller'), r = sc.getBoundingClientRect(), zone = 60, y = selDrag.y;
-  const d = y > r.bottom - zone ? Math.min(14, 2 + (y - r.bottom + zone) / 4) : y < r.top + zone ? -Math.min(14, 2 + (r.top + zone - y) / 4) : 0;
-  if (!d) return; // the next finger move starts it again
-  const before = sc.scrollTop; sc.scrollTop += d;
-  if (sc.scrollTop !== before) selDrag.raf = requestAnimationFrame(selStep);
 }
 document.addEventListener('focusin', () => setTimeout(() => {
   const a = document.activeElement; if (a?.id !== 'input') reveal(a);
@@ -11241,7 +11171,7 @@ function fitInput(e) {
   input.style.height = 'auto';
   if (!open) return;
   const cs = getComputedStyle(input), lh = parseFloat(cs.lineHeight) || 21, pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-  input.style.height = (inputH ?? Math.max(lh + pad, Math.min(input.value ? input.scrollHeight : 0, lh * (focused ? 8 : 10) + pad))) + 'px'; // empty: one line (the placeholder is 1px taller)
+  input.style.height = (inputH ?? Math.max(lh + pad, Math.min(input.scrollHeight, lh * (focused ? 8 : 10) + pad))) + 'px';
   if (atEnd && (!focused || input.selectionEnd === input.value.length)) input.scrollTop = input.scrollHeight; // where you stopped / the line you're typing; scrolled up yourself: it stays
 }
 input.addEventListener('input', fitInput);
@@ -11792,16 +11722,7 @@ $('attachPv').onclick = e => { if (wasLongPress()) return; if (attached && !e.ta
 function wasLongPress() { const pv = $('attachPv'); if (!pv.dataset.long) return false; delete pv.dataset.long; return true; }
 // Unsent text stays with its chat (leaving the chat, closing the app, switching chats)
 let draftTimer = null;
-// Unsent text per chat, kept on its own: saving it writes a few bytes, not the whole chat list
-// (that took long enough on iPhone to hold up typing). Older drafts sat on the chat itself.
-var drafts; // var + loaded on first use: a chat can open before this line runs
-function draftOf(chat) { drafts ??= store.get('drafts', {}); return drafts[chat.id] ?? chat.draft ?? ''; }
-const saveDraft = () => {
-  if (!cur) return; const t = input.value, id = cur.chat.id; if (draftOf(cur.chat) === t) return;
-  drafts ??= store.get('drafts', {}); if (t.trim()) drafts[id] = t; else delete drafts[id];
-  store.set('drafts', drafts);
-  if ('draft' in cur.chat) { delete cur.chat.draft; store.set('chats', chats); } // moved over, once
-};
+const saveDraft = () => { if (!cur) return; const t = input.value; if ((cur.chat.draft || '') === t) return; if (t.trim()) cur.chat.draft = t; else delete cur.chat.draft; store.set('chats', chats); };
 input.addEventListener('input', () => { clearTimeout(draftTimer); draftTimer = setTimeout(saveDraft, 400); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(draftTimer); saveDraft(); } });
 $('composer').onsubmit = e => {
@@ -11812,9 +11733,7 @@ $('composer').onsubmit = e => {
   if ((!t && !attached && !attachedDoc) || busy) return;
   const img = attached, doc = attachedDoc, ip = attachedPrompt;
   input.value = ''; fitInput(); setAttached(null); setDoc(null); clearHelper();
-  clearTimeout(draftTimer);
-  if (cur && draftOf(cur.chat) && cur.chat.id in drafts) { delete drafts[cur.chat.id]; store.set('drafts', drafts); }
-  if (cur && 'draft' in cur.chat) { delete cur.chat.draft; store.set('chats', chats); }
+  clearTimeout(draftTimer); if (cur?.chat.draft) { delete cur.chat.draft; store.set('chats', chats); }
   send(t, img, false, doc, ip);
 };
 
