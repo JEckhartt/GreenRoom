@@ -3962,7 +3962,7 @@ function logRequest(rec, opts, err) {
   const ch = opts.chat ?? cur?.chat, u = rec.usage || {}, now = Date.now();
   reqLog.unshift({
     t: rec.t, k: opts.kind || (opts.reply ? 'Reply' : 'Other'), c: ch ? (chars.find(x => x.id === ch.charId)?.name || ch.name || '') : '',
-    m: rec.model || '', p: rec.prov || '', i: u.prompt_tokens, o: u.completion_tokens, $: u.cost,
+    m: rec.model || '', p: rec.prov || '', tr: rec.tier || '', i: u.prompt_tokens, o: u.completion_tokens, $: u.cost,
     th: u.completion_tokens_details?.reasoning_tokens, ca: u.prompt_tokens_details?.cached_tokens,
     f: rec.first ? rec.first - rec.t : 0, d: now - rec.t,
     s: err ? (isAbort(err) ? 'stopped' : 'error') : rec.status || '', e: err && !isAbort(err) ? String(err.message || err).slice(0, 400) : '',
@@ -4007,7 +4007,7 @@ function renderLogs() {
     const row = document.createElement('div'); row.className = 'logs-row';
     const st = x.s ? `<span class="${x.s === 'error' ? 'logs-err' : 'logs-bad'}">${escHtml(x.s)}</span>` : '';
     row.innerHTML = `<div class="logs-r1"><span>${escHtml([when, x.c, x.k].filter(Boolean).join(' · '))}</span><span>${money(x.$) || '—'}</span></div>`
-      + `<div class="logs-r2"><span>${escHtml((x.m.split('/').pop() || 'model unknown') + (x.p ? ' via ' + x.p : ''))} · ${kn(x.i)} → ${kn(x.o)}</span>${st}</div>`;
+      + `<div class="logs-r2"><span>${escHtml((x.m.split('/').pop() || 'model unknown') + (x.p ? ' via ' + x.p : '') + (x.tr && x.tr !== 'default' ? ' · ' + x.tr : ''))} · ${kn(x.i)} → ${kn(x.o)}</span>${st}</div>`;
     row.onclick = () => {
       const open = row.querySelector('.logs-det'); if (open) { open.remove(); return; }
       const d = document.createElement('div'); d.className = 'logs-det';
@@ -5142,7 +5142,7 @@ function proxyFor(kind, chat = cur?.chat) {
   if (kind === 'chat' && turnOverride?.proxyId && chat === turnOverride.chat) { const o = list.find(x => x.id === turnOverride.proxyId); if (o) return o; }
   return list.find(x => x.id === chat?.[k]) || list.find(x => x.id === cfg[k]) || {};
 }
-const clean = pr => ({ url: (pr.url || '').trim(), key: (pr.key || '').trim(), model: (pr.model || '').trim(), route: pr.route });
+const clean = pr => ({ url: (pr.url || '').trim(), key: (pr.key || '').trim(), model: (pr.model || '').trim(), route: pr.route, tier: pr.tier || '' });
 // OpenRouter: which providers a proxy may use. "use" = only these, in this order; "never" = skip these
 const isOpenRouter = url => /openrouter\.ai/i.test(url || '');
 function routeBody(a) {
@@ -5256,6 +5256,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
   const body = { model: a.model, messages, stream: true };
   if (g.temperature !== undefined) body.temperature = g.temperature; // Model default: none sent
   const route = routeBody(a); if (route) body.provider = route;
+  if (a.tier && isOpenRouter(a.url)) body.service_tier = a.tier; // OpenRouter's service tier: flex (cheaper, lower priority) or priority
   if (isOpenRouter(a.url)) body.usage = { include: true }; // OpenRouter: what this request cost
   lastUsage = null; lastProvider = '';
   // The AI is asked to stay well under the max length; the hard limit gets room on top so a reply
@@ -5349,6 +5350,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
         if (j.error) throw new Error(errorText(j));
         if (j.usage) { lastUsage = { in: j.usage.prompt_tokens || 0, out: j.usage.completion_tokens || 0, cost: j.usage.cost }; rec.usage = j.usage; }
         if (j.provider) lastProvider = rec.prov = String(j.provider);
+        const tier = j.service_tier || j.usage?.service_tier; if (tier) rec.tier = String(tier); // which tier served it (OpenRouter)
         if (j.choices?.[0]?.finish_reason) finish = j.choices[0].finish_reason;
         if (finish === 'length') cutOff = true;
         // the provider's own filter stopped it (Gemini: SAFETY, PROHIBITED_CONTENT…; others: content_filter)
@@ -9348,7 +9350,22 @@ function providerPicker(body, pr) {
   const priceLine = document.createElement('div'); priceLine.className = 'hint pprice';
   const add = document.createElement('input'); add.type = 'text'; add.placeholder = 'Add a provider by name'; add.setAttribute('autocapitalize', 'off'); add.setAttribute('autocorrect', 'off');
   add.hidden = true; // only when OpenRouter's list can't be had
-  wrap.append(priceLine, l, chips, fb, state, add); body.append(wrap);
+  // OpenRouter's service tier: Flex is cheaper but waits its turn, Priority costs more and goes first
+  const tl = document.createElement('label'); tl.className = 'f'; tl.textContent = 'Service tier';
+  const tseg = document.createElement('div'); tseg.className = 'seg';
+  const thint = document.createElement('div'); thint.className = 'hint';
+  const drawTier = () => {
+    tseg.innerHTML = '';
+    for (const [v, t] of [['', 'Default'], ['flex', 'Flex'], ['priority', 'Priority']]) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.classList.toggle('on', (pr.tier || '') === v);
+      b.onclick = () => { if (v) pr.tier = v; else delete pr.tier; saveCfg(); drawTier(); }; tseg.append(b);
+    }
+    thint.textContent = pr.tier === 'flex' ? 'Flex: cheaper, but lower priority. It never falls back to anything pricier, so when Flex is busy you get an error; try again. Not every model has it (then it runs as normal).'
+      : pr.tier === 'priority' ? 'Priority: goes first, costs more. Where a model has no priority tier it runs as normal.'
+      : 'The normal tier. Flex (cheaper, slower) and Priority (faster, pricier) are there for models that offer them.';
+  };
+  drawTier();
+  wrap.append(priceLine, tl, tseg, thint, l, chips, fb, state, add); body.append(wrap);
   // the model's price per million tokens, in and out (of the providers in use)
   const money = v => v == null || isNaN(v) ? '' : '$' + (v < 0.01 && v > 0 ? v.toPrecision(2) : v.toFixed(2));
   const span = (vals) => { const v = vals.filter(x => x != null && !isNaN(x)); if (!v.length) return ''; const lo = Math.min(...v), hi = Math.max(...v); return lo === hi ? money(lo) : `${money(lo)}–${money(hi)}`; };
