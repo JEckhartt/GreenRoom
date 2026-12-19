@@ -1197,7 +1197,7 @@
   #msgMenu .sep { height: 7px; flex: none; background: rgba(0,0,0,.35); }
   /* editing: the same font and size as in the chat; the box stops at the visible screen and scrolls inside,
      so dragging a selection to its edge scrolls the text (iOS won't scroll the chat behind it) */
-  .msg.editing textarea { max-height: max(120px, calc(100vh - var(--kb) - 240px)); overflow-x: hidden; overflow-y: auto; }
+  .msg.editing textarea { overflow-x: hidden; overflow-y: auto; } /* its height: editFit() */
   .msg.me.editing { width: 85%; padding: 8px; }
   .msg.me.editing textarea { display: block; width: 100%; min-height: 60px; resize: none; border: 0; outline: none; background: none; color: var(--ink);
     font-family: var(--me-font); font-size: var(--u-fs); font-weight: var(--u-fw); line-height: var(--u-lh); letter-spacing: var(--u-ls); font-style: var(--u-fst); padding: 4px 6px; -webkit-user-select: text; user-select: text; }
@@ -5755,6 +5755,12 @@ function editImagePrompt(i) {
   ta.style.height = Math.min(innerHeight * 0.46, Math.max(120, ta.scrollHeight + 4)) + 'px';
 }
 // Edit the character's reply in place (nothing is resent)
+// An edit box grows with its text up to the space between the header and the keyboard, then scrolls inside,
+// so it always fits on screen and dragging a selection to its edge scrolls the text
+function editFit(t) {
+  t.style.height = 'auto'; t.style.maxHeight = Math.max(120, $('scroller').clientHeight - 90) + 'px';
+  t.style.height = t.scrollHeight + t.offsetHeight - t.clientHeight + 'px'; // + the border
+}
 function editReply(el, i) {
   const m = history[i];
   el.classList.add('editing'); el.textContent = '';
@@ -5763,7 +5769,7 @@ function editReply(el, i) {
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = 'Cancel';
   const save = document.createElement('button'); save.type = 'button'; save.className = 'btn primary'; save.textContent = 'Save';
   acts.append(cancel, save); el.append(t, acts);
-  const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + t.offsetHeight - t.clientHeight + 'px'; }; // + the border
+  const fit = () => editFit(t);
   t.addEventListener('input', fit); fit(); t.focus();
   cancel.onclick = () => render();
   save.onclick = () => {
@@ -5835,7 +5841,7 @@ function editMessage(el, i) {
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = 'Cancel';
   const send = document.createElement('button'); send.type = 'button'; send.className = 'btn primary'; send.textContent = 'Send';
   acts.append(cancel, send); el.append(t, acts);
-  const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + t.offsetHeight - t.clientHeight + 'px'; }; // + the border
+  const fit = () => editFit(t);
   t.addEventListener('input', fit); fit();
   t.focus(); t.setSelectionRange(t.value.length, t.value.length);
   cancel.onclick = () => render();
@@ -10927,11 +10933,20 @@ function setKb(h) {
   }
   document.documentElement.style.setProperty('--kb', h + 'px');
   document.body.classList.toggle('kb-open', h > 0);
+  { const a = document.activeElement; if (a?.closest?.('.msg.editing')) editFit(a); } // the space above the keyboard changed
   if (h > 0) setTimeout(() => {
     const a = document.activeElement;
     if (a?.id === 'input') { if (kbFollow) scrollDown(); } else reveal(a);
   }, 80);
 }
+// The screens are fixed, so the page itself never scrolls. iOS still slides it up to show a text box's cursor
+// and leaves it there: the header goes off screen and taps land in the wrong place. Put it straight back;
+// reveal() scrolls the chat to the cursor instead.
+window.addEventListener('scroll', () => {
+  if (!window.scrollY && !window.scrollX) return;
+  window.scrollTo(0, 0);
+  const a = document.activeElement; if (a && a.id !== 'input') reveal(a);
+}, { passive: true });
 document.addEventListener('focusin', () => setTimeout(() => {
   const a = document.activeElement; if (a?.id !== 'input') reveal(a);
 }, 350));
