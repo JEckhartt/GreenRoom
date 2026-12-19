@@ -10959,28 +10959,27 @@ window.addEventListener('scroll', () => {
   const a = document.activeElement; if (a && a.id !== 'input') reveal(a);
 }, { passive: true });
 // Dragging a selection handle to the top or bottom of the chat scrolls it while editing (iOS only does that
-// for the page, which never scrolls here). The handle is the end of the selection that moved; it keeps
-// scrolling while the handle stays at the edge and you keep dragging.
-const selDrag = { el: null, a: -1, b: -1, y: 0, t: 0, raf: 0 };
+// for the page, which never scrolls here). It goes by your finger: while a touch has changed the selection,
+// the chat scrolls as long as the finger is near an edge (faster closer to it), until you lift it or move away.
+const selDrag = { on: false, sel: false, y: 0, raf: 0 };
+const selBox = () => { const t = document.activeElement; return t?.tagName === 'TEXTAREA' && t.closest('.msg.editing') && t.selectionStart !== t.selectionEnd ? t : null; };
+document.addEventListener('touchstart', e => { Object.assign(selDrag, { on: true, sel: false, y: e.touches[0]?.clientY || 0 }); }, { passive: true, capture: true });
+document.addEventListener('touchmove', e => { selDrag.y = e.touches[0]?.clientY || selDrag.y; selGo(); }, { passive: true, capture: true });
+for (const ev of ['touchend', 'touchcancel']) document.addEventListener(ev, e => { if (!e.touches.length) selDrag.on = false; DBG.stop = ev; }, { passive: true, capture: true });
 document.addEventListener('selectionchange', () => {
-  const t = document.activeElement;
-  if (t?.tagName !== 'TEXTAREA' || !t.closest('.msg.editing')) return;
-  const a = t.selectionStart, b = t.selectionEnd, endMoved = b !== selDrag.b || t !== selDrag.el;
-  Object.assign(selDrag, { el: t, a, b }); DBG.sel++; DBG.end = a === b ? 'cursor' : endMoved ? 'end' : 'start';
-  if (a === b) { selDrag.y = 0; return; } // just the cursor
-  const c = caretOffset(t, endMoved ? b : a);
-  selDrag.y = t.getBoundingClientRect().top + c.y + (endMoved ? c.h : 0); selDrag.t = performance.now();
-  if (!selDrag.raf) selDrag.raf = requestAnimationFrame(selStep);
+  const t = document.activeElement; if (t?.tagName !== 'TEXTAREA' || !t.closest('.msg.editing')) return;
+  DBG.sel++; DBG.end = t.selectionStart === t.selectionEnd ? 'cursor' : t.selectionStart + '-' + t.selectionEnd;
+  if (selDrag.on && selBox()) { selDrag.sel = true; selGo(); }
 });
-for (const ev of ['touchend', 'touchcancel', 'blur']) document.addEventListener(ev, () => { selDrag.y = 0; DBG.stop = ev; }, { passive: true, capture: true });
+function selGo() { if (!selDrag.raf && selDrag.on && selDrag.sel) selDrag.raf = requestAnimationFrame(selStep); }
 function selStep() {
   selDrag.raf = 0;
-  if (!selDrag.y || document.activeElement !== selDrag.el || performance.now() - selDrag.t > 500) return;
-  const sc = $('scroller'), r = sc.getBoundingClientRect(), zone = 48, y = selDrag.y;
-  const d = y > r.bottom - zone ? Math.min(10, 2 + (y - r.bottom + zone) / 4) : y < r.top + zone ? -Math.min(10, 2 + (r.top + zone - y) / 4) : 0;
-  if (!d) return;
-  const before = sc.scrollTop; sc.scrollTop += d; DBG.steps++; if (sc.scrollTop !== before) DBG.moved++;
-  if (sc.scrollTop !== before) selDrag.raf = requestAnimationFrame(selStep);
+  if (!selDrag.on || !selDrag.sel || !selBox()) return;
+  const sc = $('scroller'), r = sc.getBoundingClientRect(), zone = 60, y = selDrag.y;
+  const d = y > r.bottom - zone ? Math.min(14, 2 + (y - r.bottom + zone) / 4) : y < r.top + zone ? -Math.min(14, 2 + (r.top + zone - y) / 4) : 0;
+  if (!d) return; // the next finger move starts it again
+  const before = sc.scrollTop; sc.scrollTop += d; DBG.steps++;
+  if (sc.scrollTop !== before) { DBG.moved++; selDrag.raf = requestAnimationFrame(selStep); }
 }
 // TEMPORARY debug strip while editing: what iOS reports during a selection drag
 const DBG = { sel: 0, ts: 0, tm: 0, te: 0, steps: 0, moved: 0, end: '', stop: '' };
@@ -10997,7 +10996,7 @@ setInterval(() => {
   }
   d.hidden = false;
   const vv = window.visualViewport, sc = $('scroller'), r = sc.getBoundingClientRect(), t = document.activeElement;
-  d.textContent = `sel ${DBG.sel} ${DBG.end} ${t?.tagName === 'TEXTAREA' ? t.selectionStart + '-' + t.selectionEnd : '-'} y ${Math.round(selDrag.y)} | touch s${DBG.ts} m${DBG.tm} e${DBG.te} stop:${DBG.stop}\n` +
+  d.textContent = `sel ${DBG.sel} ${DBG.end} finger ${Math.round(selDrag.y)} ${selDrag.on ? 'down' : 'up'}${selDrag.sel ? ' sel' : ''} | touch s${DBG.ts} m${DBG.tm} e${DBG.te} stop:${DBG.stop}\n` +
     `steps ${DBG.steps} moved ${DBG.moved} | chat top ${Math.round(sc.scrollTop)} box ${Math.round(r.top)}-${Math.round(r.bottom)} | page ${Math.round(scrollY)} vv ${vv ? Math.round(vv.offsetTop) + '/' + Math.round(vv.height) : '-'} ih ${innerHeight} kb ${getComputedStyle(document.documentElement).getPropertyValue('--kb').trim()}`;
 }, 150);
 document.addEventListener('focusin', () => setTimeout(() => {
