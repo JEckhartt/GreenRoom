@@ -10951,17 +10951,13 @@ function setKb(h) {
   }, 80);
 }
 // The screens are fixed, so the page itself never scrolls. iOS still slides it up to show a text box's cursor
-// (moving the page or only the visible part of it) and leaves it there: the header goes off screen and taps land
-// in the wrong place. Put it straight back; reveal() scrolls the chat to the cursor instead.
-function unshift() {
-  const vv = window.visualViewport;
-  if (!window.scrollY && !window.scrollX && !(vv && vv.offsetTop > 0.5)) return;
-  window.scrollTo(0, 0); if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
+// and leaves it there: the header goes off screen and taps land in the wrong place. Put it straight back;
+// reveal() scrolls the chat to the cursor instead.
+window.addEventListener('scroll', () => {
+  if (!window.scrollY && !window.scrollX) return;
+  window.scrollTo(0, 0);
   const a = document.activeElement; if (a && a.id !== 'input') reveal(a);
-}
-window.addEventListener('scroll', unshift, { passive: true });
-window.visualViewport?.addEventListener('scroll', unshift);
-window.visualViewport?.addEventListener('resize', unshift);
+}, { passive: true });
 // Dragging a selection handle to the top or bottom of the chat scrolls it while editing (iOS only does that
 // for the page, which never scrolls here). The handle is the end of the selection that moved; it keeps
 // scrolling while the handle stays at the edge and you keep dragging.
@@ -10970,23 +10966,40 @@ document.addEventListener('selectionchange', () => {
   const t = document.activeElement;
   if (t?.tagName !== 'TEXTAREA' || !t.closest('.msg.editing')) return;
   const a = t.selectionStart, b = t.selectionEnd, endMoved = b !== selDrag.b || t !== selDrag.el;
-  Object.assign(selDrag, { el: t, a, b });
+  Object.assign(selDrag, { el: t, a, b }); DBG.sel++; DBG.end = a === b ? 'cursor' : endMoved ? 'end' : 'start';
   if (a === b) { selDrag.y = 0; return; } // just the cursor
   const c = caretOffset(t, endMoved ? b : a);
   selDrag.y = t.getBoundingClientRect().top + c.y + (endMoved ? c.h : 0); selDrag.t = performance.now();
-  unshift();
   if (!selDrag.raf) selDrag.raf = requestAnimationFrame(selStep);
 });
-for (const ev of ['touchend', 'touchcancel', 'blur']) document.addEventListener(ev, () => { selDrag.y = 0; }, { passive: true, capture: true });
+for (const ev of ['touchend', 'touchcancel', 'blur']) document.addEventListener(ev, () => { selDrag.y = 0; DBG.stop = ev; }, { passive: true, capture: true });
 function selStep() {
   selDrag.raf = 0;
   if (!selDrag.y || document.activeElement !== selDrag.el || performance.now() - selDrag.t > 500) return;
   const sc = $('scroller'), r = sc.getBoundingClientRect(), zone = 48, y = selDrag.y;
   const d = y > r.bottom - zone ? Math.min(10, 2 + (y - r.bottom + zone) / 4) : y < r.top + zone ? -Math.min(10, 2 + (r.top + zone - y) / 4) : 0;
   if (!d) return;
-  const before = sc.scrollTop; sc.scrollTop += d;
+  const before = sc.scrollTop; sc.scrollTop += d; DBG.steps++; if (sc.scrollTop !== before) DBG.moved++;
   if (sc.scrollTop !== before) selDrag.raf = requestAnimationFrame(selStep);
 }
+// TEMPORARY debug strip while editing: what iOS reports during a selection drag
+const DBG = { sel: 0, ts: 0, tm: 0, te: 0, steps: 0, moved: 0, end: '', stop: '' };
+document.addEventListener('touchstart', () => DBG.ts++, { passive: true, capture: true });
+document.addEventListener('touchmove', () => DBG.tm++, { passive: true, capture: true });
+document.addEventListener('touchend', () => DBG.te++, { passive: true, capture: true });
+setInterval(() => {
+  let d = $('dbgStrip');
+  if (!document.querySelector('.msg.editing')) { if (d) d.hidden = true; return; }
+  if (!d) {
+    d = document.createElement('div'); d.id = 'dbgStrip';
+    d.style.cssText = 'position:fixed;left:4px;right:4px;top:calc(env(safe-area-inset-top) + 2px);z-index:99999;pointer-events:none;font:11px/1.3 ui-monospace,Menlo,monospace;color:#0f0;background:rgba(0,0,0,.8);padding:3px 5px;border-radius:6px;white-space:pre-wrap';
+    document.body.append(d);
+  }
+  d.hidden = false;
+  const vv = window.visualViewport, sc = $('scroller'), r = sc.getBoundingClientRect(), t = document.activeElement;
+  d.textContent = `sel ${DBG.sel} ${DBG.end} ${t?.tagName === 'TEXTAREA' ? t.selectionStart + '-' + t.selectionEnd : '-'} y ${Math.round(selDrag.y)} | touch s${DBG.ts} m${DBG.tm} e${DBG.te} stop:${DBG.stop}\n` +
+    `steps ${DBG.steps} moved ${DBG.moved} | chat top ${Math.round(sc.scrollTop)} box ${Math.round(r.top)}-${Math.round(r.bottom)} | page ${Math.round(scrollY)} vv ${vv ? Math.round(vv.offsetTop) + '/' + Math.round(vv.height) : '-'} ih ${innerHeight} kb ${getComputedStyle(document.documentElement).getPropertyValue('--kb').trim()}`;
+}, 150);
 document.addEventListener('focusin', () => setTimeout(() => {
   const a = document.activeElement; if (a?.id !== 'input') reveal(a);
 }, 350));
@@ -11000,7 +11013,6 @@ const KB = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.K
 if (KB?.addListener) {
   KB.addListener('keyboardWillShow', i => setKb(i.keyboardHeight));
   KB.addListener('keyboardWillHide', () => setKb(0));
-  KB.addListener('keyboardDidShow', unshift);
 } else if (window.visualViewport) {
   const vv = visualViewport;
   const f = () => setKb(innerHeight - vv.height - vv.offsetTop);
