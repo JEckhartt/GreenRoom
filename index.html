@@ -3,6 +3,72 @@
 <head>
 <meta charset="utf-8">
 <script>
+/* DIAG TEMPORARY: lag diagnostics strip. Remove after diagnosis. */
+(function () {
+  var P = performance, now = function () { return P.now(); };
+  var D = window.__D = { t0: now(), depth: 0, cur: '', fjs: 0, fl: {}, fn: {}, tl: [], frames: 0, longN: 0, worst: 0, worstJs: 0, info: '' };
+  var oRAF = window.requestAnimationFrame.bind(window), oST = window.setTimeout.bind(window), oSI = window.setInterval.bind(window);
+  D.oRAF = oRAF; D.oST = oST; D.oSI = oSI;
+  function tag(t) {
+    if (!t) return '?'; if (t === window) return 'win'; if (t === document) return 'doc';
+    if (t.id) return '#' + t.id; if (t.className && typeof t.className === 'string') return (t.tagName || '').toLowerCase() + '.' + t.className.split(' ')[0];
+    return (t.tagName || t.constructor && t.constructor.name || '?').toLowerCase();
+  }
+  D.tag = tag;
+  var WATCH = { touchstart: 1, touchend: 1, input: 1, keydown: 1, focusin: 1, focusout: 1, focus: 1, blur: 1, click: 1, beforeinput: 1, visibilitychange: 1, pageshow: 1 };
+  var evRec = new WeakMap();
+  D.hl = []; D.push = function (r) { r.at = now(); var l = r.k === 'frame' ? D.hl : D.tl; l.push(r); if (l.length > 40) l.shift(); D.dirty = 1; };
+  function acc(label, d) {
+    D.fjs += d; D.fl[label] = (D.fl[label] || 0) + d;
+    if (d > 30) D.push({ k: 'slow', label: label, d: d });
+  }
+  function run(fn, self, args, label, ev) {
+    if (D.depth) return fn.apply(self, args);
+    D.depth = 1; var prev = D.cur; D.cur = label; var t = now(), rec = null;
+    if (ev && WATCH[ev.type]) {
+      rec = evRec.get(ev);
+      if (!rec) { rec = { k: 'ev', label: label, wait: ev.timeStamp ? Math.max(0, t - ev.timeStamp) : -1, d: 0 }; evRec.set(ev, rec); D.push(rec); }
+    }
+    try { return fn.apply(self, args); }
+    finally { var d = now() - t; D.depth = 0; D.cur = prev; acc(label, d); if (rec) rec.d += d; }
+  }
+  D.run = run;
+  var M = new WeakMap();
+  function wrapL(fn) {
+    if (typeof fn !== 'function') return fn;
+    var w = M.get(fn);
+    if (!w) { w = function (e) { return run(fn, this, arguments, (e && e.type) + ' ' + tag(e && e.currentTarget || this), e); }; M.set(fn, w); }
+    return w;
+  }
+  var oAdd = EventTarget.prototype.addEventListener, oRem = EventTarget.prototype.removeEventListener;
+  EventTarget.prototype.addEventListener = function (type, fn, o) { return oAdd.call(this, type, wrapL(fn), o); };
+  EventTarget.prototype.removeEventListener = function (type, fn, o) { return oRem.call(this, type, (typeof fn === 'function' && M.get(fn)) || fn, o); };
+  function wrapT(fn, kind) {
+    if (typeof fn !== 'function') return fn;
+    var label = kind + '<-' + (D.cur || 'top');
+    return function () { return run(fn, this, arguments, label, null); };
+  }
+  window.setTimeout = function (fn, ms) { var a = [].slice.call(arguments); a[0] = wrapT(fn, 'timer'); return oST.apply(null, a); };
+  window.setInterval = function (fn, ms) { var a = [].slice.call(arguments); a[0] = wrapT(fn, 'interval'); return oSI.apply(null, a); };
+  window.requestAnimationFrame = function (fn) { return oRAF(wrapT(fn, 'raf')); };
+  // frame watcher: any gap over 50ms between frames is a hitch; js = what app code ran inside it
+  var last = now();
+  function frame(t) {
+    var n = now(), gap = n - last; last = n; D.frames++;
+    if (gap > 50 && !document.hidden) {
+      var top = '', tm = 0; for (var k in D.fl) if (D.fl[k] > tm) { tm = D.fl[k]; top = k; }
+      var fns = []; for (var f in D.fn) if (D.fn[f] >= 1) fns.push(f + ' ' + D.fn[f].toFixed(0));
+      D.longN++; if (gap > D.worst) { D.worst = gap; D.worstJs = D.fjs; }
+      D.push({ k: 'frame', gap: gap, js: D.fjs, top: top ? top + ' ' + tm.toFixed(0) : '', fns: fns.join(', ') });
+    }
+    D.fjs = 0; D.fl = {}; D.fn = {};
+    oRAF(frame);
+  }
+  oRAF(frame);
+  document.addEventListener('visibilitychange', function () { last = now(); });
+})();
+</script>
+<script>
   // Which account: the real one or the dummy (Settings → Privacy). Each keeps its own storage.
   // A switch (long press the title) lasts until the app is closed; a fresh start follows "Launch into dummy account".
   var GR_ACC = (function () { try {
@@ -13913,6 +13979,95 @@ if (FS && store.get('bk.seeded', false)) { FS.rmdir({ path: 'GreenRoom', directo
 document.addEventListener('deviceready', matchNative);
 setTimeout(matchNative, 300);
 
+</script>
+<script>
+/* DIAG TEMPORARY: wraps named app functions and draws the strip. Remove after diagnosis. */
+(function () {
+  var D = window.__D; if (!D) return;
+  var now = function () { return performance.now(); };
+  var live = {};
+  function wrapN(name, fn, after) {
+    if (typeof fn !== 'function') return fn;
+    return function () {
+      if (live[name]) return fn.apply(this, arguments);
+      live[name] = 1; var t = now();
+      try { return fn.apply(this, arguments); }
+      finally {
+        var d = now() - t; live[name] = 0; D.fn[name] = (D.fn[name] || 0) + d;
+        if (d > 30 && !D.depth) D.push({ k: 'slow', label: name, d: d });
+        if (after) after(arguments, d);
+      }
+    };
+  }
+  ['render', 'renderLog', 'scrollDown', 'saveMsgs', 'applyChatBg', 'fitInput', 'reveal', 'renderChats', 'leaveChat', 'msgSet', 'setThink'].forEach(function (n) {
+    if (typeof window[n] === 'function') window[n] = wrapN(n, window[n]);
+  });
+  if (typeof window.setKb === 'function') window.setKb = wrapN('setKb', window.setKb, function (a, d) { D.push({ k: 'kb', label: 'setKb(' + Math.round(a[0]) + ')', d: d }); });
+  if (typeof window.openChat === 'function') window.openChat = wrapN('openChat', window.openChat, function (a, d) {
+    D.tl = []; D.hl = []; D.longN = 0; D.worst = 0; D.worstJs = 0; D.t0 = now();
+    D.push({ k: 'kb', label: 'openChat ' + a[0], d: d });
+    D.oST(measure, 1500);
+  });
+  try { store.set = wrapN('store.set', store.set); store.get = wrapN('store.get', store.get); } catch (e) {}
+  try { idb.put = wrapN('idb.put', idb.put); idb.get = wrapN('idb.get', idb.get); } catch (e) {}
+
+  function kb(n) { return (n / 1024).toFixed(0) + 'KB'; }
+  function measure() {
+    var log = document.getElementById('log'), chat = document.getElementById('chat'); if (!log) return;
+    var out = [];
+    var nodes = log.getElementsByTagName('*').length, msgs = log.children.length, txt = (log.textContent || '').length;
+    out.push('log ' + msgs + ' msgs, ' + nodes + ' nodes, ' + kb(txt) + ' text | page ' + document.getElementsByTagName('*').length + ' nodes');
+    var imgs = document.images, shown = 0, big = '', bigPx = 0, px = 0;
+    for (var i = 0; i < imgs.length; i++) { var im = imgs[i]; if (!im.getClientRects().length) continue; shown++; var p = im.naturalWidth * im.naturalHeight; px += p; if (p > bigPx) { bigPx = p; big = im.naturalWidth + 'x' + im.naturalHeight + '@' + D.tag(im.parentNode); } }
+    var bg = chat ? chat.style.getPropertyValue('--chatbg') : '';
+    out.push('imgs drawn ' + shown + '/' + imgs.length + ' (' + (px * 4 / 1048576).toFixed(0) + 'MB decoded) biggest ' + big + ' | bg ' + (bg ? (bg.indexOf('url') >= 0 ? kb(bg.length) : 'black') : 'none'));
+    // what effects are on screen in the chat (expensive to draw)
+    var fx = { ts: 0, bs: 0, flt: 0, bdf: 0, cv: 0 }, all = chat ? chat.getElementsByTagName('*') : [];
+    for (var j = 0; j < all.length && j < 20000; j++) {
+      var cs = getComputedStyle(all[j]); if (cs.display === 'none') continue;
+      if (cs.textShadow !== 'none') fx.ts++; if (cs.boxShadow !== 'none') fx.bs++; if (cs.filter !== 'none') fx.flt++;
+      if ((cs.backdropFilter || cs.webkitBackdropFilter || 'none') !== 'none') fx.bdf++;
+      if (cs.contentVisibility === 'auto') fx.cv++;
+    }
+    out.push('fx text-shadow ' + fx.ts + ', box-shadow ' + fx.bs + ', filter ' + fx.flt + ', backdrop ' + fx.bdf + ', cv:auto ' + fx.cv);
+    // forced restyle and relayout of the chat, timed
+    var t = now(); chat.classList.add('diag-x'); document.body.offsetHeight; var rs = now() - t;
+    chat.classList.remove('diag-x'); document.body.offsetHeight;
+    t = now(); log.style.paddingRight = '1px'; log.offsetHeight; var rl = now() - t;
+    log.style.paddingRight = ''; log.offsetHeight;
+    out.push('restyle ' + rs.toFixed(0) + 'ms, relayout ' + rl.toFixed(0) + 'ms (this measuring causes one hitch)');
+    D.info = out.join('\n'); D.dirty = 1;
+  }
+  D.measure = measure;
+
+  var strip, animTxt = '', animAt = 0;
+  function anims() {
+    if (!document.getAnimations) return 'n/a';
+    var a = document.getAnimations().filter(function (x) { return x.playState === 'running'; });
+    return a.length + (a.length ? ': ' + a.slice(0, 5).map(function (x) { return (x.animationName || x.transitionProperty || 'anim') + '@' + D.tag(x.effect && x.effect.target); }).join(' ') : '');
+  }
+  function line(r) {
+    var at = '+' + ((r.at - D.t0) / 1000).toFixed(1) + 's ';
+    if (r.k === 'frame') return at + 'HITCH ' + r.gap.toFixed(0) + 'ms js ' + r.js.toFixed(0) + (r.top ? ' [' + r.top + ']' : '') + (r.fns ? ' {' + r.fns + '}' : '');
+    if (r.k === 'ev') return at + r.label + ' wait ' + (r.wait < 0 ? '?' : r.wait.toFixed(0)) + ' js ' + r.d.toFixed(0);
+    if (r.k === 'slow') return at + 'SLOW ' + r.label + ' ' + r.d.toFixed(0) + 'ms';
+    return at + r.label + ' ' + r.d.toFixed(0) + 'ms';
+  }
+  function draw() {
+    if (!strip) {
+      strip = document.createElement('div');
+      strip.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;pointer-events:none;background:rgba(0,0,0,.82);color:#7f7;font:9px/1.25 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;padding:calc(env(safe-area-inset-top) + 2px) 4px 3px;max-height:46vh;overflow:hidden;contain:content;transform:translateZ(0)';
+      document.documentElement.appendChild(strip);
+    }
+    var t = now();
+    if (t - animAt > 2000) { animAt = t; var a = anims(); if (a !== animTxt) { animTxt = a; D.dirty = 1; } }
+    if (!D.dirty) return; D.dirty = 0;
+    var head = 'hitches ' + D.longN + ', worst ' + D.worst.toFixed(0) + 'ms (js ' + D.worstJs.toFixed(0) + ') | anims ' + animTxt;
+    var evs = D.hl.slice(-6).map(line).join('\n') + '\n──\n' + D.tl.slice(-10).map(line).join('\n');
+    strip.textContent = head + '\n' + (D.info ? D.info + '\n' : '') + '──\n' + evs;
+  }
+  D.oSI(draw, 500);
+})();
 </script>
 </body>
 </html>
