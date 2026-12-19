@@ -14040,7 +14040,22 @@ setTimeout(matchNative, 300);
   }
   D.measure = measure;
 
-  var strip, animTxt = '', animAt = 0;
+  var strip, stripTxt, animTxt = '', animAt = 0;
+  // A/B switches: flip one in the heavy chat, type, and see if the hitches go
+  var css = document.createElement('style');
+  css.textContent = 'body.diag-cv #log > .msg:not(.editing):not(.flash) { content-visibility: auto !important; contain-intrinsic-size: auto 300px; }';
+  document.head.appendChild(css);
+  var SW = {
+    'Last 10': function (on) { showEarlier(on ? Math.max(0, history.length - 10) : 0); },
+    'No thinking': function (on) { if (on) document.querySelectorAll('#log details.think').forEach(function (d) { d.remove(); }); else render(); },
+    'Skip off-screen': function (on) { document.body.classList.toggle('diag-cv', on); }
+  }, swOn = {};
+  function flip(name, btn) {
+    swOn[name] = !swOn[name]; SW[name](swOn[name]);
+    btn.style.background = swOn[name] ? '#2a7' : '#333';
+    D.longN = 0; D.worst = 0; D.worstJs = 0; D.hl = [];
+    D.push({ k: 'kb', label: '>> ' + name + (swOn[name] ? ' ON' : ' OFF'), d: 0 });
+  }
   function anims() {
     if (!document.getAnimations) return 'n/a';
     var a = document.getAnimations().filter(function (x) { return x.playState === 'running'; });
@@ -14057,6 +14072,17 @@ setTimeout(matchNative, 300);
     if (!strip) {
       strip = document.createElement('div');
       strip.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;pointer-events:none;background:rgba(0,0,0,.82);color:#7f7;font:9px/1.25 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;padding:calc(env(safe-area-inset-top) + 2px) 4px 3px;max-height:46vh;overflow:hidden;contain:content;transform:translateZ(0)';
+      stripTxt = document.createElement('div'); strip.appendChild(stripTxt);
+      var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;justify-content:flex-end;padding-top:4px';
+      Object.keys(SW).forEach(function (name) {
+        var btn = document.createElement('div'); btn.textContent = name;
+        btn.style.cssText = 'pointer-events:auto;background:#333;color:#fff;font:600 12px -apple-system,sans-serif;padding:7px 10px;border-radius:6px';
+        var touched = false;
+        btn.addEventListener('touchstart', function (e) { e.preventDefault(); touched = true; flip(name, btn); }, { passive: false });
+        btn.addEventListener('click', function () { if (touched) { touched = false; return; } flip(name, btn); });
+        row.appendChild(btn);
+      });
+      strip.appendChild(row);
       document.documentElement.appendChild(strip);
     }
     var t = now();
@@ -14064,7 +14090,7 @@ setTimeout(matchNative, 300);
     if (!D.dirty) return; D.dirty = 0;
     var head = 'hitches ' + D.longN + ', worst ' + D.worst.toFixed(0) + 'ms (js ' + D.worstJs.toFixed(0) + ') | anims ' + animTxt;
     var evs = D.hl.slice(-6).map(line).join('\n') + '\n──\n' + D.tl.slice(-10).map(line).join('\n');
-    strip.textContent = head + '\n' + (D.info ? D.info + '\n' : '') + '──\n' + evs;
+    stripTxt.textContent = head + '\n' + (D.info ? D.info + '\n' : '') + '──\n' + evs;
   }
   D.oSI(draw, 500);
 })();
