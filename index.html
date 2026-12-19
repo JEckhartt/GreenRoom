@@ -9638,10 +9638,23 @@ $('csRealTime').onchange = () => { if (!cur) return; if ($('csRealTime').checked
 // ---------- Summaries ----------
 const estTokens = t => Math.ceil((t || '').length / 4);
 const transcriptOf = (hist, c, p) => hist.map(m => `${m.narr ? 'Narration' : m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${m.content || ''}${m.img ? ' [image]' : ''}`).join('\n\n');
+// Where the memory stops: an empty memory (deleted) covers nothing, so Summarize writes it anew from the whole chat
+const sumFrom = (chat, hist) => (chat.memory || '').trim() ? Math.min(chat.summarizedUpTo || 0, hist.length) : 0;
 function unsummarized() {
   if (!cur) return [];
-  const from = Math.min(cur.chat.summarizedUpTo || 0, history.length);
-  return history.slice(from);
+  return history.slice(sumFrom(cur.chat, history));
+}
+// A long stretch goes in parts (each part updates the memory from the one before), so it fits models with a smaller window
+const SUM_PART = 40000; // tokens of chat per request
+function sumParts(rest, c, p) {
+  const parts = []; let part = [], tok = 0;
+  for (const m of rest) {
+    const t = estTokens(transcriptOf([m], c, p));
+    if (part.length && tok + t > SUM_PART) { parts.push(part); part = []; tok = 0; }
+    part.push(m); tok += t;
+  }
+  if (part.length) parts.push(part);
+  return parts;
 }
 function syncSummary() {
   if (!cur) return;
@@ -9669,31 +9682,36 @@ $('sumExample').onclick = () => {
 async function runSummary(s, auto = false) {
   if (busy || !s || !ready()) return;
   const rest = unsummarized(); if (!rest.length) return;
-  const from = Math.min(s.chat.summarizedUpTo || 0, history.length), upTo = history.length, before = $('memory').value;
-  const prev = (s.chat.memory || '').trim();
-  const ask = prev
+  const from = sumFrom(s.chat, history), before = $('memory').value;
+  const prev0 = (s.chat.memory || '').trim(), parts = sumParts(rest, s.c, s.p);
+  let prev = prev0, at = from, done = 0;
+  const askFor = (prev, rest) => prev
     ? BP('memory.update')`Current memory:\n\n${prev}\n\n---\n\nThe chat since the memory was last updated:\n\n${transcriptOf(rest, s.c, s.p)}\n\n---\n\nUpdate the current memory with what happened since: change what changed, add what's new, keep what still matters. Output the complete updated memory only.`
     : BP('memory.first-summary')`The chat so far:\n\n${transcriptOf(rest, s.c, s.p)}\n\n---\n\nWrite the memory. Output the memory only.`;
-  setBusy(true); $('sumBtn').textContent = prev ? 'Updating…' : 'Summarizing…'; syncSummary();
+  const verb = prev0 ? 'Updating' : 'Summarizing', of = parts.length > 1 ? k => ` part ${k + 1} of ${parts.length}` : () => '';
+  setBusy(true); $('sumBtn').textContent = verb + '…'; syncSummary();
   let live = null;
   if (auto && cur === s) { live = addMemLine(null); if (nearBottom()) scrollDown(); }
   try {
-    const out = await streamChat([{ role: 'system', content: fill(cfg.summaryPrompt, s.c, s.p) }, { role: 'user', content: ask }],
-      r => { if (cur === s) $('sumBtn').textContent = `${prev ? 'Updating' : 'Summarizing'}… ${r.length.toLocaleString()} characters`; }, { free: true, chat: s.chat, proxy: memProxy(s.chat), signal: abortCtl?.signal, kind: 'Memory' });
-    if (abortCtl?.signal.aborted) throw new DOMException('Stopped', 'AbortError'); // Stop: no half-written memory
-    if (!out.trim()) throw new Error('the reply was empty');
-    // the memory before this update is kept (the last 10), with the message it was written at: Undo, and going
-    // back by itself when messages it covers are deleted
-    const H = memVersions(s.chat); H.push({ text: s.chat.memory || '', upTo: s.chat.summarizedUpTo || 0, t: s.chat.memT || 0 });
-    if (H.length > 10) H.splice(0, H.length - 10);
-    s.chat.memory = out.trim(); s.chat.summarizedUpTo = upTo; s.chat.memT = Date.now(); delete s.chat.memEdited; delete s.chat.memUndone;
-    s.chat.memLast = { before: prev, from, to: upTo, n: upTo - from, t: s.chat.memT };
-    store.set('chats', chats);
-    if (cur === s) { $('memory').value = s.chat.memory; autosize($('memory')); syncMemSum(); }
-    if (!auto) toast(prev ? 'Memory updated' : 'Summary written to Memory');
+    for (let k = 0; k < parts.length; k++) {
+      const out = await streamChat([{ role: 'system', content: fill(cfg.summaryPrompt, s.c, s.p) }, { role: 'user', content: askFor(prev, parts[k]) }],
+        r => { if (cur === s) $('sumBtn').textContent = `${verb}…${of(k)} · ${r.length.toLocaleString()} characters`; }, { free: true, chat: s.chat, proxy: memProxy(s.chat), signal: abortCtl?.signal, kind: 'Memory' });
+      if (abortCtl?.signal.aborted) throw new DOMException('Stopped', 'AbortError'); // Stop: no half-written memory (parts already done stay)
+      if (!out.trim()) throw new Error('the reply was empty');
+      // the memory before this update is kept (the last 10), with the message it was written at: Undo, and going
+      // back by itself when messages it covers are deleted (one version for the whole update, however many parts)
+      if (!k) { const H = memVersions(s.chat); H.push({ text: s.chat.memory || '', upTo: s.chat.summarizedUpTo || 0, t: s.chat.memT || 0 }); if (H.length > 10) H.splice(0, H.length - 10); }
+      at += parts[k].length; done = k + 1; prev = out.trim();
+      s.chat.memory = prev; s.chat.summarizedUpTo = at; s.chat.memT = Date.now(); delete s.chat.memEdited; delete s.chat.memUndone;
+      s.chat.memLast = { before: prev0, from, to: at, n: at - from, t: s.chat.memT };
+      store.set('chats', chats);
+      if (cur === s) { $('memory').value = s.chat.memory; autosize($('memory')); syncMemSum(); }
+    }
+    if (!auto) toast(prev0 ? 'Memory updated' : 'Summary written to Memory');
   } catch (e) {
-    if (cur === s) { $('memory').value = before; autosize($('memory')); }
-    toast(isAbort(e) ? 'Memory update stopped' : (auto ? 'Automatic memory update failed: ' : 'Summarize failed: ') + e.message);
+    if (cur === s && !done) { $('memory').value = before; autosize($('memory')); }
+    const kept = done ? ` (${done} of ${parts.length} parts done, kept in Memory)` : '';
+    toast((isAbort(e) ? 'Memory update stopped' : (auto ? 'Automatic memory update failed: ' : 'Summarize failed: ') + e.message) + kept);
   } finally {
     live?.remove(); setBusy(false); syncSummary();
     if (cur === s) render();
@@ -10026,7 +10044,7 @@ const autoMemN = chat => Math.max(2, parseInt(chat?.autoMemN ?? cfg.autoMemN, 10
 const ctxSeen = new Map(); // chat id → the context of its newest reply ({ tokens, budget, dropped, kept })
 let autoMemDue = null;
 function autoMemNeeded(chat, hist) {
-  const from = Math.min(chat.summarizedUpTo || 0, hist.length), rest = hist.length - from;
+  const from = sumFrom(chat, hist), rest = hist.length - from;
   const limit = gen(chat).contextSize, ci = ctxSeen.get(chat.id);
   if (autoMemWhen(chat) === 'ctx' && limit) {
     // almost full, and the oldest messages that aren't in the memory yet are about to be left out
