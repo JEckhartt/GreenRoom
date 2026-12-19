@@ -466,6 +466,7 @@
   .view { position: fixed; inset: 0; bottom: var(--kb); z-index: 20; background: var(--bg); display: flex; flex-direction: column;
     transform: translateX(100%); visibility: hidden; transition: transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
   .view.open { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+  .view.v-off:not(.open) { content-visibility: hidden; }
   /* While the keyboard slides up the screen is already shortened; this fills the space below it so what's behind
      (the home screen) doesn't show through. A chat's own background picture already reaches down there. */
   .view::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: max(100lvh, 100vh, var(--fullh, 0px)); background: var(--bg); pointer-events: none; }
@@ -4950,7 +4951,10 @@ function setThink(bubble, text, done, secs) {
   }
   d.classList.toggle('live', !done);
   d.querySelector('summary').textContent = done ? `Thought for ${secs || 1}s` : 'Thinking…';
-  d.querySelector('.tbody').textContent = text;
+  // the text goes on the page only once the block is opened: closed, long thinking still made iOS slow to type in the chat
+  d.thinkText = text;
+  if (d.open) d.querySelector('.tbody').textContent = text;
+  else if (!d.thinkLazy) { d.thinkLazy = true; d.addEventListener('toggle', () => { if (d.open) d.querySelector('.tbody').textContent = d.thinkText; }); }
 }
 function addFileChip(bubble, file) {
   const c = document.createElement('div'); c.className = 'fbub';
@@ -6208,7 +6212,15 @@ function openView(id) {
   const i = viewStack.indexOf(id); if (i >= 0) viewStack.splice(i, 1);
   viewStack.push(id);
   viewStack.forEach((v, k) => { $(v).style.zIndex = 20 + Math.min(k, 9); });
-  $(id).classList.add('open'); requestAnimationFrame(() => autosizeAll($(id)));
+  const el = $(id); if (el.classList.contains('v-off')) { el.classList.remove('v-off'); void el.offsetWidth; } // back on before it slides in
+  el.classList.add('open'); requestAnimationFrame(() => autosizeAll(el));
+}
+// Closed screens are switched off once they've slid away: iOS otherwise keeps styling and laying them all out, on every
+// key press and again whenever the keyboard opens or closes. The chat stays on (it's drawn before it slides in).
+for (const v of document.querySelectorAll('.view:not(#chat)')) {
+  const off = () => { if (!v.classList.contains('open') && !v.classList.contains('v-off')) v.classList.add('v-off'); };
+  let t = 0; off();
+  new MutationObserver(() => { clearTimeout(t); if (!v.classList.contains('open') && !v.classList.contains('v-off')) t = setTimeout(off, 360); }).observe(v, { attributes: true, attributeFilter: ['class'] });
 }
 // Work that redraws a screen waits until it has slid away (so the slide stays smooth); skipped if it was opened again
 const afterSlide = (id, fn) => setTimeout(() => { if (!$(id).classList.contains('open')) fn(); }, 340);
