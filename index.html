@@ -14076,5 +14076,100 @@ setTimeout(matchNative, 300);
   }
 })();
 </script>
+<script>
+/* DIAG TEMPORARY: "Run lag test" in Settings → App → Debug. Remove after diagnosis. */
+(function () {
+  var D = window.__D; if (!D) return;
+  var now = function () { return performance.now(); }, W = function (ms) { return new Promise(function (r) { D.oST(r, ms); }); };
+  var css = document.createElement('style');
+  css.textContent = 'body.diag-cv #log > .msg:not(.editing):not(.flash) { content-visibility: auto !important; contain-intrinsic-size: auto 300px; }';
+  document.head.appendChild(css);
+  function collect(ms, step) {
+    return new Promise(function (res) {
+      var gaps = [], last = now(), t0 = last;
+      function f() { var n = now(); gaps.push(n - last); last = n; if (step) step(n); if (n - t0 < ms) D.oRAF(f); else res(gaps); }
+      D.oRAF(f);
+    });
+  }
+  function stats(g) {
+    g = g.slice(1); if (!g.length) return 'no frames';
+    var sum = 0, worst = 0, slow = 0, jank = 0;
+    g.forEach(function (x) { sum += x; if (x > worst) worst = x; if (x > 50) slow++; jank += Math.max(0, x - 17); });
+    return 'avg ' + (sum / g.length).toFixed(0) + ' worst ' + worst.toFixed(0) + ' slow ' + slow + '/' + g.length + ' lost ' + jank.toFixed(0);
+  }
+  var label;
+  function say(t) {
+    if (!label) { label = document.createElement('div'); label.style.cssText = 'position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 4px);z-index:2147483647;pointer-events:none;background:rgba(0,0,0,.85);color:#7f7;font:600 13px -apple-system,sans-serif;padding:8px 10px;border-radius:8px;text-align:center'; document.documentElement.appendChild(label); }
+    label.hidden = !t; label.textContent = t || '';
+  }
+  async function measure(name, out) {
+    var sc = $('scroller'), inp = $('input');
+    sc.scrollTop = sc.scrollHeight; await W(500);
+    var idle = await collect(800);
+    var scroll = await collect(1200, function () { sc.scrollTop -= 30; });
+    sc.scrollTop = sc.scrollHeight; await W(400);
+    var lastKey = 0;
+    var type = await collect(1300, function (n) { if (n - lastKey > 80) { lastKey = n; inp.value += 'a'; inp.dispatchEvent(new Event('input', { bubbles: true })); } });
+    inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); await W(500);
+    var lg = $('log');
+    out.push(name + ' (' + lg.children.length + ' items, ' + lg.getElementsByTagName('*').length + ' nodes, height ' + sc.scrollHeight + ')');
+    out.push('   still:  ' + stats(idle)); out.push('   scroll: ' + stats(scroll)); out.push('   typing: ' + stats(type));
+  }
+  var restoreLook = function () { try { applyLook(true); } catch (e) {} };
+  var CONDS = [
+    ['only last 10 messages', function () { showEarlier(Math.max(0, history.length - 10)); }, function () { showEarlier(Math.max(0, history.length - 120)); }],
+    ['no thinking blocks', function () { document.querySelectorAll('#log details.think').forEach(function (d) { d.remove(); }); }, function () { render(); }],
+    ['avatars off', function () { document.body.classList.remove('avs-ai', 'avs-me'); }, restoreLook],
+    ['names off', function () { document.body.classList.remove('names-ai', 'names-me'); }, restoreLook],
+    ['quote colours off', function () { document.body.classList.remove('mdai-q', 'mdme-q', 'mdai-bq', 'mdme-bq'); }, restoreLook],
+    ['normal font weight', function () { var s = document.documentElement.style; s.setProperty('--fw', '400'); s.setProperty('--u-fw', '400'); }, restoreLook],
+    ['skip off-screen messages', function () { document.body.classList.add('diag-cv'); }, function () { document.body.classList.remove('diag-cv'); }],
+    ['other screens hidden', function () { document.querySelectorAll('.view:not(#chat)').forEach(function (v) { v.dataset.diagD = v.style.display; v.style.display = 'none'; }); },
+      function () { document.querySelectorAll('.view:not(#chat)').forEach(function (v) { v.style.display = v.dataset.diagD || ''; delete v.dataset.diagD; }); }],
+    ['all of the above', null, null]
+  ];
+  async function run() {
+    if (D.lagRunning) return; if (typeof busy !== 'undefined' && busy) return toast('Wait until the reply is done');
+    D.lagRunning = true; var out = D.lagTest = ['started ' + new Date().toISOString()];
+    try {
+      var cnt = function (ch) { return msgGet(ch.id).length; };
+      var bad = chats.find(function (c) { return c.id.indexOf('mxtf9m') === 0; });
+      var good = chats.find(function (c) { return c.id.indexOf('mxp2qa') === 0; });
+      var small = chats.find(function (c) { return c.id.indexOf('mxunaak') === 0 && cnt(c) > 0; }) || chats.find(function (c) { var n = cnt(c); return n >= 2 && n <= 20 && msgGet(c.id).some(function (m) { return m.role === 'user'; }); });
+      var plan = [['small chat', small], ['good older Raito chat', good], ['bad Raito chat', bad]];
+      var total = 3 + CONDS.length + 1, k = 0;
+      for (var i = 0; i < plan.length; i++) {
+        var p = plan[i]; if (!p[1]) { out.push(p[0] + ': not found'); k++; continue; }
+        say('Lag test ' + (++k) + '/' + total + ': ' + p[0] + ' (don\u2019t touch)');
+        openChat(p[1].id); await W(2800);
+        await measure(p[0] + ' ' + p[1].id + ', ' + cnt(p[1]) + ' messages', out);
+      }
+      if (bad && cur && cur.chat.id === bad.id) {
+        for (var j = 0; j < CONDS.length; j++) {
+          var c = CONDS[j];
+          say('Lag test ' + (++k) + '/' + total + ': bad chat, ' + c[0] + ' (don\u2019t touch)');
+          if (c[1]) { c[1](); await W(400); await measure('bad chat, ' + c[0], out); c[2](); await W(400); }
+          else { CONDS.slice(0, -1).forEach(function (x) { x[1](); }); await W(400); await measure('bad chat, all of the above', out); CONDS.slice(0, -1).reverse().forEach(function (x) { x[2](); }); await W(400); }
+        }
+        say('Lag test ' + (++k) + '/' + total + ': bad chat again (don\u2019t touch)');
+        await measure('bad chat again', out);
+      }
+      out.push('done ' + new Date().toISOString());
+    } catch (e) { out.push('failed: ' + (e && e.message || e)); }
+    finally {
+      try { if (cur) closeView('chat'); } catch (e) {}
+      D.lagRunning = false; say('Lag test done. Now tap Download debug report.'); D.oST(function () { say(''); }, 6000);
+    }
+  }
+  D.lagRun = run;
+  var rep = document.getElementById('dbgReport');
+  if (rep) {
+    var b = document.createElement('button'); b.className = 'btn'; b.type = 'button'; b.id = 'dbgLagTest'; b.textContent = 'Run lag test';
+    b.addEventListener('click', run); rep.insertAdjacentElement('afterend', b);
+  }
+  var oReport = D.report;
+  D.report = function () { return '== Lag test (ms per frame; slow = over 50ms; lost = time beyond smooth)\n' + (D.lagTest ? D.lagTest.join('\n') : 'not run') + '\n\n' + oReport(); };
+})();
+</script>
 </body>
 </html>
