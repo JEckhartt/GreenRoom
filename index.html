@@ -14119,6 +14119,7 @@ setTimeout(matchNative, 300);
   var CONDS = [
     ['only last 10 messages', function () { showEarlier(Math.max(0, history.length - 10)); }, function () { showEarlier(Math.max(0, history.length - 120)); }],
     ['no thinking blocks', function () { document.querySelectorAll('#log details.think').forEach(function (d) { d.remove(); }); }, function () { render(); }],
+    ['alt arrows off', function () { document.querySelectorAll('#log .alts, #log .via, #log .vnote').forEach(function (d) { d.remove(); }); }, function () { render(); }],
     ['avatars off', function () { document.body.classList.remove('avs-ai', 'avs-me'); }, restoreLook],
     ['names off', function () { document.body.classList.remove('names-ai', 'names-me'); }, restoreLook],
     ['quote colours off', function () { document.body.classList.remove('mdai-q', 'mdme-q', 'mdai-bq', 'mdme-bq'); }, restoreLook],
@@ -14141,7 +14142,10 @@ setTimeout(matchNative, 300);
       var others = chats.filter(function (c) { return c !== bad && c !== good && c !== small && !c.group; }).map(function (c) { return [c, cnt(c)]; }).sort(function (x, y) { return y[1] - x[1]; });
       others.slice(0, 4).forEach(function (x) { plan.push(['big chat', x[0]]); });
       others.slice(4).filter(function (x) { return x[1] >= 60 && x[1] <= 200; }).slice(0, 3).forEach(function (x) { plan.push(['mid chat', x[0]]); });
-      plan.push(['good older Raito chat', good], ['bad Raito chat', bad]);
+      // the copy imported from the exported file: same messages, none of the extras
+      var imp = bad && chats.filter(function (c) { return c !== bad && c.charId === bad.charId && Math.abs(cnt(c) - cnt(bad)) <= 2 && !msgGet(c.id).some(function (m) { return m.alts || m.thinking; }); }).sort(function (x, y) { return (y.created || 0) - (x.created || 0); })[0];
+      plan.push(['good older Raito chat', good]); if (imp) plan.push(['imported copy of the bad chat', imp]); else out.push('imported copy: not found');
+      plan.push(['bad Raito chat', bad]);
       var total = plan.length + CONDS.length + 1, k = 0;
       for (var i = 0; i < plan.length; i++) {
         var p = plan[i]; if (!p[1]) { out.push(p[0] + ': not found'); k++; continue; }
