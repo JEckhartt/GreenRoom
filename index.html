@@ -14083,7 +14083,21 @@ setTimeout(matchNative, 300);
         row.appendChild(btn);
       });
       strip.appendChild(row);
+      // Hide: the strip goes away, a small tab on the right edge brings it back
+      var tab = document.createElement('div'); tab.textContent = 'dbg';
+      tab.style.cssText = 'position:fixed;right:0;top:42%;z-index:2147483647;background:rgba(0,0,0,.75);color:#7f7;font:600 11px -apple-system,sans-serif;padding:10px 6px;border-radius:8px 0 0 8px';
+      var hideB = document.createElement('div'); hideB.textContent = 'Hide';
+      hideB.style.cssText = 'pointer-events:auto;background:#733;color:#fff;font:600 12px -apple-system,sans-serif;padding:7px 10px;border-radius:6px';
+      row.appendChild(hideB);
+      var show = function (on) { strip.style.display = on ? '' : 'none'; tab.style.display = on ? 'none' : ''; if (on) D.dirty = 1; };
+      [[hideB, false], [tab, true]].forEach(function (x) {
+        var touched = false;
+        x[0].addEventListener('touchstart', function (e) { e.preventDefault(); touched = true; show(x[1]); }, { passive: false });
+        x[0].addEventListener('click', function () { if (touched) { touched = false; return; } show(x[1]); });
+      });
+      document.documentElement.appendChild(tab);
       document.documentElement.appendChild(strip);
+      show(false);
     }
     var t = now();
     if (t - animAt > 2000) { animAt = t; var a = anims(); if (a !== animTxt) { animTxt = a; D.dirty = 1; } }
