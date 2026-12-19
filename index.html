@@ -160,6 +160,7 @@
   /* an export running in the background: a small bar under the top bar, on every screen */
   #jobBar { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 58px); transform: translateX(-50%) translateY(-8px); z-index: 41; width: min(280px, calc(100% - 32px)); padding: 9px 14px 10px; border-radius: 12px; background: var(--menu-bg, rgba(30,30,30,.92)); border: 1px solid var(--menu-edge, transparent); color: var(--ink); box-shadow: 0 8px 24px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; }
   #jobBar.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  #jobBar.show.tap { pointer-events: auto; cursor: pointer; }
   #jobBar { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; }
   #jobBar b { grid-column: 1 / -1; }
   #jobBar em { font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; color: var(--accent-ink); font-variant-numeric: tabular-nums; }
@@ -2735,6 +2736,7 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
     <div id="lfcReview" hidden>
       <div class="hint" id="lfcReviewHint" style="margin:0 4px 10px"></div>
       <div id="lfcList"></div>
+      <div class="actions" style="margin:4px 2px 0"><button class="btn" type="button" id="lfcDiscard">Discard</button></div>
       <div class="save-bar"><button class="btn primary" type="button" id="lfcSave">Make the lorebook</button></div>
     </div>
   </div></div>
@@ -6155,6 +6157,7 @@ function closeView(id) {
   if (id === 'album') albumSel = null;
   if (id === 'lorebooks') closeSwipe();
   if (id === 'lorebook') renderLoreList();
+  if (id === 'lfc') lfcShowBar();
 }
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => closeView(b.dataset.close);
 
@@ -12546,7 +12549,25 @@ Answer with JSON: {"name": "short name", "find": "...", "replace": "replacement,
 // Each request gets one part of the chat (~30,000 characters) plus the entries found so far, and answers with
 // new or updated entries as JSON. Nothing is saved until you check them and tap Make the lorebook.
 const LFC_PART = 30000;
-let lfc = null; // { chat, c, p, parts, entries, ctl }
+let lfc = null; // { chat, c, p, parts, entries, ctl, k }
+// It keeps going when you leave the screen: the bar at the top shows the part it's on, and once it's done it says so
+// until you check the entries (lfcReady) or discard them. Tap the bar to get the screen back.
+let lfcReady = null, lfcBarOn = false; // lfcReady: { job, err }
+function lfcShowBar() {
+  const b = $('jobBar');
+  if ($('lfc').classList.contains('open') || exporting || (!lfc && !lfcReady)) { if (lfcBarOn) { lfcBarOn = false; b.classList.remove('tap'); jobBar(null); } return; }
+  if (lfc) jobBar(`Lorebook · part ${(lfc.k || 0) + 1} of ${lfc.parts.length}`, (lfc.k || 0) / lfc.parts.length);
+  else { jobBar('Lorebook ready · tap to check', 1); b.querySelector('em').textContent = ''; }
+  lfcBarOn = true; b.classList.add('tap');
+}
+// back to the screen as it is now: the run, or the entries waiting to be checked
+function lfcReopen() {
+  if (lfc) { $('lfcSetup').hidden = true; $('lfcRun').hidden = false; $('lfcReview').hidden = true; }
+  else if (lfcReady) lfcReview(lfcReady.job, lfcReady.err);
+  else return false;
+  openView('lfc'); lfcShowBar(); return true;
+}
+$('jobBar').addEventListener('click', () => { if (lfcBarOn) lfcReopen(); });
 function lfcParts(hist, c, p) {
   const parts = []; let cur = '';
   for (const m of hist) {
@@ -12581,6 +12602,7 @@ $('lfcBook').onchange = lfcSync;
 $('lfcProxyOn').onchange = () => { if (!cur) return; const ch = cur.chat; ch.lfcProxyOn = $('lfcProxyOn').checked; if (ch.lfcProxyOn && !ch.lfcProxyId) ch.lfcProxyId = $('lfcProxy').value; store.set('chats', chats); lfcSync(); };
 $('lfcProxy').onchange = () => { if (!cur) return; cur.chat.lfcProxyId = $('lfcProxy').value; store.set('chats', chats); lfcSync(); };
 function openLfc() {
+  if (lfcReopen()) return;
   if (!cur) return;
   const g = cur.chat.group, linked = cur.chat.lorebooks || [];
   $('lfcName').value = `${g ? (g.name || 'Group chat') : cn(cur.c)}: from the chat`;
@@ -12634,6 +12656,7 @@ $('lfcGo').onclick = async () => {
       $('lfcState').textContent = `Reading part ${k + 1} of ${job.parts.length}…`;
       $('lfcBar').style.width = Math.round(k / job.parts.length * 100) + '%';
       $('lfcFound').textContent = `${job.entries.length} entr${job.entries.length === 1 ? 'y' : 'ies'} so far`;
+      job.k = k; lfcShowBar();
       let found = null;
       for (let tries = 0; tries < 2 && !found; tries++) { // a garbled answer gets one more try
         const reply = await streamChat(lfcAsk(job, k), () => {}, { chat: job.chat, free: true, proxy: job.proxy, signal: job.ctl.signal, kind: 'Lorebook' });
@@ -12648,8 +12671,15 @@ $('lfcGo').onclick = async () => {
     $('lfcBar').style.width = '100%';
   } catch (e) { err = e; }
   finally { keepAwake(false); lfc = null; }
-  if (err && !job.entries.some(e => e.changed)) { $('lfcState').textContent = isAbort(err) ? 'Stopped before anything was found.' : 'It stopped: ' + err.message; $('lfcStop').hidden = true; return; }
-  lfcReview(job, err);
+  const away = !$('lfc').classList.contains('open');
+  if (err && !job.entries.some(e => e.changed)) {
+    const msg = isAbort(err) ? 'Stopped before anything was found.' : 'It stopped: ' + err.message;
+    $('lfcState').textContent = msg; $('lfcStop').hidden = true; lfcShowBar();
+    if (away) { $('lfcSetup').hidden = false; $('lfcRun').hidden = true; toast('Lorebook: ' + msg); }
+    return;
+  }
+  lfcReady = { job, err };
+  if (away) { lfcShowBar(); toast('The lorebook entries are ready to check'); } else lfcReview(job, err);
 };
 $('lfcStop').onclick = () => lfc?.ctl.abort();
 function lfcReview(job, err) {
@@ -12660,6 +12690,7 @@ function lfcReview(job, err) {
     + (job.book ? (shown.length ? `${nNew} new, ${nUpd} updated for "${job.book.name}". ` : `Nothing new for "${job.book.name}". `) : `${shown.length} entr${shown.length === 1 ? 'y' : 'ies'}. `)
     + (shown.length ? `Switch off the ones you don't want; you can change titles, keywords (comma-separated) and text.` : '');
   $('lfcSave').textContent = job.book ? 'Update the lorebook' : 'Make the lorebook';
+  $('lfcDiscard').onclick = () => { lfcReady = null; closeView('lfc'); toast('Entries discarded'); };
   const list = $('lfcList'); list.innerHTML = '';
   for (const e of shown) {
     const card = document.createElement('div'); card.className = 'card lfc-e';
@@ -12681,7 +12712,7 @@ function lfcReview(job, err) {
         if (e.src && b.entries.includes(e.src)) Object.assign(e.src, vals);
         else b.entries.push({ id: uid(), ...vals, always: false, on: true, ...(e.kind === 'person' ? { sticky: 10 } : e.kind === 'place' ? { sticky: 5 } : {}) });
       }
-      b.lfcFrom = { ...(b.lfcFrom || {}), [job.chat.id]: job.upTo }; saveLore();
+      lfcReady = null; b.lfcFrom = { ...(b.lfcFrom || {}), [job.chat.id]: job.upTo }; saveLore();
       job.chat.lorebooks = [...new Set([...(job.chat.lorebooks || []), b.id])]; store.set('chats', chats);
       closeView('lfc'); if (cur?.chat === job.chat) renderCsLore();
       const nn = keep.filter(e => !e.src).length;
@@ -12691,7 +12722,7 @@ function lfcReview(job, err) {
     const b = { id: uid(), name: $('lfcName').value.trim() || 'From the chat', global: false, depth: 4, lfcFrom: { [job.chat.id]: job.upTo },
       entries: keep.map(e => ({ id: uid(), title: e.title.trim(), keys: e.keys.trim() || e.title.trim(), content: e.content.trim(), always: false, on: true,
         ...(e.kind === 'person' ? { sticky: 10 } : e.kind === 'place' ? { sticky: 5 } : {}) })) };
-    lorebooks.unshift(b); saveLore();
+    lfcReady = null; lorebooks.unshift(b); saveLore();
     job.chat.lorebooks = [...new Set([...(job.chat.lorebooks || []), b.id])]; store.set('chats', chats);
     closeView('lfc'); if (cur?.chat === job.chat) renderCsLore();
     toast(`"${b.name}" made with ${b.entries.length} entries and linked to this chat`);
@@ -12941,7 +12972,7 @@ async function publishStory(st, formats) {
         await shareFile(storyFile(st) + '.' + f, blob);
       } catch (e) { if (!(e?.name === 'AbortError' || /cancel/i.test(e?.message || ''))) toast(`Could not make the ${f.toUpperCase()}: ${e.message || e}`); }
     }
-  } finally { exporting = false; jobBar(null); }
+  } finally { exporting = false; jobBar(null); lfcShowBar(); }
 }
 function storyText(st, body) {
   const out = [st.title || 'Story', '', `A story with ${st.charName}`, '', ''];
