@@ -2920,7 +2920,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(GR_PREFIX + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) {
     if (restoring) return;
-    try { const t0 = performance.now(), j = JSON.stringify(v); localStorage.setItem(GR_PREFIX + k, j); const ms = performance.now() - t0; window.SAVE_T = { k, kb: j.length / 1024, ms, worst: Math.max(ms, window.SAVE_T?.worst || 0) }; }
+    try { localStorage.setItem(GR_PREFIX + k, JSON.stringify(v)); }
     catch (e) { dbg('error', `Saving "${k}" failed: ${e.message}`); if (!storeWarned) { storeWarned = true; setTimeout(() => toast('Storage is full: some changes could not be saved. See Settings → App → Debug.'), 0); } }
   },
   del(k) { try { localStorage.removeItem(GR_PREFIX + k); } catch {} }
@@ -10948,67 +10948,27 @@ function setKb(h) {
   }
   document.documentElement.style.setProperty('--kb', h + 'px');
   document.body.classList.toggle('kb-open', h > 0);
-  if (h) { lastKb = h; const e = document.querySelector('.msg.editing'); if (e) e.style.marginBottom = ''; } // editFocus()'s room
+  if (h) { lastKb = h; if (selListening) { const e = document.querySelector('.msg.editing'); if (e) e.style.marginBottom = ''; } } // editFocus()'s room
   if (h > 0) setTimeout(() => {
     const a = document.activeElement;
     if (a?.id === 'input') { if (kbFollow) scrollDown(); } else reveal(a);
   }, 80);
 }
-// The screens are fixed, so the page itself never scrolls. iOS still slides it up to show a text box's cursor
-// and leaves it there: the header goes off screen and taps land in the wrong place. Put it straight back;
-// reveal() scrolls the chat to the cursor instead.
-window.addEventListener('scroll', () => {
+// While editing a message: the screens are fixed, so the page itself never scrolls, but iOS still slides it up
+// to show the edit box's cursor and leaves it there (the header goes off screen, taps land in the wrong place).
+// Put it straight back; reveal() scrolls the chat to the cursor instead. Only while editing (selOn / selOff):
+// on the chat's text box it fought iOS and held up typing.
+const editUnshift = () => {
   if (!window.scrollY && !window.scrollX) return;
   window.scrollTo(0, 0);
   const a = document.activeElement; if (a && a.id !== 'input') reveal(a);
-}, { passive: true });
+};
 // Dragging a selection handle to the top or bottom of the chat scrolls it while editing (iOS only does that
 // for the page, which never scrolls here). It goes by your finger: while a touch has changed the selection,
 // the chat scrolls as long as the finger is near an edge (faster closer to it), until you lift it or move away.
 const selDrag = { on: false, sel: false, y: 0, raf: 0 };
 const selBox = () => { const t = document.activeElement; return t?.tagName === 'TEXTAREA' && t.closest('.msg.editing') && t.selectionStart !== t.selectionEnd ? t : null; };
-// TEMPORARY typing timer: per letter in the chat's text box, how long the app's code takes and how long
-// until the next frame (the letter on screen)
-{
-  const T = { t0: 0, t1: 0, wait: 0, ins: 0, code: 0, lay: 0, frame: 0, max: 0, n: 0, gap: 0, last: 0, raf: 0, first: '' };
-  let strip;
-  const show = () => {
-    if (!strip) {
-      strip = document.createElement('div');
-      strip.style.cssText = 'position:fixed;left:4px;right:4px;top:calc(env(safe-area-inset-top) + 2px);z-index:99999;pointer-events:none;font:11px/1.3 ui-monospace,Menlo,monospace;color:#0f0;background:rgba(0,0,0,.85);padding:3px 5px;border-radius:6px;white-space:pre-wrap';
-      document.body.append(strip);
-    }
-    strip.hidden = document.activeElement !== $('input');
-    strip.textContent = `letters ${T.n} | waited ${T.wait.toFixed(0)} | insert ${T.ins.toFixed(0)} | code ${T.code.toFixed(0)} | layout ${T.lay.toFixed(0)} | screen ${T.frame.toFixed(0)}\nfirst letter: ${T.first || '-'}\nlast save: ${window.SAVE_T ? `${SAVE_T.k} ${SAVE_T.kb.toFixed(0)}KB ${SAVE_T.ms.toFixed(0)}ms (slowest ${SAVE_T.worst.toFixed(0)}ms)` : '-'}\nslowest screen ${T.max.toFixed(0)} | longest frame gap ${T.gap.toFixed(0)} (ms)`;
-  };
-  document.addEventListener('beforeinput', e => {
-    if (e.target.id !== 'input') return;
-    T.t0 = performance.now(); T.wait = Math.max(0, T.t0 - e.timeStamp);
-  }, true);
-  document.addEventListener('input', e => { // before the text box's own handlers: iOS has put the letter in
-    if (e.target.id !== 'input' || !T.t0) return;
-    T.t1 = performance.now(); T.ins = T.t1 - T.t0;
-  }, true);
-  window.addEventListener('input', e => { // after the text box's own handlers
-    if (e.target.id !== 'input' || !T.t0) return;
-    const t0 = T.t0, t2 = performance.now(); T.code = t2 - (T.t1 || t0); T.n++;
-    document.body.offsetHeight; T.lay = performance.now() - t2; // the layout it caused
-    const first = e.target.value.length === 1;
-    requestAnimationFrame(() => setTimeout(() => {
-      T.frame = performance.now() - t0 + T.wait; T.max = Math.max(T.max, T.frame);
-      if (first) T.first = `insert ${T.ins.toFixed(0)} | code ${T.code.toFixed(0)} | layout ${T.lay.toFixed(0)} | screen ${T.frame.toFixed(0)}`;
-      show();
-    }));
-  });
-  const tick = now => { // frame gaps while typing
-    if (document.activeElement !== $('input')) { T.raf = 0; T.last = 0; show(); return; }
-    if (T.last) T.gap = Math.max(T.gap * 0.995, now - T.last);
-    T.last = now; T.raf = requestAnimationFrame(tick);
-  };
-  $('input').addEventListener('focus', () => { Object.assign(T, { max: 0, gap: 0 }); if (!T.raf) T.raf = requestAnimationFrame(tick); show(); });
-  $('input').addEventListener('blur', () => setTimeout(show, 50));
-}
-// Only listening while an edit box has focus (editStart: focus / blur; render() ends it too)
+// Everything for editing listens only while an edit box has focus (editStart: focus / blur; render() ends it too)
 const selH = {
   touchstart: e => { Object.assign(selDrag, { on: true, sel: false, y: e.touches[0]?.clientY || 0 }); },
   touchmove: e => { selDrag.y = e.touches[0]?.clientY || selDrag.y; selGo(); },
@@ -11020,10 +10980,12 @@ var selListening = false; // var: render() can run before this line
 function selOn() {
   if (selListening) return; selListening = true;
   for (const [ev, f] of Object.entries(selH)) document.addEventListener(ev, f, { passive: true, capture: true });
+  window.addEventListener('scroll', editUnshift, { passive: true });
 }
 function selOff() {
   if (!selListening) return; selListening = false; Object.assign(selDrag, { on: false, sel: false });
   for (const [ev, f] of Object.entries(selH)) document.removeEventListener(ev, f, { passive: true, capture: true });
+  window.removeEventListener('scroll', editUnshift, { passive: true });
 }
 function selGo() { if (!selDrag.raf && selDrag.on && selDrag.sel) selDrag.raf = requestAnimationFrame(selStep); }
 function selStep() {
