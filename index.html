@@ -2717,6 +2717,8 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
         <input type="text" id="lfcName"></div>
         <div id="lfcUpdBox" hidden><label class="f" for="lfcBook">Lorebook to update</label>
         <select id="lfcBook" class="pick-sel" style="width:100%"></select></div>
+        <div class="line" style="margin-top:12px"><span>Use another proxy</span><input type="checkbox" class="tgl" id="lfcProxyOn"></div>
+        <div class="line" id="lfcProxyRow"><span>Proxy</span><select id="lfcProxy" class="pick-sel"></select></div>
         <div class="hint">The AI reads the whole chat, part by part, and writes an entry for every side character, place, object, event and running joke that matters, each with keywords. The characters in the chat and your persona don't get entries (they have their own cards). You check the entries before anything is saved; the lorebook is then linked to this chat.</div>
         <div class="hint" id="lfcSize"></div>
       </div>
@@ -12558,6 +12560,8 @@ function lfcParts(hist, c, p) {
 // Update mode: the lorebook's entries go in as "entries so far" and only the messages since its last update
 // from this chat are read (b.lfcFrom[chatId] = how many messages it has read)
 let lfcMode = 'new';
+// another proxy for this chat's lorebook requests (chat.lfcProxyOn / chat.lfcProxyId); off = the chat's own proxy
+const lfcProxy = chat => chat?.lfcProxyOn ? (cfg.proxies.find(x => x.id === chat.lfcProxyId) || cfg.proxies[0] || null) : null;
 const lfcStart = () => { const b = lfcMode === 'upd' && lorebooks.find(x => x.id === $('lfcBook').value); return b ? Math.min(b.lfcFrom?.[cur.chat.id] || 0, history.length) : 0; };
 function lfcSync() {
   if (!cur) return;
@@ -12565,13 +12569,17 @@ function lfcSync() {
   $('lfcMode').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === lfcMode));
   $('lfcNewBox').hidden = upd; $('lfcUpdBox').hidden = !upd;
   const from = lfcStart(), parts = lfcParts(history.slice(from), cur.c, cur.p), n = history.length - from;
+  const pOn = !!cur.chat.lfcProxyOn; $('lfcProxyOn').checked = pOn; $('lfcProxyRow').hidden = !pOn;
+  fillMemProxy($('lfcProxy'), cur.chat.lfcProxyId);
   $('lfcSize').textContent = upd && !lorebooks.length ? 'You have no lorebooks yet.'
-    : parts.length ? `${from ? `New since the last update: ${n.toLocaleString()} message${n === 1 ? '' : 's'}` : `${n.toLocaleString()} messages`}: ${parts.length} part${parts.length === 1 ? '' : 's'}, so ${parts.length} request${parts.length === 1 ? '' : 's'} to ${proxyFor('chat', cur.chat).name || 'your proxy'}.`
+    : parts.length ? `${from ? `New since the last update: ${n.toLocaleString()} message${n === 1 ? '' : 's'}` : `${n.toLocaleString()} messages`}: ${parts.length} part${parts.length === 1 ? '' : 's'}, so ${parts.length} request${parts.length === 1 ? '' : 's'} to ${(lfcProxy(cur.chat) || proxyFor('chat', cur.chat)).name || 'your proxy'}.`
     : from ? 'Nothing new in this chat since the last update.' : 'This chat has nothing to read yet.';
   $('lfcGo').disabled = !parts.length || (upd && !lorebooks.length);
 }
 $('lfcMode').onclick = e => { const v = e.target.closest('button')?.dataset.v; if (v) { lfcMode = v; lfcSync(); } };
 $('lfcBook').onchange = lfcSync;
+$('lfcProxyOn').onchange = () => { if (!cur) return; const ch = cur.chat; ch.lfcProxyOn = $('lfcProxyOn').checked; if (ch.lfcProxyOn && !ch.lfcProxyId) ch.lfcProxyId = $('lfcProxy').value; store.set('chats', chats); lfcSync(); };
+$('lfcProxy').onchange = () => { if (!cur) return; cur.chat.lfcProxyId = $('lfcProxy').value; store.set('chats', chats); lfcSync(); };
 function openLfc() {
   if (!cur) return;
   const g = cur.chat.group, linked = cur.chat.lorebooks || [];
@@ -12617,7 +12625,7 @@ $('lfcGo').onclick = async () => {
   const book = lfcMode === 'upd' ? lorebooks.find(x => x.id === $('lfcBook').value) : null, from = book ? lfcStart() : 0;
   // update: start from the lorebook's own entries so the AI only adds what's new or changed
   const seed = book ? book.entries.filter(e => e.title && e.content).map(e => ({ title: e.title, keys: e.keys || e.title, content: e.content, kind: e.sticky >= 10 ? 'person' : e.sticky ? 'place' : 'thing', on: true, src: e })) : [];
-  const job = lfc = { chat: cur.chat, c: cur.c, p: cur.p, parts: lfcParts(history.slice(from), cur.c, cur.p), entries: seed, book, upTo: history.length, ctl: new AbortController() };
+  const job = lfc = { chat: cur.chat, c: cur.c, p: cur.p, parts: lfcParts(history.slice(from), cur.c, cur.p), entries: seed, book, upTo: history.length, proxy: lfcProxy(cur.chat), ctl: new AbortController() };
   $('lfcSetup').hidden = true; $('lfcRun').hidden = false; $('lfcReview').hidden = true;
   keepAwake(true);
   let err = null;
@@ -12628,7 +12636,7 @@ $('lfcGo').onclick = async () => {
       $('lfcFound').textContent = `${job.entries.length} entr${job.entries.length === 1 ? 'y' : 'ies'} so far`;
       let found = null;
       for (let tries = 0; tries < 2 && !found; tries++) { // a garbled answer gets one more try
-        const reply = await streamChat(lfcAsk(job, k), () => {}, { chat: job.chat, free: true, signal: job.ctl.signal, kind: 'Lorebook' });
+        const reply = await streamChat(lfcAsk(job, k), () => {}, { chat: job.chat, free: true, proxy: job.proxy, signal: job.ctl.signal, kind: 'Lorebook' });
         try { found = lfcParse(reply); } catch (e) { if (tries) throw e; }
       }
       for (const e of found) {
