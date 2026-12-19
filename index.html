@@ -4892,7 +4892,7 @@ function showImage(fig, src) {
 }
 
 function render() {
-  selOff();
+  selOff(null, true); // ends editing's listening, not the text box's
   const sc = $('scroller'), keep = toBottom || nearBottom() ? null : sc.scrollTop;
   toBottom = false; rendering = true;
   try { renderLog(); } finally { rendering = false; }
@@ -10979,12 +10979,12 @@ const editUnshift = () => {
   window.scrollTo(0, 0);
   const a = document.activeElement; if (a && a.id !== 'input') reveal(a);
 };
-// Dragging a selection handle to the top or bottom of the chat scrolls it while editing (iOS only does that
-// for the page, which never scrolls here). It goes by your finger: while a touch has changed the selection,
-// the chat scrolls as long as the finger is near an edge (faster closer to it), until you lift it or move away.
+// Dragging a selection handle to the top or bottom of the chat scrolls it while editing, and in the text box its
+// own text scrolls (iOS only does that for the page, which never scrolls here). It goes by your finger: while a touch
+// has changed the selection, it scrolls as long as the finger is near an edge (faster closer to it), until you lift it or move away.
 const selDrag = { on: false, sel: false, y: 0, raf: 0 };
-const selBox = () => { const t = document.activeElement; return t?.tagName === 'TEXTAREA' && t.closest('.msg.editing') && t.selectionStart !== t.selectionEnd ? t : null; };
-// Everything for editing listens only while an edit box has focus (editStart: focus / blur; render() ends it too)
+const selBox = () => { const t = document.activeElement; return t?.tagName === 'TEXTAREA' && (t.id === 'input' || t.closest('.msg.editing')) && t.selectionStart !== t.selectionEnd ? t : null; };
+// It listens only while an edit box (editStart: focus / blur; render() ends it too) or the text box has focus
 const selH = {
   touchstart: e => { Object.assign(selDrag, { on: true, sel: false, y: e.touches[0]?.clientY || 0 }); },
   touchmove: e => { selDrag.y = e.touches[0]?.clientY || selDrag.y; selGo(); },
@@ -10992,22 +10992,22 @@ const selH = {
   touchcancel: e => { if (!e.touches.length) selDrag.on = false; },
   selectionchange: () => { if (selDrag.on && selBox()) { selDrag.sel = true; selGo(); } },
 };
-var selListening = false; // var: render() can run before this line
-function selOn() {
-  if (selListening) return; selListening = true;
+var selListening = false, selInput = false; // var: render() can run before this line
+function selOn(e, forInput = false) {
+  if (selListening) return; selListening = true; selInput = forInput;
   for (const [ev, f] of Object.entries(selH)) document.addEventListener(ev, f, { passive: true, capture: true });
-  window.addEventListener('scroll', editUnshift, { passive: true });
+  if (!forInput) window.addEventListener('scroll', editUnshift, { passive: true }); // the page guard is for editing only
 }
-function selOff() {
-  if (!selListening) return; selListening = false; Object.assign(selDrag, { on: false, sel: false });
+function selOff(e, keepInput = false) {
+  if (!selListening || (keepInput && selInput)) return; selListening = false; Object.assign(selDrag, { on: false, sel: false });
   for (const [ev, f] of Object.entries(selH)) document.removeEventListener(ev, f, { passive: true, capture: true });
   window.removeEventListener('scroll', editUnshift, { passive: true });
 }
 function selGo() { if (!selDrag.raf && selDrag.on && selDrag.sel) selDrag.raf = requestAnimationFrame(selStep); }
 function selStep() {
   selDrag.raf = 0;
-  if (!selDrag.on || !selDrag.sel || !selBox()) return;
-  const sc = $('scroller'), r = sc.getBoundingClientRect(), zone = 60, y = selDrag.y;
+  const box = selDrag.on && selDrag.sel && selBox(); if (!box) return;
+  const sc = box.id === 'input' ? box : $('scroller'), r = sc.getBoundingClientRect(), zone = Math.min(60, r.height / 3), y = selDrag.y;
   const d = y > r.bottom - zone ? Math.min(14, 2 + (y - r.bottom + zone) / 4) : y < r.top + zone ? -Math.min(14, 2 + (r.top + zone - y) / 4) : 0;
   if (!d) return; // the next finger move starts it again
   const before = sc.scrollTop; sc.scrollTop += d;
@@ -11278,6 +11278,7 @@ input.addEventListener('input', fitInput);
   g.addEventListener('pointercancel', () => { on = false; });
 })();
 input.addEventListener('focus', fitInput);
+input.addEventListener('focus', () => selOn(null, true)); input.addEventListener('blur', () => selOff());
 input.addEventListener('blur', e => setTimeout(() => fitInput(e), 0));
 // ---------- Writing help: long press the send button ----------
 const HELP_DEFAULTS = {
