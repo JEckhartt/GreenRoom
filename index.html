@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <script>
-/* DIAG TEMPORARY: lag diagnostics strip. Remove after diagnosis. */
+/* DIAG TEMPORARY: lag logger for the debug report. Remove after diagnosis. */
 (function () {
   var P = performance, now = function () { return P.now(); };
-  var D = window.__D = { t0: now(), depth: 0, cur: '', fjs: 0, fl: {}, fn: {}, tl: [], frames: 0, longN: 0, worst: 0, worstJs: 0, info: '' };
+  var D = window.__D = { depth: 0, cur: '', fjs: 0, fl: {}, fn: {}, rend: 0, hits: [], chats: {}, chatId: function () { return '-'; } };
   var oRAF = window.requestAnimationFrame.bind(window), oST = window.setTimeout.bind(window), oSI = window.setInterval.bind(window);
   D.oRAF = oRAF; D.oST = oST; D.oSI = oSI;
   function tag(t) {
@@ -15,57 +15,80 @@
     return (t.tagName || t.constructor && t.constructor.name || '?').toLowerCase();
   }
   D.tag = tag;
-  var WATCH = { touchstart: 1, touchend: 1, input: 1, keydown: 1, focusin: 1, focusout: 1, focus: 1, blur: 1, click: 1, beforeinput: 1, visibilitychange: 1, pageshow: 1 };
-  var evRec = new WeakMap();
-  D.hl = []; D.push = function (r) { r.at = now(); var l = r.k === 'frame' ? D.hl : D.tl; l.push(r); if (l.length > 40) l.shift(); D.dirty = 1; };
-  function acc(label, d) {
-    D.fjs += d; D.fl[label] = (D.fl[label] || 0) + d;
-    if (d > 30) D.push({ k: 'slow', label: label, d: d });
-  }
-  function run(fn, self, args, label, ev) {
+  function run(fn, self, args, label) {
     if (D.depth) return fn.apply(self, args);
-    D.depth = 1; var prev = D.cur; D.cur = label; var t = now(), rec = null;
-    if (ev && WATCH[ev.type]) {
-      rec = evRec.get(ev);
-      if (!rec) { rec = { k: 'ev', label: label, wait: ev.timeStamp ? Math.max(0, t - ev.timeStamp) : -1, d: 0 }; evRec.set(ev, rec); D.push(rec); }
-    }
+    D.depth = 1; var prev = D.cur; D.cur = label; var t = now();
     try { return fn.apply(self, args); }
-    finally { var d = now() - t; D.depth = 0; D.cur = prev; acc(label, d); if (rec) rec.d += d; }
+    finally { var d = now() - t; D.depth = 0; D.cur = prev; D.fjs += d; D.fl[label] = (D.fl[label] || 0) + d; }
   }
   D.run = run;
+  // event listeners
   var M = new WeakMap();
   function wrapL(fn) {
     if (typeof fn !== 'function') return fn;
     var w = M.get(fn);
-    if (!w) { w = function (e) { return run(fn, this, arguments, (e && e.type) + ' ' + tag(e && e.currentTarget || this), e); }; M.set(fn, w); }
+    if (!w) { w = function (e) { return run(fn, this, arguments, (e && e.type) + ' ' + tag(e && e.currentTarget || this)); }; M.set(fn, w); }
     return w;
   }
   var oAdd = EventTarget.prototype.addEventListener, oRem = EventTarget.prototype.removeEventListener;
   EventTarget.prototype.addEventListener = function (type, fn, o) { return oAdd.call(this, type, wrapL(fn), o); };
   EventTarget.prototype.removeEventListener = function (type, fn, o) { return oRem.call(this, type, (typeof fn === 'function' && M.get(fn)) || fn, o); };
+  // timers and frames
   function wrapT(fn, kind) {
     if (typeof fn !== 'function') return fn;
     var label = kind + '<-' + (D.cur || 'top');
-    return function () { return run(fn, this, arguments, label, null); };
+    return function () { return run(fn, this, arguments, label); };
   }
-  window.setTimeout = function (fn, ms) { var a = [].slice.call(arguments); a[0] = wrapT(fn, 'timer'); return oST.apply(null, a); };
-  window.setInterval = function (fn, ms) { var a = [].slice.call(arguments); a[0] = wrapT(fn, 'interval'); return oSI.apply(null, a); };
+  window.setTimeout = function (fn) { var a = [].slice.call(arguments); a[0] = wrapT(fn, 'timer'); return oST.apply(null, a); };
+  window.setInterval = function (fn) { var a = [].slice.call(arguments); a[0] = wrapT(fn, 'interval'); return oSI.apply(null, a); };
   window.requestAnimationFrame = function (fn) { return oRAF(wrapT(fn, 'raf')); };
-  // frame watcher: any gap over 50ms between frames is a hitch; js = what app code ran inside it
-  var last = now();
-  function frame(t) {
-    var n = now(), gap = n - last; last = n; D.frames++;
+  // the parts the first strip couldn't see: observers, promise callbacks, database callbacks, on* handlers
+  [['MutationObserver', 'mutobs'], ['ResizeObserver', 'resizeobs'], ['IntersectionObserver', 'interobs']].forEach(function (x) {
+    var O = window[x[0]]; if (!O) return;
+    var W = function (cb, opt) { var label = x[1] + '<-' + (D.cur || 'top'); return new O(function () { return run(cb, this, arguments, label); }, opt); };
+    W.prototype = O.prototype; window[x[0]] = W;
+  });
+  var oThen = Promise.prototype.then;
+  Promise.prototype.then = function (a, b) {
+    var label = 'promise<-' + (D.cur || 'top');
+    return oThen.call(this, typeof a === 'function' ? function () { return run(a, this, arguments, label); } : a,
+      typeof b === 'function' ? function () { return run(b, this, arguments, label); } : b);
+  };
+  if (window.queueMicrotask) { var oQM = window.queueMicrotask.bind(window); window.queueMicrotask = function (fn) { return oQM(wrapT(fn, 'micro')); }; }
+  function wrapProp(proto, prop, kind) {
+    if (!proto) return; var d = Object.getOwnPropertyDescriptor(proto, prop); if (!d || !d.set) return;
+    Object.defineProperty(proto, prop, { configurable: true, enumerable: d.enumerable, get: d.get, set: function (fn) {
+      d.set.call(this, typeof fn === 'function' ? function (e) { return run(fn, this, arguments, kind + ' ' + prop); } : fn);
+    } });
+  }
+  ['onsuccess', 'onerror', 'onupgradeneeded'].forEach(function (p) { wrapProp(window.IDBRequest && IDBRequest.prototype, p, 'idb'); wrapProp(window.IDBOpenDBRequest && IDBOpenDBRequest.prototype, p, 'idb'); });
+  ['oncomplete', 'onerror', 'onabort'].forEach(function (p) { wrapProp(window.IDBTransaction && IDBTransaction.prototype, p, 'idbtx'); });
+  ['onclick', 'oninput', 'onchange', 'onload', 'onerror', 'onpointerdown', 'onpointerup', 'onkeydown', 'onscroll'].forEach(function (p) { wrapProp(HTMLElement.prototype, p, 'on'); });
+  ['onload', 'onerror', 'onloadend'].forEach(function (p) { wrapProp(window.FileReader && FileReader.prototype, p, 'filereader'); wrapProp(window.XMLHttpRequest && XMLHttpRequest.prototype, p, 'xhr'); });
+  // drawing time: from the start of a frame until the next task runs is iOS styling, laying out and drawing that frame
+  var mc = new MessageChannel(), fStart = 0;
+  mc.port1.onmessage = function () { D.rend = now() - fStart; };
+  var last = now(), lastIn = 0;
+  D.mark = function () { lastIn = now(); };
+  function frame() {
+    var n = now(), gap = n - last; last = n;
     if (gap > 50 && !document.hidden) {
-      var top = '', tm = 0; for (var k in D.fl) if (D.fl[k] > tm) { tm = D.fl[k]; top = k; }
-      var fns = []; for (var f in D.fn) if (D.fn[f] >= 1) fns.push(f + ' ' + D.fn[f].toFixed(0));
-      D.longN++; if (gap > D.worst) { D.worst = gap; D.worstJs = D.fjs; }
-      D.push({ k: 'frame', gap: gap, js: D.fjs, top: top ? top + ' ' + tm.toFixed(0) : '', fns: fns.join(', ') });
+      var id = D.chatId(), C = D.chats[id] || (D.chats[id] = { hitches: 0, worst: 0, gap: 0, js: 0, rend: 0, other: 0, tops: {}, fns: {} });
+      var top = '', tm = 0; for (var k in D.fl) { if (D.fl[k] > tm) { tm = D.fl[k]; top = k; } }
+      var other = Math.max(0, gap - 16.7 - D.fjs - D.rend);
+      C.hitches++; C.worst = Math.max(C.worst, gap); C.gap += gap; C.js += D.fjs; C.rend += D.rend; C.other += other;
+      if (top && tm >= 2) C.tops[top] = (C.tops[top] || 0) + tm;
+      for (var f in D.fn) if (D.fn[f] >= 2) C.fns[f] = (C.fns[f] || 0) + D.fn[f];
+      D.hits.push({ chat: id, gap: gap, js: D.fjs, rend: D.rend, other: other, top: top ? top + ' ' + tm.toFixed(0) : '', afterInput: lastIn && n - lastIn < 400 });
+      if (D.hits.length > 60) D.hits.shift();
     }
-    D.fjs = 0; D.fl = {}; D.fn = {};
+    D.fjs = 0; D.fl = {}; D.fn = {}; D.rend = 0;
+    fStart = now(); mc.port2.postMessage(0);
     oRAF(frame);
   }
   oRAF(frame);
   document.addEventListener('visibilitychange', function () { last = now(); });
+  ['keydown', 'input', 'touchstart', 'focusin'].forEach(function (t) { document.addEventListener(t, D.mark, true); });
 })();
 </script>
 <script>
@@ -13981,132 +14004,76 @@ setTimeout(matchNative, 300);
 
 </script>
 <script>
-/* DIAG TEMPORARY: wraps named app functions and draws the strip. Remove after diagnosis. */
+/* DIAG TEMPORARY: names app functions in the lag log and adds it to the debug report. Remove after diagnosis. */
 (function () {
   var D = window.__D; if (!D) return;
-  var now = function () { return performance.now(); };
-  var live = {};
-  function wrapN(name, fn, after) {
+  var now = function () { return performance.now(); }, live = {};
+  D.chatId = function () { try { return cur ? cur.chat.id : '-'; } catch (e) { return '-'; } };
+  function wrapN(name, fn) {
     if (typeof fn !== 'function') return fn;
     return function () {
       if (live[name]) return fn.apply(this, arguments);
       live[name] = 1; var t = now();
-      try { return fn.apply(this, arguments); }
-      finally {
-        var d = now() - t; live[name] = 0; D.fn[name] = (D.fn[name] || 0) + d;
-        if (d > 30 && !D.depth) D.push({ k: 'slow', label: name, d: d });
-        if (after) after(arguments, d);
-      }
+      try { return fn.apply(this, arguments); } finally { live[name] = 0; D.fn[name] = (D.fn[name] || 0) + now() - t; }
     };
   }
-  ['render', 'renderLog', 'scrollDown', 'saveMsgs', 'applyChatBg', 'fitInput', 'reveal', 'renderChats', 'leaveChat', 'msgSet', 'setThink'].forEach(function (n) {
+  ['render', 'renderLog', 'scrollDown', 'saveMsgs', 'applyChatBg', 'applyLook', 'fitInput', 'reveal', 'renderChats', 'leaveChat', 'msgSet', 'setThink', 'setKb', 'renderChatHead', 'syncTools', 'settleScroll', 'syncTrkPin', 'autoName', 'renderGroupBar'].forEach(function (n) {
     if (typeof window[n] === 'function') window[n] = wrapN(n, window[n]);
   });
-  if (typeof window.setKb === 'function') window.setKb = wrapN('setKb', window.setKb, function (a, d) { D.push({ k: 'kb', label: 'setKb(' + Math.round(a[0]) + ')', d: d }); });
-  if (typeof window.openChat === 'function') window.openChat = wrapN('openChat', window.openChat, function (a, d) {
-    D.tl = []; D.hl = []; D.longN = 0; D.worst = 0; D.worstJs = 0; D.t0 = now();
-    D.push({ k: 'kb', label: 'openChat ' + a[0], d: d });
-    D.oST(measure, 1500);
-  });
+  var opens = {};
+  if (typeof window.openChat === 'function') { var oOpen = window.openChat; window.openChat = wrapN('openChat', function (id) { opens[id] = (opens[id] || 0) + 1; return oOpen.apply(this, arguments); }); }
   try { store.set = wrapN('store.set', store.set); store.get = wrapN('store.get', store.get); } catch (e) {}
   try { idb.put = wrapN('idb.put', idb.put); idb.get = wrapN('idb.get', idb.get); } catch (e) {}
 
-  function kb(n) { return (n / 1024).toFixed(0) + 'KB'; }
-  function measure() {
-    var log = document.getElementById('log'), chat = document.getElementById('chat'); if (!log) return;
-    var out = [];
-    var nodes = log.getElementsByTagName('*').length, msgs = log.children.length, txt = (log.textContent || '').length;
-    out.push('log ' + msgs + ' msgs, ' + nodes + ' nodes, ' + kb(txt) + ' text | page ' + document.getElementsByTagName('*').length + ' nodes');
-    var imgs = document.images, shown = 0, big = '', bigPx = 0, px = 0;
-    for (var i = 0; i < imgs.length; i++) { var im = imgs[i]; if (!im.getClientRects().length) continue; shown++; var p = im.naturalWidth * im.naturalHeight; px += p; if (p > bigPx) { bigPx = p; big = im.naturalWidth + 'x' + im.naturalHeight + '@' + D.tag(im.parentNode); } }
-    var bg = chat ? chat.style.getPropertyValue('--chatbg') : '';
-    out.push('imgs drawn ' + shown + '/' + imgs.length + ' (' + (px * 4 / 1048576).toFixed(0) + 'MB decoded) biggest ' + big + ' | bg ' + (bg ? (bg.indexOf('url') >= 0 ? kb(bg.length) : 'black') : 'none'));
-    // what effects are on screen in the chat (expensive to draw)
-    var fx = { ts: 0, bs: 0, flt: 0, bdf: 0, cv: 0 }, all = chat ? chat.getElementsByTagName('*') : [];
-    for (var j = 0; j < all.length && j < 20000; j++) {
-      var cs = getComputedStyle(all[j]); if (cs.display === 'none') continue;
-      if (cs.textShadow !== 'none') fx.ts++; if (cs.boxShadow !== 'none') fx.bs++; if (cs.filter !== 'none') fx.flt++;
-      if ((cs.backdropFilter || cs.webkitBackdropFilter || 'none') !== 'none') fx.bdf++;
-      if (cs.contentVisibility === 'auto') fx.cv++;
-    }
-    out.push('fx text-shadow ' + fx.ts + ', box-shadow ' + fx.bs + ', filter ' + fx.flt + ', backdrop ' + fx.bdf + ', cv:auto ' + fx.cv);
-    // forced restyle and relayout of the chat, timed
-    var t = now(); chat.classList.add('diag-x'); document.body.offsetHeight; var rs = now() - t;
-    chat.classList.remove('diag-x'); document.body.offsetHeight;
-    t = now(); log.style.paddingRight = '1px'; log.offsetHeight; var rl = now() - t;
-    log.style.paddingRight = ''; log.offsetHeight;
-    out.push('restyle ' + rs.toFixed(0) + 'ms, relayout ' + rl.toFixed(0) + 'ms (this measuring causes one hitch)');
-    D.info = out.join('\n'); D.dirty = 1;
+  // what each chat holds: field names and sizes only, no text
+  function size(v) { try { var s = JSON.stringify(v); return s === undefined ? 0 : s.length; } catch (e) { return -1; } }
+  function kb(n) { return n >= 1024 ? (n / 1024).toFixed(0) + 'KB' : n + 'B'; }
+  function val(v) {
+    if (v === null || typeof v === 'boolean' || typeof v === 'number') return String(v);
+    if (typeof v === 'string') return 'str ' + kb(v.length);
+    if (Array.isArray(v)) return 'arr ' + v.length + ' ' + kb(size(v));
+    return 'obj{' + Object.keys(v).map(function (k) { var x = v[k]; return k + ':' + (x === null || typeof x === 'boolean' || typeof x === 'number' ? x : kb(size(x))); }).join(', ') + '}';
   }
-  D.measure = measure;
-
-  var strip, stripTxt, animTxt = '', animAt = 0;
-  // A/B switches: flip one in the heavy chat, type, and see if the hitches go
-  var css = document.createElement('style');
-  css.textContent = 'body.diag-cv #log > .msg:not(.editing):not(.flash) { content-visibility: auto !important; contain-intrinsic-size: auto 300px; }';
-  document.head.appendChild(css);
-  var SW = {
-    'Last 10': function (on) { showEarlier(on ? Math.max(0, history.length - 10) : 0); },
-    'No thinking': function (on) { if (on) document.querySelectorAll('#log details.think').forEach(function (d) { d.remove(); }); else render(); },
-    'Skip off-screen': function (on) { document.body.classList.toggle('diag-cv', on); }
-  }, swOn = {};
-  function flip(name, btn) {
-    swOn[name] = !swOn[name]; SW[name](swOn[name]);
-    btn.style.background = swOn[name] ? '#2a7' : '#333';
-    D.longN = 0; D.worst = 0; D.worstJs = 0; D.hl = [];
-    D.push({ k: 'kb', label: '>> ' + name + (swOn[name] ? ' ON' : ' OFF'), d: 0 });
+  function shape(ch) {
+    var name = '?'; try { name = (chars.find(function (c) { return c.id === ch.charId; }) || {}).name || '?'; } catch (e) {}
+    var out = ['# ' + ch.id + ' (' + name + ')' + (opens[ch.id] ? ' opened ' + opens[ch.id] + 'x' : '')];
+    out.push('  chat: ' + Object.keys(ch).sort().map(function (k) { return k + '=' + val(ch[k]); }).join(' | '));
+    var h = []; try { h = msgGet(ch.id) || []; } catch (e) {}
+    var keys = {}, maxSz = 0, alts = 0, weird = 0;
+    h.forEach(function (m) {
+      if (!m || typeof m !== 'object') { weird++; return; }
+      var s = size(m); if (s > maxSz) maxSz = s;
+      if (Array.isArray(m.alts)) alts += m.alts.length;
+      Object.keys(m).forEach(function (k) { var K = keys[k] || (keys[k] = { n: 0, b: 0 }); K.n++; K.b += size(m[k]); });
+    });
+    out.push('  msgs ' + h.length + ', ' + kb(size(h)) + ', biggest ' + kb(maxSz) + ', alts ' + alts + (weird ? ', NOT OBJECTS ' + weird : ''));
+    out.push('  msg fields: ' + Object.keys(keys).sort().map(function (k) { return k + ' ' + keys[k].n + 'x ' + kb(keys[k].b); }).join(' | '));
+    var dr = ''; try { dr = (typeof drafts !== 'undefined' && drafts && drafts[ch.id]) || ''; } catch (e) {}
+    if (dr) out.push('  draft ' + kb(dr.length));
+    return out.join('\n');
   }
-  function anims() {
-    if (!document.getAnimations) return 'n/a';
-    var a = document.getAnimations().filter(function (x) { return x.playState === 'running'; });
-    return a.length + (a.length ? ': ' + a.slice(0, 5).map(function (x) { return (x.animationName || x.transitionProperty || 'anim') + '@' + D.tag(x.effect && x.effect.target); }).join(' ') : '');
+  D.report = function () {
+    var L = ['== Lag log (per chat, since the app started)'];
+    Object.keys(D.chats).forEach(function (id) {
+      var C = D.chats[id], f = function (o) { return Object.keys(o).sort(function (a, b) { return o[b] - o[a]; }).slice(0, 8).map(function (k) { return k + ' ' + o[k].toFixed(0); }).join(', '); };
+      L.push(id + ': ' + C.hitches + ' hitches, worst ' + C.worst.toFixed(0) + 'ms, total ' + C.gap.toFixed(0) + 'ms = code ' + C.js.toFixed(0) + ' + drawing ' + C.rend.toFixed(0) + ' + other ' + C.other.toFixed(0));
+      L.push('   code by part: ' + f(C.tops)); L.push('   app functions: ' + f(C.fns));
+    });
+    L.push('', '== Last hitches (ms; after input = within 0.4s of a tap or key)');
+    D.hits.forEach(function (x) { L.push(x.chat + ' gap ' + x.gap.toFixed(0) + ' code ' + x.js.toFixed(0) + ' drawing ' + x.rend.toFixed(0) + ' other ' + x.other.toFixed(0) + (x.afterInput ? ' after input' : '') + (x.top ? ' [' + x.top + ']' : '')); });
+    L.push('', '== Open chat now: ' + D.chatId());
+    try { var lg = document.getElementById('log'); L.push('log ' + lg.children.length + ' items, ' + lg.getElementsByTagName('*').length + ' nodes, page ' + document.getElementsByTagName('*').length + ' nodes, body classes: ' + document.body.className + ', #chat classes: ' + document.getElementById('chat').className); } catch (e) {}
+    L.push('', '== Chats (field names and sizes, no text)');
+    try {
+      var list = chats.slice().sort(function (a, b) { return (opens[b.id] || 0) - (opens[a.id] || 0) || (b.updated || 0) - (a.updated || 0); });
+      list.forEach(function (ch) { try { L.push(shape(ch)); } catch (e) { L.push('# ' + ch.id + ' failed: ' + e.message); } });
+    } catch (e) { L.push('failed: ' + e.message); }
+    return L.join('\n');
+  };
+  if (typeof window.debugReport === 'function') {
+    var oRep = window.debugReport;
+    window.debugReport = async function () { var r = await oRep.apply(this, arguments); var x = ''; try { x = D.report(); } catch (e) { x = 'lag log failed: ' + e.message; } return r + '\n\n' + x; };
   }
-  function line(r) {
-    var at = '+' + ((r.at - D.t0) / 1000).toFixed(1) + 's ';
-    if (r.k === 'frame') return at + 'HITCH ' + r.gap.toFixed(0) + 'ms js ' + r.js.toFixed(0) + (r.top ? ' [' + r.top + ']' : '') + (r.fns ? ' {' + r.fns + '}' : '');
-    if (r.k === 'ev') return at + r.label + ' wait ' + (r.wait < 0 ? '?' : r.wait.toFixed(0)) + ' js ' + r.d.toFixed(0);
-    if (r.k === 'slow') return at + 'SLOW ' + r.label + ' ' + r.d.toFixed(0) + 'ms';
-    return at + r.label + ' ' + r.d.toFixed(0) + 'ms';
-  }
-  function draw() {
-    if (!strip) {
-      strip = document.createElement('div');
-      strip.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:2147483647;pointer-events:none;background:rgba(0,0,0,.82);color:#7f7;font:9px/1.25 ui-monospace,Menlo,monospace;white-space:pre-wrap;word-break:break-all;padding:calc(env(safe-area-inset-top) + 2px) 4px 3px;max-height:46vh;overflow:hidden;contain:content;transform:translateZ(0)';
-      stripTxt = document.createElement('div'); strip.appendChild(stripTxt);
-      var row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px;justify-content:flex-end;padding-top:4px';
-      Object.keys(SW).forEach(function (name) {
-        var btn = document.createElement('div'); btn.textContent = name;
-        btn.style.cssText = 'pointer-events:auto;background:#333;color:#fff;font:600 12px -apple-system,sans-serif;padding:7px 10px;border-radius:6px';
-        var touched = false;
-        btn.addEventListener('touchstart', function (e) { e.preventDefault(); touched = true; flip(name, btn); }, { passive: false });
-        btn.addEventListener('click', function () { if (touched) { touched = false; return; } flip(name, btn); });
-        row.appendChild(btn);
-      });
-      strip.appendChild(row);
-      // Hide: the strip goes away, a small tab on the right edge brings it back
-      var tab = document.createElement('div'); tab.textContent = 'dbg';
-      tab.style.cssText = 'position:fixed;right:0;top:42%;z-index:2147483647;background:rgba(0,0,0,.75);color:#7f7;font:600 11px -apple-system,sans-serif;padding:10px 6px;border-radius:8px 0 0 8px';
-      var hideB = document.createElement('div'); hideB.textContent = 'Hide';
-      hideB.style.cssText = 'pointer-events:auto;background:#733;color:#fff;font:600 12px -apple-system,sans-serif;padding:7px 10px;border-radius:6px';
-      row.appendChild(hideB);
-      var show = function (on) { strip.style.display = on ? '' : 'none'; tab.style.display = on ? 'none' : ''; if (on) D.dirty = 1; };
-      [[hideB, false], [tab, true]].forEach(function (x) {
-        var touched = false;
-        x[0].addEventListener('touchstart', function (e) { e.preventDefault(); touched = true; show(x[1]); }, { passive: false });
-        x[0].addEventListener('click', function () { if (touched) { touched = false; return; } show(x[1]); });
-      });
-      document.documentElement.appendChild(tab);
-      document.documentElement.appendChild(strip);
-      show(false);
-    }
-    var t = now();
-    if (t - animAt > 2000) { animAt = t; var a = anims(); if (a !== animTxt) { animTxt = a; D.dirty = 1; } }
-    if (!D.dirty) return; D.dirty = 0;
-    var head = 'hitches ' + D.longN + ', worst ' + D.worst.toFixed(0) + 'ms (js ' + D.worstJs.toFixed(0) + ') | anims ' + animTxt;
-    var evs = D.hl.slice(-6).map(line).join('\n') + '\n──\n' + D.tl.slice(-10).map(line).join('\n');
-    stripTxt.textContent = head + '\n' + (D.info ? D.info + '\n' : '') + '──\n' + evs;
-  }
-  D.oSI(draw, 500);
 })();
 </script>
 </body>
