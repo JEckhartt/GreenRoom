@@ -174,7 +174,9 @@
   .field:has(#input:focus) { border-color: var(--accent-ink); }
   form#composer .field.open { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "g g g" "t t t" "p . s"; align-items: end; }
   #inputGrip { display: none; }
-  form#composer .field.open.has-text #inputGrip { display: block; grid-area: g; justify-self: center; width: 60px; height: 16px; margin-bottom: -6px; cursor: ns-resize; touch-action: none; position: relative; }
+  /* its space is kept while the box is open, so the first letter changes no sizes (iOS would lay out the chat again) */
+  form#composer .field.open.has-text #inputGrip { visibility: visible; }
+  form#composer .field.open #inputGrip { visibility: hidden; display: block; grid-area: g; justify-self: center; width: 60px; height: 16px; margin-bottom: -6px; cursor: ns-resize; touch-action: none; position: relative; }
   #inputGrip::after { content: ''; position: absolute; left: 14px; right: 14px; top: 7px; height: 4px; border-radius: 2px; background: var(--line); }
   form#composer .field.open #input { grid-area: t; width: 100%; max-height: none; min-height: 0; padding: 12px 14px 4px; line-height: 21px; overflow-y: auto; }
   form#composer .field.open #plusBtn { grid-area: p; margin-top: 4px; }
@@ -10969,7 +10971,7 @@ const selBox = () => { const t = document.activeElement; return t?.tagName === '
 // TEMPORARY typing timer: per letter in the chat's text box, how long the app's code takes and how long
 // until the next frame (the letter on screen)
 {
-  const T = { t0: 0, wait: 0, code: 0, frame: 0, max: 0, n: 0, gap: 0, last: 0, raf: 0 };
+  const T = { t0: 0, t1: 0, wait: 0, ins: 0, code: 0, lay: 0, frame: 0, max: 0, n: 0, gap: 0, last: 0, raf: 0, first: '' };
   let strip;
   const show = () => {
     if (!strip) {
@@ -10978,16 +10980,26 @@ const selBox = () => { const t = document.activeElement; return t?.tagName === '
       document.body.append(strip);
     }
     strip.hidden = document.activeElement !== $('input');
-    strip.textContent = `letters ${T.n} | waited ${T.wait.toFixed(0)}ms | code ${T.code.toFixed(1)}ms | on screen ${T.frame.toFixed(0)}ms\nslowest on screen ${T.max.toFixed(0)}ms | longest frame gap ${T.gap.toFixed(0)}ms`;
+    strip.textContent = `letters ${T.n} | waited ${T.wait.toFixed(0)} | insert ${T.ins.toFixed(0)} | code ${T.code.toFixed(0)} | layout ${T.lay.toFixed(0)} | screen ${T.frame.toFixed(0)}\nfirst letter: ${T.first || '-'}\nslowest screen ${T.max.toFixed(0)} | longest frame gap ${T.gap.toFixed(0)} (ms)`;
   };
   document.addEventListener('beforeinput', e => {
     if (e.target.id !== 'input') return;
     T.t0 = performance.now(); T.wait = Math.max(0, T.t0 - e.timeStamp);
   }, true);
+  document.addEventListener('input', e => { // before the text box's own handlers: iOS has put the letter in
+    if (e.target.id !== 'input' || !T.t0) return;
+    T.t1 = performance.now(); T.ins = T.t1 - T.t0;
+  }, true);
   window.addEventListener('input', e => { // after the text box's own handlers
     if (e.target.id !== 'input' || !T.t0) return;
-    const t0 = T.t0; T.code = performance.now() - t0; T.n++;
-    requestAnimationFrame(() => setTimeout(() => { T.frame = performance.now() - t0 + T.wait; T.max = Math.max(T.max, T.frame); show(); }));
+    const t0 = T.t0, t2 = performance.now(); T.code = t2 - (T.t1 || t0); T.n++;
+    document.body.offsetHeight; T.lay = performance.now() - t2; // the layout it caused
+    const first = e.target.value.length === 1;
+    requestAnimationFrame(() => setTimeout(() => {
+      T.frame = performance.now() - t0 + T.wait; T.max = Math.max(T.max, T.frame);
+      if (first) T.first = `insert ${T.ins.toFixed(0)} | code ${T.code.toFixed(0)} | layout ${T.lay.toFixed(0)} | screen ${T.frame.toFixed(0)}`;
+      show();
+    }));
   });
   const tick = now => { // frame gaps while typing
     if (document.activeElement !== $('input')) { T.raf = 0; T.last = 0; show(); return; }
@@ -11268,7 +11280,7 @@ function fitInput(e) {
   input.style.height = 'auto';
   if (!open) return;
   const cs = getComputedStyle(input), lh = parseFloat(cs.lineHeight) || 21, pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-  input.style.height = (inputH ?? Math.max(lh + pad, Math.min(input.scrollHeight, lh * (focused ? 8 : 10) + pad))) + 'px';
+  input.style.height = (inputH ?? Math.max(lh + pad, Math.min(input.value ? input.scrollHeight : 0, lh * (focused ? 8 : 10) + pad))) + 'px'; // empty: one line (the placeholder is 1px taller)
   if (atEnd && (!focused || input.selectionEnd === input.value.length)) input.scrollTop = input.scrollHeight; // where you stopped / the line you're typing; scrolled up yourself: it stays
 }
 input.addEventListener('input', fitInput);
