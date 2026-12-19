@@ -2720,7 +2720,7 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
         <select id="lfcBook" class="pick-sel" style="width:100%"></select></div>
         <div class="line" style="margin-top:12px"><span>Use another proxy</span><input type="checkbox" class="tgl" id="lfcProxyOn"></div>
         <div class="line" id="lfcProxyRow"><span>Proxy</span><select id="lfcProxy" class="pick-sel"></select></div>
-        <div class="hint">The AI reads the whole chat, part by part, and writes an entry for every side character, place, object, event and running joke that matters, each with keywords. The characters in the chat and your persona don't get entries (they have their own cards). You check the entries before anything is saved; the lorebook is then linked to this chat.</div>
+        <div class="hint">The AI reads the whole chat, part by part, and writes an entry for every side character, place, group, lasting object and running joke that matters, each with specific keywords. Only facts that stay true go in; what happened is the memory's job. The characters in the chat and your persona don't get entries (they have their own cards). You check the entries before anything is saved; the lorebook is then linked to this chat.</div>
         <div class="hint" id="lfcSize"></div>
       </div>
       <div class="save-bar"><button class="btn primary" type="button" id="lfcGo">Read the chat</button></div>
@@ -12617,18 +12617,26 @@ $('lfcOpen').onclick = openLfc;
 function lfcAsk(job, k) {
   const names = job.chat.group ? job.chat.group.members.map(id => chars.find(x => x.id === id)).filter(Boolean).map(cn) : [cn(job.c)];
   const known = job.entries.length ? job.entries.map(e => `- ${e.title} [${e.keys}]: ${e.content}`).join('\n') : '(none yet)';
-  const sys = BP('lorebooks.lorebook-from-a-chat.1')`You build a lorebook (world info) for a roleplay chat between ${names.join(', ')} and ${userName(job.p)}. A lorebook entry is sent to the AI only when one of its keywords appears in the chat, so it must hold the facts needed to write about that thing correctly.
+  const sys = BP('lorebooks.lorebook-from-a-chat.1')`You build a lorebook (world info) for a roleplay chat between ${names.join(', ')} and ${userName(job.p)}. A lorebook entry is sent to the AI only when one of its keywords comes up in the chat, so it holds lasting reference facts about that thing. The story itself (what happened, in what order) is kept elsewhere, in the chat's memory; don't repeat it here.
 
-Make entries for: side characters (anyone other than ${names.join(', ')} and ${userName(job.p)}), places, important objects, groups, events that are referred to later, and running jokes or nicknames. Do not make entries for ${names.join(', ')} or ${userName(job.p)} themselves (they have their own cards); facts about them belong inside the entries they relate to. Skip anything trivial that never matters again.
+Make entries for: side characters (anyone other than ${names.join(', ')} and ${userName(job.p)}), places, groups and organisations, and objects that matter beyond one scene. Also named things the story keeps coming back to: nicknames, running jokes, rules, rituals. Do not make entries for ${names.join(', ')} or ${userName(job.p)} themselves (they have their own cards). Skip anything that only matters in one scene.
+
+Test for every fact: would it still be true and useful 50 messages from now? Keep it if yes. Leave out:
+- scene events and what happened when (that's memory)
+- clothes, moods, positions and other passing states
+- anything that's only true for this one scene
 
 Each entry:
 - "title": the name of the person, place or thing.
-- "keys": 2 to 6 keywords that would appear in a message when it comes up: names, nicknames, short forms.
-- "content": 2 to 5 sentences of facts, in the present tense, as things stand at the end of this part: who or what it is, key details (looks, personality, what happened), its relation to ${names.join(', ')} and ${userName(job.p)}, and its current status. Facts only, no story-telling.
-
+- "keys": 2 to 5 keywords that are specific to this entry and would only come up when it's being talked about: names, nicknames, titles, distinctive terms (e.g. "Kuroda", "Kuroda-san", "superintendent"; "Higashi", "Higashi site"). Never use:
+  - the names of ${names.join(', ')} or ${userName(job.p)} (they're in every message, so the entry would always be sent)
+  - everyday words that come up all the time anyway: "boss", "work", "site", "door", "room", "food", "beer", "night"
+  - words describing a mood or action ("angry", "sweat", "kiss")
+  A short phrase is fine when the single word is too common ("pump shed", not "shed"). Matching ignores capitals and only finds whole words.
+- "content": 1 to 4 sentences of facts, in the present tense: what or who it is, how it looks or behaves, its role, and how it relates to ${names.join(', ')} and ${userName(job.p)}. A change goes in only when it lasts (someone moved, got fired, a secret is now known). Facts only, no story-telling.
 - "kind": "person", "place" or "thing".
 
-Answer with a JSON array only, no other text: [{"title": "...", "kind": "person", "keys": ["...", "..."], "content": "..."}]. Include only entries that are new or that this part changes; for a changed entry use exactly the same title and give the full updated content. If this part adds nothing, answer [].`;
+Answer with a JSON array only, no other text: [{"title": "...", "kind": "person", "keys": ["...", "..."], "content": "..."}]. Include only entries that are new or that this part changes in a lasting way; for a changed entry use exactly the same title and give the full updated content. If this part adds nothing lasting, answer [].`;
   const user = BP('lorebooks.lorebook-from-a-chat.2')`Entries so far:\n${known}\n\nPart ${k + 1} of ${job.parts.length} of the chat:\n\n${job.parts[k]}`;
   return [{ role: 'system', content: sys }, { role: 'user', content: user }];
 }
