@@ -1195,12 +1195,17 @@
   html #sheet .opt + .opt, html #sheet .pdesc + .opt, html #sheet h2 { border-color: var(--menu-edge); }
   html #sheet .opt:active { background: var(--menu-press); }
   #msgMenu .sep { height: 7px; flex: none; background: rgba(0,0,0,.35); }
+  /* editing: the same font and size as in the chat; the box stops at the visible screen and scrolls inside,
+     so dragging a selection to its edge scrolls the text (iOS won't scroll the chat behind it) */
+  .msg.editing textarea { max-height: max(120px, calc(100vh - var(--kb) - 240px)); overflow-x: hidden; overflow-y: auto; }
   .msg.me.editing { width: 85%; padding: 8px; }
-  .msg.me.editing textarea { display: block; width: 100%; min-height: 60px; resize: none; overflow: hidden; border: 0; outline: none; background: none; color: var(--ink);
-    font-family: var(--me-font); font-size: 16px; line-height: var(--u-lh); padding: 4px 6px; -webkit-user-select: text; user-select: text; }
+  .msg.me.editing textarea { display: block; width: 100%; min-height: 60px; resize: none; border: 0; outline: none; background: none; color: var(--ink);
+    font-family: var(--me-font); font-size: var(--u-fs); font-weight: var(--u-fw); line-height: var(--u-lh); letter-spacing: var(--u-ls); font-style: var(--u-fst); padding: 4px 6px; -webkit-user-select: text; user-select: text; }
   .msg.ai.editing { width: 85%; padding: 8px; }
-  .msg.ai.editing textarea { display: block; width: 100%; min-height: 70px; resize: none; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; outline: none; background: var(--card, transparent); color: var(--ink);
-    font: inherit; font-size: 16px; padding: 8px 10px; -webkit-user-select: text; user-select: text; }
+  .msg.ai.editing textarea, .msg.narr.editing textarea { display: block; width: 100%; min-height: 70px; resize: none; border: 1px solid var(--line); border-radius: 10px; outline: none; background: var(--card, transparent); color: var(--ink);
+    font-family: var(--ai-font); font-size: var(--fs); font-weight: var(--fw); line-height: var(--lh); letter-spacing: var(--ls); font-style: var(--fst); padding: 8px 10px; -webkit-user-select: text; user-select: text; }
+  .msg.narr.editing { padding: 8px 0; text-align: left; }
+  .msg.narr.editing textarea { font: inherit; font-family: var(--ai-font); font-style: italic; } /* the narration line's own size */
   .edit-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
   .edit-acts .btn { padding: 7px 14px; font-size: 14px; }
   .edit-acts .btn.primary { background: var(--accent); color: var(--on-accent); border: 0; }
@@ -5758,7 +5763,7 @@ function editReply(el, i) {
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = 'Cancel';
   const save = document.createElement('button'); save.type = 'button'; save.className = 'btn primary'; save.textContent = 'Save';
   acts.append(cancel, save); el.append(t, acts);
-  const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+  const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + t.offsetHeight - t.clientHeight + 'px'; }; // + the border
   t.addEventListener('input', fit); fit(); t.focus();
   cancel.onclick = () => render();
   save.onclick = () => {
@@ -5830,7 +5835,7 @@ function editMessage(el, i) {
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = 'Cancel';
   const send = document.createElement('button'); send.type = 'button'; send.className = 'btn primary'; send.textContent = 'Send';
   acts.append(cancel, send); el.append(t, acts);
-  const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
+  const fit = () => { t.style.height = 'auto'; t.style.height = t.scrollHeight + t.offsetHeight - t.clientHeight + 'px'; }; // + the border
   t.addEventListener('input', fit); fit();
   t.focus(); t.setSelectionRange(t.value.length, t.value.length);
   cancel.onclick = () => render();
