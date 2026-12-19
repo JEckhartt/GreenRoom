@@ -14136,13 +14136,19 @@ setTimeout(matchNative, 300);
       var bad = chats.find(function (c) { return c.id.indexOf('mxtf9m') === 0; });
       var good = chats.find(function (c) { return c.id.indexOf('mxp2qa') === 0; });
       var small = chats.find(function (c) { return c.id.indexOf('mxunaak') === 0 && cnt(c) > 0; }) || chats.find(function (c) { var n = cnt(c); return n >= 2 && n <= 20 && msgGet(c.id).some(function (m) { return m.role === 'user'; }); });
-      var plan = [['small chat', small], ['good older Raito chat', good], ['bad Raito chat', bad]];
-      var total = 3 + CONDS.length + 1, k = 0;
+      var plan = [['small chat', small]];
+      // the biggest other chats, and a few mid-sized ones, for comparison
+      var others = chats.filter(function (c) { return c !== bad && c !== good && c !== small && !c.group; }).map(function (c) { return [c, cnt(c)]; }).sort(function (x, y) { return y[1] - x[1]; });
+      others.slice(0, 4).forEach(function (x) { plan.push(['big chat', x[0]]); });
+      others.slice(4).filter(function (x) { return x[1] >= 60 && x[1] <= 200; }).slice(0, 3).forEach(function (x) { plan.push(['mid chat', x[0]]); });
+      plan.push(['good older Raito chat', good], ['bad Raito chat', bad]);
+      var total = plan.length + CONDS.length + 1, k = 0;
       for (var i = 0; i < plan.length; i++) {
         var p = plan[i]; if (!p[1]) { out.push(p[0] + ': not found'); k++; continue; }
         say('Lag test ' + (++k) + '/' + total + ': ' + p[0] + ' (don\u2019t touch)');
         openChat(p[1].id); await W(2800);
-        await measure(p[0] + ' ' + p[1].id + ', ' + cnt(p[1]) + ' messages', out);
+        var who = '?'; try { who = (chars.find(function (c) { return c.id === p[1].charId; }) || {}).name || '?'; } catch (e) {}
+        await measure(p[0] + ' ' + p[1].id + ' (' + who + '), ' + cnt(p[1]) + ' messages', out);
       }
       if (bad && cur && cur.chat.id === bad.id) {
         for (var j = 0; j < CONDS.length; j++) {
