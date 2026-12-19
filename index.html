@@ -2975,7 +2975,7 @@ const BUILTIN_PROMPTS = [
     ["Character", "The character block in the system prompt", [["chat-replies.character.1", "`--- Character: ${cn(c)}"], ["chat-replies.character.2", "`\\n\\nPersonality:\\n${f(c.personality)}"], ["chat-replies.character.3", "`\\n\\nScenario:\\n${f(c.scenario)}"]]],
     ["Persona", "Your persona in the system prompt", [["chat-replies.persona", "`--- User: ${p.name} ---\\nYou are talking"]]],
     ["World info", "Lorebook entries that triggered", [["chat-replies.world-info", "`--- World info"]]],
-    ["Memory", "The chat's Memory", [["chat-replies.memory", "`--- Memory (things"]]],
+    ["Memory", "The chat's Memory", [["chat-replies.memory", "`--- Memory (a summary"]]],
     ["Example dialogue", "The character's example dialogue", [["chat-replies.example-dialogue", "`--- Example dialogue"]]],
     ["Reply length", "When a maximum reply length is set: in the system prompt (a layout block) and on your last message (Length note switch above)", [["chat-replies.reply-length.1", "`--- Reply length"], ["chat-replies.reply-length.2", "`\\n\\n[Length: keep"]]],
     ["Forbidden words", "When forbidden words are set", [["chat-replies.forbidden-words", "`--- Forbidden words"]]],
@@ -4159,7 +4159,7 @@ function blockTexts(c, p, memory, lore, chat = cur?.chat) {
   T.persona = !p ? '' : g ? BP('chat-replies.persona-group')`--- User: ${p.name} ---\n${p.name} (the user) is in this chat with you and the others.${f(p.personality) ? BP('chat-replies.persona-group/3')`\n\n${f(p.personality)}` : ''}`
     : BP('chat-replies.persona')`--- User: ${p.name} ---\nYou are talking with ${p.name}.${f(p.personality) ? BP('chat-replies.persona/3')`\n\n${f(p.personality)}` : ''}`;
   T.lore = lore ? BP('chat-replies.world-info')`--- World info (facts about this story; use when relevant) ---\n${lore}` : '';
-  T.memory = f(memory) ? BP('chat-replies.memory')`--- Memory (things to remember in this chat) ---\n${f(memory)}` : '';
+  T.memory = f(memory) ? BP('chat-replies.memory')`--- Memory (a summary of the story so far, possibly a while behind; the chat messages are the newest, and where they differ they win) ---\n${f(memory)}` : '';
   const maxT = gen(chat).maxTokens;
   T.length = maxT ? BP('chat-replies.reply-length.1')`--- Reply length (strict) ---\nEvery reply must stay under ${Math.max(15, Math.round(maxT * 0.6))} words. This is a hard limit, also for long scenes: write less, not faster. Always finish your last sentence.` : '';
   T.examples = f(c.examples) ? BP('chat-replies.example-dialogue')`--- Example dialogue (style reference only, not part of the conversation) ---\n${f(c.examples)}` : '';
