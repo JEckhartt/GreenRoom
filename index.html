@@ -976,6 +976,10 @@
   #profile #profSecs .fold > summary.sub { margin: 0; padding: 14px 2px 13px; font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
   #profile #profSecs .fold[open] { padding-bottom: 16px; }
   #profile #profSecs .prof-body { padding: 0 2px; }
+  #profile #profSecs summary.sub .tok { margin-left: 6px; letter-spacing: .04em; text-transform: none; font-weight: 400; color: var(--ink-soft); }
+  #profile .prof-tok { text-align: center; margin: 0 0 30px; font-size: 13px; line-height: 1.55; color: var(--ink-soft); }
+  #profile .prof-tok b { display: block; color: var(--ink); font-size: 14px; font-weight: 600; }
+  #profile .prof-tok span { white-space: nowrap; }
   .save-bar .btn.primary { width: 100%; padding: 14px; border: 0; background: var(--accent); color: var(--on-accent); font-size: 16px; font-weight: 600; }
 
   /* ---------- Chat head ---------- */
@@ -2073,6 +2077,7 @@
     <div class="prof-as" id="profAs"></div>
     <button type="button" class="sb-read" id="profChat">Chat</button>
     <div id="profSecs"></div>
+    <div class="prof-tok" id="profTok"></div>
     <div class="actions" hidden>
       <button class="btn" type="button" id="profEdit">Edit</button>
       <button class="btn" type="button" id="profExport">Export card</button>
@@ -6679,11 +6684,23 @@ function renderProfile() {
   const secs = [['Description', c.description], ['Personality', c.personality], ['Scenario', c.scenario],
     ['First message' + (gs.length > 1 && !c.aiFirst ? 's' : ''), first], ['Example dialogue', c.examples]];
   const folds = { Description: true }; // standard view each time: description open, the rest folded
+  // Token counts: what this card adds to every request (the description is only shown to you; the first message goes once)
+  const T = v => tokCount(String(v || '').trim()), n = x => x.toLocaleString();
+  const parts = [['Personality', c.personality], ['Scenario', c.scenario], ['Examples', c.examples], ['System prompt', c.sysPrompt], ['Note', c.note], ['Post-history', c.postHistory]]
+    .filter(([, v]) => String(v || '').trim()).map(([a, v]) => [a, T(v)]);
+  const total = parts.reduce((x, [, k]) => x + k, 0), gt = c.aiFirst ? [] : gs.filter(g => g?.trim()).map(T);
+  const tokOf = { Personality: parts.find(x => x[0] === 'Personality'), Scenario: parts.find(x => x[0] === 'Scenario'), 'Example dialogue': parts.find(x => x[0] === 'Examples') };
+  for (const k in tokOf) tokOf[k] = tokOf[k] ? `· ${n(tokOf[k][1])} tok` : '';
+  $('profTok').innerHTML = !parts.length && !gt.length ? '' : `<b>≈ ${n(total)} tokens with every reply</b>`
+    + (parts.length ? `<div>${parts.map(([a, k]) => `<span>${a} ${n(k)}</span>`).join(' · ')}</div>` : '')
+    + (gt.length ? `<div>First message${gt.length > 1 ? 's' : ''} ${gt.length > 1 ? `${n(Math.min(...gt))}–${n(Math.max(...gt))}` : n(gt[0])} (once, at the start)</div>` : '');
+  if (!tokSync) loadTokenizer().then(() => { if (tokSync && profileId === c.id) renderProfile(); }).catch(() => {});
   $('profSecs').replaceChildren(...secs.filter(([, v]) => v?.trim()).map(([t, v]) => {
     const d = document.createElement('details'); d.className = 'card fold';
     const key = t.replace(/s$/, '');
     d.open = folds[key] ?? false;
     const sm = document.createElement('summary'); sm.className = 'sub'; sm.textContent = t;
+    if (tokOf[t]) { const k = document.createElement('span'); k.className = 'tok'; k.textContent = tokOf[t]; sm.append(k); }
     const b = document.createElement('div'); b.className = 'prof-body'; t === 'Description' ? renderDesc(b, v) : rich(b, v);
     d.append(sm, b);
     return d;
