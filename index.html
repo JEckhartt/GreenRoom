@@ -5256,8 +5256,10 @@ async function streamChat(messages, onText, opts = {}) {
 // opts: { onThink(text, done), free: true = no max length (summaries, generators), kind: what it is, for the log }
 async function streamChatRaw(messages, onText, opts = {}) {
   const a = opts.proxy ? clean(opts.proxy) : api(opts.chat ?? cur?.chat), g = gen(opts.chat ?? cur?.chat); // opts.proxy: another proxy (memory)
-  const rec = opts._rec || {}; rec.model = a.model || '';
-  const body = { model: a.model, messages, stream: true };
+  // Priority goes for speed: a :floor (cheapest first) on the model name is left out while it's on
+  const model = a.tier === 'priority' && isOpenRouter(a.url) ? (a.model || '').replace(/:floor$/i, '') : a.model;
+  const rec = opts._rec || {}; rec.model = model || '';
+  const body = { model, messages, stream: true };
   if (g.temperature !== undefined) body.temperature = g.temperature; // Model default: none sent
   const route = routeBody(a); if (route) body.provider = route;
   if (a.tier && isOpenRouter(a.url)) body.service_tier = a.tier; // OpenRouter's service tier: flex (cheaper, lower priority) or priority
@@ -9365,7 +9367,7 @@ function providerPicker(body, pr) {
       b.onclick = () => { if (v) pr.tier = v; else delete pr.tier; saveCfg(); drawTier(); draw(); showPrice(); }; tseg.append(b);
     }
     thint.textContent = pr.tier === 'flex' ? 'Flex: cheaper, but lower priority. It never falls back to anything pricier, so when Flex is busy you get an error; try again. Not every model has it (then it runs as normal).'
-      : pr.tier === 'priority' ? 'Priority: goes first, costs more. Where a model has no priority tier it runs as normal.'
+      : pr.tier === 'priority' ? 'Priority: goes first, costs more. Where a model has no priority tier it runs as normal. A :floor on the model name is left out while Priority is on.'
       : 'The normal tier. Flex (cheaper, slower) and Priority (faster, pricier) are there for models that offer them.';
   };
   drawTier();
