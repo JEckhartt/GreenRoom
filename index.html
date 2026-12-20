@@ -5145,9 +5145,13 @@ function proxyFor(kind, chat = cur?.chat) {
 const clean = pr => ({ url: (pr.url || '').trim(), key: (pr.key || '').trim(), model: (pr.model || '').trim(), route: pr.route, tier: pr.tier || '' });
 // OpenRouter: which providers a proxy may use. "use" = only these, in this order; "never" = skip these
 const isOpenRouter = url => /openrouter\.ai/i.test(url || '');
+// a provider choice belongs to one service tier: Use / Never picked under Flex only count when the proxy asks for Flex
+const epTier = t => t === 'flex' ? 'flex' : t === 'priority' || t === 'fast' ? 'priority' : 'default';
+const tierOf = x => x.tier || (/\/flex$/.test(x.tag || '') ? 'flex' : /\/(priority|fast)$/.test(x.tag || '') ? 'priority' : 'default');
 function routeBody(a) {
   const r = a.route; if (!r || !isOpenRouter(a.url)) return null;
-  const use = (r.use || []).map(x => x.tag), never = (r.never || []).map(x => x.tag);
+  const T = a.tier || 'default', mine = x => tierOf(x) === T;
+  const use = (r.use || []).filter(mine).map(x => x.tag), never = (r.never || []).filter(mine).map(x => x.tag);
   if (!use.length && !never.length) return null;
   return { ...(use.length ? { order: use, allow_fallbacks: !!r.fallback } : {}), ...(never.length ? { ignore: never } : {}) };
 }
@@ -9332,7 +9336,7 @@ async function providersFor(pr) {
     return pr ? { in: +pr.prompt || 0, out: +pr.completion || 0, img: +pr.image_output || undefined } : null;
   };
   // quant: how compressed each provider's copy of the model is (fp8, fp4…); one provider can serve several
-  const list = eps.map(e => ({ name: e.provider_name || e.name, tag: String(e.provider_tag || e.provider_slug || e.tag || '').split('/')[0] || provTag(e.provider_name || e.name || ''), price: priceOf(e.pricing), quant: String(e.quantization || '').trim().toLowerCase(), ctx: +e.context_length || 0, out: +e.max_completion_tokens || 0, params: Array.isArray(e.supported_parameters) ? e.supported_parameters : null })).filter(x => x.name)
+  const list = eps.map(e => ({ name: e.provider_name || e.name, tier: epTier(e.service_tier), tag: (raw => epTier(e.service_tier) === 'default' ? raw.split('/')[0] : raw)(String(e.provider_tag || e.provider_slug || e.tag || '')) || provTag(e.provider_name || e.name || ''), price: priceOf(e.pricing), quant: String(e.quantization || '').trim().toLowerCase(), ctx: +e.context_length || 0, out: +e.max_completion_tokens || 0, params: Array.isArray(e.supported_parameters) ? e.supported_parameters : null })).filter(x => x.name)
     .filter((x, i, a) => { const f = a.findIndex(y => y.tag === x.tag); if (f < i && x.quant && !a[f].quant.split('/').includes(x.quant)) a[f].quant = a[f].quant ? a[f].quant + '/' + x.quant : x.quant; if (f < i) { a[f].ctx = Math.max(a[f].ctx, x.ctx); a[f].out = Math.max(a[f].out, x.out); if (a[f].params && x.params) a[f].params = [...new Set([...a[f].params, ...x.params])]; } return f === i; });
   return (provCache[m] = list);
 }
@@ -9358,7 +9362,7 @@ function providerPicker(body, pr) {
     tseg.innerHTML = '';
     for (const [v, t] of [['', 'Default'], ['flex', 'Flex'], ['priority', 'Priority']]) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.classList.toggle('on', (pr.tier || '') === v);
-      b.onclick = () => { if (v) pr.tier = v; else delete pr.tier; saveCfg(); drawTier(); }; tseg.append(b);
+      b.onclick = () => { if (v) pr.tier = v; else delete pr.tier; saveCfg(); drawTier(); draw(); showPrice(); }; tseg.append(b);
     }
     thint.textContent = pr.tier === 'flex' ? 'Flex: cheaper, but lower priority. It never falls back to anything pricier, so when Flex is busy you get an error; try again. Not every model has it (then it runs as normal).'
       : pr.tier === 'priority' ? 'Priority: goes first, costs more. Where a model has no priority tier it runs as normal.'
@@ -9370,8 +9374,9 @@ function providerPicker(body, pr) {
   const money = v => v == null || isNaN(v) ? '' : '$' + (v < 0.01 && v > 0 ? v.toPrecision(2) : v.toFixed(2));
   const span = (vals) => { const v = vals.filter(x => x != null && !isNaN(x)); if (!v.length) return ''; const lo = Math.min(...v), hi = Math.max(...v); return lo === hi ? money(lo) : `${money(lo)}–${money(hi)}`; };
   const showPrice = () => {
-    const r = pr.route, use = r?.use?.length ? known.filter(x => r.use.some(y => y.tag === x.tag)) : known.filter(x => !r?.never?.some(y => y.tag === x.tag));
-    const ps = (use.length ? use : known).map(x => x.price).filter(Boolean), M = v => v == null ? null : v * 1e6;
+    const T = pr.tier || 'default', kt = known.filter(x => tierOf(x) === T).length ? known.filter(x => tierOf(x) === T) : known;
+    const r = pr.route, use = r?.use?.length ? kt.filter(x => r.use.some(y => y.tag === x.tag)) : kt.filter(x => !r?.never?.some(y => y.tag === x.tag));
+    const ps = (use.length ? use : kt).map(x => x.price).filter(Boolean), M = v => v == null ? null : v * 1e6;
     if (!ps.length) { priceLine.textContent = ''; return; }
     const inn = span(ps.map(x => M(x.in))), out = span(ps.map(x => M(x.out ?? x.img)));
     priceLine.textContent = [inn && `In ${inn}`, out && `Out ${out}`].filter(Boolean).join(' · ') + (inn || out ? ' per million tokens' : '');
@@ -9381,16 +9386,18 @@ function providerPicker(body, pr) {
   const R = () => pr.route || (pr.route = { use: [], never: [], fallback: false });
   const save = () => { if (pr.route && !pr.route.use.length && !pr.route.never.length) delete pr.route; saveCfg(); draw(); showPrice(); };
   const draw = () => {
-    const r = pr.route || { use: [], never: [], fallback: false }, g = gen();
+    const r0 = pr.route || { use: [], never: [], fallback: false }, g = gen(), T = pr.tier || 'default', mine = x => tierOf(x) === T;
+    // only the providers in the chosen service tier (Flex: the ones that offer Flex); the others stay under Default
+    const r = { ...r0, use: r0.use.filter(mine), never: r0.never.filter(mine) };
     // alphabetical, so a provider stays where it is when tapped (the order to try them in shows as 1., 2.…)
-    const all = [...r.use, ...r.never, ...known].filter((x, i, a) => a.findIndex(y => y.tag === x.tag) === i).sort((a, b) => a.name.localeCompare(b.name));
+    const all = [...r.use, ...r.never, ...known.filter(mine)].filter((x, i, a) => a.findIndex(y => y.tag === x.tag) === i).sort((a, b) => a.name.localeCompare(b.name));
     chips.innerHTML = '';
     for (const x of all) {
       const u = r.use.findIndex(y => y.tag === x.tag), n = r.never.some(y => y.tag === x.tag);
       const b = document.createElement('button'); b.type = 'button';
       // saved choices carry no quant or limits: they come from OpenRouter's list
       const kx = known.find(y => y.tag === x.tag), q = kx?.quant;
-      b.textContent = (u >= 0 && r.use.length > 1 ? `${u + 1}. ` : '') + x.name + (provTag(x.name) !== x.tag ? ` (${x.tag})` : '') + (q ? ` · ${q}` : '');
+      b.textContent = (u >= 0 && r.use.length > 1 ? `${u + 1}. ` : '') + x.name + (provTag(x.name) !== x.tag.split('/')[0] ? ` (${x.tag.split('/')[0]})` : '') + (q ? ` · ${q}` : '');
       // how much it takes in (context) and the longest reply it writes, e.g. "203k context · 131k reply"
       const kn = n => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`;
       const sub = [kx?.ctx && `${kn(kx.ctx)} context`, kx?.out && `${kn(kx.out)} reply`].filter(Boolean).join(' · ');
@@ -9402,7 +9409,7 @@ function providerPicker(body, pr) {
       b.onclick = () => {
         const rr = R();
         const sv = { name: x.name, tag: x.tag }; // the choice is saved without its price
-        if (u >= 0) { rr.use.splice(u, 1); rr.never.push(sv); }
+        if (u >= 0) { rr.use.splice(rr.use.findIndex(y => y.tag === x.tag), 1); rr.never.push(sv); }
         else if (n) rr.never = rr.never.filter(y => y.tag !== x.tag);
         else rr.use.push(sv);
         save();
@@ -9411,7 +9418,8 @@ function providerPicker(body, pr) {
     }
     fbT.checked = !!r.fallback; fb.hidden = !r.use.length;
     const names = a => a.map(x => x.name).join(', ');
-    state.textContent = (r.use.length ? `Only ${names(r.use)}${r.use.length > 1 ? ', in that order' : ''}${r.fallback ? ', then any other' : ''}.` : 'Any provider.')
+    const none = T !== 'default' && known.length && !known.some(mine);
+    state.textContent = none ? `This model has no ${T === 'flex' ? 'Flex' : 'Priority'} providers, so it runs as Default.` : (r.use.length ? `Only ${names(r.use)}${r.use.length > 1 ? ', in that order' : ''}${r.fallback ? ', then any other' : ''}.` : 'Any provider.')
       + (r.never.length ? ` Never ${names(r.never)}.` : '') + ' Tap a provider: Use → Never → back to normal.';
   };
   fbT.onchange = () => { R().fallback = fbT.checked; save(); };
