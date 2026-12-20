@@ -3955,6 +3955,7 @@ function syncChatCost() {
 }
 let lastUsage = null; // tokens and cost of the last chat request (OpenRouter reports the cost)
 let lastProvider = ''; // who served the last chat request (OpenRouter names the provider in each chunk)
+let lastTier = ''; // which service tier served it (OpenRouter: flex, priority…)
 let lastImageCost = null; // cost of the last picture
 // Logs (Settings → App → Logs): the last 500 requests, newest first, kept on this phone
 let reqLog = store.get('reqlog', []);
@@ -5264,7 +5265,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
   const route = routeBody(a); if (route) body.provider = route;
   if (a.tier && isOpenRouter(a.url)) body.service_tier = a.tier; // OpenRouter's service tier: flex (cheaper, lower priority) or priority
   if (isOpenRouter(a.url)) body.usage = { include: true }; // OpenRouter: what this request cost
-  lastUsage = null; lastProvider = '';
+  lastUsage = null; lastProvider = ''; lastTier = '';
   // The AI is asked to stay well under the max length; the hard limit gets room on top so a reply
   // that runs a little long ends naturally instead of being chopped off mid-sentence
   const replyCap = !opts.free && g.maxTokens ? Math.round(g.maxTokens * 1.5) + 50 : 0;
@@ -5356,7 +5357,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
         if (j.error) throw new Error(errorText(j));
         if (j.usage) { lastUsage = { in: j.usage.prompt_tokens || 0, out: j.usage.completion_tokens || 0, cost: j.usage.cost }; rec.usage = j.usage; }
         if (j.provider) lastProvider = rec.prov = String(j.provider);
-        const tier = j.service_tier || j.usage?.service_tier; if (tier) rec.tier = String(tier); // which tier served it (OpenRouter)
+        const tier = j.service_tier || j.usage?.service_tier; if (tier) lastTier = rec.tier = String(tier); // which tier served it (OpenRouter)
         if (j.choices?.[0]?.finish_reason) finish = j.choices[0].finish_reason;
         if (finish === 'length') cutOff = true;
         // the provider's own filter stopped it (Gemini: SAFETY, PROHIBITED_CONTENT…; others: content_filter)
@@ -5473,13 +5474,14 @@ async function aiTurn(s, hist, messages, bubble, into) {
   let msg = { role: 'assistant', content: applyRules(visible(reply, true).replace(/^\s+/, ''), s.chat, 'ai', 'both'), t: Date.now() };
   if (lastUsage) { msg.usage = lastUsage; sent.usage = lastUsage; }
   if (lastProvider) { msg.provider = lastProvider; sent.provider = lastProvider; }
+  if (lastTier) { msg.tier = lastTier; sent.tier = lastTier; }
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
   if (sent.model) { msg.model = sent.model; msg.proxyName = sent.proxy; } // kept on the reply, so each version says which model wrote it
   if (via) msg.via = via;
   if (vnote) msg.note = vnote;
   if (lastThink.text) { msg.thinking = lastThink.text; msg.thinkSecs = lastThink.secs; }
   setText(bubble, msg.content);
-  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, t: msg.t, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...(vnote ? { note: vnote } : {}), ...(msg.usage ? { usage: msg.usage } : {}), ...(msg.provider ? { provider: msg.provider } : {}), ...(msg.model ? { model: msg.model, proxyName: msg.proxyName } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
+  if (into) { ensureAlts(into); into.alts.push({ content: msg.content, t: msg.t, thinking: msg.thinking, thinkSecs: msg.thinkSecs, ...(via ? { via } : {}), ...(vnote ? { note: vnote } : {}), ...(msg.usage ? { usage: msg.usage } : {}), ...(msg.provider ? { provider: msg.provider } : {}), ...(msg.tier ? { tier: msg.tier } : {}), ...(msg.model ? { model: msg.model, proxyName: msg.proxyName } : {}) }); selectAlt(into, into.alts.length - 1); msg = into.alts[into.sel]; }
   else hist.push(msg);
   logSent(msg, sent);
   saveMsgs(s.chat, hist);
@@ -5900,11 +5902,11 @@ async function resendFrom(i, text) {
 }
 
 // ---------- Alternative replies: ‹ › under every reply of the character ----------
-function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.t ? { t: m.t } : {}), ...(m.via ? { via: m.via } : {}), ...(m.provider ? { provider: m.provider } : {}), ...(m.model ? { model: m.model, proxyName: m.proxyName } : {}), ...(m.note ? { note: m.note } : {}), ...(m.trk ? { trk: m.trk } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
+function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.t ? { t: m.t } : {}), ...(m.via ? { via: m.via } : {}), ...(m.provider ? { provider: m.provider } : {}), ...(m.tier ? { tier: m.tier } : {}), ...(m.model ? { model: m.model, proxyName: m.proxyName } : {}), ...(m.note ? { note: m.note } : {}), ...(m.trk ? { trk: m.trk } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
 function selectAlt(m, k) {
   m.sel = k; const a = m.alts[k];
   m.content = a.content; if (a.t) m.t = a.t; // old versions without a time keep the message's
-  for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via', 'provider', 'model', 'proxyName', 'note', 'trk']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
+  for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via', 'provider', 'tier', 'model', 'proxyName', 'note', 'trk']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
 }
 const imagesOf = m => [m.img, ...(m.alts || []).map(a => a.img)].filter((x, i, arr) => x && arr.indexOf(x) === i);
 function addAltNav(bubble, m, i) {
@@ -12792,7 +12794,8 @@ async function openSent(i) {
     + (real ? `<div>The proxy counted ${real.toLocaleString()} prompt tokens · the estimate was ${cx.tokens === real ? 'exact' : `${Math.abs(Math.round((cx.tokens - real) / real * 100))}% ${cx.tokens > real ? 'high' : 'low'}`}</div>` : '');
   const info1 = document.createElement('div'); info1.className = 'card sent-info'; info1.style.padding = '12px 16px';
   const prov = info.provider || target.provider; // kept on the reply, so a rebuilt one still shows who served it
-  info1.innerHTML = `<div><b>${escHtml(info.proxy)}</b> · ${escHtml(info.model || (rebuilt && m.role === 'assistant' ? 'model not recorded (this reply is older than the fix that keeps it)' : 'model not set'))}${prov ? ` via ${escHtml(prov)}` : ''}</div><div>Prompt: ${escHtml(info.prompt)}</div>`
+  const tier = info.tier || target.tier; // Flex or Priority, as in Logs (Default isn't shown)
+  info1.innerHTML = `<div><b>${escHtml(info.proxy)}</b> · ${escHtml(info.model || (rebuilt && m.role === 'assistant' ? 'model not recorded (this reply is older than the fix that keeps it)' : 'model not set'))}${prov ? ` via ${escHtml(prov)}` : ''}${tier && tier !== 'default' ? ` · ${escHtml(tier)}` : ''}</div><div>Prompt: ${escHtml(info.prompt)}</div>`
     + `<div>${info.messages.length} messages · ${all.length.toLocaleString()} characters${cx ? '' : ` · ${lib ? '' : '~'}${tok(all).toLocaleString()} tokens`}</div>` + ctxRows
     // what this reply cost (OpenRouter reports it), and its picture
     + (() => { const U = target.usage || info.usage, c = U?.cost, ic = target.imgCost;
