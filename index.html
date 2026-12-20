@@ -3961,6 +3961,7 @@ function syncChatCost() {
 let lastUsage = null; // tokens and cost of the last chat request (OpenRouter reports the cost)
 let lastProvider = ''; // who served the last chat request (OpenRouter names the provider in each chunk)
 let lastTier = ''; // which service tier served it (OpenRouter: flex, priority…)
+let lastReq = null; // the model name and prefill the last chat request really went with (What was sent)
 let lastImageCost = null; // cost of the last picture
 // Logs (Settings → App → Logs): the last 500 requests, newest first, kept on this phone
 let reqLog = store.get('reqlog', []);
@@ -4505,23 +4506,25 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
   const assemble = from => {
     const msgs = base.slice(from).map(x => ({ ...x, content: Array.isArray(x.content) ? [...x.content] : x.content }));
     // Author's note: added to the user message closest to its depth (1 = the latest)
-    let note = authorNote;
+    let note = authorNote; const noteInfo = [];
     if (note) {
       const depth = chat.authorDepth || 1;
       for (let i = msgs.length - depth; i >= 0; i--) {
         if (msgs[i]?.role !== 'user') continue;
         const add = `\n\n[Author's note: ${note}]`, m = msgs[i];
         m.content = Array.isArray(m.content) ? m.content.map(x => x.type === 'text' ? { ...x, text: x.text + add } : x) : m.content + add;
+        noteInfo.push({ name: "Author's note", where: `in the chat, ${depth} back (on your message)` });
         note = ''; break;
       }
     }
     const system = { role: 'system', content: systemText(note) };
+    if (note) noteInfo.push({ name: "Author's note", where: 'system prompt' });
     // Character's note: close to the end of the chat, on your message at that depth (or the nearest one above it)
     if (charNote && msgs.length) {
       let k = Math.max(0, msgs.length - (c.noteDepth ?? 4));
       while (k > 0 && msgs[k].role !== 'user') k--;
       const x = msgs[k];
-      if (x && x.role === 'user') { if (Array.isArray(x.content)) x.content = [...x.content, { type: 'text', text: '\n\n' + charNote }]; else x.content = (x.content || '') + '\n\n' + charNote; }
+      if (x && x.role === 'user') { if (Array.isArray(x.content)) x.content = [...x.content, { type: 'text', text: '\n\n' + charNote }]; else x.content = (x.content || '') + '\n\n' + charNote; noteInfo.push({ name: `${cn(c)}'s note`, where: `in the chat, ${msgs.length - k} back (on your message)` }); }
     }
     // Group chat: every message carries its speaker's name, and the last instruction says who writes now
     if (chat?.group) {
@@ -4555,6 +4558,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
       else msgs.splice(Math.min(at, msgs.length), 0, { role, content: t });
       info.push({ name, where: `in the chat, ${b.depth || 1} back (${role})` });
     }
+    info.push(...noteInfo);
     const all = [system, ...head, ...msgs, ...(opts.extra || []).map(x => ({ ...x }))];
     // a one-time note (new version with a note, or Steer the next reply): the very last thing before the reply
     if (steer) {
@@ -5295,6 +5299,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
   // assistant prefill: only for a character's reply; the reply shown and kept starts with it
   const prefill = opts.reply && !opts.free && g.prefill.trim() ? fill(g.prefill, cur?.c || { name: '' }, cur?.p) : '';
   if (prefill && messages.at(-1)?.role !== 'assistant') body.messages = [...messages, { role: 'assistant', content: prefill }];
+  lastReq = { model, prefill: body.messages !== messages ? prefill : '' };
   const send = () => pfetch(a, endpoint(a.url), { method: 'POST', headers: authHeaders(a.key), signal: opts.signal ?? (opts.chat ? undefined : abortCtl?.signal), body: JSON.stringify(body) });
   let res = await send();
   // Some models (OpenAI's newer ones) want max_completion_tokens instead of max_tokens
@@ -5360,7 +5365,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
       try {
         const j = JSON.parse(data);
         if (j.error) throw new Error(errorText(j));
-        if (j.usage) { lastUsage = { in: j.usage.prompt_tokens || 0, out: j.usage.completion_tokens || 0, cost: j.usage.cost }; rec.usage = j.usage; }
+        if (j.usage) { lastUsage = { in: j.usage.prompt_tokens || 0, out: j.usage.completion_tokens || 0, cost: j.usage.cost, ca: j.usage.prompt_tokens_details?.cached_tokens || 0, th: j.usage.completion_tokens_details?.reasoning_tokens || 0 }; rec.usage = j.usage; }
         if (j.provider) lastProvider = rec.prov = String(j.provider);
         const tier = j.service_tier || j.usage?.service_tier; if (tier) lastTier = rec.tier = String(tier); // which tier served it (OpenRouter)
         if (j.choices?.[0]?.finish_reason) finish = j.choices[0].finish_reason;
@@ -5449,7 +5454,7 @@ function logSent(target, info) { sentLog.set(target, info); while (sentLog.size 
 async function aiTurn(s, hist, messages, bubble, into) {
   const here = () => cur?.chat.id === s.chat.id;
   const pr = proxyFor('chat', s.chat);
-  const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptNameFor(s.chat), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo, vec: lastVecInfo, ctx: lastCtxInfo };
+  const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptLabel(s.chat, s.c), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo, vec: lastVecInfo, ctx: lastCtxInfo };
   const via = turnOverride ? [pr.name || 'Proxy', promptNameFor(s.chat), ...('layoutId' in turnOverride ? [layoutFor(s.chat)?.name || 'Standard'] : [])].join(' · ') : '';
   const vnote = turnSteer?.label && turnSteer.chat === s.chat ? turnSteer.text.trim() : '';
   clearErrs(); startFollow();
@@ -5480,6 +5485,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   if (lastUsage) { msg.usage = lastUsage; sent.usage = lastUsage; }
   if (lastProvider) { msg.provider = lastProvider; sent.provider = lastProvider; }
   if (lastTier) { msg.tier = lastTier; sent.tier = lastTier; }
+  if (lastReq) { if (lastReq.model) sent.model = lastReq.model; if (lastReq.prefill) sent.prefill = lastReq.prefill; }
   if (s.chat.group) { msg.char = s.c.id; msg.content = stripName(msg.content, s.c); }
   if (sent.model) { msg.model = sent.model; msg.proxyName = sent.proxy; } // kept on the reply, so each version says which model wrote it
   if (via) msg.via = via;
@@ -8999,6 +9005,12 @@ function gsum(g) {
 const promptLib = () => cfg.prompts || (cfg.prompts = []);
 const globalPromptText = () => promptLib().find(x => x.id === cfg.promptSel)?.text ?? '';
 // the name of the system prompt a chat uses (or the one used for this one version)
+// What was sent: the prompt as it really went, the card's own system prompt replacing the chosen one ({{original}} keeps it inside)
+function promptLabel(chat, c) {
+  const name = promptNameFor(chat), sp = c?.sysPrompt?.trim(), none = name === 'no system prompt';
+  if (!sp) return name;
+  return /\{\{\s*original\s*\}\}/i.test(sp) ? `${cn(c)}'s card${none ? '' : `, with ${name} inside`}` : `${cn(c)}'s card${none ? '' : ` (replaces ${name})`}`;
+}
 function promptNameFor(chat) {
   const id = turnOverride && 'promptSel' in turnOverride && chat === turnOverride.chat ? turnOverride.promptSel : chat && 'prompt' in chat ? chat.promptSel : cfg.promptSel;
   return promptLib().find(x => x.id === id)?.name || 'no system prompt';
@@ -12795,7 +12807,7 @@ async function openSent(i) {
   let info = sentLog.get(target), rebuilt = false;
   if (!info) {
     const c = speakerChar(m, cur.c);
-    try { info = { messages: await buildMessages(c, cur.p, history.slice(0, i), cur.chat.memory, cur.chat, { vec: false }), proxy: target.proxyName || (m.role === 'assistant' && !target.model ? 'Proxy not recorded' : proxyFor('chat', cur.chat).name || 'Proxy'), model: target.model || (m.role === 'assistant' ? '' : api(cur.chat).model), prompt: promptNameFor(cur.chat) }; info.lore = lastLoreHits; info.layout = lastLayoutInfo; info.ctx = lastCtxInfo; rebuilt = true; }
+    try { info = { messages: await buildMessages(c, cur.p, history.slice(0, i), cur.chat.memory, cur.chat, { vec: false }), proxy: target.proxyName || (m.role === 'assistant' && !target.model ? 'Proxy not recorded' : proxyFor('chat', cur.chat).name || 'Proxy'), model: target.model || (m.role === 'assistant' ? '' : api(cur.chat).model), prompt: promptLabel(cur.chat, c) }; if (m.role === 'assistant' && gen(cur.chat).prefill?.trim()) info.prefill = fill(gen(cur.chat).prefill, c, cur.p); info.lore = lastLoreHits; info.layout = lastLayoutInfo; info.ctx = lastCtxInfo; rebuilt = true; }
     catch (e) { return toast('Could not rebuild it: ' + e.message); }
   }
   const box = $('sentBox'); box.innerHTML = '';
@@ -12813,11 +12825,12 @@ async function openSent(i) {
   const prov = info.provider || target.provider; // kept on the reply, so a rebuilt one still shows who served it
   const tier = info.tier || target.tier; // Flex or Priority, as in Logs (Default isn't shown)
   info1.innerHTML = `<div><b>${escHtml(info.proxy)}</b> · ${escHtml(info.model || (rebuilt && m.role === 'assistant' ? 'model not recorded (this reply is older than the fix that keeps it)' : 'model not set'))}${prov ? ` via ${escHtml(prov)}` : ''}${tier && tier !== 'default' ? ` · ${escHtml(tier)}` : ''}</div><div>Prompt: ${escHtml(info.prompt)}</div>`
-    + `<div>${info.messages.length} messages · ${all.length.toLocaleString()} characters${cx ? '' : ` · ${lib ? '' : '~'}${tok(all).toLocaleString()} tokens`}</div>` + ctxRows
+    + `<div>${info.messages.length + (info.prefill ? 1 : 0)} messages · ${all.length.toLocaleString()} characters${cx ? '' : ` · ${lib ? '' : '~'}${tok(all).toLocaleString()} tokens`}</div>` + ctxRows
     // what this reply cost (OpenRouter reports it), and its picture
     + (() => { const U = target.usage || info.usage, c = U?.cost, ic = target.imgCost;
-        if (c == null && ic == null) return U?.out ? `<div>Reply: ${U.out.toLocaleString()} tokens written · no cost reported by this proxy</div>` : '';
-        return `<div><b>Cost of this reply: ${c != null ? usd(c) : '–'}</b>${U?.in ? ` <span style="color:var(--ink-soft)">· ${U.in.toLocaleString()} in · ${(U.out || 0).toLocaleString()} out</span>` : ''}</div>`
+        const inT = U?.in ? `${U.in.toLocaleString()} in${U.ca ? ` (${U.ca.toLocaleString()} cached)` : ''}` : '', outT = `${(U?.out || 0).toLocaleString()} out${U?.th ? ` (${U.th.toLocaleString()} thinking)` : ''}`;
+        if (c == null && ic == null) return U?.out ? `<div>Reply: ${inT ? inT + ' · ' : ''}${outT} · no cost reported by this proxy</div>` : '';
+        return `<div><b>Cost of this reply: ${c != null ? usd(c) : '–'}</b>${U?.in ? ` <span style="color:var(--ink-soft)">· ${inT} · ${outT}</span>` : ''}</div>`
           + (ic != null ? `<div>Its picture: ${usd(ic)}${c != null ? ` · together ${usd(c + ic)}` : ''}</div>` : ''); })()
 
     + `<div class="hint" style="margin-top:6px">${rebuilt ? 'Rebuilt from the chat as it is now: this reply was written before the app was last opened, so the exact request is gone. Settings changed since then show here as they are now; vector storage recalls are left out.' : `Exactly as sent at ${new Date(info.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</div>`;
@@ -12885,7 +12898,13 @@ async function openSent(i) {
     const pre = document.createElement('pre'); pre.textContent = t;
     d.append(sm, pre); box.append(d);
   });
-  sentText = info.messages.map((x, k) => `### ${who(x, k).toUpperCase()}\n${textOf(x)}`).join('\n\n');
+  if (info.prefill) {
+    const d = document.createElement('details'); d.className = 'card sent-msg'; d.style.padding = '0 16px'; d.open = true;
+    const sm = document.createElement('summary'); sm.innerHTML = `<span>Prefill (the reply starts with this)</span><small>${info.prefill.length.toLocaleString()} chars · ${tok(info.prefill).toLocaleString()} tok</small>`;
+    const pre = document.createElement('pre'); pre.textContent = info.prefill;
+    d.append(sm, pre); box.append(d);
+  }
+  sentText = info.messages.map((x, k) => `### ${who(x, k).toUpperCase()}\n${textOf(x)}`).join('\n\n') + (info.prefill ? `\n\n### PREFILL (THE REPLY STARTS WITH THIS)\n${info.prefill}` : '');
   $('sentView').querySelector('.page-body').scrollTop = 0;
   openView('sentView');
 }
