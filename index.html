@@ -4353,7 +4353,8 @@ function stPresetToGreenRoom(j, name) {
 }
 // ---------- GreenRoom's own preset file: a layout ----------
 async function exportLayout(l, chat) {
-  const out = { greenroom: 'layout', version: 1, name: l.name || 'Layout', blocks: OWN_BLOCKS(l.blocks || []) };
+  // from Chat settings: the file has that chat's own block switches, as the chat sends them
+  const out = { greenroom: 'layout', version: 1, name: l.name || 'Layout', blocks: OWN_BLOCKS(l.blocks || []).map(b => chat ? { ...b, on: blockIsOn(b, chat, l) } : b) };
   const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
   try { await shareFile(`${(l.name || 'layout').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'layout'}.json`, blob); }
   catch (e) { if (!(isAbort(e) || /cancel/i.test(e?.message || ''))) toast('Export failed: ' + e.message); }
