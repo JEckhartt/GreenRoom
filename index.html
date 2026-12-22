@@ -4157,7 +4157,7 @@ function promptMode(chat) {
 // the layout a request really uses: Standard in General prompt mode
 const activeLayout = chat => promptMode(chat) === 'layout' ? layoutFor(chat) : null;
 // one line for what it's set to: "General prompt · Personal" or "Layout · Lean"
-const modeLabel = chat => promptMode(chat) === 'layout' ? `Layout · ${layoutFor(chat)?.name || 'Standard'}` : `General prompt · ${promptNameFor(chat)}`;
+const modeLabel = chat => promptMode(chat) === 'layout' ? `Layout · ${layoutFor(chat)?.name || 'System'}` : `General prompt · ${promptNameFor(chat)}`;
 function blockIsOn(b, chat, L) {
   const o = chat && L ? chat.blockOn?.[L.id] : null;
   return o && b.id in o ? o[b.id] : b.on !== false;
@@ -4213,14 +4213,14 @@ function renderLayoutBox(box, scope) {
     { label: 'Duplicate', onClick: () => { const n = { ...JSON.parse(JSON.stringify(l)), id: uid(), name: `${l.name} copy` }; list.push(n); save(); pick(n.id); } },
     { label: 'Rename', onClick: () => { const t = prompt('Name', l.name); if (t?.trim()) { l.name = t.trim(); save(); rerender(); } } },
     { label: 'Export', onClick: () => exportLayout(l, chat) },
-    { label: 'Delete', onClick: () => { if (!confirm(`Delete "${l.name}"? Chats that use it go back to Standard.`)) return; list.splice(list.indexOf(l), 1); if (cfg.layoutId === l.id) cfg.layoutId = ''; for (const ch of chats) { if (ch.layoutId === l.id) ch.layoutId = 'builtin'; if (ch.layoutIdStash === l.id) ch.layoutIdStash = 'builtin'; if (ch.blockOn) delete ch.blockOn[l.id]; } save(); rerender(); } },
+    { label: 'Delete', onClick: () => { if (!confirm(`Delete "${l.name}"? Chats that use it go back to System.`)) return; list.splice(list.indexOf(l), 1); if (cfg.layoutId === l.id) cfg.layoutId = ''; for (const ch of chats) { if (ch.layoutId === l.id) ch.layoutId = 'builtin'; if (ch.layoutIdStash === l.id) ch.layoutIdStash = 'builtin'; if (ch.blockOn) delete ch.blockOn[l.id]; } save(); rerender(); } },
   ]);
   // the chip that's on is the layout in use (a chat that never picked one uses Settings')
-  chip('Standard', !L, () => pick(chat ? 'builtin' : ''));
+  chip('System', !L, () => pick(chat ? 'builtin' : ''));
   for (const l of list) chip(l.name || 'Layout', L === l, () => pick(l.id), () => { navigator.vibrate?.(12); menu(l); });
   chip('+ New', false, () => { const n = { id: uid(), name: `Layout ${list.length + 1}`, blocks: OWN_BLOCKS(L?.blocks || DEFAULT_BLOCKS()) }; list.push(n); save(); pick(n.id); });
   box.append(chips); syncModes();
-  const blocks = L?.blocks || DEFAULT_BLOCKS(), fixed = !L;
+  const blocks = L ? L.blocks : DEFAULT_BLOCKS().filter(b => b.key !== 'general'), fixed = !L; // the general prompt belongs to General prompt mode, not to a layout
   const where = b => b.key === 'chat' ? 'the messages' : `${b.role || 'system'} · ${b.place === 'depth' ? `in the chat, ${b.depth || 1} back` : blocks.indexOf(b) < blocks.findIndex(x => x.key === 'chat') ? 'before the chat' : 'after the chat'}`;
   const listBox = document.createElement('div'); listBox.style.marginTop = '8px';
   // blocks that have nothing to send because their feature is off (in this chat, or in Settings for the global layout)
@@ -4303,7 +4303,7 @@ function renderLayoutBox(box, scope) {
     box.append(add);
   }
   const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '10px';
-  h.textContent = (fixed ? 'Standard is the app\'s own layout and can\'t be changed: tap + New for an editable copy. ' : '')
+  h.textContent = (fixed ? 'System is the app\'s own layout and can\'t be changed: tap + New for an editable copy. ' : '')
     + 'System blocks above Chat form the system prompt; other roles there become messages before the chat. Blocks below Chat come after it (system text is added to your last message). "Inside the chat" puts a block that many messages from the end. The card reminder, author\'s note and character\'s note keep their own places.'
     + (chat ? ' Switching a block on or off here only changes this chat; the blocks themselves (text, order, place) are shared with Settings and other chats.' : ' Long press a layout to duplicate, rename or delete it. A block switched on or off here changes every chat, except chats that switched it themselves.');
   box.append(h);
@@ -4610,7 +4610,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
     } catch (e) { lastVecInfo = { state: 'error', error: e.message }; if (!isAbort(e)) { dbg('error', 'Vector storage: ' + e.message); toast('Vector storage failed: ' + e.message); } }
   }
   const { list, info } = assemble(from), tokens = total(list);
-  lastLayoutInfo = { layout: L?.name || 'Standard', blocks: info };
+  lastLayoutInfo = { layout: L?.name || 'System', blocks: info };
   lastCtxInfo = { tokens, exact: !!tokSync, limit, budget, dropped: from, kept: base.length - from, over: !!budget && tokens > budget };
   return list;
 }
@@ -5471,7 +5471,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
   const here = () => cur?.chat.id === s.chat.id;
   const pr = proxyFor('chat', s.chat);
   const sent = { messages, proxy: pr.name || 'Proxy', model: api(s.chat).model, prompt: promptLabel(s.chat, s.c), at: Date.now(), lore: lastLoreHits, layout: lastLayoutInfo, vec: lastVecInfo, ctx: lastCtxInfo };
-  const via = turnOverride ? [pr.name || 'Proxy', promptMode(s.chat) === 'layout' ? layoutFor(s.chat)?.name || 'Standard' : promptNameFor(s.chat)].join(' · ') : '';
+  const via = turnOverride ? [pr.name || 'Proxy', promptMode(s.chat) === 'layout' ? layoutFor(s.chat)?.name || 'System' : promptNameFor(s.chat)].join(' · ') : '';
   const vnote = turnSteer?.label && turnSteer.chat === s.chat ? turnSteer.text.trim() : '';
   clearErrs(); startFollow();
   // How new messages appear: Slide up = you watch it being written; Appear / Fade in = written out of sight
@@ -12934,7 +12934,7 @@ function versionWith(i, bubble) {
     const chat = cur.chat, name = list.find(x => x.id === proxyId)?.name || 'Unnamed';
     const curPrompt = chat && 'prompt' in chat ? chat.promptSel : cfg.promptSel, curLayout = layoutFor(chat)?.id ?? null;
     const prompts = [['=', promptNameFor(chat)], ...promptLib().filter(x => x.id !== curPrompt).map(x => [x.id, x.name || 'Unnamed prompt'])];
-    const layouts = [['=', layoutFor(chat)?.name || 'Standard'], ...(curLayout ? [[null, 'Standard']] : []), ...layoutList().filter(l => l.id !== curLayout).map(l => [l.id, l.name || 'Layout'])];
+    const layouts = [['=', layoutFor(chat)?.name || 'System'], ...(curLayout ? [[null, 'System']] : []), ...layoutList().filter(l => l.id !== curLayout).map(l => [l.id, l.name || 'Layout'])];
     const pick = { prompt: '=', layout: '=' };
     showSheet('', [], true); // a bottom sheet, like the persona picker
     const head = document.createElement('div'); head.className = 'dp-head';
