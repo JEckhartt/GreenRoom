@@ -7359,7 +7359,7 @@ $('edDelete').onclick = () => { if (edit.kind === 'persona' && deleteItems('pers
 
 $('edImport').onclick = () => showSheet('Import', [
   { label: 'Character card (file)', onClick: () => $('edCardFile').click() },
-  { label: 'From Chub link', onClick: () => importChubLink() },
+  { label: 'From a link', onClick: () => importLinkPrompt() },
 ]);
 
 // Generate description: a short intro for the character list, from what is filled in
@@ -7505,11 +7505,28 @@ async function importChub(link) {
     await importCardInto(new File([blob], `${path.split('/').pop()}.png`, { type: 'image/png' }));
   } catch (e) { toast('Could not import from Chub: ' + (e.message || e)); }
 }
-async function importChubLink() {
+// Any other link: a direct link to a .json or .png card (Catbox, GitHub…), downloaded through the app (no browser limits)
+async function importLink(link) {
+  const t = String(link || '').trim();
+  if (chubPath(t)) return importChub(t);
+  if (!/^https?:\/\/\S+$/i.test(t)) return toast('Paste a Chub link, or a link to a .json or .png character card.');
+  toast('Downloading…');
+  try {
+    let res;
+    try { res = await (NS ? nativeFetch(t) : fetch(t)); } catch { throw new Error("the link didn't open. Some internet providers block Catbox: try another network, or download the file and import it"); }
+    if (!res.ok) throw new Error(`the site answered ${res.status}`);
+    const blob = await res.blob();
+    const head = new TextDecoder().decode(await blob.slice(0, 200).arrayBuffer()).trimStart();
+    if (/^<(!doctype|html|head|body)/i.test(head)) throw new Error('that link opens a web page, not a card. Use the direct link to the .json or .png file');
+    const name = decodeURIComponent(t.split(/[?#]/)[0].split('/').pop() || 'card');
+    await importCardInto(new File([blob], name, { type: blob.type }));
+  } catch (e) { toast('Could not import from that link: ' + (e.message || e)); }
+}
+async function importLinkPrompt() {
   let clip = '';
-  try { clip = await navigator.clipboard.readText(); } catch {}
-  const link = prompt('Paste a Chub character link', chubPath(clip) ? clip : '');
-  if (link) importChub(link);
+  try { clip = (await navigator.clipboard.readText()).trim(); } catch {}
+  const link = prompt('Paste a Chub link, or a link to a .json or .png character card', chubPath(clip) || /^https?:\/\/\S+$/i.test(clip) ? clip : '');
+  if (link) importLink(link);
 }
 $('edCardFile').onchange = () => {
   const f = $('edCardFile').files[0]; $('edCardFile').value = '';
