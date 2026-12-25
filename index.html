@@ -13419,7 +13419,9 @@ async function parseEpub(buf) {
   // the cover picture
   let cover = null;
   const cv = items.get(tagsOf(opf, 'meta').find(m => m.getAttribute('name') === 'cover')?.getAttribute('content')) || [...items.values()].find(x => /\bcover-image\b/.test(x.props));
-  if (cv && /^image\//.test(cv.type)) { const b = await z.read(cv.href).catch(() => null); if (b) cover = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.readAsDataURL(new Blob([b], { type: cv.type })); }); }
+  // only a known picture type: the type is the book's own text and ends up inside the picture's address
+  const cvType = (cv?.type || '').trim().toLowerCase().replace('image/jpg', 'image/jpeg');
+  if (cv && /^image\/(png|jpeg|gif|webp)$/.test(cvType)) { const b = await z.read(cv.href).catch(() => null); if (b) cover = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.readAsDataURL(new Blob([b], { type: cvType })); }); }
   // chapter names from the table of contents: file → (anchor → name)
   const toc = new Map(), mark = (base, href, label) => { label = (label || '').replace(/\s+/g, ' ').trim(); if (!label || !href) return; const f = zipPath(base, href), a = String(href).split('#')[1] || ''; if (!toc.has(f)) toc.set(f, new Map()); if (!toc.get(f).has(a)) toc.get(f).set(a, label); };
   const nav = [...items.values()].find(x => /\bnav\b/.test(x.props));
@@ -13546,7 +13548,7 @@ async function bkLayout() {
     for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (line && bkCtx.measureText(t).width > W) { out.push(line); line = w; } else line = t; }
     if (line) out.push(line); return out;
   };
-  let html = rd.cover ? `<div class="rd-cover"><img src="${rd.cover}" alt=""></div>` : '';
+  let html = rd.cover ? `<div class="rd-cover"><img src="${escHtml(rd.cover)}" alt=""></div>` : ''; // (escaped: books imported before the type check)
   html += `<div class="rd-tp"><h1>${escHtml(b.title || 'Book')}</h1>${b.author ? `<div>${escHtml(b.author)}</div>` : ''}</div>`;
   const lines = [];
   body.chapters.forEach((c, ci) => {
