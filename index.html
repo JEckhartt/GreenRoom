@@ -12303,6 +12303,8 @@ async function writeStory(id) {
   const msgs = storyMessages(s);
   const body = (await idb.get('story_' + id).catch(() => null)) || { chapters: [], summary: '' };
   const job = storyJob = { id, stop: false, ctl: new AbortController() };
+  // a stopped request still returns what it had written: after Stop (or Delete) nothing of it is saved as finished
+  const stopped = () => { if (job.stop || job.ctl.signal.aborted || !stories.includes(meta)) throw new DOMException('Stopped', 'AbortError'); };
   meta.status = 'writing'; delete meta.error; delete meta.autoResume; saveStories(); renderStories();
   Object.assign(storyLive, { id, step: 'write', part: meta.done, parts: meta.parts.length, chars: 0, partStart: Date.now(), times: storyLive.id === id ? storyLive.times : [] });
   keepAwake(true); // the screen stays on while writing (iOS pauses the app when it locks)
@@ -12343,6 +12345,7 @@ SUMMARY: ten to fifteen sentences about everything that has happened in the stor
         { role: 'system', content: BPS('stories.novelist', 'You are a skilled novelist. You turn roleplay chats into polished, immersive fiction, faithful to what happened.') },
         { role: 'user', content: ask },
       ], r => { storyLive.chars = r.length; liveUpdate(); }, opts);
+      stopped();
       storyLive.times.push(Date.now() - storyLive.partStart);
       let text = out.trim(), title = '';
       const sm = text.match(/\n\s*\**SUMMARY\**\s*:\s*([\s\S]*)$/i);
@@ -12359,16 +12362,18 @@ SUMMARY: ten to fifteen sentences about everything that has happened in the stor
     if (!meta.title) {
       meta.status = 'naming'; storyLive.step = 'naming'; renderStories();
       const t = await streamChat([{ role: 'user', content: BP('stories.title')`Give this novel a title. The story:\n${body.summary}\n\nThe main characters are ${cc} and ${uu}. Reply with the title only, no quotes.` }], () => {}, opts);
+      stopped();
       meta.title = t.replace(/["“”*#]/g, '').split('\n')[0].trim().slice(0, 90) || `${cc}`;
     }
     if (meta.describe && !meta.description) {
       meta.status = 'describing'; storyLive.step = 'describing'; saveStories(); renderStories();
-      try { meta.description = await storyBlurb(meta, body, opts); } catch (e) { if (isAbort(e)) throw e; toast('The description failed: ' + e.message); }
+      try { const d = await storyBlurb(meta, body, opts); stopped(); meta.description = d; } catch (e) { if (isAbort(e)) throw e; toast('The description failed: ' + e.message); }
     }
     if (meta.cover && !(await idb.get('cover_' + id).catch(() => null))) {
       meta.status = 'cover'; storyLive.step = 'cover'; saveStories(); renderStories();
       try { await makeStoryCover(meta, s, body); } catch (e) { if (isAbort(e)) throw e; meta.coverError = e.message; toast('The cover failed: ' + e.message); }
     }
+    stopped(); // Stop during the cover (the picture request can't be stopped) still pauses before "ready"
     meta.status = 'done'; saveStories(); renderStories();
     toast(`"${meta.title}" is ready`);
     if (meta.formats.length) setTimeout(() => publishStory(meta, meta.formats), 300);
