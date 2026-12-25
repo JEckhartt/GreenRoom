@@ -10750,9 +10750,13 @@ async function debugReport() {
   let imgs = 0; try { imgs = (await idb.keys()).filter(k => !String(k).startsWith('m.')).length; } catch {}
   const kb = n => (n / 1024).toFixed(0) + ' KB', mb = n => (n / 1048576).toFixed(1) + ' MB';
   const sizes = chats.map(ch => { const m = msgGet(ch.id); return { ch, n: m.length, bytes: JSON.stringify(m).length, img: m.filter(x => x.img).length }; }).sort((a, b) => b.bytes - a.bytes);
-  const safe = JSON.parse(JSON.stringify(cfg));
-  for (const l of ['proxies', 'imgProxies']) for (const p of safe[l] || []) { if (p.key) p.key = '(hidden)'; }
-  for (const k of ['systemPrompt', 'forbidden', 'summaryPrompt', 'enhancePrompt', 'writePrompt']) if (typeof safe[k] === 'string') safe[k] = `(${safe[k].length} characters)`;
+  // the settings without anything personal: numbers, switches and a few plain choices (model, address, theme, ids)
+  // stay; every other text (prompts, presets, notes, variables, edited built-in prompts) only shows its length
+  const KEEP = /^(id|model|url|theme|accent|kind|mode|name|tier|lang|provider|font\w*|\w+Id)$/i, HIDE = /key|token|secret|password|auth/i;
+  const tidy = (v, k = '') => Array.isArray(v) ? v.map(x => tidy(x))
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([kk, x]) => [kk, tidy(x, kk)]))
+    : typeof v !== 'string' || !v ? v : HIDE.test(k) ? '(hidden)' : KEEP.test(k) && v.length <= 120 ? v : `(${v.length} characters)`;
+  const safe = tidy(JSON.parse(JSON.stringify(cfg)));
   const L = [
     'Green Room debug report', 'Made: ' + new Date().toISOString(), '',
     '== Device', 'User agent: ' + navigator.userAgent, `Screen: ${screen.width}x${screen.height} @${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`,
@@ -10764,7 +10768,7 @@ async function debugReport() {
     '== Open chat', cur ? `${history.length} messages, ${history.length - shownFrom} drawn` : 'none', '',
     '== Last step', localStorage.getItem('greenroom.lastStep') || 'unknown', '',
     `== Log (${dbgLog.length} entries, newest last)`, ...dbgLog.map(e => `${e.t}  ${e.type.toUpperCase()}  ${e.msg}`), '',
-    '== Settings (API keys and prompts left out)', JSON.stringify(safe, null, 1),
+    '== Settings (API keys and texts left out: only their length)', JSON.stringify(safe, null, 1),
   ];
   return L.join('\n');
 }
