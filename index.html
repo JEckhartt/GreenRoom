@@ -7775,6 +7775,12 @@ function rfSet(k, v) {
   } else if (k === 'description') { $('edDesc').value = String(v ?? ''); descLoad(); }
   else $({ name: 'edName', chatName: 'edChatName', personality: 'edPers', scenario: 'edScen', examples: 'edEx', charNote: 'edNote', sysPrompt: 'edSysPrompt', postHistory: 'edPostHist' }[k]).value = String(v ?? '');
 }
+// a field exactly as it is in the editor (the description with its formatting and pictures), for Undo after Apply
+function rfRaw(k) {
+  if (k === 'firstMessages') { edit.greets[edit.gi] = $('edFirst').value; return edit.greets.slice(); }
+  if (k === 'description') return $('edDesc').value || '';
+  return rfCard()[k];
+}
 // nothing written yet (a name alone still counts as empty): the first request writes the whole card from your template
 const rfEmpty = c => ![c.description, c.personality, c.scenario, c.examples, ...c.firstMessages].some(x => String(x || '').trim());
 let rfCtl = null;
@@ -7887,11 +7893,11 @@ function rfItem(it, redraw) {
     undo.textContent = st === 'undone' ? 'Undone' : 'Undo'; undo.disabled = st === 'undone' || !!rfCtl;
     apply.textContent = st === 'applied' ? 'Applied' : 'Apply'; apply.disabled = st !== 'new' || !!rfCtl;
     undo.onclick = () => {
-      if (st === 'applied') { for (const f of it.fields) rfSet(f.k, f.was); note('(I undid that change.)'); }
+      if (st === 'applied') { for (const f of it.fields) rfSet(f.k, f.raw ?? f.was); note('(I undid that change.)'); }
       else note('(I turned that proposal down.)');
       it.state = 'undone'; done();
     };
-    apply.onclick = () => { for (const f of it.fields) rfSet(f.k, f.now); it.state = 'applied'; note('(I applied that.)'); done(); };
+    apply.onclick = () => { for (const f of it.fields) { f.raw = rfRaw(f.k); rfSet(f.k, f.now); } it.state = 'applied'; note('(I applied that.)'); done(); };
     row.append(undo, apply); d.append(row);
   }
   return d;
