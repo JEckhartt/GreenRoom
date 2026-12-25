@@ -3357,6 +3357,37 @@ const idb = (() => {
 // ---------- Backup: Export / Import ----------
 // Old records a restore replaces are kept under this name until the restore is done, so it can be undone
 const RESTORE_OLD = 'restore.old.';
+// A restore iOS cuts off is undone at the next start. The marker says how far it got (2: pictures and chats, 3: settings,
+// 4: removing old records); it sits outside the account's storage, which step 3 rewrites. The database keeps the list of
+// records from before and, from step 3 on, the old settings.
+const RESTORE_FLAG = 'gr.restoring.' + GR_ACC, RESTORE_STATE = 'restore.state';
+async function undoCutRestore() {
+  const phase = localStorage.getItem(RESTORE_FLAG);
+  restoring = true; step('undo cut-off restore ' + phase);
+  setTimeout(() => toast('Undoing a restore that was cut off…'), 0);
+  try {
+    const st = await idb.get(RESTORE_STATE).catch(() => null), keys = await idb.keys();
+    if (phase === '4') { // everything was in place: only the set-aside copies are left to remove
+      for (const k of keys) if (String(k).startsWith(RESTORE_OLD)) await idb.del(k);
+    } else {
+      if (phase === '3' && st?.ls) { // the settings were being written: the old ones come back exactly
+        for (const k of Object.keys(lsDump())) localStorage.removeItem(PREFIX + k);
+        for (const [k, v] of Object.entries(st.ls)) localStorage.setItem(PREFIX + k, v);
+      }
+      // set-aside records come back, records the backup added go
+      for (const k of keys) if (String(k).startsWith(RESTORE_OLD)) { const v = await idb.get(k); if (v !== undefined) await idb.put(String(k).slice(RESTORE_OLD.length), v); await idb.del(k); }
+      if (st?.before) { const before = new Set(st.before); for (const k of keys) if (!String(k).startsWith(RESTORE_OLD) && k !== RESTORE_STATE && !before.has(k)) await idb.del(k); }
+    }
+    await idb.del(RESTORE_STATE);
+    localStorage.removeItem(RESTORE_FLAG);
+    sessionStorage.setItem('restored', phase === '4' ? 'backup' : 'undone');
+    location.reload();
+  } catch (e) {
+    // the marker stays, so the next start tries again; nothing is saved meanwhile (restoring stays on)
+    dbg('error', 'Undoing a cut-off restore failed: ' + (e?.message || e));
+    alert(`A restore that was cut off could not be undone (${errText(e)}). Your earlier data is still set aside; close and reopen the app to try again.`);
+  }
+}
 // One JSON file with all storage and images, kept wherever the user saves it.
 var FS = window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins?.Filesystem : null;
 var PREFIX = GR_PREFIX;
@@ -3377,7 +3408,7 @@ async function writeBackup(put) {
   let first = true;
   for (const k of await idb.keys()) {
     if (String(k).startsWith('th_')) continue; // small copies of album pictures are made again when needed
-    if (String(k).startsWith(RESTORE_OLD)) continue; // left over from a restore that was cut off
+    if (String(k).startsWith(RESTORE_OLD) || k === RESTORE_STATE) continue; // left over from a restore that was cut off
     const v = await idb.get(k).catch(() => null); if (!v) continue;
     await add((first ? '' : ',') + JSON.stringify(String(k)) + ':' + JSON.stringify(v)); first = false;
   }
@@ -3515,6 +3546,7 @@ async function importBackup(file) {
   const keep = Object.entries(b.storage).filter(([k, v]) => typeof v === 'string' && !NOT_RESTORED.includes(k));
   const stop = (what, undo) => {
     restoring = false;
+    try { localStorage.removeItem(RESTORE_FLAG); } catch {} idb.del(RESTORE_STATE).catch(() => {});
     const msg = `The backup was not restored: ${what}\n\n${undo.length ? `Putting your data back also failed for ${undo.length} item${undo.length === 1 ? '' : 's'} (${undo.slice(0, 3).join('; ')}). See Settings → App → Debug.` : 'Your data is as it was before.'}`;
     dbg('error', msg); for (const u of undo) dbg('error', 'Restore: putting back failed for ' + u);
     alert(msg);
@@ -3524,7 +3556,8 @@ async function importBackup(file) {
     const all = await idb.keys();
     // left over from a restore that was cut off: what it saved is replaced by what's in the app now
     for (const k of all) if (String(k).startsWith(RESTORE_OLD)) await idb.del(k);
-    before = new Set(all.filter(k => !String(k).startsWith(RESTORE_OLD)));
+    before = new Set(all.filter(k => !String(k).startsWith(RESTORE_OLD) && k !== RESTORE_STATE));
+    await idb.put(RESTORE_STATE, { before: [...before] }); localStorage.setItem(RESTORE_FLAG, '2');
   } catch (e) { return stop(`the database could not be read (${errText(e)}).`, []); }
   // 2. the backup's images and chats, next to what's there; a record it replaces is set aside first
   const inBackup = new Set(), added = [], setAside = [], failed = [], STOP = new Error('stop');
@@ -3560,6 +3593,8 @@ async function importBackup(file) {
   if (failed.length) return stop(`${failed.length} of ${n} images and chats could not be saved (${failed.slice(0, 3).join('; ')}).`, await undoImages());
   // 3. settings, characters, personas, chats list… (localStorage); the app's own saves wait from here on.
   // When it's full, what isn't in the backup makes room (it's kept in memory until the end).
+  try { await idb.put(RESTORE_STATE, { before: [...before], ls: lsDump() }); localStorage.setItem(RESTORE_FLAG, '3'); }
+  catch (e) { return stop(`there was no room to keep a copy of your settings (${errText(e)}).`, await undoImages()); }
   restoring = true;
   const old = lsDump(), newKeys = new Set(keep.map(([k]) => k));
   let freed = false, lsErr = null;
@@ -3582,11 +3617,13 @@ async function importBackup(file) {
     return stop(lsErr + '.', [...bad, ...await undoImages()]);
   }
   // 4. everything is written: remove what isn't in the backup
+  try { localStorage.setItem(RESTORE_FLAG, '4'); } catch {}
   const left = [];
   for (const k of Object.keys(old)) if (!newKeys.has(k)) try { localStorage.removeItem(PREFIX + k); } catch (e) { left.push(k); }
   for (const k of before) if (!inBackup.has(k)) await idb.del(k).catch(() => left.push(k));
   for (const k of setAside) await idb.del(RESTORE_OLD + k).catch(() => left.push(RESTORE_OLD + k));
   if (left.length) dbg('error', `Restore: ${left.length} old records could not be removed: ${left.slice(0, 20).join(', ')}`);
+  await idb.del(RESTORE_STATE).catch(() => {}); try { localStorage.removeItem(RESTORE_FLAG); } catch {}
   sessionStorage.setItem('restored', left.length ? `left:${left.length}` : 'backup');
   location.reload();
 }
@@ -14106,10 +14143,11 @@ function dropStorylineData() {
   if (changed) saveCfg();
 }
 dropStorylineData();
-loadMsgs().then(async () => { await dropPlayData(); deliverReach(); renderChats(); renderHome(); step('started'); });
+if (localStorage.getItem(RESTORE_FLAG)) undoCutRestore();
+else loadMsgs().then(async () => { await dropPlayData(); deliverReach(); renderChats(); renderHome(); step('started'); });
 if (sessionStorage.getItem('restored')) {
   const r = sessionStorage.getItem('restored'); sessionStorage.removeItem('restored');
-  setTimeout(() => toast(r.startsWith('left:') ? `Backup restored. ${r.slice(5)} old items could not be removed; they only take up space (Settings → App → Debug).` : 'Backup restored'), 0);
+  setTimeout(() => toast(r.startsWith('left:') ? `Backup restored. ${r.slice(5)} old items could not be removed; they only take up space (Settings → App → Debug).` : r === 'undone' ? 'A restore was cut off before it finished, so it was undone: your data is as it was before it.' : 'Backup restored'), 0);
 }
 // Clean up the automatic-backup copy an earlier build wrote
 if (FS && store.get('bk.seeded', false)) { FS.rmdir({ path: 'GreenRoom', directory: 'LIBRARY', recursive: true }).catch(() => {}); store.del('bk.seeded'); }
