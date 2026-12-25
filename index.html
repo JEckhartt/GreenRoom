@@ -13548,7 +13548,7 @@ function bkPageLines(off) {
 // Translates the page you're on, then the next one; each line pops in as it arrives
 async function bkPump() {
   if (rd.kind !== 'book' || bk.busy || !$('reader').classList.contains('open') || rd.bkKey !== bkKey()) return;
-  const L = rd.lines, tr = rd.tr, b = rd.book, key = rd.bkKey;
+  const L = rd.lines, tr = rd.tr, b = rd.book, key = rd.bkKey, code = b.lang; // the language asked for, even if you switch meanwhile
   const need = off => bkPageLines(off).filter(i => !Object.hasOwn(tr, L[i].t) && !bk.tried.has(L[i].t));
   let idx = need(0); if (!idx.length) idx = need(1); if (!idx.length) return;
   idx = idx.slice(0, 80);
@@ -13581,11 +13581,17 @@ The page is split into numbered lines, exactly as they appear on the reader's sc
 
 ${txt}` },
     ], o => { last = Date.now(); said = o; take(o, false); }, { chat: { proxyId: pr.id }, free: true, signal: ctl.signal, reasoning: 'none' });
-    said = out; take(out, true); ok = true;
-    dbg('info', `Library: ${where}, ${idx.length} lines asked, ${got.size} translated, ${((Date.now() - t0) / 1000).toFixed(1)} s (${pr.model})`);
-    // lines missing: what came back instead, and why it stopped
-    if (got.size < idx.length) dbg('warn', `Library: ${where}, ${idx.length - got.size} lines missing${lastFilter ? `, stopped by the filter (${lastFilter})` : ''}. The reply began: ${JSON.stringify(said.slice(0, 300))}`);
-    if (!got.size) refused(lastFilter);
+    said = out;
+    // cut off (page turned, Back, nothing for 30 s): a stopped request returns what it had, and its last line may be
+    // half there, so only the complete lines (already taken while it came in) are kept
+    if (ctl.signal.aborted) { if (stalled) dbg('warn', `Library: ${where}, nothing came for 30 s, stopped after ${got.size} of ${idx.length} lines`); }
+    else {
+      take(out, true); ok = true;
+      dbg('info', `Library: ${where}, ${idx.length} lines asked, ${got.size} translated, ${((Date.now() - t0) / 1000).toFixed(1)} s (${pr.model})`);
+      // lines missing: what came back instead, and why it stopped
+      if (got.size < idx.length) dbg('warn', `Library: ${where}, ${idx.length - got.size} lines missing${lastFilter ? `, stopped by the filter (${lastFilter})` : ''}. The reply began: ${JSON.stringify(said.slice(0, 300))}`);
+      if (!got.size) refused(lastFilter);
+    }
   } catch (e) {
     if (stalled) dbg('warn', `Library: ${where}, nothing came for 30 s, stopped after ${got.size} of ${idx.length} lines`);
     else if (e?.name !== 'AbortError') {
@@ -13596,7 +13602,7 @@ ${txt}` },
   } finally {
     clearInterval(dog);
     if (ok) for (const i of idx) bk.tried.add(L[i].t); // a line the AI skipped is asked again when you come back to its page
-    if (got.size) idb.put(`btr_${b.id}_${b.lang}`, tr).catch(e => dbg('error', 'Saving translations: ' + errText(e)));
+    if (got.size) idb.put(`btr_${b.id}_${code}`, tr).catch(e => dbg('error', 'Saving translations: ' + errText(e)));
     if (bk.ctl === ctl) { bk.ctl = null; bk.busy = false; bk.asked = new Set(); if (ok) { if (rd.bkKey === key) { bkShow(0); bkShow(1); } setTimeout(bkPump, 0); } }
   }
 }
