@@ -3277,6 +3277,7 @@ let msgWarned = false;
 // stays in memory only; loadMsgs keeps the stored messages over it, or stores it if the chat is new.
 let msgsReady = false;
 const msgsEarly = new Set();
+const MEMH = new Map(), memhRead = new Set(), memhEarly = new Set(); // memory versions, see memVersions
 function msgSet(id, arr) {
   if (!msgsReady && !MSG.has(id)) msgsEarly.add(id);
   MSG.set(id, arr);
@@ -3287,6 +3288,12 @@ function msgDel(id) { MSG.delete(id); idb.del('m.' + id).catch(() => {}); }
 async function loadMsgs() {
   try {
     for (const k of await idb.keys()) {
+      if (typeof k === 'string' && k.startsWith('memh_')) {
+        const id = k.slice(5); if (memhRead.has(id)) continue;
+        const stored = (await idb.get(k)) || [], early = MEMH.get(id);
+        MEMH.set(id, early?.length ? [...stored, ...early].slice(-10) : stored); memhRead.add(id);
+        continue;
+      }
       if (typeof k !== 'string' || !k.startsWith('m.')) continue;
       const id = k.slice(2);
       if (msgsEarly.has(id)) {
@@ -3295,7 +3302,24 @@ async function loadMsgs() {
       } else if (!MSG.has(id)) MSG.set(id, (await idb.get(k)) || []);
     }
   } catch (e) { dbg('error', 'Loading chats from the database failed: ' + (e?.message || e)); }
+  // memory versions older versions of the app kept in the chat list (localStorage) move to the database; the memory
+  // from before the last update is the newest of them, so it isn't kept a second time either
+  let movedMem = false;
+  for (const ch of chats) {
+    if (ch.memHist || ch.memPrev) {
+      try {
+        const old = ch.memHist || [ch.memPrev], H = memhRead.has(ch.id) ? MEMH.get(ch.id) || [] : [];
+        const keep = H.length && (H.at(-1)?.t || 0) >= (old.at(-1)?.t || 0) ? H : old;
+        await idb.put('memh_' + ch.id, keep); MEMH.set(ch.id, keep); memhRead.add(ch.id);
+        delete ch.memHist; delete ch.memPrev; movedMem = true;
+      } catch (e) { dbg('error', `Moving the memory versions of chat ${ch.id} failed: ${e?.message || e}`); }
+    }
+    const v = MEMH.get(ch.id)?.at(-1);
+    if (ch.memLast?.before != null && v && (v.text || '').trim() === ch.memLast.before) { delete ch.memLast.before; movedMem = true; }
+  }
+  if (movedMem) store.set('chats', chats);
   msgsReady = true;
+  for (const id of memhEarly) { memhEarly.delete(id); const ch = chats.find(x => x.id === id); if (ch) memHistSave(ch); }
   for (const id of msgsEarly) { msgsEarly.delete(id); if (MSG.has(id)) msgSet(id, MSG.get(id)); } // new chats made meanwhile
   // chats still in the small storage move over (removed there only once they're safely stored)
   for (let i = localStorage.length - 1; i >= 0; i--) {
@@ -6103,7 +6127,14 @@ function settleScroll(id) {
 }
 function openChat(id) {
   // tapped before start-up finished loading messages: read this chat's own record first
-  if (!msgsReady && !MSG.has(id)) { idb.get('m.' + id).catch(() => null).then(v => { if (!MSG.has(id)) MSG.set(id, v || []); openChat(id); }); return; }
+  if (!msgsReady && !MSG.has(id)) {
+    Promise.all(['m.', 'memh_'].map(p => idb.get(p + id).catch(() => null))).then(([v, h]) => {
+      if (!MSG.has(id)) MSG.set(id, v || []);
+      if (h && !memhRead.has(id)) { MEMH.set(id, h); memhRead.add(id); }
+      openChat(id);
+    });
+    return;
+  }
   const chat = chats.find(x => x.id === id);
   if (chat?.group) { chat.group.members = chat.group.members.filter(m => chars.some(c => c.id === m)); if (chat.group.members.length && !chat.group.members.includes(chat.charId)) chat.charId = chat.group.members[0]; }
   const c = chat && chars.find(x => x.id === chat.charId);
@@ -6207,7 +6238,7 @@ function deleteChat(id) {
   for (const it of gone?.saved || []) idb.del(it.k).catch(() => {});
   if (cur?.chat.id === id) { cur = null; history = []; $('chat').classList.remove('open'); }
   for (const m of msgGet(id)) for (const k of imagesOf(m)) idb.del(k).catch(() => {});
-  msgDel(id); idb.del('vec_' + id).catch(() => {});
+  msgDel(id); idb.del('vec_' + id).catch(() => {}); MEMH.delete(id); idb.del('memh_' + id).catch(() => {});
   chats = chats.filter(x => x.id !== id); saveChats();
 }
 
@@ -9867,10 +9898,10 @@ async function runSummary(s, auto = false) {
       if (!out.trim()) throw new Error('the reply was empty');
       // the memory before this update is kept (the last 10), with the message it was written at: Undo, and going
       // back by itself when messages it covers are deleted (one version for the whole update, however many parts)
-      if (!k) { const H = memVersions(s.chat); H.push({ text: s.chat.memory || '', upTo: s.chat.summarizedUpTo || 0, t: s.chat.memT || 0 }); if (H.length > 10) H.splice(0, H.length - 10); }
+      if (!k) { const H = memVersions(s.chat); H.push({ text: s.chat.memory || '', upTo: s.chat.summarizedUpTo || 0, t: s.chat.memT || 0 }); if (H.length > 10) H.splice(0, H.length - 10); memHistSave(s.chat); }
       at += parts[k].length; done = k + 1; prev = out.trim();
       s.chat.memory = prev; s.chat.summarizedUpTo = at; s.chat.memT = Date.now(); delete s.chat.memEdited; delete s.chat.memUndone;
-      s.chat.memLast = { before: prev0, from, to: at, n: at - from, t: s.chat.memT };
+      s.chat.memLast = { from, to: at, n: at - from, t: s.chat.memT }; // the memory before it is the newest version (memVersions)
       store.set('chats', chats);
       if (cur === s) { $('memory').value = s.chat.memory; autosize($('memory')); syncMemSum(); }
     }
@@ -9892,16 +9923,24 @@ function memUndo() {
   $('memory').value = ch.memory; autosize($('memory')); syncMemSum(); syncSummary(); render();
   toast('Memory put back');
 }
-// Earlier versions of the memory, oldest first: { text, upTo (how far it went), t (when it was written) }
+// Earlier versions of the memory, oldest first: { text, upTo (how far it went), t (when it was written) }.
+// They live in IndexedDB (memh_<chatId>) with a copy in memory: ten full copies of a long memory for every chat would
+// fill the few MB of localStorage. loadMsgs reads them and moves over the ones older versions kept in the chat list.
 function memVersions(chat) {
-  if (!chat.memHist) { chat.memHist = chat.memPrev ? [chat.memPrev] : []; delete chat.memPrev; }
-  return chat.memHist;
+  let H = MEMH.get(chat.id);
+  if (!H) { H = chat.memHist || (chat.memPrev ? [chat.memPrev] : []); MEMH.set(chat.id, H); } // (not moved yet: still in the chat)
+  return H;
+}
+function memHistSave(chat) {
+  if (restoring) return;
+  if (!msgsReady && !memhRead.has(chat.id)) { memhEarly.add(chat.id); return; } // its stored versions aren't read yet: saved once they are
+  idb.put('memh_' + chat.id, memVersions(chat)).catch(e => dbg('error', `Saving the memory versions of chat ${chat.id} failed: ${e?.message || e}`));
 }
 // Back to version k (it and everything newer leave the list)
 function memRestore(chat, k) {
   const H = memVersions(chat), v = H[k];
   chat.memory = v.text; chat.summarizedUpTo = v.upTo; chat.memT = v.t;
-  H.splice(k); delete chat.memLast; delete chat.memEdited; store.set('chats', chats);
+  H.splice(k); memHistSave(chat); delete chat.memLast; delete chat.memEdited; store.set('chats', chats);
 }
 // Messages from `from` on are deleted or changed: a memory that covers them goes back to the newest version that
 // doesn't (it was written before them), so it never holds what no longer happened. Your own changes to the
@@ -10278,7 +10317,7 @@ function openMemDiff() {
   showSheet('', [], true);
   const o = $('sheetOpts'); o.innerHTML = '';
   const wrap = document.createElement('div'); wrap.className = 'ms';
-  const d = memDiff(L.before, ch.memory || '');
+  const d = memDiff(L.before ?? (memVersions(ch).at(-1)?.text || '').trim(), ch.memory || '');
   wrap.innerHTML = `<div class="ms-h">Memory updated</div><div class="ms-s"></div><div class="ms-box" role="button" tabindex="0" aria-label="Edit the memory"></div><div class="ms-s ms-n"></div><div class="ms-b"><button class="btn" type="button">Undo</button><button class="btn primary" type="button">Done</button></div>`;
   wrap.querySelector('.ms-s').textContent = `Messages ${L.from + 1}–${L.to} · ${hhmm(L.t)}`;
   const box = wrap.querySelector('.ms-box'); box.innerHTML = d.html || '<div>(empty)</div>';
@@ -10881,6 +10920,7 @@ async function branchFrom(i) {
   const copy = { ...JSON.parse(JSON.stringify(src)), id: uid(), created: Date.now(), updated: Date.now(), branchOf: src.id, preview: lastText(msgs) };
   if (copy.bg) copy.bg = await copyKey(copy.bg);
   delete copy.saved; // the chat album belongs to the original chat
+  MEMH.set(copy.id, JSON.parse(JSON.stringify(memVersions(src)))); memhRead.add(copy.id); memHistSave(copy); // its own memory versions
   copy.summarizedUpTo = Math.min(src.summarizedUpTo || 0, msgs.length);
   chats.push(copy); msgSet(copy.id, msgs); saveChats();
   openChat(copy.id); toast('Branched into a new chat. The original is unchanged.');
