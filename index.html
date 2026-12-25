@@ -5637,7 +5637,7 @@ async function attachImage(s, hist, msg, into, bubble, imgPrompt) {
     const r = await peopleRefs(s, last, imgPrompt);
     const src = await generateImage(imgPrompt, { list: r.list, api: imgApi(s.chat) }, imagePrompt(s.chat, s.c, s.p), r.about); // the chat it's for, even if you open another meanwhile
     const id = 'img_' + uid();
-    await idb.put(id, src).catch(() => {});
+    await idb.put(id, src); // not stored (storage full): the message keeps what it had
     msg.img = id; msg.imgPrompt = imgPrompt; if (lastImageSent) msg.imgSent = lastImageSent; if (lastImageCost != null) msg.imgCost = lastImageCost;
     if (into) selectAlt(into, into.sel);
     saveMsgs(s.chat, hist);
@@ -5699,9 +5699,11 @@ async function imageForReply(i, again = false, scene = true) {
     delete m.pendingImg;
     let target = m;
     if (m.alts) target = m.alts[m.sel || 0];
-    if (target.img) idb.del(target.img).catch(() => {});
+    // the old picture goes only once the new one is stored: a refusal, a time-out or Stop keeps it
+    const old = target.img;
     bubble.querySelector('figure')?.remove();
     await attachImage(s, hist, target, m.alts ? m : null, bubble, prompt);
+    if (old && target.img !== old) idb.del(old).catch(() => {});
   } catch (e) { if (!isAbort(e)) toast('Could not create an image: ' + e.message); }
   finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
 }
