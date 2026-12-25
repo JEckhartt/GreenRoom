@@ -73,6 +73,7 @@ jobs:
         with:
           name: GreenRoom-ipa
           path: GreenRoom.ipa
+          retention-days: 7 # the release is what gets installed; old builds don't need to pile up
 
       # Only the default branch publishes the release people install from; other branches still build and upload the artifact
       - name: Publish as release "latest-build"
