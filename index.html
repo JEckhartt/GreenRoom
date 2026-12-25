@@ -8273,10 +8273,19 @@ function janPromptsPage() {
 }
 // What the site loaded while the window was open, for Claude to look at (tokens and e-mail addresses removed)
 async function janSaveInspection() {
+  // Each response is JSON text of its own: it's read as JSON and every field with a secret-sounding name is blanked
+  // (as text inside the file its quotes would be escaped, and a pattern on the whole file would miss them)
+  const SECRET = /^(?:[a-z_]*token|authorization|cookie|password|secret|key|api_?key|[a-z_]*_key|session[a-z_]*|refresh[a-z_]*)$/i;
   const red = t => t.replace(/eyJ[\w-]{8,}\.[\w-]{8,}\.[\w-]{4,}/g, '[removed]')
+    .replace(/\bsk-[\w-]{16,}/g, '[removed]') // API keys in any text (OpenAI, OpenRouter, Anthropic style)
     .replace(/("(?:[a-z_]*token|authorization|cookie|password|secret|api_?key|apiKey|session[a-z_]*|refresh[a-z_]*)"\s*:\s*")[^"]*"/gi, '$1[removed]"')
+    .replace(/([?&](?:[a-z_]*token|key|api_?key|auth[a-z_]*|session[a-z_]*)=)[^&#\s"]+/gi, '$1[removed]')
     .replace(/[\w.%+-]+@[\w.-]+\.[a-z]{2,}/gi, '[email removed]');
-  const text = red(JSON.stringify({ app: 'Green Room', kind: 'janitorai-prompts-inspection', created: new Date().toISOString(), responses: JAN.resps || [] }, null, 1));
+  const scrub = v => Array.isArray(v) ? v.map(scrub)
+    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, SECRET.test(k) && x != null && x !== '' ? '[removed]' : scrub(x)]))
+    : typeof v === 'string' ? red(v) : v;
+  const responses = (JAN.resps || []).map(r => { let json; try { json = scrub(JSON.parse(r.json)); } catch { json = red(String(r.json ?? '')); } return { url: red(String(r.url || '')), json }; });
+  const text = red(JSON.stringify({ app: 'Green Room', kind: 'janitorai-prompts-inspection', created: new Date().toISOString(), responses }, null, 1));
   const file = new File([text], `janitorai-prompts-${new Date().toISOString().slice(0, 10)}.json`, { type: 'application/json' });
   try {
     if (navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] });
