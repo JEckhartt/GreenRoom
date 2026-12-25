@@ -7513,7 +7513,7 @@ $('rteBlock').onchange = () => { descCmd('formatBlock', `<${$('rteBlock').value}
 $('rteHilite').addEventListener('input', () => descCmd('hiliteColor', $('rteHilite').value));
 $('rteColor').addEventListener('input', () => descCmd('foreColor', $('rteColor').value));
 $('rteImg').addEventListener('pointerdown', e => e.preventDefault());
-$('rteImg').onclick = () => openAlbumPick((src, id) => descCmd('insertHTML', `<img src="${src}" data-gr="${id}" alt="">`), 'Add an image from an album');
+$('rteImg').onclick = () => openAlbumPick((src, id) => descCmd('insertHTML', `<img src="${escHtml(src)}" data-gr="${escHtml(id)}" alt="">`), 'Add an image from an album');
 $('rteLink').addEventListener('pointerdown', e => e.preventDefault());
 $('rteLink').onclick = () => {
   const saved = descRange;
@@ -8833,7 +8833,9 @@ async function cardToFields(card) {
   const imgs = Object.entries(g?.images || {});
   if (imgs.length) {
     const added = [];
-    for (const [id, src] of imgs) if (/^[\w-]+$/.test(id) && !(await idb.get('alb_' + id).catch(() => null))) { await idb.put('alb_' + id, src); added.push(id); }
+    // only real pictures: the card is a stranger's file, and a picture's address ends up in the description editor
+    const okPic = src => typeof src === 'string' && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(src);
+    for (const [id, src] of imgs) if (/^[\w-]+$/.test(id) && okPic(src) && !(await idb.get('alb_' + id).catch(() => null))) { await idb.put('alb_' + id, src); added.push(id); }
     if (added.length) { albums.push({ id: uid(), name: `From card: ${out.name || 'character'}`, images: added }); saveAlbums(); }
   }
   return out;
