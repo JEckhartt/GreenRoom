@@ -2590,7 +2590,7 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <div class="line"><span>Create characters I don't have yet</span><input type="checkbox" class="tgl" id="janOChars"></div>
       <div class="line"><span>Create personas I don't have yet</span><input type="checkbox" class="tgl" id="janOPers"></div>
       <div class="line"><span>Skip chats I already imported</span><input type="checkbox" class="tgl" id="janOSkip"></div>
-      <div class="hint">Off: chats you imported before are updated with new messages.</div>
+      <div class="hint">Off: chats you imported before are updated with new messages, unless you continued them here.</div>
       <div class="line"><span>Use JanitorAI's descriptions for characters I have</span><input type="checkbox" class="tgl" id="janODesc"></div>
       <div class="hint">Switches on Replace mine for every matched character; you can still turn it off per character.</div>
       <button class="btn primary" type="button" id="janStart" style="width:100%;margin-top:14px">Import</button>
@@ -8262,7 +8262,13 @@ $('janGo').onclick = async () => {
       personas.unshift(p); pmap.set(r.jp.id, p); r.to = p.id;
     }
     savePersonas();
-    let n = 0, made = 0, nd = 0;
+    let n = 0, made = 0, nd = 0, kept = 0;
+    // A chat imported before is only updated while it's still JanitorAI's copy: once you wrote, edited, swiped or added a
+    // picture here, replacing it would lose that, so it's left as it is
+    // (versions JanitorAI has, also ones swiped there since, count as its own; a version made here doesn't)
+    const janIn = (t, j) => t === j.content || !!j.alts?.some(x => x.content === t);
+    const janSame = (m, j) => m.role === j.role && !m.img && !m.file && (m.alts ? m.alts.every(a => !a.img && janIn(a.content, j)) : janIn(m.content, j));
+    const janOwn = (old, msgs) => old.length <= msgs.length && old.every((m, i) => janSame(m, msgs[i]));
     for (const r of JAN.rows) {
       if (r.to === 'skip') continue;
       let c = chars.find(x => x.id === r.to);
@@ -8286,6 +8292,7 @@ $('janGo').onclick = async () => {
         if (!msgs.length) continue;
         const jid = String(jr.chat.id), jp = janPersonaOf(jr), p = jp ? pmap.get(jp.id) : null;
         let chat = chats.find(x => x.jan === jid);
+        if (chat && (cur?.chat.id === chat.id || !janOwn(msgGet(chat.id), msgs))) { kept++; continue; }
         if (!chat) { chat = { id: uid(), created: Date.parse(jr.chat.created_at) || msgs[0].t || Date.now() }; chats.push(chat); }
         Object.assign(chat, { charId: c.id, personaId: p?.id || '', personaName: p?.name || '', jan: jid, janChar: r.jc.id });
         if (jr.chat.summary?.trim() && !chat.memory) { chat.memory = jr.chat.summary.trim(); chat.summarizedUpTo = msgs.length; }
@@ -8296,7 +8303,7 @@ $('janGo').onclick = async () => {
       }
     }
     saveChars(); saveChats(); renderList('char'); renderList('persona');
-    toast(!n && nd ? `Updated ${nd} description${nd === 1 ? '' : 's'}` : `Imported ${n} chat${n === 1 ? '' : 's'}${made ? `, ${made} new character${made === 1 ? '' : 's'}` : ''}${nd ? `, ${nd} description${nd === 1 ? '' : 's'} updated` : ''}`);
+    toast(!n && nd ? `Updated ${nd} description${nd === 1 ? '' : 's'}` : `Imported ${n} chat${n === 1 ? '' : 's'}${made ? `, ${made} new character${made === 1 ? '' : 's'}` : ''}${nd ? `, ${nd} description${nd === 1 ? '' : 's'} updated` : ''}${kept ? `. ${kept} chat${kept === 1 ? '' : 's'} you continued here ${kept === 1 ? 'was' : 'were'} left as ${kept === 1 ? 'it was' : 'they were'}` : ''}`);
     for (const v of ['janImp', 'janHub', 'settings']) $(v).classList.remove('open'); // the Chats list must not sit under them
     openView('chats');
   } catch (e) { status.textContent = 'Import failed: ' + (e?.message || e); go.disabled = false; }
