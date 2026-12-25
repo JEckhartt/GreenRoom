@@ -3281,7 +3281,7 @@ function msgSet(id, arr) {
   if (!msgsReady && !MSG.has(id)) msgsEarly.add(id);
   MSG.set(id, arr);
   if (restoring || msgsEarly.has(id)) return;
-  idb.put('m.' + id, arr).catch(e => { dbg('error', `Saving chat ${id} failed: ${e?.message || e}`); if (!msgWarned) { msgWarned = true; toast('A chat could not be saved. See Settings → App → Debug.'); } });
+  idb.put('m.' + id, arr).catch(e => { dbg('error', `Saving chat ${id} failed: ${e?.message || e}`); if (!msgWarned) { msgWarned = true; toast(e?.name === 'QuotaExceededError' ? 'Your iPhone is out of storage: a chat could not be saved. Free up some space.' : 'A chat could not be saved. See Settings → App → Debug.'); } });
 }
 function msgDel(id) { MSG.delete(id); idb.del('m.' + id).catch(() => {}); }
 async function loadMsgs() {
@@ -3329,16 +3329,23 @@ const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 
 // ---------- Image storage (IndexedDB; localStorage is too small for images) ----------
 const idb = (() => {
   let dbp;
+  // a connection iOS closed (or one that failed to open) is opened again on the next use
   const open = () => dbp ??= new Promise((res, rej) => {
     const r = indexedDB.open(GR_ACC === 'dummy' ? 'greenroom-dummy' : 'greenroom', 1);
     r.onupgradeneeded = () => r.result.createObjectStore('images');
-    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    r.onsuccess = () => { const db = r.result; db.onclose = () => { dbp = null; }; res(db); };
+    r.onerror = () => { dbp = null; rej(r.error); };
   });
-  const tx = async (mode, fn) => {
+  const tx = async (mode, fn, again = true) => {
     const db = await open();
+    let t;
+    try { t = db.transaction('images', mode); } catch (e) { dbp = null; if (again) return tx(mode, fn, false); throw e; }
     return new Promise((res, rej) => {
-      const t = db.transaction('images', mode); const req = fn(t.objectStore('images'));
-      t.oncomplete = () => res(req?.result); t.onerror = () => rej(t.error);
+      const req = fn(t.objectStore('images'));
+      t.oncomplete = () => res(req?.result);
+      t.onerror = e => rej(e.target?.error || t.error || new Error('Database error'));
+      // a full disk aborts the write without an error event: without this the save would never finish nor fail
+      t.onabort = () => rej(t.error || new Error('The database write was cancelled'));
     });
   };
   return {
