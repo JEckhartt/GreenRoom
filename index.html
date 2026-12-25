@@ -4024,7 +4024,7 @@ const usd = v => v == null || isNaN(v) ? '' : '$' + (v >= 0.1 ? v.toFixed(2) : v
 // what a chat has cost: every reply's (and version's) cost plus its pictures
 function chatCost(hist) {
   let cost = 0, n = 0;
-  for (const m of hist) for (const x of m.alts || [m]) { if (x.usage?.cost != null) { cost += x.usage.cost; n++; } if (x.imgCost != null) { cost += x.imgCost; n++; } }
+  for (const m of hist) for (const x of m.alts || [m]) { if (usageNum(x.usage?.cost) != null) { cost += usageNum(x.usage.cost); n++; } if (usageNum(x.imgCost) != null) { cost += usageNum(x.imgCost); n++; } }
   return { cost, n };
 }
 // Chat settings → AI: what this chat has cost so far (OpenRouter replies and pictures)
@@ -4040,12 +4040,16 @@ let lastReq = null; // the model name and prefill the last chat request really w
 let lastImageCost = null; // cost of the last picture
 // Logs (Settings → App → Logs): the last 500 requests, newest first, kept on this phone
 let reqLog = store.get('reqlog', []);
+// Token counts and costs come from the proxy: only numbers are kept or shown (a string from a broken or hostile proxy
+// would otherwise end up as page code in Logs and What was sent)
+const usageNum = v => v == null || v === '' || !Number.isFinite(+v) ? undefined : +v;
+const cleanUsage = u => u && { in: usageNum(u.in), out: usageNum(u.out), cost: usageNum(u.cost), ca: usageNum(u.ca), th: usageNum(u.th) };
 function logRequest(rec, opts, err) {
   const ch = opts.chat ?? cur?.chat, u = rec.usage || {}, now = Date.now();
   reqLog.unshift({
     t: rec.t, k: opts.kind || (opts.reply ? 'Reply' : 'Other'), c: ch ? (chars.find(x => x.id === ch.charId)?.name || ch.name || '') : '',
-    m: rec.model || '', p: rec.prov || '', tr: rec.tier || '', i: u.prompt_tokens, o: u.completion_tokens, $: u.cost,
-    th: u.completion_tokens_details?.reasoning_tokens, ca: u.prompt_tokens_details?.cached_tokens,
+    m: rec.model || '', p: rec.prov || '', tr: rec.tier || '', i: usageNum(u.prompt_tokens), o: usageNum(u.completion_tokens), $: usageNum(u.cost),
+    th: usageNum(u.completion_tokens_details?.reasoning_tokens), ca: usageNum(u.prompt_tokens_details?.cached_tokens),
     f: rec.first ? rec.first - rec.t : 0, d: now - rec.t,
     s: err ? (isAbort(err) ? 'stopped' : 'error') : rec.status || '', e: err && !isAbort(err) ? String(err.message || err).slice(0, 400) : '',
   });
@@ -4067,10 +4071,10 @@ async function fetchBalance() {
 }
 function renderLogs() {
   const box = $('logsBox'); box.innerHTML = '';
-  const money = v => v == null ? '' : '$' + (v > 0 && v < 0.1 ? v.toFixed(4) : v.toFixed(2));
-  const kn = n => n == null ? '—' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+  const money = v => (v = usageNum(v)) == null ? '' : '$' + (v > 0 && v < 0.1 ? v.toFixed(4) : v.toFixed(2));
+  const kn = n => (n = usageNum(n)) == null ? '—' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
   const day = new Date(); day.setHours(0, 0, 0, 0);
-  const sum = since => reqLog.filter(x => x.t >= since).reduce((a, x) => a + (x.$ || 0), 0);
+  const sum = since => reqLog.filter(x => x.t >= since).reduce((a, x) => a + (usageNum(x.$) || 0), 0);
   const tot = document.createElement('div'); tot.className = 'card logs-tot';
   for (const [v, l] of [[sum(+day), 'Today'], [sum(Date.now() - 7 * 864e5), '7 days'], [sum(0), 'All']]) {
     const d = document.createElement('div'); d.innerHTML = `<b>${v > 0 && v < 0.01 ? '$' + v.toFixed(4) : '$' + v.toFixed(2)}</b><span>${l}</span>`; tot.append(d);
@@ -4094,7 +4098,7 @@ function renderLogs() {
       const open = row.querySelector('.logs-det'); if (open) { open.remove(); return; }
       const d = document.createElement('div'); d.className = 'logs-det';
       const sec = ms => ms ? (ms / 1000).toFixed(1) + 's' : '—';
-      const gen = x.o && x.d - (x.f || 0) > 500 ? Math.round(x.o / ((x.d - (x.f || 0)) / 1000)) : 0; // tokens over the time spent writing
+      const gen = usageNum(x.o) && x.d - (x.f || 0) > 500 ? Math.round(usageNum(x.o) / ((x.d - (x.f || 0)) / 1000)) : 0; // tokens over the time spent writing
       const rows = [['Model', x.m || '—'], ['First word', sec(x.f)], ['Total', sec(x.d)], ['Speed', gen ? gen + ' tokens/s' : '—'], ['Thinking', x.th ? kn(x.th) + ' tokens' : '—'], ['Cached', x.ca ? kn(x.ca) + ' tokens' : '—']];
       d.innerHTML = rows.map(([k, v]) => `<span>${k}</span><span>${escHtml(String(v))}</span>`).join('') + (x.e ? `<span class="logs-full">${escHtml(x.e)}</span>` : '');
       row.append(d);
@@ -5164,7 +5168,7 @@ async function requestImagesRoute(prompt, a, aspect = '') {
     throw e;
   } finally { clearTimeout(timer); }
   if (j?.error) throw new Error(errorText(j));
-  if (j?.usage?.cost != null) lastImageCost = j.usage.cost;
+  if (usageNum(j?.usage?.cost) != null) lastImageCost = usageNum(j.usage.cost);
   const d = j?.data?.[0];
   if (d?.b64_json) return `data:${d.media_type || 'image/png'};base64,${d.b64_json}`;
   if (d?.url) return keepImage(d.url);
@@ -5207,7 +5211,7 @@ async function requestImageOnce(prompt, modalities, a = imgApi(), aspect = '') {
     j = { choices: [{ message: { content: text }, finish_reason: parts.at(-1)?.choices?.[0]?.finish_reason }] };
   }
   if (j.error) throw new Error(errorText(j));
-  if (j.usage?.cost != null) lastImageCost = j.usage.cost;
+  if (usageNum(j.usage?.cost) != null) lastImageCost = usageNum(j.usage.cost);
 
   {
     const m = j.choices?.[0]?.message || {};
@@ -5460,7 +5464,12 @@ async function streamChatRaw(messages, onText, opts = {}) {
       try {
         const j = JSON.parse(data);
         if (j.error) throw new Error(errorText(j));
-        if (j.usage) { lastUsage = { in: j.usage.prompt_tokens || 0, out: j.usage.completion_tokens || 0, cost: j.usage.cost, ca: j.usage.prompt_tokens_details?.cached_tokens || 0, th: j.usage.completion_tokens_details?.reasoning_tokens || 0 }; rec.usage = j.usage; }
+        if (j.usage) {
+          const u = j.usage, n = v => usageNum(v) || 0;
+          rec.usage = { prompt_tokens: n(u.prompt_tokens), completion_tokens: n(u.completion_tokens), cost: usageNum(u.cost),
+            prompt_tokens_details: { cached_tokens: n(u.prompt_tokens_details?.cached_tokens) }, completion_tokens_details: { reasoning_tokens: n(u.completion_tokens_details?.reasoning_tokens) } };
+          lastUsage = { in: rec.usage.prompt_tokens, out: rec.usage.completion_tokens, cost: rec.usage.cost, ca: rec.usage.prompt_tokens_details.cached_tokens, th: rec.usage.completion_tokens_details.reasoning_tokens };
+        }
         if (j.provider) lastProvider = rec.prov = String(j.provider);
         const tier = j.service_tier || j.usage?.service_tier; if (tier) lastTier = rec.tier = String(tier); // which tier served it (OpenRouter)
         if (j.choices?.[0]?.finish_reason) finish = j.choices[0].finish_reason;
@@ -12967,7 +12976,7 @@ async function openSent(i) {
   const all = info.messages.map(textOf).join(''), lib = await loadTokenizer().catch(() => null);
   const tok = tokCount;
   // Context size: the estimate for the whole request, what the limit left out, and the proxy's own count when it reports one
-  const cx = info.ctx, real = info.usage?.in;
+  const cx = info.ctx, real = usageNum(info.usage?.in);
   const ctxRows = !cx ? '' : `<div>Estimated ${cx.exact ? '' : '~'}${cx.tokens.toLocaleString()} tokens${cx.limit ? ` of ${cx.limit.toLocaleString()} (counted with 5% to spare)` : ' · no context limit'}</div>`
     + (cx.limit ? `<div>${cx.dropped ? `${cx.dropped.toLocaleString()} older message${cx.dropped === 1 ? '' : 's'} left out by the limit` : 'Nothing left out by the limit'} · ${cx.kept.toLocaleString()} sent</div>` : '')
     + (cx.over ? '<div>Over the limit even with only the newest message: the prompts and notes alone are too long</div>' : '')
@@ -12978,7 +12987,7 @@ async function openSent(i) {
   info1.innerHTML = `<div><b>${escHtml(info.proxy)}</b> · ${escHtml(info.model || (rebuilt && m.role === 'assistant' ? 'model not recorded (this reply is older than the fix that keeps it)' : 'model not set'))}${prov ? ` via ${escHtml(prov)}` : ''}${tier && tier !== 'default' ? ` · ${escHtml(tier)}` : ''}</div><div>${escHtml(info.prompt)}</div>`
     + `<div>${info.messages.length + (info.prefill ? 1 : 0)} messages · ${all.length.toLocaleString()} characters${cx ? '' : ` · ${lib ? '' : '~'}${tok(all).toLocaleString()} tokens`}</div>` + ctxRows
     // what this reply cost (OpenRouter reports it), and its picture
-    + (() => { const U = target.usage || info.usage, c = U?.cost, ic = target.imgCost;
+    + (() => { const U = cleanUsage(target.usage || info.usage), c = U?.cost, ic = usageNum(target.imgCost);
         const inT = U?.in ? `${U.in.toLocaleString()} in${U.ca ? ` (${U.ca.toLocaleString()} cached)` : ''}` : '', outT = `${(U?.out || 0).toLocaleString()} out${U?.th ? ` (${U.th.toLocaleString()} thinking)` : ''}`;
         if (c == null && ic == null) return U?.out ? `<div>Reply: ${inT ? inT + ' · ' : ''}${outT} · no cost reported by this proxy</div>` : '';
         return `<div><b>Cost of this reply: ${c != null ? usd(c) : '–'}</b>${U?.in ? ` <span style="color:var(--ink-soft)">· ${inT} · ${outT}</span>` : ''}</div>`
@@ -13212,7 +13221,7 @@ function storyHtml(st, body, cover) {
     .tp { page-break-after: always; text-align: center; padding-top: 160pt; } .tp h1 { font-size: 26pt; font-weight: normal; margin: 0 0 12pt; } .tp div { color: #777; }
     .ch { page-break-before: always; } h2 { font-weight: normal; font-size: 18pt; text-align: center; margin: 40pt 0 24pt; } h2 small { display: block; font-size: 9pt; letter-spacing: 2pt; text-transform: uppercase; color: #888; margin-bottom: 6pt; }
     p { margin: 0; text-align: justify; } p + p { text-indent: 1.4em; }
-  </style></head><body>${cover ? `<div class="cover"><img src="${cover}"></div>` : ''}<div class="tp"><h1>${escHtml(st.title || 'Story')}</h1><div>A story with ${escHtml(st.charName)}</div></div>${chaps}</body></html>`;
+  </style></head><body>${cover ? `<div class="cover"><img src="${escHtml(cover)}"></div>` : ''}<div class="tp"><h1>${escHtml(st.title || 'Story')}</h1><div>A story with ${escHtml(st.charName)}</div></div>${chaps}</body></html>`;
 }
 // EPUB: a zip (stored, not compressed) with the chapters as XHTML
 function zipStore(files) {
