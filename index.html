@@ -3272,9 +3272,15 @@ const msgsKey = id => 'msgs.' + id;
 const MSG = new Map();
 const msgGet = id => MSG.get(id) || [];
 let msgWarned = false;
+// Until loadMsgs has read the database, a chat that isn't in memory yet looks empty. Writing it then would replace its
+// whole history with one message (a tap on a chat right after start, a "messages you first" arriving), so such a write
+// stays in memory only; loadMsgs keeps the stored messages over it, or stores it if the chat is new.
+let msgsReady = false;
+const msgsEarly = new Set();
 function msgSet(id, arr) {
+  if (!msgsReady && !MSG.has(id)) msgsEarly.add(id);
   MSG.set(id, arr);
-  if (restoring) return;
+  if (restoring || msgsEarly.has(id)) return;
   idb.put('m.' + id, arr).catch(e => { dbg('error', `Saving chat ${id} failed: ${e?.message || e}`); if (!msgWarned) { msgWarned = true; toast('A chat could not be saved. See Settings → App → Debug.'); } });
 }
 function msgDel(id) { MSG.delete(id); idb.del('m.' + id).catch(() => {}); }
@@ -3283,9 +3289,14 @@ async function loadMsgs() {
     for (const k of await idb.keys()) {
       if (typeof k !== 'string' || !k.startsWith('m.')) continue;
       const id = k.slice(2);
-      if (!MSG.has(id)) MSG.set(id, (await idb.get(k)) || []);
+      if (msgsEarly.has(id)) {
+        const stored = (await idb.get(k)) || [];
+        if (stored.length) { MSG.set(id, stored); msgsEarly.delete(id); dbg('warn', `Chat ${id} was written before it was loaded; its stored messages were kept`); if (cur?.chat.id === id) { history = stored; render(); } }
+      } else if (!MSG.has(id)) MSG.set(id, (await idb.get(k)) || []);
     }
   } catch (e) { dbg('error', 'Loading chats from the database failed: ' + (e?.message || e)); }
+  msgsReady = true;
+  for (const id of msgsEarly) { msgsEarly.delete(id); if (MSG.has(id)) msgSet(id, MSG.get(id)); } // new chats made meanwhile
   // chats still in the small storage move over (removed there only once they're safely stored)
   for (let i = localStorage.length - 1; i >= 0; i--) {
     const k = localStorage.key(i); if (!k?.startsWith('greenroom.msgs.')) continue;
@@ -6025,7 +6036,7 @@ let waitOpening = null;
 async function newChat(charId, personaId) {
   const p = personas.find(x => x.id === personaId);
   const chat = { id: uid(), charId, personaId: p?.id || '', personaName: p?.name || '', created: Date.now(), updated: Date.now(), preview: '' };
-  chats.push(chat); store.set('chats', chats);
+  chats.push(chat); store.set('chats', chats); MSG.set(chat.id, []);
   waitOpening = chat.id;
   openChat(chat.id);
   openChatSettings(); setCsTab(23); // Prompt & layout: what a new story is most often set up with
@@ -6045,6 +6056,8 @@ function settleScroll(id) {
   requestAnimationFrame(step);
 }
 function openChat(id) {
+  // tapped before start-up finished loading messages: read this chat's own record first
+  if (!msgsReady && !MSG.has(id)) { idb.get('m.' + id).catch(() => null).then(v => { if (!MSG.has(id)) MSG.set(id, v || []); openChat(id); }); return; }
   const chat = chats.find(x => x.id === id);
   if (chat?.group) { chat.group.members = chat.group.members.filter(m => chars.some(c => c.id === m)); if (chat.group.members.length && !chat.group.members.includes(chat.charId)) chat.charId = chat.group.members[0]; }
   const c = chat && chars.find(x => x.id === chat.charId);
@@ -10746,6 +10759,7 @@ async function queueReachOut(chat) {
 }
 // Messages whose time has come land in their chat
 function deliverReach() {
+  if (!msgsReady) return; // start-up calls it again once messages are loaded
   let any = false;
   for (const ch of chats) {
     const pr = ch.pendingReach; if (!pr || pr.at > Date.now()) continue;
@@ -13763,7 +13777,7 @@ async function newGroupChat(name, members, personaId) {
   const p = personas.find(x => x.id === personaId);
   const chat = { id: uid(), charId: members[0], personaId: p?.id || '', personaName: p?.name || '', created: Date.now(), updated: Date.now(), preview: '',
     group: { ...GROUP_DEFAULTS, name, members, muted: [] } };
-  chats.push(chat); store.set('chats', chats); // global settings, like a new chat
+  chats.push(chat); store.set('chats', chats); MSG.set(chat.id, []); // global settings, like a new chat
   openChat(chat.id);
   // set the group up first; back in the chat, tap a character to write the opening
   openChatSettings(); setCsTab(5);
