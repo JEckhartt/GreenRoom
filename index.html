@@ -5425,7 +5425,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
   lastThink = { text: '', secs: 0 };
   // Stopped halfway: keep what was written so far
   try { await readStream(); } catch (e) {
-    if (isAbort(e) && reply) { finishThink(); rec.status = 'stopped'; return reply; }
+    if (isAbort(e) && reply) { finishThink(); rec.status = 'stopped'; return prefill + reply; } // (with the prefill, as shown while it was written)
     // Connection lost partway (keepPartial: a character's reply): keep what was written, like Stop, and say so
     if (opts.keepPartial && reply) { finishThink(); rec.status = 'connection lost'; lastDropped = e?.message || 'connection lost'; if (filtered) lastFilter = filterLabel(filtered); return prefill + reply; }
     throw e;
