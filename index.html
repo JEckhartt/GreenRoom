@@ -5639,8 +5639,8 @@ async function aiTurn(s, hist, messages, bubble, into) {
   // you left the chat while this was written and came back: its bubble went with the old screen, so the chat is
   // drawn again with the reply in it (and a picture for it lands in the new bubble)
   if (here() && !bubble.isConnected) { render(); bubble = $('log').querySelector(`.msg[data-i="${idx}"]`) || bubble; }
+  s.dropped = !!dropped; // a group run stops here, like Stop (kept on the run, not the bubble: you may have left and come back)
   if (dropped) {
-    bubble.dataset.dropped = '1'; // a group run stops here, like Stop
     // Continue is offered under the newest reply, except the opening
     const cont = idx > 0 && idx === hist.length - 1;
     if (here()) addBubble('err', `The connection dropped (${dropped}). What was written so far is kept: ${cont ? 'tap Continue to finish it.' : 'tap › for a new version.'}`);
@@ -13862,7 +13862,7 @@ async function groupRun(s, hist, ids) {
       const msgs = await buildMessages(c, s.p, hist, s.chat.memory, s.chat);
       await aiTurn(s, hist, msgs, bubble);
       const i = +bubble.dataset.i; if (bubble.isConnected && !bubble.querySelector('.alts')) addAltNav(bubble, hist[i], i);
-      if (bubble.dataset.dropped) break; // the connection dropped partway: what was written is kept, the rest wait (like Stop)
+      if (s.dropped) break; // the connection dropped partway: what was written is kept, the rest wait (like Stop)
     } catch (e) {
       if (!bubble.textContent.trim()) bubble.remove();
       // Retry: this character and the ones still to come write again (your message stays)
