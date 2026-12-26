@@ -5828,7 +5828,8 @@ async function send(text, img, forceImage, doc, imgPrompt) {
   if (doc) { msg.file = { name: doc.name, key: 'file_' + uid(), chars: doc.text.length }; await idb.put(msg.file.key, doc.text).catch(() => { delete msg.file; toast('Could not store the file'); }); }
   lockReplies(hist);
   hist.push(msg); saveMsgs(s.chat, hist);
-  const steer = takeSteer(s);
+  const ids = s.chat.group ? pickSpeakers(s.chat, hist) : null;
+  const steer = ids && !ids.length ? '' : takeSteer(s); // a group where nobody replies by itself: it waits for the character you tap
   for (const b of $('log').querySelectorAll('.alts .cont')) b.remove(); // Continue only under the newest reply
   const mine = addBubble('me', text); mine.dataset.i = hist.length - 1;
   if (msg.img) showImage(addFigure(mine), img);
@@ -5836,7 +5837,7 @@ async function send(text, img, forceImage, doc, imgPrompt) {
   addStamp(mine, msg);
   if (s.chat.group) {
     let ok;
-    try { ok = await groupRun(s, hist, pickSpeakers(s.chat, hist)); } finally { turnSteer = null; setBusy(false); }
+    try { ok = await groupRun(s, hist, ids); } finally { turnSteer = null; setBusy(false); }
     if (ok) groupAuto(s);
     return;
   }
@@ -5847,7 +5848,7 @@ async function send(text, img, forceImage, doc, imgPrompt) {
     else {
       // a failed request never deletes your message: it stays, and Retry asks for the reply again
       if (!bubble.textContent) bubble.remove();
-      if (steer && !s.chat.steer) { s.chat.steer = steer; store.set('chats', chats); syncTools(); } // the steering is kept for the next try
+      keepSteer(s, steer);
       if (cur?.chat.id === s.chat.id) errNote('Something went wrong: ' + e.message, retryFrom(s.chat.id, msg.t));
     }
   } finally {
@@ -6088,11 +6089,12 @@ async function resendFrom(i, text) {
   memRewind(s.chat, i);
   saveMsgs(s.chat, hist); render(); scrollDown();
   setBusy(true, true);
-  if (s.chat.group) { try { await groupRun(s, hist, pickSpeakers(s.chat, hist)); } finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); } return; }
+  const ids = s.chat.group ? pickSpeakers(s.chat, hist) : null, steer = ids && !ids.length ? '' : takeSteer(s);
+  if (ids) { try { await groupRun(s, hist, ids); } finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id) render(); } return; }
   const bubble = addBubble('ai', '');
   try { await aiTurn(s, hist, await buildMessages(s.c, s.p, hist, s.chat.memory), bubble); }
-  catch (e) { bubble.remove(); if (!isAbort(e) && cur?.chat.id === s.chat.id) errNote('Something went wrong: ' + e.message, retryFrom(s.chat.id, hist[i].t)); }
-  finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
+  catch (e) { bubble.remove(); if (!isAbort(e)) { keepSteer(s, steer); if (cur?.chat.id === s.chat.id) errNote('Something went wrong: ' + e.message, retryFrom(s.chat.id, hist[i].t)); } }
+  finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
 }
 
 // ---------- Alternative replies: ‹ › under every reply of the character ----------
@@ -12201,6 +12203,11 @@ function takeSteer(s) {
   turnSteer = t ? { chat: s.chat, text: t } : null;
   return t || '';
 }
+// The reply it was meant for failed: back in the bar for the next try (Retry takes it from there)
+function keepSteer(s, t) {
+  if (!t || s.chat.steer) return;
+  s.chat.steer = t; store.set('chats', chats); syncTools();
+}
 // Send with nothing typed and steering set: the character (in a group: whoever is next) replies with just that
 const steerReply = () => replyNow();
 // The character (in a group: whoever is next) replies now, with nothing new from you; Steer goes along if it's set
@@ -12221,7 +12228,7 @@ async function replyNow() {
       try { await aiTurn(s, hist, await buildMessages(s.c, s.p, hist, s.chat.memory), bubble); }
       catch (e) {
         if (!bubble.textContent) bubble.remove();
-        if (!isAbort(e)) { if (!s.chat.steer) { s.chat.steer = steer; store.set('chats', chats); syncTools(); } if (cur?.chat.id === s.chat.id) errNote('Something went wrong: ' + e.message); }
+        if (!isAbort(e)) { keepSteer(s, steer); if (cur?.chat.id === s.chat.id) errNote('Something went wrong: ' + e.message); }
       }
     }
   } finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
@@ -14058,6 +14065,7 @@ async function groupRun(s, hist, ids) {
       if (!bubble.textContent.trim()) bubble.remove();
       // Retry: this character and the ones still to come write again (your message stays)
       const rest = ids.slice(ids.indexOf(id));
+      if (!isAbort(e) && turnSteer?.chat === s.chat) keepSteer(s, turnSteer.text);
       if (!isAbort(e) && cur?.chat.id === s.chat.id) errNote(`${cn(c)} could not reply: ${e.message}`, () => retryGroup(s.chat.id, rest));
       break;
     }
@@ -14073,8 +14081,9 @@ async function groupRun(s, hist, ids) {
 async function retryGroup(chatId, ids) {
   if (busy || !ready() || cur?.chat.id !== chatId || !cur.chat.group) return;
   const s = cur; setBusy(true, true); clearTimeout(groupAutoTimer);
+  takeSteer(s);
   let ok;
-  try { ok = await groupRun(s, history, ids); } finally { setBusy(false); }
+  try { ok = await groupRun(s, history, ids); } finally { turnSteer = null; setBusy(false); }
   if (ok) groupAuto(s);
 }
 // Auto-mode: 5 seconds after the last reply the next one writes, until you start typing
