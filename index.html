@@ -13022,12 +13022,13 @@ function lfcReopen() {
 $('jobBar').addEventListener('click', () => { if (lfcBarOn) lfcReopen(); });
 function lfcParts(hist, c, p) {
   const parts = []; let cur = '';
-  for (const m of hist) {
+  parts.ends = []; // for each part: how many of the messages are read once it's done
+  hist.forEach((m, i) => {
     const line = `${m.narr ? 'Narration' : m.role === 'user' ? userName(p) : cn(speakerChar(m, c))}: ${String(m.content || '').replace(TAG, '')}\n\n`;
-    if (cur && cur.length + line.length > LFC_PART) { parts.push(cur); cur = ''; }
+    if (cur && cur.length + line.length > LFC_PART) { parts.push(cur); parts.ends.push(i); cur = ''; }
     cur += line.length > LFC_PART ? line.slice(0, LFC_PART) : line;
-  }
-  if (cur.trim()) parts.push(cur);
+  });
+  if (cur.trim()) { parts.push(cur); parts.ends.push(hist.length); }
   return parts;
 }
 // Update mode: the lorebook's entries go in as "entries so far" and only the messages since its last update
@@ -13107,7 +13108,7 @@ $('lfcGo').onclick = async () => {
   const book = lfcMode === 'upd' ? lorebooks.find(x => x.id === $('lfcBook').value) : null, from = book ? lfcStart() : 0;
   // update: start from the lorebook's own entries so the AI only adds what's new or changed
   const seed = book ? book.entries.filter(e => e.title && e.content).map(e => ({ title: e.title, keys: e.keys || e.title, content: e.content, kind: e.sticky >= 10 ? 'person' : e.sticky ? 'place' : 'thing', on: true, src: e })) : [];
-  const job = lfc = { chat: cur.chat, c: cur.c, p: cur.p, parts: lfcParts(history.slice(from), cur.c, cur.p), entries: seed, book, upTo: history.length, proxy: lfcProxy(cur.chat), ctl: new AbortController() };
+  const job = lfc = { chat: cur.chat, c: cur.c, p: cur.p, parts: lfcParts(history.slice(from), cur.c, cur.p), entries: seed, book, upTo: from, proxy: lfcProxy(cur.chat), ctl: new AbortController() };
   $('lfcSetup').hidden = true; $('lfcRun').hidden = false; $('lfcReview').hidden = true; $('lfcStop').hidden = false; // (a run that stopped empty hid it)
   keepAwake(true);
   let err = null;
@@ -13127,6 +13128,7 @@ $('lfcGo').onclick = async () => {
         if (old) { old.changed = true; old.content = e.content; old.kind = e.kind || old.kind; old.keys = [...new Set([...old.keys.split(','), ...e.keys.split(',')].map(x => x.trim()).filter(Boolean))].join(', '); }
         else job.entries.push({ ...e, on: true, changed: true });
       }
+      job.upTo = from + job.parts.ends[k]; // only what was really read: a run that stops early leaves the rest for an update
     }
     $('lfcBar').style.width = '100%';
   } catch (e) { err = e; }
@@ -13146,7 +13148,7 @@ function lfcReview(job, err) {
   $('lfcRun').hidden = true; $('lfcReview').hidden = false; $('lfcStop').hidden = false;
   // an update shows only what's new or changed; the rest of the lorebook stays as it is
   const shown = job.entries.filter(e => e.changed), nNew = shown.filter(e => !e.src).length, nUpd = shown.length - nNew;
-  $('lfcReviewHint').textContent = (err ? (isAbort(err) ? 'Stopped early. ' : `It stopped early (${err.message}). `) : '')
+  $('lfcReviewHint').textContent = (err ? (isAbort(err) ? 'Stopped early. ' : `It stopped early (${err.message}). `) + 'An update reads the rest later. ' : '')
     + (job.book ? (shown.length ? `${nNew} new, ${nUpd} updated for "${job.book.name}". ` : `Nothing new for "${job.book.name}". `) : `${shown.length} entr${shown.length === 1 ? 'y' : 'ies'}. `)
     + (shown.length ? `Switch off the ones you don't want; you can change titles, keywords (comma-separated) and text.` : '');
   $('lfcSave').textContent = job.book ? 'Update the lorebook' : 'Make the lorebook';
