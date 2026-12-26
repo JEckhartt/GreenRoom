@@ -6024,7 +6024,7 @@ function deleteMessage(i) {
   if (busy) return;
   const later = history.length - i - 1;
   if (!confirm(later ? `Delete this message and the ${later} after it?` : 'Delete this message?')) return;
-  for (const m of history.splice(i)) for (const k of imagesOf(m)) idb.del(k).catch(() => {});
+  history.splice(i).forEach(dropMsgData);
   memRewind(cur.chat, i);
   saveMsgs(cur.chat, history); render();
 }
@@ -6033,7 +6033,7 @@ async function rewriteOpening() {
   if (busy || !ready()) return;
   const later = history.length - 1;
   if (later > 0 && !confirm(`Write a new first message? The ${later} message${later === 1 ? '' : 's'} after it will be removed.`)) return;
-  for (const m of history.splice(0)) for (const k of imagesOf(m)) idb.del(k).catch(() => {});
+  history.splice(0).forEach(dropMsgData);
   memRewind(cur.chat, 0);
   saveMsgs(cur.chat, history);
   await writeOpening();
@@ -6053,7 +6053,7 @@ async function resendFrom(i, text) {
   if (busy || !ready()) return;
   const s = cur, hist = history, later = hist.length - i - 1;
   if (later > 1 && !confirm(`Resend from here? The ${later} messages after it will be removed.`)) return render();
-  for (const m of hist.splice(i + 1)) for (const k of imagesOf(m)) idb.del(k).catch(() => {});
+  hist.splice(i + 1).forEach(dropMsgData);
   hist[i].content = text;
   memRewind(s.chat, i);
   saveMsgs(s.chat, hist); render(); scrollDown();
@@ -6073,6 +6073,8 @@ function selectAlt(m, k) {
   for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via', 'provider', 'tier', 'model', 'proxyName', 'note', 'trk']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
 }
 const imagesOf = m => [m.img, ...(m.alts || []).map(a => a.img)].filter((x, i, arr) => x && arr.indexOf(x) === i);
+// A message that goes takes its own records with it: its pictures (every version) and its attached document
+const dropMsgData = m => { for (const k of [...imagesOf(m), m.file?.key]) if (k) idb.del(k).catch(() => {}); };
 function addAltNav(bubble, m, i) {
   const n = m.alts?.length || 1, k = m.sel || 0;
   const nav = document.createElement('div'); nav.className = 'alts';
@@ -6296,7 +6298,7 @@ function deleteChat(id) {
   const gone = chats.find(x => x.id === id); if (gone?.bg) idb.del(gone.bg).catch(() => {});
   for (const it of gone?.saved || []) idb.del(it.k).catch(() => {});
   if (cur?.chat.id === id) { cur = null; history = []; $('chat').classList.remove('open'); }
-  for (const m of msgGet(id)) for (const k of imagesOf(m)) idb.del(k).catch(() => {});
+  msgGet(id).forEach(dropMsgData);
   msgDel(id); idb.del('vec_' + id).catch(() => {}); MEMH.delete(id); idb.del('memh_' + id).catch(() => {});
   chats = chats.filter(x => x.id !== id); saveChats();
 }
