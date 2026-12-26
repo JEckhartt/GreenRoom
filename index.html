@@ -5469,6 +5469,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
     if (t) opts.onThink?.(t, true, lastThink.secs);
   }
   async function readStream() {
+  let sse = false, plain = '';
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
@@ -5476,11 +5477,26 @@ async function streamChatRaw(messages, onText, opts = {}) {
     const lines = buf.split('\n'); buf = lines.pop();
     for (const line of lines) {
       const l = line.trim();
-      if (!l.startsWith('data:')) continue;
+      if (!l.startsWith('data:')) { if (!sse && plain.length < 20000) plain += line + '\n'; continue; }
+      sse = true;
       const data = l.slice(5).trim();
       if (data === '[DONE]') continue;
-      try {
-        const j = JSON.parse(data);
+      let j; try { j = JSON.parse(data); } catch { continue; }
+      if (take(j)) { try { reader.cancel(); } catch {} return; }
+    }
+  }
+  // Not a stream: a proxy that answered with one piece of JSON (a whole reply, or an error such as "no credits")
+  // or with plain text. Its own words are shown, instead of "Received an empty response"
+  plain += buf;
+  if (sse || !plain.trim()) return;
+  let j = null; try { j = JSON.parse(plain); } catch {}
+  if (j?.error) throw new Error(errorText(j));
+  if (j?.choices?.[0]?.message) { take({ ...j, choices: j.choices.map(c => ({ ...c, delta: c.message })) }); return; }
+  const said = (/^\s*</.test(plain) ? htmlToText(plain) : plain).replace(/\s+/g, ' ').trim().slice(0, 300);
+  throw new Error(said ? `The proxy answered without a reply: ${said}` : 'Received an empty response.');
+  }
+  // One piece of the answer; true = enough, stop reading
+  function take(j) {
         if (j.error) throw new Error(errorText(j));
         if (j.usage) {
           const u = j.usage, n = v => usageNum(v) || 0;
@@ -5511,12 +5527,9 @@ async function streamChatRaw(messages, onText, opts = {}) {
             // past the reply's own limit (the request's is higher, for the thinking): stop here
             if (replyCap && reply.length / 4 > replyCap) { cutOff = true; stopped = true; }
             onText(prefill + reply);
-            if (stopped) { try { reader.cancel(); } catch {} return; }
+            if (stopped) return true;
           }
         }
-      } catch (e) { if (e instanceof SyntaxError) continue; throw e; }
-    }
-  }
   }
 }
 
