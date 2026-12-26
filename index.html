@@ -6099,7 +6099,9 @@ async function anotherReply(i, bubble, direction = '', override = null, note = '
 }
 
 async function writeOpening() {
-  if (!ready()) return;
+  // a reply or opening is still being written (also this one: you left the chat and came back): not a second one
+  // at the same time; it shows when it's done
+  if (busy || !ready()) return;
   const s = cur, hist = history, { c, p } = s;
   setBusy(true, true); render();
   const bubble = addBubble('ai', '');
@@ -6186,7 +6188,7 @@ function leaveChat(lookLater = false) {
 function startChat() {
   const { c, p } = cur;
   if (cur.chat.group) return render(); // a group starts empty: tap a character for the opening
-  if (c.aiFirst) return waitOpening === cur.chat.id ? render() : writeOpening();
+  if (c.aiFirst) return waitOpening === cur.chat.id || busy ? render() : writeOpening();
   const gs = greetingsOf(c);
   if (gs.length) {
     const alts = gs.map(g => ({ content: fill(g.trim(), c, p) }));
