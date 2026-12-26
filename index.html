@@ -5477,7 +5477,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
     const lines = buf.split('\n'); buf = lines.pop();
     for (const line of lines) {
       const l = line.trim();
-      if (!l.startsWith('data:')) { if (!sse && plain.length < 20000) plain += line + '\n'; continue; }
+      if (!l.startsWith('data:')) { if (!sse && plain.length < 4e6) plain += line + '\n'; continue; } // (kept whole: a long reply sent in one piece must still parse)
       sse = true;
       const data = l.slice(5).trim();
       if (data === '[DONE]') continue;
