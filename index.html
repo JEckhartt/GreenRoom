@@ -10827,7 +10827,7 @@ function foldSettings() {
   openPrompts.clear(); openProx.clear(); openBlocks.clear();
 }
 
-$('bkExport').onclick = exportBackup;
+$('bkExport').onclick = oneAtATime(exportBackup); // two at once would write into the same file and break it
 $('bkImport').onclick = () => $('bkFile').click();
 $('bkFile').onchange = () => { const f = $('bkFile').files[0]; $('bkFile').value = ''; if (f) importBackup(f); };
 
