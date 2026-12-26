@@ -4519,13 +4519,19 @@ const SENDS_IMG = new RegExp([
 const imgSendMatch = t => (t && t.match(SENDS_IMG)?.[0].trim()) || '';
 const replySendsImage = t => !!imgSendMatch(t);
 const IMG_NOTE = '\n\n[Note from the app: the user is asking for a picture. Reply in character and end your message with [[image: detailed English description of the picture]].]';
+// One request is built at a time: the macros keep this request's state (variables, the same random) in shared
+// variables, and a build running alongside (a message on their own, written in the background) would mix them up or
+// clear them halfway, which broke the other build and left Send stuck on Stop
+let buildQueue = Promise.resolve();
 async function buildMessages(c, p, hist, memory, chat = cur?.chat, opts = {}) {
+  const before = buildQueue; let done; buildQueue = new Promise(r => { done = r; });
+  await before;
   macroWrite = opts.vec !== false; // a real request (What was sent rebuilds with vec:false and changes nothing)
   fillCache = new Map(); macroScratch = { l: {}, g: {} }; macroDirty = {};
   try { return await buildMessagesInner(c, p, hist, memory, chat, opts); }
   finally {
-    if (macroDirty.l) store.set('chats', chats); if (macroDirty.g) saveCfg();
-    macroWrite = false; fillCache = null; macroScratch = null; macroDirty = null;
+    try { if (macroDirty?.l) store.set('chats', chats); if (macroDirty?.g) saveCfg(); }
+    finally { macroWrite = false; fillCache = null; macroScratch = null; macroDirty = null; done(); }
   }
 }
 async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {}) {
@@ -5766,8 +5772,7 @@ async function send(text, img, forceImage, doc, imgPrompt) {
     return groupAuto(s);
   }
   const bubble = addBubble('ai', '');
-  const sendMsgs = await buildMessages(s.c, s.p, hist, s.chat.memory);
-  try { await aiTurn(s, hist, sendMsgs, bubble); }
+  try { await aiTurn(s, hist, await buildMessages(s.c, s.p, hist, s.chat.memory, s.chat), bubble); }
   catch (e) {
     if (isAbort(e)) bubble.remove(); // stopped before anything was written: your message stays
     else {
