@@ -5492,7 +5492,8 @@ async function streamChatRaw(messages, onText, opts = {}) {
   let j = null; try { j = JSON.parse(plain); } catch {}
   if (j?.error) throw new Error(errorText(j));
   if (j?.choices?.[0]?.message) { take({ ...j, choices: j.choices.map(c => ({ ...c, delta: c.message })) }); return; }
-  const said = (/^\s*</.test(plain) ? htmlToText(plain) : plain).replace(/\s+/g, ' ').trim().slice(0, 300);
+  // a web page (a proxy's or Cloudflare's error page): its words, without the code in it
+  const said = (/^\s*</.test(plain) ? htmlToText(plain.replace(/<(script|style)\b[\s\S]*?(<\/\1\s*>|$)/gi, ' ')) : plain).replace(/\s+/g, ' ').trim().slice(0, 300);
   throw new Error(said ? `The proxy answered without a reply: ${said}` : 'Received an empty response.');
   }
   // One piece of the answer; true = enough, stop reading
