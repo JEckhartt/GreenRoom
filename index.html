@@ -6082,7 +6082,7 @@ function editMessage(el, i) {
 async function resendFrom(i, text) {
   if (busy || !ready()) return;
   const s = cur, hist = history, later = hist.length - i - 1;
-  if (later > 1 && !confirm(`Resend from here? The ${later} messages after it will be removed.`)) return render();
+  if (later > 1 && !confirm(`Resend from here? The ${later} messages after it will be removed.`)) return; // (an edit stays open, with what you typed)
   hist.splice(i + 1).forEach(dropMsgData);
   hist[i].content = text;
   memRewind(s.chat, i);
