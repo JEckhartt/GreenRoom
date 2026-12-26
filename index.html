@@ -6220,7 +6220,7 @@ function openChat(id) {
   const c = chat && chars.find(x => x.id === chat.charId);
   if (!c) return;
   deliverReach();
-  if (chat.pendingReach) cancelReach(chat); // back before the character wrote: cancel it
+  cancelEarlyReach(chat); // back before the character wrote: cancel it
   if (cur && cur.chat.id !== id) leaveChat();
   cur = { chat, c, p: personaOf(chat) };
   input.value = draftOf(chat); clearTimeout(draftTimer); // its unsent text, if any
@@ -11002,6 +11002,9 @@ async function queueReachOut(chat) {
   } catch (e) { console.warn('Message from the character failed', e); }
   finally { reachBusy.delete(chat.id); }
 }
+// Only one whose time hasn't come: a due one may still be waiting for the messages to load (the app was opened by
+// tapping its notification), and belongs in the chat
+const cancelEarlyReach = chat => { if (chat?.pendingReach?.at > Date.now()) cancelReach(chat); };
 // Messages whose time has come land in their chat
 function deliverReach() {
   if (!msgsReady) return; // start-up calls it again once messages are loaded
@@ -11041,7 +11044,7 @@ $('csReachAfter').onchange = () => { if (!cur) return; cur.chat.reachAfter = +$(
 // leaving the app with a chat open counts as leaving the chat; coming back cancels / delivers
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { if (cur) queueReachOut(cur.chat); }
-  else { deliverReach(); if (cur?.chat.pendingReach) cancelReach(cur.chat); }
+  else { deliverReach(); cancelEarlyReach(cur?.chat); }
 });
 (() => {
   const n = notifier();
