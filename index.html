@@ -12383,7 +12383,9 @@ let storyJob = null; // { id, stop }
 // What the writer is doing right now (for the panel under a story): step, part, characters written so far, timings
 const storyLive = { id: null, step: '', part: 0, parts: 0, chars: 0, partStart: 0, times: [] };
 let stOpen = null; // the story whose panel is unfolded
-const keepAwake = on => { try { window.Capacitor?.Plugins?.StoryPdf?.awake?.({ on }); } catch {} };
+// (counted: a story and Lorebook from chat can run together, and one finishing mustn't let the screen lock under the other)
+let awakeJobs = 0;
+const keepAwake = on => { awakeJobs = Math.max(0, awakeJobs + (on ? 1 : -1)); try { window.Capacitor?.Plugins?.StoryPdf?.awake?.({ on: awakeJobs > 0 }); } catch {} };
 const setup = { chatId: '', pov: 'third', who: 'char', formats: ['epub'] };
 
 $('goStories').onclick = () => { renderStories(); openView('stories'); };
