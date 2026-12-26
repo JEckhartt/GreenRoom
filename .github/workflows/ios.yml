@@ -8,6 +8,12 @@ on:
 permissions:
   contents: write
 
+# One build per branch at a time, newest last: two quick pushes used to build side by side, and whichever
+# finished last became latest-build, also when that was the older one
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: macos-15
