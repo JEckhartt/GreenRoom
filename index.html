@@ -7604,8 +7604,11 @@ function descSerialize() {
   const c = descEd.cloneNode(true);
   for (const img of c.querySelectorAll('img[data-gr]')) { img.setAttribute('src', 'gr://img/' + img.dataset.gr); img.removeAttribute('data-gr'); }
   const html = sanitizeHtml(releaseRemote(c.innerHTML));
-  return c.textContent.trim() || c.querySelector('img, hr') ? html : '';
+  return c.textContent.trim() || c.querySelector('img, hr') ? asHtml(html) : '';
 }
+// Typed text without formatting has no tags, so it would be read back as Markdown and show its &amp; and &nbsp; as
+// written: with a paragraph around it, it's read as the HTML it is
+const asHtml = t => !isHtml(t) && /&(amp|lt|gt|nbsp);/.test(t) ? `<p>${t}</p>` : t;
 descEd.addEventListener('input', () => { descDirty = true; $('edDesc').value = descSerialize(); renderCounts?.(); });
 // remember where the cursor was, so toolbar actions (colour pickers, album) apply there
 document.addEventListener('selectionchange', () => { const s = getSelection(); if (s.rangeCount && descEd.contains(s.anchorNode)) descRange = s.getRangeAt(0).cloneRange(); });
@@ -12419,6 +12422,17 @@ for (const ch of chats) if (ch.title != null && /^as\s/i.test(ch.title) && ch.ti
 // part with the characters, the point of view and a running summary, so a stopped story can be continued.
 let stories = store.get('stories', []);
 const saveStories = () => store.set('stories', stories);
+// descriptions saved that way before asHtml: one line of text with the codes in it
+(function repairDescriptions() {
+  for (const [list, save] of [[chars, saveChars], [personas, savePersonas], [stories, saveStories]]) {
+    let fixed = false;
+    for (const it of list) {
+      const d = it.description;
+      if (typeof d === 'string' && !d.includes('\n') && asHtml(d) !== d) { it.description = asHtml(d); fixed = true; }
+    }
+    if (fixed) save();
+  }
+})();
 const STORY_PART = 14000, STORY_SHORT = 20000;
 let storyJob = null; // { id, stop }
 // What the writer is doing right now (for the panel under a story): step, part, characters written so far, timings
