@@ -10981,13 +10981,19 @@ async function cancelReach(chat) {
   const n = notifier(); if (n) await n.cancel({ notifications: [{ id: chat.pendingReach.nid }] }).catch(() => {});
   delete chat.pendingReach; store.set('chats', chats);
 }
+// the chat is on screen: a character doesn't "reach out" to someone who is reading
+const looking = chat => !document.hidden && cur?.chat.id === chat.id && $('chat').classList.contains('open');
 async function queueReachOut(chat) {
-  if (!chat?.reachOut || chat.pendingReach || reachBusy.has(chat.id)) return;
+  if (!chat?.reachOut || chat.pendingReach || reachBusy.has(chat.id) || looking(chat)) return;
+  // a reply is still being written: wait for it, so this message comes after it and knows what it said
+  if (busy) { reachBusy.add(chat.id); setTimeout(() => { reachBusy.delete(chat.id); queueReachOut(chat); }, 1500); return; }
   const c = chars.find(x => x.id === chat.charId); if (!c) return;
   const hist = msgGet(chat.id);
   if (!hist.some(m => m.role === 'user') || hist.at(-1)?.reach) return; // nothing to react to / still unanswered
   const a = api(chat); if (!a.url || !a.model) return;
   const p = personaOf(chat), mins = reachDelay(chat);
+  const n0 = hist.length, last = hist.at(-1), lastWas = last.content;
+  let again = false;
   reachBusy.add(chat.id);
   try {
     const ask = BP('on-their-own.message-on-their-own')`[Out of character: ${userName(p)} has been away for ${awayText(mins)} without writing. Write the message ${cn(c)} now sends on their own initiative, like a text message, fully in character: maybe they miss ${userName(p)}, share what they are doing, ask something or pick up the story. Keep it short. Reply with the message only.${chat.realTime ? BP('on-their-own.message-on-their-own/5')` It arrives on ${clockText(Date.now() + mins * 60000)}; fit it to that moment.` : ''}]`;
@@ -10995,12 +11001,16 @@ async function queueReachOut(chat) {
     const text = visible(await streamChat(messages, () => {}, { chat, kind: 'Reach out' }), true).trim();
     // gone, switched off or its character deleted while this was being written: nothing to send
     if (!text || !chats.includes(chat) || !chat.reachOut || chat.charId !== c.id || !chars.some(x => x.id === c.id)) return;
+    // you're back, or the chat has moved on since this was asked for: it would answer something already answered
+    const now = cur?.chat.id === chat.id ? history : msgGet(chat.id);
+    if (now.length !== n0 || now.at(-1) !== last || last.content !== lastWas) { again = !looking(chat); return; }
+    if (looking(chat)) return;
     const at = Date.now() + mins * 60000, nid = Math.floor(Math.random() * 2e9);
     chat.pendingReach = { text, at, nid }; store.set('chats', chats);
     const n = notifier();
     if (n) await n.schedule({ notifications: [{ id: nid, title: cn(c), body: stripMd(text).slice(0, 180), schedule: { at: new Date(at), allowWhileIdle: true }, extra: { chatId: chat.id } }] }).catch(e => console.warn('Notification', e));
   } catch (e) { console.warn('Message from the character failed', e); }
-  finally { reachBusy.delete(chat.id); }
+  finally { reachBusy.delete(chat.id); if (again) queueReachOut(chat); } // left again meanwhile: asked anew
 }
 // Only one whose time hasn't come: a due one may still be waiting for the messages to load (the app was opened by
 // tapping its notification), and belongs in the chat
