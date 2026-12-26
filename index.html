@@ -8162,6 +8162,20 @@ function janPersonaOf(r) {
   return ps.find(p => p.id === id) || ps.find(p => p.is_default) || null;
 }
 // The Green Room character a JanitorAI character belongs to: the one its chats went to before, or the same name
+// The chat a JanitorAI chat was imported into. A branch made from it carries the same number, but it's yours
+const janChatOf = jid => chats.find(x => x.jan === jid && !x.branchOf);
+// An updated chat gets JanitorAI's messages again: your pins and the tracker's scenes move over to them
+function janKeep(old, msgs) {
+  old.forEach((m, i) => {
+    const n = msgs[i]; if (!n) return;
+    if (m.pinned) n.pinned = true;
+    for (const a of m.alts || [m]) {
+      if (!a.trk) continue;
+      if (n.content === a.content) n.trk = a.trk;
+      const v = n.alts?.find(x => x.content === a.content); if (v) v.trk = a.trk;
+    }
+  });
+}
 function janExisting(jc) {
   const before = chats.find(ch => ch.janChar === jc.id && chars.some(c => c.id === ch.charId));
   return before ? chars.find(c => c.id === before.charId) : janMatch(jc.name, jc.chat_name, chars);
@@ -8180,7 +8194,7 @@ function janReview() {
   JAN.rows = [...byChar].map(([id, list]) => {
     const jc = { ...(list[0].character || {}), ...(JAN.chars.get(id) || {}), id };
     const m = janExisting(jc);
-    const off = new Set(janOpts.skipOld ? list.map(jr => String(jr.chat.id)).filter(jid => chats.some(ch => ch.jan === jid)) : []);
+    const off = new Set(janOpts.skipOld ? list.map(jr => String(jr.chat.id)).filter(janChatOf) : []);
     return { jc, list, to: m ? m.id : janOpts.chars ? 'new' : 'skip', off, desc: !!m && janOpts.desc && !!String(jc.description || '').trim() && !janSameDesc(jc, m) };
   }).sort((a, b) => a.jc.name.localeCompare(b.jc.name));
   JAN.prows = [...byPersona.values()].map(({ jp, n }) => {
@@ -8550,13 +8564,13 @@ $('janGo').onclick = async () => {
         const msgs = janMessages(jr);
         if (!msgs.length) continue;
         const jid = String(jr.chat.id), jp = janPersonaOf(jr), p = jp ? pmap.get(jp.id) : null;
-        let chat = chats.find(x => x.jan === jid);
+        let chat = janChatOf(jid);
         if (chat && (cur?.chat.id === chat.id || !janOwn(msgGet(chat.id), msgs))) { kept++; continue; }
         if (!chat) { chat = { id: uid(), created: Date.parse(jr.chat.created_at) || msgs[0].t || Date.now() }; chats.push(chat); }
         Object.assign(chat, { charId: c.id, personaId: p?.id || '', personaName: p?.name || '', jan: jid, janChar: r.jc.id });
         if (jr.chat.summary?.trim() && !chat.memory) { chat.memory = jr.chat.summary.trim(); chat.summarizedUpTo = msgs.length; }
         else if (chat.memory && chat.summarizedUpTo == null) chat.summarizedUpTo = msgs.length;
-        msgSet(chat.id, msgs);
+        janKeep(msgGet(chat.id), msgs); msgSet(chat.id, msgs);
         chat.preview = lastText(msgs); chat.count = msgs.length; chat.updated = msgs.at(-1).t || Date.now();
         n++;
       }
