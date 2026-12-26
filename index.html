@@ -7918,9 +7918,22 @@ ${BPS('characters.create-a-character.3', GEN_KEYS)}`;
 // ---------- Refine a character: ask for changes, the AI rewrites only the fields involved ----------
 const RF_FIELDS = [['name', 'Name'], ['chatName', 'Name in chat'], ['description', 'Description'], ['personality', 'Personality'], ['scenario', 'Scenario'], ['firstMessages', 'First message'], ['examples', 'Example dialogue'],
   ['charNote', "Character's note"], ['sysPrompt', 'Character prompt'], ['postHistory', 'After the chat, for this character']];
+// The description goes to the AI as it's stored, formatting and pictures included, so a change can keep them. A pasted
+// picture is far too big to send: a short stand-in goes instead
+const rfData = [];
+const rfPack = t => t.replace(/data:[^"'\s)>]+/g, d => { let i = rfData.indexOf(d); if (i < 0) i = rfData.push(d) - 1; return 'gr://data/' + i; });
+const rfUnpack = t => t.replace(/gr:\/\/data\/(\d+)/g, (m, i) => rfData[i] ?? m);
+const rfPics = t => [...t.matchAll(/<img\b[^>]*>|!\[[^\]]*\]\([^)]+\)/gi)].map(m => ({ tag: m[0], src: (/src=["']([^"']+)/i.exec(m[0]) || /\]\(([^)\s]+)/.exec(m[0]))?.[1] }));
+// pictures the AI left out of its new description are put back at the end (unless the request was about pictures)
+function rfKeep(was, now, ask) {
+  if (/picture|image|photo|img|gif|pic\b|foto|plaatje|afbeelding/i.test(ask)) return now;
+  const lost = rfPics(was).filter(p => p.src && !now.includes(p.src)).map(p => p.tag);
+  if (!lost.length) return now;
+  return isHtml(was) ? (isHtml(now) ? now : mdToHtml(now)) + lost.join('') : [now, ...lost].join('\n\n');
+}
 function rfCard() {
   edit.greets[edit.gi] = $('edFirst').value;
-  return { name: $('edName').value, chatName: $('edChatName').value, description: descPlain($('edDesc').value || ''), personality: $('edPers').value,
+  return { name: $('edName').value, chatName: $('edChatName').value, description: rfPack($('edDesc').value || ''), personality: $('edPers').value,
     scenario: $('edScen').value, firstMessages: edit.greets.slice(), examples: $('edEx').value,
     charNote: $('edNote').value, sysPrompt: $('edSysPrompt').value, postHistory: $('edPostHist').value };
 }
@@ -7928,7 +7941,7 @@ function rfSet(k, v) {
   if (k === 'firstMessages') {
     const arr = (Array.isArray(v) ? v : [v]).map(x => String(x ?? '')); edit.greets = arr.length ? arr : [''];
     edit.gi = Math.min(edit.gi, edit.greets.length - 1); $('edFirst').value = edit.greets[edit.gi]; renderTabs();
-  } else if (k === 'description') { $('edDesc').value = String(v ?? ''); descLoad(); }
+  } else if (k === 'description') { $('edDesc').value = rfUnpack(String(v ?? '')); descLoad(); }
   else $({ name: 'edName', chatName: 'edChatName', personality: 'edPers', scenario: 'edScen', examples: 'edEx', charNote: 'edNote', sysPrompt: 'edSysPrompt', postHistory: 'edPostHist' }[k]).value = String(v ?? '');
 }
 // a field exactly as it is in the editor (the description with its formatting and pictures), for Undo after Apply
@@ -7971,6 +7984,7 @@ function openRefine() {
 Rules for changes:
 - Change only what the author asks for; leave every other field exactly as it is.
 - Keep the card's headings, labels and layout.
+- A description with HTML or pictures: keep its tags, styles and every picture as they are; change only what's asked.
 - First messages: third person limited, from {{char}}'s point of view; never {{user}}'s thoughts, feelings or actions.
 - Write what {{char}} does, not what {{char}} doesn't do.
 - Don't make the card longer than it needs to be.
@@ -7998,7 +8012,8 @@ Otherwise reply {"note": "one short sentence on what you changed", "changes": {o
         const ch = j.changes && typeof j.changes === 'object' ? j.changes : {}, fields = [];
         for (const [k] of RF_FIELDS) {
           if (!(k in ch)) continue;
-          const was = before[k], now = k === 'firstMessages' ? (Array.isArray(ch[k]) ? ch[k] : [ch[k]]).map(x => String(x ?? '')) : String(ch[k] ?? '');
+          const was = before[k], now = k === 'firstMessages' ? (Array.isArray(ch[k]) ? ch[k] : [ch[k]]).map(x => String(x ?? ''))
+            : k === 'description' ? rfKeep(was, String(ch[k] ?? ''), ask) : String(ch[k] ?? '');
           if (JSON.stringify(was) === JSON.stringify(now)) continue;
           fields.push({ k, was, now });
         }
@@ -8036,7 +8051,8 @@ function rfItem(it, redraw) {
       : [[f.was, f.now, label.get(f.k)]];
     for (const [a, b, name] of pairs) {
       const h = document.createElement('div'); h.className = 'rf-f'; h.textContent = name;
-      const box = document.createElement('div'); box.className = 'ms-box'; box.innerHTML = memDiff(a, b).html || '<div>(empty)</div>';
+      const box = document.createElement('div'); box.className = 'ms-box';
+      box.innerHTML = (f.k === 'description' ? memDiff(descPlain(a), descPlain(b)) : memDiff(a, b)).html || '<div>(empty)</div>';
       d.append(h, box);
     }
   }
