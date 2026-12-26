@@ -12228,6 +12228,7 @@ $('composer').onsubmit = e => {
   const t = input.value.trim();
   if (!t && !attached && !attachedDoc && cur?.chat.steer?.trim() && !busy) return steerReply(); // nothing typed: the character replies with just the steering
   if ((!t && !attached && !attachedDoc) || busy) return;
+  if (!ready()) return; // no proxy or model: what you typed and attached stays where it is
   const img = attached, doc = attachedDoc, ip = attachedPrompt;
   input.value = ''; fitInput(); setAttached(null); setDoc(null); clearHelper();
   clearTimeout(draftTimer);
