@@ -11396,7 +11396,13 @@ const rubber = (t, [lo, hi]) => t > hi ? hi + (t - hi) * .3 : t < lo ? lo - (lo 
 // pictures next to the open one are loaded ahead, so swiping shows them at once
 const lbPre = new Map();
 const lbLoad = k => { if (!lbPre.has(k)) lbPre.set(k, idb.get(k).catch(() => null)); return lbPre.get(k); };
-function lbPreload() { if (!lbGal) return; for (const d of [-1, 1]) { const k = lbGal.keys[lbGal.i + d]; if (k) lbLoad(k); } }
+// only those two and the open one are kept: every picture you swiped past would otherwise stay in memory
+function lbPreload() {
+  if (!lbGal) return;
+  const near = [-1, 0, 1].map(d => lbGal.keys[lbGal.i + d]);
+  for (const k of lbPre.keys()) if (!near.includes(k)) lbPre.delete(k);
+  for (const k of near) if (k && k !== near[1]) lbLoad(k);
+}
 let glide = 0;
 let lbGal = null; // { ids, i } when viewing an album
 function lbMeta() {
@@ -11438,7 +11444,7 @@ function openLightbox(src, gal = null) {
   lbImg.src = src; Z.s = 1; Z.tx = 0; Z.ty = 0; zApply(false);
   lb.classList.add('open'); lbPreload();
 }
-function closeLightbox() { lb.classList.remove('open'); ptrs.clear(); gesture = null; }
+function closeLightbox() { lb.classList.remove('open'); ptrs.clear(); gesture = null; lbPre.clear(); lbImg.removeAttribute('src'); }
 
 lb.addEventListener('pointerdown', e => {
   if (e.target.closest('button')) return;
