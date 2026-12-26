@@ -6939,13 +6939,20 @@ function shrinkSrc(key, src, max = 480) {
   }));
   return shrinkCache.get(ck);
 }
+// Small copies are made one at a time: each one decodes a full-size picture, and many at once (an album
+// after adding photos) is what makes iOS close the app
+let thumbQueue = Promise.resolve();
+const inTurn = fn => { const run = thumbQueue.then(fn); thumbQueue = run.catch(() => {}); return run; };
 // Album grid pictures: a small copy, kept in the database so it's made only once
 async function albThumb(id) {
   const t = await idb.get('th_' + id).catch(() => null); if (t) return t;
-  const src = await idb.get('alb_' + id).catch(() => null); if (!src) return null;
-  const small = await shrinkSrc('alb_' + id, src, 360).catch(() => null); shrinkCache.delete('alb_' + id + '|360');
-  if (small) idb.put('th_' + id, small).catch(() => {});
-  return small || src;
+  return inTurn(async () => {
+    const made = await idb.get('th_' + id).catch(() => null); if (made) return made;
+    const src = await idb.get('alb_' + id).catch(() => null); if (!src) return null;
+    const small = await shrinkSrc('alb_' + id, src, 360).catch(() => null); shrinkCache.delete('alb_' + id + '|360');
+    if (small) idb.put('th_' + id, small).catch(() => {});
+    return small || src;
+  });
 }
 function framedSrc(key, src, f, aspect = 1) {
   const ck = `${key}|${f.x}|${f.y}|${f.z}|${aspect}`;
