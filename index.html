@@ -9422,7 +9422,7 @@ function renderPresetBox(box, scope) {
   box.innerHTML = '';
   const chips = document.createElement('div'); chips.className = 'chips';
   const chip = (label, on, fn, cls = '', onLong) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.className = (on ? 'on ' : '') + cls; if (onLong) pressable(b, fn, onLong); else b.onclick = fn; chips.append(b); };
-  const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...src, id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); saveCfg(); select(pr.id); toast('Duplicated'); } }]);
+  const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...JSON.parse(JSON.stringify(src)), id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); saveCfg(); select(pr.id); toast('Duplicated'); } }]);
   for (const pr of list) chip(pr.name || 'Unnamed', pr.id === selId, () => select(pr.id), '', () => { navigator.vibrate?.(12); dup(pr); });
   chip('+ New', false, () => { const base = presetFor(); const pr = { temperature: 0.9, ...base, id: uid(), name: `Preset ${list.length + 1}` }; list.push(pr); saveCfg(); select(pr.id); }, 'add');
   box.append(chips);
@@ -9662,7 +9662,7 @@ function renderProxyBox(box, kind, scope) {
   const okey = id => scope + kind + id;
   const select = id => { if (chat) chat[k] = id; else if (lib) cfg.libProxyId = id; else cfg[k] = id; for (const x of list) openProx.delete(okey(x.id)); openProx.add(okey(id)); save(); clearErrs(); renderProxyBoxes(); };
   const mkey = 'proxy-' + kind, moving = moveMode.has(mkey);
-  const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...src, id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); select(pr.id); toast('Duplicated'); } },
+  const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...JSON.parse(JSON.stringify(src)), id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); select(pr.id); toast('Duplicated'); } }, // a full copy: its provider choices are its own
     { label: 'Move', onClick: () => { moveMode.add(mkey); renderProxyBoxes(); } }]);
   box.innerHTML = '';
   for (const pr of list) {
