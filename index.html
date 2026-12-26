@@ -5487,6 +5487,8 @@ async function streamChatRaw(messages, onText, opts = {}) {
   if (filtered) lastFilter = filterLabel(filtered);
   if (prefill && reply) { reply = prefill + reply; }
   if (reply) rec.status = filtered ? 'filtered' : cutOff ? 'cut off' : '';
+  // opts.whole: the reply replaces or finishes something (the memory, a story part), so half of it is no use
+  if (opts.whole && reply && (filtered || finish === 'length')) throw new Error(filtered ? `the provider's filter (${filterLabel(filtered)}) cut the reply off partway` : "the reply was cut off at the model's length limit");
   if (!reply && filtered) throw new Error(`Blocked by the provider's filter (${filterLabel(filtered)}), before anything was written. That's ${a.model || 'the model'}'s provider, not the app: try again, change the wording, or use another proxy or model (Chat settings → AI → Proxy).`);
   // why there's thinking but no reply: what the service reported ('length': ran out of room)
   if (!reply) throw new Error(lastThink.text ? (finish === 'length' ? (body.max_tokens || body.max_completion_tokens ? 'The model only returned its thinking, no reply: it used up the max length. Raise the max reply length, or try again.' : 'The model only returned its thinking, no reply: it ran out of room. The chat fills almost the whole context window, or the provider limits how long a reply can be. Lower the context size or the thinking effort, or try again.') : 'The model stopped after thinking, without writing a reply. Try again.') : 'Received an empty response.');
@@ -10027,7 +10029,7 @@ async function runSummary(s, auto = false) {
   try {
     for (let k = 0; k < parts.length; k++) {
       const out = await streamChat([{ role: 'system', content: fill(cfg.summaryPrompt, s.c, s.p) }, { role: 'user', content: askFor(prev, parts[k]) }],
-        r => { if (cur === s) $('sumBtn').textContent = `${verb}…${of(k)} · ${r.length.toLocaleString()} characters`; }, { free: true, chat: s.chat, proxy: memProxy(s.chat), signal: abortCtl?.signal, kind: 'Memory' });
+        r => { if (cur === s) $('sumBtn').textContent = `${verb}…${of(k)} · ${r.length.toLocaleString()} characters`; }, { free: true, whole: true, chat: s.chat, proxy: memProxy(s.chat), signal: abortCtl?.signal, kind: 'Memory' });
       if (abortCtl?.signal.aborted) throw new DOMException('Stopped', 'AbortError'); // Stop: no half-written memory (parts already done stay)
       if (!out.trim()) throw new Error('the reply was empty');
       // the memory before this update is kept (the last 10), with the message it was written at: Undo, and going
