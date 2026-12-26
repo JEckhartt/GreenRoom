@@ -12927,7 +12927,7 @@ $('lfcGo').onclick = async () => {
   // update: start from the lorebook's own entries so the AI only adds what's new or changed
   const seed = book ? book.entries.filter(e => e.title && e.content).map(e => ({ title: e.title, keys: e.keys || e.title, content: e.content, kind: e.sticky >= 10 ? 'person' : e.sticky ? 'place' : 'thing', on: true, src: e })) : [];
   const job = lfc = { chat: cur.chat, c: cur.c, p: cur.p, parts: lfcParts(history.slice(from), cur.c, cur.p), entries: seed, book, upTo: history.length, proxy: lfcProxy(cur.chat), ctl: new AbortController() };
-  $('lfcSetup').hidden = true; $('lfcRun').hidden = false; $('lfcReview').hidden = true;
+  $('lfcSetup').hidden = true; $('lfcRun').hidden = false; $('lfcReview').hidden = true; $('lfcStop').hidden = false; // (a run that stopped empty hid it)
   keepAwake(true);
   let err = null;
   try {
