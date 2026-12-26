@@ -5404,7 +5404,7 @@ async function streamChat(messages, onText, opts = {}) {
   catch (e) { err = e; throw e; }
   finally { try { logRequest(rec, opts, err); } catch {} }
 }
-// opts: { onThink(text, done), free: true = no max length (summaries, generators), kind: what it is, for the log }
+// opts: { onThink(text, done), onAlive() = something came in (thinking or a keep-alive too), free: true = no max length (summaries, generators), kind: what it is, for the log }
 async function streamChatRaw(messages, onText, opts = {}) {
   // the chat it's for: opts.turn (a reply: { chat, c, p }) or opts.chat (background work), else the open one. A reply keeps
   // its own chat's proxy and settings when you switch chats while it's on its way (a group's next speaker, Different proxy…)
@@ -5503,6 +5503,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
+    opts.onAlive?.();
     buf += dec.decode(value, { stream: true });
     const lines = buf.split('\n'); buf = lines.pop();
     for (const line of lines) {
@@ -13861,6 +13862,7 @@ async function bkPump() {
   let ok = false, said = '';
   // the AI said no (or its provider's filter stopped it): say so, with the filter's reason when known
   const refused = why => toast(`The model wouldn't translate this page${why ? ` (${why})` : ''}`);
+  const gaveUp = () => { dbg('warn', `Library: ${where}, nothing came for 30 s, stopped after ${got.size} of ${idx.length} lines`); toast('Translating stopped: nothing came for 30 seconds'); };
   try {
     const out = await streamChat([
       { role: 'system', content: BPS('library.translator', 'You are a literary translator. You translate books line by line for people learning a language: faithful, natural and easy to follow.') },
@@ -13869,11 +13871,11 @@ async function bkPump() {
 The page is split into numbered lines, exactly as they appear on the reader's screen; a sentence often runs over several lines, and a blank line separates paragraphs. Write one line for every numbered line, starting with the same number: the ${lang} for what that line says. Your lines are shown right under the original ones, so keep each one to its own line's words and keep the order of the ideas close to the original, while your lines read in order still give a natural, correct ${lang} translation. Keep names as they are. Output only the numbered lines.${ctx ? BP('library.translate/2')`\n\nThe text just before this page (for context only; don't translate it):\n${ctx}` : ''}
 
 ${txt}` },
-    ], o => { last = Date.now(); said = o; take(o, false); }, { chat: { proxyId: pr.id }, free: true, signal: ctl.signal, reasoning: 'none' });
+    ], o => { said = o; take(o, false); }, { chat: { proxyId: pr.id }, free: true, signal: ctl.signal, reasoning: 'none', onAlive: () => { last = Date.now(); } }); // a model still thinking isn't stalled
     said = out;
     // cut off (page turned, Back, nothing for 30 s): a stopped request returns what it had, and its last line may be
     // half there, so only the complete lines (already taken while it came in) are kept
-    if (ctl.signal.aborted) { if (stalled) dbg('warn', `Library: ${where}, nothing came for 30 s, stopped after ${got.size} of ${idx.length} lines`); }
+    if (ctl.signal.aborted) { if (stalled) gaveUp(); }
     else {
       take(out, true); ok = true;
       dbg('info', `Library: ${where}, ${idx.length} lines asked, ${got.size} translated, ${((Date.now() - t0) / 1000).toFixed(1)} s (${pr.model})`);
@@ -13882,7 +13884,7 @@ ${txt}` },
       if (!got.size) refused(lastFilter);
     }
   } catch (e) {
-    if (stalled) dbg('warn', `Library: ${where}, nothing came for 30 s, stopped after ${got.size} of ${idx.length} lines`);
+    if (stalled) gaveUp();
     else if (e?.name !== 'AbortError') {
       dbg('error', `Library: ${where}, translating failed after ${got.size} of ${idx.length} lines: ${e?.message || e}${said ? `. The reply began: ${JSON.stringify(said.slice(0, 300))}` : ''}`);
       const f = /^Blocked by the provider's filter \(([^)]*)\)/.exec(e?.message || '');
