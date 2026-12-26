@@ -3459,7 +3459,9 @@ async function writeBackup(put) {
   for (const k of await idb.keys()) {
     if (String(k).startsWith('th_')) continue; // small copies of album pictures are made again when needed
     if (String(k).startsWith(RESTORE_OLD) || k === RESTORE_STATE) continue; // left over from a restore that was cut off
-    const v = await idb.get(k).catch(() => null); if (!v) continue;
+    // a record that can't be read fails the whole export: restoring a file without it would delete it
+    const v = await idbRead(k).catch(e => { dbg('error', `Export: reading ${String(k)} failed: ${e?.message || e}`); throw new Error('part of your data could not be read. Close the app, open it and try again'); });
+    if (!v) continue;
     await add((first ? '' : ',') + JSON.stringify(String(k)) + ':' + JSON.stringify(v)); first = false;
   }
   await add('}}'); await flush();
