@@ -5740,7 +5740,7 @@ async function continueReply(i) {
       out = await streamChat(messages, r => {
         if (fader) return fader.set(join(r));
         if (mode === 'slide') { setText(bubble, join(r)); follow(); }
-      }, { kind: 'Continue' });
+      }, { kind: 'Continue', turn: s }); // its own chat's proxy and settings, also if you switch chats meanwhile
       if (fader) await fader.end();
     } finally { fader?.flush(); dots.remove(); }
     const full = join(applyRules(visible(out, true), s.chat, 'ai', 'both')).trimEnd(); // only the new part: the rest had them already
