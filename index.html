@@ -13776,6 +13776,8 @@ async function groupRun(s, hist, ids) {
   for (const id of ids) {
     const c = chars.find(x => x.id === id); if (!c) continue;
     if (abortCtl?.signal.aborted) break;
+    // you left the chat: the one writing finishes, the others wait (like Stop), instead of writing into the chat you're in now
+    if (cur?.chat.id !== s.chat.id) break;
     s.c = c;
     if (id !== ids[0] && !following) holdFollow = true;
     renderGroupBar(id);
