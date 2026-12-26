@@ -3267,6 +3267,8 @@ const saveCfg = () => store.set('cfg', cfg);
 const saveChars = () => store.set('chars', chars);
 const savePersonas = () => store.set('personas', personas);
 const saveChats = () => { store.set('chats', chats); renderChats(); };
+// A button's slow action runs once at a time: a second tap while it's still going does nothing
+const oneAtATime = fn => { let on = false; return async () => { if (on) return; on = true; try { await fn(); } finally { on = false; } }; };
 // While you type, work that takes a moment waits for a short pause instead of running on every key
 function later(fn, ms) {
   let t = 0;
@@ -7498,7 +7500,7 @@ async function saveEditor() {
   if (!name) { toast('Give it a name'); $('edName').focus(); return; }
   const items = edItems();
   let it = items.find(x => x.id === edit.id);
-  if (!it) { it = { id: uid(), created: Date.now() }; items.unshift(it); }
+  if (!it) { it = { id: uid(), created: Date.now() }; items.unshift(it); edit.id = it.id; } // saved again (while it slides away) = the same one
   it.name = name;
   it.personality = $('edPers').value.trim();
   if (edit.kind === 'char') {
@@ -7524,7 +7526,7 @@ async function saveEditor() {
   if (cur && (cur.c.id === it.id || cur.p?.id === it.id)) renderChatHead();
   closeView('editor');
 }
-$('edSave').onclick = saveEditor;
+$('edSave').onclick = oneAtATime(saveEditor);
 
 $('edDelete').onclick = () => { if (edit.kind === 'persona' && deleteItems('persona', [edit.id])) closeView('editor'); };
 
