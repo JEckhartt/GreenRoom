@@ -12565,7 +12565,7 @@ SUMMARY: ten to fifteen sentences about everything that has happened in the stor
       const out = await streamChat([
         { role: 'system', content: BPS('stories.novelist', 'You are a skilled novelist. You turn roleplay chats into polished, immersive fiction, faithful to what happened.') },
         { role: 'user', content: ask },
-      ], r => { storyLive.chars = r.length; liveUpdate(); }, opts);
+      ], r => { storyLive.chars = r.length; liveUpdate(); }, { ...opts, whole: true }); // half a part isn't saved as finished
       stopped();
       storyLive.times.push(Date.now() - storyLive.partStart);
       let text = out.trim(), title = '';
