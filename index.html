@@ -10273,7 +10273,7 @@ function trkValueHtml(v, was, changed) {
 }
 function openTracker() {
   const ch = cur?.chat; if (!ch) return;
-  const L = trkLatest(history);
+  const hist = history, L = trkLatest(hist); // this chat's messages: the sheet can still be open when another chat opens
   if (L) { ch.trkSeen = L.m.trk.t; store.set('chats', chats); syncTrkPin(); }
   showSheet('', [], true);
   const o = $('sheetOpts'); o.innerHTML = '';
@@ -10305,7 +10305,7 @@ function openTracker() {
       ta.oninput = () => {
         const nv = { ...T, fields: { ...T.fields, [f.name]: ta.value }, changed: (T.changed || []).filter(x => x !== f.name) };
         if (!ta.value.trim()) delete nv.fields[f.name];
-        Object.assign(T, nv); setTrk(L.m, T); saveMsgs(ch, history); fit();
+        Object.assign(T, nv); setTrk(L.m, T); saveMsgs(ch, hist); fit();
       };
       v.replaceWith(ta); fit(); ta.focus();
     };
