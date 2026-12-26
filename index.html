@@ -5813,6 +5813,8 @@ async function send(text, img, forceImage, doc, imgPrompt) {
     turnSteer = null;
     setBusy(false);
     const i = bubble.dataset.i; if (i !== undefined && bubble.isConnected && !bubble.querySelector('.alts')) addAltNav(bubble, hist[+i], +i);
+    // you left and came back while it was written: the chat was drawn again while busy (its buttons off), so once more now
+    else if (cur?.chat.id === s.chat.id && !bubble.isConnected) render();
   }
 }
 
