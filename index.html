@@ -6358,6 +6358,7 @@ function closeView(id) {
   document.activeElement?.blur(); $(id).classList.remove('open');
   if (id === 'chatset' && waitOpening) { const w = waitOpening; waitOpening = null; if (cur?.chat.id === w && !history.length && !busy && cur.c.aiFirst && !cur.chat.group) writeOpening(); else if (cur) render(); }
   { const i = viewStack.indexOf(id); if (i >= 0) viewStack.splice(i, 1); } // it keeps its layer while it slides away
+  if (id === 'reader') readerClosed();
   if (!document.querySelector('.view.open')) { renderHome(); setTimeout(() => { if (!document.querySelector('.view.open')) foldSettings(); }, 340); } // (once the screen has slid away)
   if (id === 'chats') { $('chatSearch').value = ''; expanded.clear(); afterSlide('chats', renderChats); } // leaving: everything folds again
   if (id === 'chars') { openCharRow = null; gridOpen.clear(); afterSlide('chars', () => renderList('char')); }
@@ -13582,6 +13583,7 @@ function rdWhere() {
   stage.addEventListener('pointerup', e => {
     if (!$('rdPanel').hidden) { $('rdPanel').hidden = true; return; }
     const dx = e.clientX - x0, dy = e.clientY - y0;
+    if (x0 <= 28 && dx > 10) return; // from the screen's edge: that's swipe back, not a page turn
     if (rdPrefs.mode === 'pages' && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) return rdGo(rd.page + (dx < 0 ? 1 : -1));
     if (Math.hypot(dx, dy) > 10 || Date.now() - t0 > 500) return;
     const pic = e.target.closest?.('.rd-cover img'); if (pic) return openLightbox(pic.src); // the cover, full screen
@@ -13599,10 +13601,12 @@ $('sbMore').onclick = () => {
   const st = stories.find(x => x.id === bookId); if (!st) return;
   showSheet('', [{ label: 'Edit', onClick: () => openStoryEdit(st) }, { label: 'Delete', onClick: () => deleteStory(st) }]);
 };
-$('rdBack').onclick = () => {
-  if (rd.kind === 'book') { bkStop(); closeView('reader'); return renderLibrary(); }
-  closeView('reader'); renderStories(); if (topView()?.id === 'storyBook') renderBook();
-};
+$('rdBack').onclick = () => closeView('reader');
+// however the reader was closed (its back button or swipe back)
+function readerClosed() {
+  if (rd.kind === 'book') { bkStop(); return renderLibrary(); }
+  renderStories(); if (topView()?.id === 'storyBook') renderBook();
+}
 $('rdAa').onclick = () => { $('rdPanel').hidden = !$('rdPanel').hidden; };
 $('rdPanel').onclick = e => {
   const a = e.target.dataset?.rd; if (!a) return;
