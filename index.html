@@ -3267,6 +3267,17 @@ const saveCfg = () => store.set('cfg', cfg);
 const saveChars = () => store.set('chars', chars);
 const savePersonas = () => store.set('personas', personas);
 const saveChats = () => { store.set('chats', chats); renderChats(); };
+// While you type, work that takes a moment waits for a short pause instead of running on every key
+function later(fn, ms) {
+  let t = 0;
+  const go = () => { t = 0; fn(); }, run = () => { clearTimeout(t); t = setTimeout(go, ms); };
+  run.flush = () => { if (t) { clearTimeout(t); go(); } };
+  return run;
+}
+// (the whole chat list is written each time; it's written out at once when the app goes to the background)
+const saveChatsSoon = later(() => store.set('chats', chats), 500);
+addEventListener('pagehide', () => saveChatsSoon.flush());
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveChatsSoon.flush(); });
 const msgsKey = id => 'msgs.' + id;
 // Messages live in IndexedDB (lots of room) with a copy in memory; localStorage only has a few MB.
 const MSG = new Map();
@@ -7747,8 +7758,8 @@ async function openSharedFile(url) {
   if (launch?.url) openSharedFile(launch.url);
 })();
 
-$('charSearch').addEventListener('input', () => renderList('char'));
-$('personaSearch').addEventListener('input', () => renderList('persona'));
+$('charSearch').addEventListener('input', later(() => renderList('char'), 150));
+$('personaSearch').addEventListener('input', later(() => renderList('persona'), 150));
 $('charAdd').onclick = () => showSheet('New character', [
   { label: 'Create new character', onClick: () => openEditor('char') },
   { label: 'Generate', onClick: openGenerator },
@@ -9221,7 +9232,7 @@ function openChatSettings() {
   $('chatset').querySelector('.page-body').scrollTop = 0;
   openView('chatset');
 }
-$('memory').addEventListener('input', () => { if (!cur) return; cur.chat.memory = $('memory').value; cur.chat.memEdited = true; store.set('chats', chats); });
+$('memory').addEventListener('input', () => { if (!cur) return; cur.chat.memory = $('memory').value; cur.chat.memEdited = true; saveChatsSoon(); });
 
 // "Same as Settings" switches on the Chat settings pages (Model, Context, Generation, Prompt & layout, Pictures): on = the chat uses Settings and the controls hide;
 // off = the chat's own value (it starts from the global one, and comes back as it was after switching on and off)
@@ -10427,7 +10438,8 @@ function openMemDiff() {
   done.onclick = () => hideSheet();
   const edit = () => {
     const ta = document.createElement('textarea'); ta.className = 'ms-box'; ta.value = ch.memory || '';
-    ta.oninput = () => { ch.memory = ta.value; ch.memEdited = true; store.set('chats', chats); $('memory').value = ta.value; syncMemSum(); syncSummary(); };
+    const recount = later(() => syncSummary(), 500);
+    ta.oninput = () => { ch.memory = ta.value; ch.memEdited = true; saveChatsSoon(); $('memory').value = ta.value; syncMemSum(); recount(); };
     box.replaceWith(ta); wrap.querySelector('.ms-n').hidden = true;
     ta.style.height = Math.min(innerHeight * 0.46, Math.max(160, ta.scrollHeight)) + 'px'; ta.focus();
   };
@@ -10456,7 +10468,7 @@ $('csAutoMem').onchange = () => { if (!cur) return; cur.chat.autoMem = $('csAuto
 $('csAutoWhen').onchange = () => { if (!cur) return; cur.chat.autoMemWhen = $('csAutoWhen').value; store.set('chats', chats); syncAutoMem(); };
 $('csAutoN').oninput = () => { if (!cur) return; const v = parseInt($('csAutoN').value, 10); if (v >= 2) { cur.chat.autoMemN = v; store.set('chats', chats); } };
 $('csAutoN').onchange = () => syncAutoMem();
-$('memory').addEventListener('input', () => syncSummary());
+$('memory').addEventListener('input', later(() => syncSummary(), 500));
 // the memory text folds away; its heading says how long it is
 const syncMemSum = () => { const w = ($('memory').value.trim().match(/\S+/g) || []).length; $('memTextSum').textContent = w ? `Memory text · ${w.toLocaleString()} words` : 'Memory text · empty'; };
 $('memTextFold').addEventListener('toggle', () => { if ($('memTextFold').open) { $('sumFold').open = false; toFoldTop($('memTextFold')); } });
@@ -11178,7 +11190,7 @@ $('chatTabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; 
     const l = $('chatList'); l.classList.remove('from-r', 'from-l'); void l.offsetWidth; l.classList.add(dx < 0 ? 'from-r' : 'from-l');
   }, { passive: true });
 })();
-$('chatSearch').addEventListener('input', () => {
+$('chatSearch').addEventListener('input', later(() => {
   const q = $('chatSearch').value.trim();
   if (q.length < 2) return renderChats();
   $('chatTabs').hidden = true;
@@ -11194,7 +11206,7 @@ $('chatSearch').addEventListener('input', () => {
     const p = personaOf(ch);
     list.append(msgRow(m, i, q, `${cn(c)} · ${speaker(m, c, p, ch)}`, () => { openChat(ch.id); setTimeout(() => gotoMsg(i), 60); }));
   }
-});
+}, 200));
 
 (() => {
   let x0 = 0, y0 = 0, on = false;
@@ -11959,7 +11971,7 @@ $('anText').addEventListener('input', () => {
   if (!cur) return;
   const t = $('anText'); t.style.height = 'auto'; t.style.height = Math.min(160, t.scrollHeight) + 'px';
   if (t.value.trim()) cur.chat.authorNote = t.value; else delete cur.chat.authorNote;
-  store.set('chats', chats);
+  saveChatsSoon();
 });
 $('anOn').onchange = () => { if (!cur) return; if ($('anOn').checked) delete cur.chat.authorOff; else cur.chat.authorOff = true; store.set('chats', chats); };
 $('anDepth').onchange = () => { if (!cur) return; cur.chat.authorDepth = +$('anDepth').value; store.set('chats', chats); };
@@ -12050,7 +12062,7 @@ function openSteer() {
   if (cur.chat.steer == null) { cur.chat.steer = ''; store.set('chats', chats); }
   syncTools(); requestAnimationFrame(() => { fitSteer(); $('steerText').focus(); });
 }
-$('steerText').addEventListener('input', () => { if (!cur) return; cur.chat.steer = $('steerText').value; store.set('chats', chats); fitSteer(); });
+$('steerText').addEventListener('input', () => { if (!cur) return; cur.chat.steer = $('steerText').value; saveChatsSoon(); fitSteer(); });
 $('steerText').addEventListener('blur', () => { if (cur && cur.chat.steer != null && !cur.chat.steer.trim()) { delete cur.chat.steer; store.set('chats', chats); syncTools(); } });
 $('steerRm').onclick = () => { if (!cur) return; delete cur.chat.steer; store.set('chats', chats); syncTools(); };
 // Takes the chat's steering for the reply about to be written (cleared from the bar straight away)
