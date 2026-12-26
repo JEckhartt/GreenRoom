@@ -13764,8 +13764,10 @@ function pickSpeakers(chat, hist) {
   if (mentioned.length) return mentioned.sort((a, b) => a.at - b.at).map(x => x.id);
   const act = live.filter(id => (id !== lastSpeaker || g.self) && Math.random() < (g.talk?.[id] ?? 0.5));
   if (act.length) return [rnd(act)];
-  const others = live.filter(id => id !== lastSpeaker);
-  return [rnd(others.length ? others : live)];
+  // someone at random, but never a character set to 0% (they only reply when mentioned), unless everyone is at 0%
+  const willing = live.filter(id => (g.talk?.[id] ?? 0.5) > 0), from = willing.length ? willing : live;
+  const others = from.filter(id => id !== lastSpeaker);
+  return [rnd(others.length ? others : from)];
 }
 const groupOpeningAsk = (c, p, chat) => {
   const others = chat.group.members.filter(id => id !== c.id).map(id => chars.find(x => x.id === id)).filter(Boolean).map(cn);
@@ -13969,7 +13971,7 @@ function renderGroupSettings() {
   // reply order
   const c2 = card();
   c2.append(lab('Reply order'), seg([['natural', 'Natural'], ['list', 'List'], ['pooled', 'Pooled'], ['manual', 'Manual']], g.order, v => { g.order = v; }),
-    hint({ natural: 'Everyone you mention by name in your message replies, in that order. Otherwise (and in Auto-mode): one character, picked by their talkativeness below, or someone at random. Names in the characters\' own replies don\'t count.', list: 'Everyone replies, in the order of the list.', pooled: 'Someone who hasn\'t spoken since your last message replies; when everyone has, someone at random.', manual: 'Nobody replies on their own: tap a character above the text box.' }[g.order]),
+    hint({ natural: 'Everyone you mention by name in your message replies, in that order. Otherwise (and in Auto-mode): one character, picked by their talkativeness below, or someone at random. A character at 0% only replies when mentioned. Names in the characters\' own replies don\'t count.', list: 'Everyone replies, in the order of the list.', pooled: 'Someone who hasn\'t spoken since your last message replies; when everyone has, someone at random.', manual: 'Nobody replies on their own: tap a character above the text box.' }[g.order]),
     ...(g.order === 'natural' ? [lab('Talkativeness in this group'), ...g.members.map(id => chars.find(x => x.id === id)).filter(Boolean).map(c => {
       const r = document.createElement('div'); r.className = 'gm-row gt-row';
       const a = document.createElement('span'); a.className = 'av'; setThumb(a, c);
