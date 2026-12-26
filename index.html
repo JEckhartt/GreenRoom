@@ -1111,6 +1111,11 @@
   #chat.has-bg > .page-head #chatAs { color: rgba(255,255,255,.72) !important; }
   #chat.has-bg::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: max(100lvh, 100vh, var(--fullh, 0px)); z-index: -1; pointer-events: none;
     background: linear-gradient(color-mix(in srgb, var(--bg) var(--bgdim, 40%), transparent), color-mix(in srgb, var(--bg) var(--bgdim, 40%), transparent)), var(--chatbg) center / cover no-repeat, var(--bg); }
+  /* Black background in a light theme: that chat takes dark colours, or its text would be black on black */
+  [data-theme="light"] :is(#chat, #preview).black-bg { color-scheme: dark; --bg: #000; --bg-2: #000; --ink: #f2f2f2; --ink-soft: #8a8a90; --line: #222; --field: #0c0c0c; --card: #0c0c0c; --bubble-me: #161616; --accent-soft: #2a1510; --accent-ink: var(--accent); color: var(--ink); }
+  @media (prefers-color-scheme: light) {
+    [data-theme="original"] :is(#chat, #preview).black-bg { color-scheme: dark; --bg: #000; --bg-2: #000; --ink: #f2f2f2; --ink-soft: #8a8a90; --line: #222; --field: #0c0c0c; --card: #0c0c0c; --bubble-me: #161616; --accent-soft: #2a1510; --accent-ink: var(--accent); color: var(--ink); }
+  }
   /* the small picture and the text preview show it, dimmed the same way */
   #bgThumb.has-img { background-size: auto, cover !important; }
   #bgThumb.has-img, #preview.has-bg { background: linear-gradient(color-mix(in srgb, var(--bg) var(--bgdim, 40%), transparent), color-mix(in srgb, var(--bg) var(--bgdim, 40%), transparent)), var(--chatbg) center / cover no-repeat, var(--bg); }
@@ -3801,7 +3806,7 @@ function applyLook(force = false) {
 // Keyboard + status bar follow the theme (native app only; no-op in a browser)
 function matchNative() {
   const P = window.Capacitor?.Plugins; if (!P) return;
-  const dark = isDark();
+  const dark = isDark() || topView()?.id === 'chat' && $('chat').classList.contains('black-bg'); // black behind the clock
   P.Keyboard?.setStyle?.({ style: dark ? 'DARK' : 'LIGHT' }).catch?.(() => {});
   P.StatusBar?.setStyle?.({ style: dark ? 'DARK' : 'LIGHT' }).catch?.(() => {});
 }
@@ -6281,6 +6286,7 @@ async function applyChatBg() {
   if (cur?.chat !== ch) return;
   const black = !src && !!ch?.bgBlack; // Black background: pure black behind the chat (OLED), no image
   el.classList.toggle('has-bg', !!src || black);
+  el.classList.toggle('black-bg', black); matchNative();
   if (src) { el.style.setProperty('--chatbg', `url("${src}")`); el.style.setProperty('--bgdim', Math.round((ch.bgDim ?? 0.4) * 100) + '%'); }
   else if (black) { el.style.setProperty('--chatbg', 'linear-gradient(#000, #000)'); el.style.setProperty('--bgdim', '0%'); }
   else el.style.removeProperty('--chatbg');
@@ -6291,6 +6297,7 @@ function paintBgPreviews(src, dim, black = false) {
   const d = black ? '0%' : Math.round(dim * 100) + '%', bg = black ? 'linear-gradient(#000, #000)' : `url("${src}")`;
   for (const [el, on] of [[$('bgThumb'), !!src], [$('preview'), (!!src || black) && lookCtx === 'chat']]) {
     el.classList.toggle(el.id === 'bgThumb' ? 'has-img' : 'has-bg', on);
+    if (el.id === 'preview') el.classList.toggle('black-bg', on && black);
     if (on) { el.style.setProperty('--chatbg', bg); el.style.setProperty('--bgdim', d); } else { el.style.removeProperty('--chatbg'); el.style.removeProperty('--bgdim'); }
   }
 }
@@ -6343,6 +6350,7 @@ function openView(id) {
   viewStack.forEach((v, k) => { $(v).style.zIndex = 20 + Math.min(k, 9); });
   const el = $(id); if (el.classList.contains('v-off')) { el.classList.remove('v-off'); void el.offsetWidth; } // back on before it slides in
   el.classList.add('open'); requestAnimationFrame(() => autosizeAll(el));
+  matchNative(); // the status bar follows the screen on top
 }
 // Closed screens are switched off once they've slid away: iOS otherwise keeps styling and laying them all out, on every
 // key press and again whenever the keyboard opens or closes. The chat stays on (it's drawn before it slides in).
@@ -6360,12 +6368,13 @@ function closeView(id) {
   if (id === 'chatset' && waitOpening) { const w = waitOpening; waitOpening = null; if (cur?.chat.id === w && !history.length && !busy && cur.c.aiFirst && !cur.chat.group) writeOpening(); else if (cur) render(); }
   { const i = viewStack.indexOf(id); if (i >= 0) viewStack.splice(i, 1); } // it keeps its layer while it slides away
   if (id === 'reader') readerClosed();
+  matchNative();
   if (!document.querySelector('.view.open')) { renderHome(); setTimeout(() => { if (!document.querySelector('.view.open')) foldSettings(); }, 340); } // (once the screen has slid away)
   if (id === 'chats') { $('chatSearch').value = ''; expanded.clear(); afterSlide('chats', renderChats); } // leaving: everything folds again
   if (id === 'chars') { openCharRow = null; gridOpen.clear(); afterSlide('chars', () => renderList('char')); }
   if (id === 'personas') { gridOpen.clear(); afterSlide('personas', () => renderList('persona')); }
   if (id === 'chat') { leaveChat(true); setAttached(null); setDoc(null); clearHelper(); hideSendMenu(); hidePlus(); $('anPanel').hidden = true; $('nvPanel').hidden = true; $('chat').classList.remove('nv-open'); setNarr(false);
-    afterSlide('chat', () => { $('chat').classList.remove('has-bg'); if (!cur) applyLook(); }); }
+    afterSlide('chat', () => { $('chat').classList.remove('has-bg', 'black-bg'); if (!cur) applyLook(); }); }
   if (id === 'settings') afterSlide('settings', () => applyLook());
   if (id === 'chars' || id === 'personas') { endSelect(); closeSwipe(); }
   if (id === 'albums') closeSwipe();
@@ -10610,7 +10619,7 @@ function setLookCtx(ctx) {
   $(ctx === 'chat' ? 'chatLookHost' : 'globalLookHost').append($('lookBlock'));
   $('lookThemeFold').hidden = ctx === 'chat'; $('resetRow').hidden = ctx === 'chat';
   applyLook(); syncControls();
-  if (ctx === 'chat' && cur) applyChatBg(); else $('preview').classList.remove('has-bg');
+  if (ctx === 'chat' && cur) applyChatBg(); else $('preview').classList.remove('has-bg', 'black-bg');
 }
 
 // ---------- Settings page ----------
