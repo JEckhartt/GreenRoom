@@ -3284,37 +3284,50 @@ const msgsKey = id => 'msgs.' + id;
 // Messages live in IndexedDB (lots of room) with a copy in memory; localStorage only has a few MB.
 const MSG = new Map();
 const msgGet = id => MSG.get(id) || [];
+const msgCount = ch => ch.count ?? (MSG.has(ch.id) ? (ch.count = msgGet(ch.id).length) : 0); // (not remembered until the chat is read)
 let msgWarned = false;
 // Until loadMsgs has read the database, a chat that isn't in memory yet looks empty. Writing it then would replace its
 // whole history with one message (a tap on a chat right after start, a "messages you first" arriving), so such a write
 // stays in memory only; loadMsgs keeps the stored messages over it, or stores it if the chat is new.
 let msgsReady = false;
 const msgsEarly = new Set();
+// Chats whose record couldn't be read (the database can fail for a moment). They only look empty, so they are never
+// written or opened as they look: opening one reads it again first
+const msgUnread = new Set(), memhUnread = new Set();
+const idbRead = k => idb.get(k).catch(() => idb.get(k)); // one more try: a lost connection is opened again
 const MEMH = new Map(), memhRead = new Set(), memhEarly = new Set(); // memory versions, see memVersions
 function msgSet(id, arr) {
   if (!msgsReady && !MSG.has(id)) msgsEarly.add(id);
   MSG.set(id, arr);
-  if (restoring || msgsEarly.has(id)) return;
+  if (restoring || msgsEarly.has(id) || msgUnread.has(id)) return;
   idb.put('m.' + id, arr).catch(e => { dbg('error', `Saving chat ${id} failed: ${e?.message || e}`); if (!msgWarned) { msgWarned = true; toast(e?.name === 'QuotaExceededError' ? 'Your iPhone is out of storage: a chat could not be saved. Free up some space.' : 'A chat could not be saved. See Settings → App → Debug.'); } });
 }
-function msgDel(id) { MSG.delete(id); idb.del('m.' + id).catch(() => {}); }
+function msgDel(id) { MSG.delete(id); msgUnread.delete(id); idb.del('m.' + id).catch(() => {}); }
 async function loadMsgs() {
-  try {
-    for (const k of await idb.keys()) {
+  let keys = [];
+  try { keys = await idb.keys().catch(() => idb.keys()); }
+  catch (e) { for (const ch of chats) if (!MSG.has(ch.id)) msgUnread.add(ch.id); dbg('error', 'Loading chats from the database failed: ' + (e?.message || e)); }
+  for (const k of keys) {
+    // (each record on its own: one that fails doesn't keep the rest from loading)
+    try {
       if (typeof k === 'string' && k.startsWith('memh_')) {
         const id = k.slice(5); if (memhRead.has(id)) continue;
-        const stored = (await idb.get(k)) || [], early = MEMH.get(id);
+        const stored = (await idbRead(k)) || [], early = MEMH.get(id);
         MEMH.set(id, early?.length ? [...stored, ...early].slice(-10) : stored); memhRead.add(id);
         continue;
       }
       if (typeof k !== 'string' || !k.startsWith('m.')) continue;
       const id = k.slice(2);
       if (msgsEarly.has(id)) {
-        const stored = (await idb.get(k)) || [];
+        const stored = (await idbRead(k)) || [];
         if (stored.length) { MSG.set(id, stored); msgsEarly.delete(id); dbg('warn', `Chat ${id} was written before it was loaded; its stored messages were kept`); if (cur?.chat.id === id) { history = stored; render(); } }
-      } else if (!MSG.has(id)) MSG.set(id, (await idb.get(k)) || []);
+      } else if (!MSG.has(id)) MSG.set(id, (await idbRead(k)) || []);
+    } catch (e) {
+      if (typeof k === 'string' && k.startsWith('m.')) msgUnread.add(k.slice(2));
+      if (typeof k === 'string' && k.startsWith('memh_')) memhUnread.add(k.slice(5));
+      dbg('error', `Loading ${k} from the database failed: ${e?.message || e}`);
     }
-  } catch (e) { dbg('error', 'Loading chats from the database failed: ' + (e?.message || e)); }
+  }
   // memory versions older versions of the app kept in the chat list (localStorage) move to the database; the memory
   // from before the last update is the newest of them, so it isn't kept a second time either
   let movedMem = false;
@@ -3337,7 +3350,7 @@ async function loadMsgs() {
   // chats still in the small storage move over (removed there only once they're safely stored)
   for (let i = localStorage.length - 1; i >= 0; i--) {
     const k = localStorage.key(i); if (!k?.startsWith('greenroom.msgs.')) continue;
-    const id = k.slice('greenroom.msgs.'.length);
+    const id = k.slice('greenroom.msgs.'.length); if (msgUnread.has(id)) continue;
     try {
       const v = JSON.parse(localStorage.getItem(k)) || [];
       if (!MSG.get(id)?.length) MSG.set(id, v);
@@ -6189,13 +6202,15 @@ function settleScroll(id) {
   requestAnimationFrame(step);
 }
 function openChat(id) {
-  // tapped before start-up finished loading messages: read this chat's own record first
-  if (!msgsReady && !MSG.has(id)) {
-    Promise.all(['m.', 'memh_'].map(p => idb.get(p + id).catch(() => null))).then(([v, h]) => {
-      if (!MSG.has(id)) MSG.set(id, v || []);
+  // tapped before start-up finished loading messages, or its record couldn't be read then: read this chat's own
+  // record first. One that can't be read isn't opened: it would look empty, and be written over or removed as empty
+  if (msgUnread.has(id) || !msgsReady && !MSG.has(id)) {
+    Promise.all([idbRead('m.' + id), idb.get('memh_' + id).catch(() => null)]).then(([v, h]) => {
+      if (!MSG.has(id) || v?.length) MSG.set(id, v || []); // what's stored wins over a message that arrived meanwhile
+      msgUnread.delete(id); msgsEarly.delete(id);
       if (h && !memhRead.has(id)) { MEMH.set(id, h); memhRead.add(id); }
       openChat(id);
-    });
+    }, () => toast('This chat could not be read just now. Close the app and open it again.'));
     return;
   }
   const chat = chats.find(x => x.id === id);
@@ -6701,7 +6716,7 @@ function pinnedRow(ch) {
   const info = document.createElement('div'); info.className = 'info';
   const h = document.createElement('h3'); h.textContent = ch.group ? (ch.group.name || 'Group chat') : c.name;
   const pn = personaOf(ch)?.name || ch.personaName, label = chatLabel(ch);
-  if (ch.count == null) ch.count = msgGet(ch.id).length;
+  msgCount(ch);
   const meta = document.createElement('p'); meta.textContent = [pn && 'as ' + pn + (label ? ' · ' + label : '')].filter(Boolean).join(' · ');
   meta.insertAdjacentHTML('afterbegin', '<svg class="pin-i" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-label="Pinned"><path d="M15 3l6 6-2.5 1.2-3.8 3.8.6 4.5-1.8 1.8-4.2-4.2L4.5 21 3 19.5l4.8-4.8-4.2-4.2L5.4 8.7l4.5.6 3.8-3.8z"/></svg>');
   const tm = document.createElement('time'); tm.className = 'rtime'; tm.textContent = shortWhen(ch.updated); h.append(tm);
@@ -6721,8 +6736,8 @@ function chatRow(ch, c, withChar = false) {
   const who = document.createElement('div'); who.className = 'who';
   const label = chatLabel(ch);
   const nm = document.createElement('span'); nm.textContent = (withChar ? cn(c) + ' ' : '') + 'as ' + (p?.name || ch.personaName || 'no persona') + (label ? ' · ' + label : '');
-  if (ch.count == null) ch.count = msgGet(ch.id).length;
-  const tm = document.createElement('time'); tm.textContent = `${ch.count} message${ch.count === 1 ? '' : 's'} · ${when(ch.updated)}`;
+  const n = msgCount(ch);
+  const tm = document.createElement('time'); tm.textContent = `${n} message${n === 1 ? '' : 's'} · ${when(ch.updated)}`;
   who.append(nm, tm);
   const snip = document.createElement('div'); snip.className = 'snip'; snip.textContent = stripMd(ch.preview);
   txt.append(who, snip); go.append(av, txt);
@@ -10051,6 +10066,10 @@ function memVersions(chat) {
 function memHistSave(chat) {
   if (restoring) return;
   if (!msgsReady && !memhRead.has(chat.id)) { memhEarly.add(chat.id); return; } // its stored versions aren't read yet: saved once they are
+  if (memhUnread.has(chat.id)) { // the stored ones couldn't be read at start: read them now, so they aren't replaced
+    idbRead('memh_' + chat.id).then(old => { if (!memhUnread.delete(chat.id)) return; MEMH.set(chat.id, [...(old || []), ...memVersions(chat)].slice(-10)); memhRead.add(chat.id); memHistSave(chat); }, () => {});
+    return;
+  }
   idb.put('memh_' + chat.id, memVersions(chat)).catch(e => dbg('error', `Saving the memory versions of chat ${chat.id} failed: ${e?.message || e}`));
 }
 // Back to version k (it and everything newer leave the list)
@@ -10986,7 +11005,7 @@ function deliverReach() {
   if (!msgsReady) return; // start-up calls it again once messages are loaded
   let any = false;
   for (const ch of chats) {
-    const pr = ch.pendingReach; if (!pr || pr.at > Date.now()) continue;
+    const pr = ch.pendingReach; if (!pr || pr.at > Date.now() || msgUnread.has(ch.id)) continue;
     const hist = cur?.chat.id === ch.id ? history : msgGet(ch.id);
     hist.push({ role: 'assistant', content: pr.text, t: pr.at, reach: true });
     msgSet(ch.id, hist);
@@ -12483,7 +12502,10 @@ async function writeStory(id) {
   if (!c || !ch) { meta.status = 'error'; meta.error = 'The chat or character is gone.'; saveStories(); return renderStories(); }
   const p = personas.find(x => x.id === meta.personaId) || personaOf(ch), s = { ch, c, p }, cc = cn(c), uu = userName(p);
   const msgs = storyMessages(s);
-  const body = (await idb.get('story_' + id).catch(() => null)) || { chapters: [], summary: '' };
+  let stored;
+  try { stored = await idbRead('story_' + id); }
+  catch (e) { meta.status = 'error'; meta.error = 'The story text could not be read just now. Try again.'; saveStories(); return renderStories(); }
+  const body = stored || { chapters: [], summary: '' };
   const job = storyJob = { id, stop: false, ctl: new AbortController() };
   // a stopped request still returns what it had written: after Stop (or Delete) nothing of it is saved as finished
   const stopped = () => { if (job.stop || job.ctl.signal.aborted || !stories.includes(meta)) throw new DOMException('Stopped', 'AbortError'); };
@@ -14004,8 +14026,8 @@ function groupChatRow(ch) {
   const av = document.createElement('span'); av.className = 'av'; groupRing(av, g);
   const txt = document.createElement('div'), who = document.createElement('div'); who.className = 'who';
   const nm = document.createElement('span'); nm.textContent = g.name || 'Group chat';
-  if (ch.count == null) ch.count = msgGet(ch.id).length;
-  const tm = document.createElement('time'); tm.textContent = `${ch.count} message${ch.count === 1 ? '' : 's'} · ${when(ch.updated)}`;
+  const n = msgCount(ch);
+  const tm = document.createElement('time'); tm.textContent = `${n} message${n === 1 ? '' : 's'} · ${when(ch.updated)}`;
   who.append(nm, tm);
   const snip = document.createElement('div'); snip.className = 'snip'; snip.textContent = ch.preview ? stripMd(ch.preview) : g.members.map(id => chars.find(x => x.id === id)).filter(Boolean).map(cn).join(', ');
   txt.append(who, snip); go.append(av, txt);
