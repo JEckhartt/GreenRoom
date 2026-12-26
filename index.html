@@ -6943,6 +6943,15 @@ function shrinkSrc(key, src, max = 480) {
 // after adding photos) is what makes iOS close the app
 let thumbQueue = Promise.resolve();
 const inTurn = fn => { const run = thumbQueue.then(fn); thumbQueue = run.catch(() => {}); return run; };
+// A chat picture in a grid: a small copy too, made in turn and kept in memory. Full-size ones in a grid get the app closed
+function gridPic(key, el) {
+  const show = url => { if (url) el.style.backgroundImage = `url("${url}")`; };
+  const made = shrinkCache.get(key + '|360');
+  (made || inTurn(async () => {
+    if (!el.isConnected) return null; // the grid was drawn again or left
+    const src = await idb.get(key).catch(() => null); return src ? shrinkSrc(key, src, 360) : null;
+  })).then(show).catch(() => {});
+}
 // Album grid pictures: a small copy, kept in the database so it's made only once
 async function albThumb(id) {
   const t = await idb.get('th_' + id).catch(() => null); if (t) return t;
@@ -11087,7 +11096,6 @@ function renderPanel() {
   const keys = items.map(x => x.k);
   items.forEach(({ k, i }, n) => {
     const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Image ' + (n + 1));
-    idb.get(k).then(src => { if (src) b.style.backgroundImage = `url("${src}")`; }).catch(() => {});
     pressable(b, () => gotoMsg(i), () => {
       navigator.vibrate?.(12);
       showSheet('Image', [
@@ -11097,7 +11105,7 @@ function renderPanel() {
         { label: 'Delete from chat', onClick: () => deleteChatImage(i, k) },
       ]);
     });
-    grid.append(b);
+    grid.append(b); gridPic(k, b);
   });
 }
 // ---------- Chat album: pictures saved from this chat, kept as their own copy ----------
@@ -11129,7 +11137,6 @@ function renderSaved() {
   const keys = list.map(x => x.k);
   box.replaceChildren(...list.map((it, n) => {
     const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Saved image ' + (n + 1));
-    idb.get(it.k).then(src => { if (src) b.style.backgroundImage = `url("${src}")`; }).catch(() => {});
     const view = async () => { const src = await idb.get(it.k).catch(() => null); if (src) openLightbox(src, { keys, i: n }); };
     const at = history.findIndex(m => imagesOf(m).includes(it.from));
     pressable(b, view, () => {
@@ -11140,6 +11147,7 @@ function renderSaved() {
     });
     return b;
   }));
+  list.forEach((it, n) => gridPic(it.k, box.children[n]));
 }
 function deleteChatImage(i, k) {
   const m = history[i]; if (!m || !confirm('Delete this image from the chat? The message stays.')) return;
@@ -11794,7 +11802,7 @@ function renderAlbumPick() {
   const a = albums.find(x => x.id === apAlbum), g = $('apGrid'); g.innerHTML = '';
   for (const id of [...(a?.images || [])].reverse()) {
     const t = document.createElement('button'); t.type = 'button'; t.className = 'apimg';
-    idb.get('alb_' + id).then(src => { if (src) t.style.backgroundImage = `url("${src}")`; else t.remove(); });
+    albThumb(id).then(src => { if (src) t.style.backgroundImage = `url("${src}")`; else t.remove(); }).catch(() => {});
     t.onclick = async () => {
       const src = await idb.get('alb_' + id).catch(() => null); if (!src) return;
       $('albPick').hidden = true;
