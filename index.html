@@ -4045,9 +4045,9 @@ let reqLog = store.get('reqlog', []);
 const usageNum = v => v == null || v === '' || !Number.isFinite(+v) ? undefined : +v;
 const cleanUsage = u => u && { in: usageNum(u.in), out: usageNum(u.out), cost: usageNum(u.cost), ca: usageNum(u.ca), th: usageNum(u.th) };
 function logRequest(rec, opts, err) {
-  const ch = opts.chat ?? cur?.chat, u = rec.usage || {}, now = Date.now();
+  const ch = opts.chat ?? opts.turn?.chat ?? cur?.chat, u = rec.usage || {}, now = Date.now();
   reqLog.unshift({
-    t: rec.t, k: opts.kind || (opts.reply ? 'Reply' : 'Other'), c: ch ? (chars.find(x => x.id === ch.charId)?.name || ch.name || '') : '',
+    t: rec.t, k: opts.kind || (opts.reply ? 'Reply' : 'Other'), c: opts.turn?.c?.name || (ch ? (chars.find(x => x.id === ch.charId)?.name || ch.name || '') : ''),
     m: rec.model || '', p: rec.prov || '', tr: rec.tier || '', i: usageNum(u.prompt_tokens), o: usageNum(u.completion_tokens), $: usageNum(u.cost),
     th: usageNum(u.completion_tokens_details?.reasoning_tokens), ca: usageNum(u.prompt_tokens_details?.cached_tokens),
     f: rec.first ? rec.first - rec.t : 0, d: now - rec.t,
@@ -5370,7 +5370,11 @@ async function streamChat(messages, onText, opts = {}) {
 }
 // opts: { onThink(text, done), free: true = no max length (summaries, generators), kind: what it is, for the log }
 async function streamChatRaw(messages, onText, opts = {}) {
-  const a = opts.proxy ? clean(opts.proxy) : api(opts.chat ?? cur?.chat), g = gen(opts.chat ?? cur?.chat); // opts.proxy: another proxy (memory)
+  // the chat it's for: opts.turn (a reply: { chat, c, p }) or opts.chat (background work), else the open one. A reply keeps
+  // its own chat's proxy and settings when you switch chats while it's on its way (a group's next speaker, Different proxy…)
+  const ch = opts.chat ?? opts.turn?.chat ?? cur?.chat;
+  const who = opts.turn || (opts.chat ? { c: chars.find(x => x.id === opts.chat.charId), p: personaOf(opts.chat) } : cur);
+  const a = opts.proxy ? clean(opts.proxy) : api(ch), g = gen(ch); // opts.proxy: another proxy (memory)
   // Priority goes for speed: a :floor (cheapest first) on the model name is left out while it's on
   const model = a.tier === 'priority' && isOpenRouter(a.url) ? (a.model || '').replace(/:floor$/i, '') : a.model;
   const rec = opts._rec || {}; rec.model = model || '';
@@ -5399,10 +5403,10 @@ async function streamChatRaw(messages, onText, opts = {}) {
   // the reply itself is still held to replyCap below (stopped once past it)
   if (replyCap && rsn === 'none') body.max_tokens = replyCap;
   // stop strings (also cut here, for services that ignore them); {{char}}/{{user}} from the open chat
-  const stops = opts.free ? [] : g.stop.split('\n').map(x => fill(x, cur?.c || { name: '' }, cur?.p).trim()).filter(Boolean);
+  const stops = opts.free ? [] : g.stop.split('\n').map(x => fill(x, who?.c || { name: '' }, who?.p).trim()).filter(Boolean);
   if (stops.length) body.stop = stops.slice(0, 4);
   // assistant prefill: only for a character's reply; the reply shown and kept starts with it
-  const prefill = opts.reply && !opts.free && g.prefill.trim() ? fill(g.prefill, cur?.c || { name: '' }, cur?.p) : '';
+  const prefill = opts.reply && !opts.free && g.prefill.trim() ? fill(g.prefill, who?.c || { name: '' }, who?.p) : '';
   if (prefill && messages.at(-1)?.role !== 'assistant') body.messages = [...messages, { role: 'assistant', content: prefill }];
   lastReq = { model, prefill: body.messages !== messages ? prefill : '' };
   const send = () => pfetch(a, endpoint(a.url), { method: 'POST', headers: authHeaders(a.key), signal: opts.signal ?? (opts.chat ? undefined : abortCtl?.signal), body: JSON.stringify(body) });
@@ -5582,7 +5586,7 @@ async function aiTurn(s, hist, messages, bubble, into) {
       const v = visible(r).replace(/^\s+/, ''); // no leading space or blank line before the reply
       if (fader) return fader.set(v);
       setText(bubble, v); if (live && v) dots.remove(); follow();
-    }, { reply: true, keepPartial: true, kind: into ? 'Swipe' : 'Reply', onThink: (t, done, secs) => { setThink(bubble, t, done, secs); if (!bubble.classList.contains('hold')) dots.remove(); follow(); } });
+    }, { reply: true, turn: s, keepPartial: true, kind: into ? 'Swipe' : 'Reply', onThink: (t, done, secs) => { setThink(bubble, t, done, secs); if (!bubble.classList.contains('hold')) dots.remove(); follow(); } });
     if (fader) await fader.end(); // let the shown text catch up and finish fading
   } finally { // stopped or failed: what was written so far shows
     fader?.flush(); dots.remove();
