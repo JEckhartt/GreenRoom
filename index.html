@@ -6594,7 +6594,7 @@ function renderChats() {
     .sort((a, b) => b[1][0].updated - a[1][0].updated);
   // folders (their own tab)
   for (const f of tab === 'folders' ? folders.filter(f => f.kind === 'chat') : []) {
-    const inside = chats.filter(ch => ch.folder === f.id && ch.preview && chars.some(c => c.id === ch.charId)).sort((a, b) => b.updated - a.updated);
+    const inside = chats.filter(ch => ch.folder === f.id && ch.preview && (ch.group ? ch.group.members : [ch.charId]).some(m => chars.some(c => c.id === m))).sort((a, b) => b.updated - a.updated);
     const key = 'f:' + f.id, open = expanded.has(key);
     const g = document.createElement('div'); g.className = 'group' + (open ? ' open' : '');
     const head = document.createElement('div'); head.className = 'folder-head';
@@ -6611,7 +6611,7 @@ function renderChats() {
     head.append(b, more); g.append(head);
     if (open) {
       const sub = document.createElement('div'); sub.className = 'sublist';
-      for (const ch of inside) sub.append(chatRow(ch, chars.find(c => c.id === ch.charId), true));
+      for (const ch of inside) sub.append(ch.group ? groupChatRow(ch) : chatRow(ch, chars.find(c => c.id === ch.charId), true)); // a group chat looks like it does under Groups
       if (!inside.length) { const e = document.createElement('div'); e.className = 'hint'; e.style.padding = '0 6px 6px'; e.textContent = 'Empty. Long press a chat and choose Move to folder.'; sub.append(e); }
       g.append(sub);
     }
