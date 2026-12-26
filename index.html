@@ -6296,6 +6296,7 @@ $('bgBlack').onchange = () => { const ch = cur?.chat; if (!ch) return; if ($('bg
 $('bgDim').oninput = () => { if (!cur) return; cur.chat.bgDim = +$('bgDim').value; store.set('chats', chats); $('bgDimOut').textContent = Math.round(cur.chat.bgDim * 100) + '%'; applyChatBg(); };
 function deleteChat(id) {
   const gone = chats.find(x => x.id === id); if (gone?.bg) idb.del(gone.bg).catch(() => {});
+  cancelReach(gone); // a message it was still going to send must not arrive
   for (const it of gone?.saved || []) idb.del(it.k).catch(() => {});
   if (cur?.chat.id === id) { cur = null; history = []; $('chat').classList.remove('open'); }
   msgGet(id).forEach(dropMsgData);
@@ -7324,6 +7325,7 @@ function deleteItems(kind, ids) {
     if (kind === 'char') {
       for (const ch of chats.filter(x => x.group?.members.includes(it.id))) {
         ch.group.members = ch.group.members.filter(m => m !== it.id);
+        if (ch.charId === it.id) cancelReach(ch); // what it was still going to send was in their words
         if (!ch.group.members.length) deleteChat(ch.id); else ch.charId = ch.group.members[0];
       }
       for (const ch of chats.filter(x => !x.group && x.charId === it.id)) deleteChat(ch.id);
@@ -10964,7 +10966,8 @@ async function queueReachOut(chat) {
     const ask = BP('on-their-own.message-on-their-own')`[Out of character: ${userName(p)} has been away for ${awayText(mins)} without writing. Write the message ${cn(c)} now sends on their own initiative, like a text message, fully in character: maybe they miss ${userName(p)}, share what they are doing, ask something or pick up the story. Keep it short. Reply with the message only.${chat.realTime ? BP('on-their-own.message-on-their-own/5')` It arrives on ${clockText(Date.now() + mins * 60000)}; fit it to that moment.` : ''}]`;
     const messages = await buildMessages(c, p, hist, chat.memory, chat, { extra: [{ role: 'user', content: ask }] });
     const text = visible(await streamChat(messages, () => {}, { chat, kind: 'Reach out' }), true).trim();
-    if (!text) return;
+    // gone, switched off or its character deleted while this was being written: nothing to send
+    if (!text || !chats.includes(chat) || !chat.reachOut || chat.charId !== c.id || !chars.some(x => x.id === c.id)) return;
     const at = Date.now() + mins * 60000, nid = Math.floor(Math.random() * 2e9);
     chat.pendingReach = { text, at, nid }; store.set('chats', chats);
     const n = notifier();
