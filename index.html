@@ -12741,12 +12741,16 @@ function ruleRe(r) {
 // The rest of the message keeps its own spacing (double spaces, French " !", line breaks).
 function tidyRuleMarks(s) {
   const edge = c => c == null || c === '\n';
+  // what's left of the gaps around a run of deletions: the one gap there was, or a single one instead of several
+  const one = (gaps, merge) => gaps.length < 2 ? gaps[0] || '' : merge(gaps);
   return s
-    .replace(/([ \t]*)\u0001\u0001([ \t]*)/g, (m, a, b, off, str) => {
+    .replace(/(?:[ \t]*\u0001\u0001)+[ \t]*/g, (m, off, str) => {
       const prev = str[off - 1], next = str[off + m.length];
-      return (edge(prev) || edge(next) || /[,.;:!?]/.test(next) ? '' : a && b ? ' ' : a || b) + '\u0002';
+      const gap = one(m.split('\u0001\u0001').filter(Boolean), () => ' ');
+      return (edge(prev) || edge(next) || /[,.;:!?]/.test(next) ? '' : gap) + '\u0002';
     })
-    .replace(/(\n*)\u0002(\n*)/g, (m, a, b, off, str) => off === 0 || off + m.length === str.length ? '' : a && b ? '\n'.repeat(Math.min(2, Math.max(a.length, b.length))) : a + b)
+    .replace(/(?:\n*\u0002)+\n*/g, (m, off, str) => off === 0 || off + m.length === str.length ? ''
+      : one(m.split('\u0002').filter(Boolean), g => '\n'.repeat(Math.min(2, Math.max(...g.map(x => x.length))))))
     .replace(/\u0001/g, '');
 }
 function applyRules(text, chat, side, where) {
