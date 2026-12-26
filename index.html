@@ -7001,7 +7001,9 @@ function gridPic(key, el) {
   const made = shrinkCache.get(key + '|360');
   (made || inTurn(async () => {
     if (!el.isConnected) return null; // the grid was drawn again or left
-    const src = await idb.get(key).catch(() => null); return src ? shrinkSrc(key, src, 360) : null;
+    const src = await idb.get(key).catch(() => null); if (!src) return null;
+    // a picture kept as a web link is shown as it is: a small copy can't be made from another site's picture
+    return src.startsWith('data:') ? shrinkSrc(key, src, 360).catch(() => src) : src;
   })).then(show).catch(() => {});
 }
 // Album grid pictures: a small copy, kept in the database so it's made only once
