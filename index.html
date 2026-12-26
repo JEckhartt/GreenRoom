@@ -5994,7 +5994,7 @@ function deleteImage(i) {
   saveMsgs(cur.chat, history, true); render();
 }
 async function regenUserImage(i) {
-  const m = history[i]; if (!m?.imgPrompt || busy) return;
+  const hist = history, m = hist[i]; if (!m?.imgPrompt || busy) return;
   if (!imageProxyOk()) return toast('No image proxy is active (Settings → Images)');
   const s = cur, bubble = [...$('log').querySelectorAll('.msg.me')].find(b => +b.dataset.i === i);
   setBusy(true);
@@ -6002,8 +6002,9 @@ async function regenUserImage(i) {
   try {
     const src = await userPicture(s, m.imgPrompt);
     const old = m.img, id = 'img_' + uid();
+    if (!chats.includes(s.chat)) return; // deleted while the picture was being made
     await idb.put(id, src); m.img = id; idb.del(old).catch(() => {});
-    saveMsgs(s.chat, history);
+    saveMsgs(s.chat, hist); // (this chat's own messages: another chat may be open by now)
   } catch (e) { if (!isAbort(e)) toast('Could not create an image: ' + e.message); }
   finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
 }
