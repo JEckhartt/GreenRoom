@@ -7306,7 +7306,7 @@ function openEditor(kind, id) {
   $('edFirst').value = edit.greets[0]; renderTabs();
   $('edAiFirst').checked = !!it?.aiFirst;
   $('edEx').value = it?.examples || '';
-  $('edNote').value = it?.note || ''; $('edNoteDepth').value = String(it?.noteDepth ?? 4);
+  $('edNote').value = it?.note || ''; setNoteDepth(it?.noteDepth ?? 4);
   $('edSysPrompt').value = it?.sysPrompt || ''; $('edPostHist').value = it?.postHistory || '';
   document.querySelector('#editor [data-f=overrides]').open = !!(it?.sysPrompt || it?.postHistory);
   syncFirst();
@@ -7658,7 +7658,7 @@ async function importCardInto(f) {
     $('edName').value = c.name; $('edDesc').value = c.description; descLoad(); $('edPers').value = c.personality;
     $('edScen').value = c.scenario; $('edAiFirst').checked = c.aiFirst; $('edEx').value = c.examples; $('edChatName').value = c.chatName;
     $('edNote').value = c.note || ''; $('edSysPrompt').value = c.sysPrompt || ''; $('edPostHist').value = c.postHistory || '';
-    document.querySelector('#editor [data-f=overrides]').open = !!(c.sysPrompt || c.postHistory); $('edNoteDepth').value = [1, 2, 4, 6, 10].includes(c.noteDepth) ? String(c.noteDepth) : '4';
+    document.querySelector('#editor [data-f=overrides]').open = !!(c.sysPrompt || c.postHistory); setNoteDepth(c.noteDepth);
     edit.greets = c.firstMessages.length ? c.firstMessages : ['']; edit.gi = 0; $('edFirst').value = edit.greets[0]; renderTabs();
     const book = loreFromJson(card, `${c.name || 'Character'} lore`);
     if (book) { edit.pendingLore = book; renderEdLore(); }
@@ -8845,6 +8845,17 @@ function cardChatName(d, name) {
 }
 // Card fields → ours. In other apps "description" is what the AI gets; our description is display-only.
 // JanitorAI-style cards put a public intro (HTML) in "personality"; that becomes our description.
+// The character's note depth in the editor: a depth that isn't in the list (3, 8, 20…, from a card) gets its own entry,
+// so saving keeps it instead of turning it into 4
+function setNoteDepth(v) {
+  const sel = $('edNoteDepth'); v = Math.max(1, Math.round(+v) || 4);
+  sel.querySelector('option[data-own]')?.remove();
+  if (![...sel.options].some(o => +o.value === v)) {
+    const o = document.createElement('option'); o.value = String(v); o.dataset.own = '1'; o.textContent = `${v} messages back`;
+    sel.insertBefore(o, [...sel.options].find(x => +x.value > v) || null);
+  }
+  sel.value = String(v);
+}
 async function cardToFields(card) {
   const d = card?.data || card || {}, g = d.extensions?.greenroom, txt = v => typeof v === 'string' ? legacyToMacro(v) : ''; // (a personality starting with <BOT> isn't HTML)
   const pers = txt(d.personality), persIsIntro = /<\/?[a-z][^>]*>/i.test(pers);
@@ -8863,7 +8874,8 @@ async function cardToFields(card) {
     examples: htmlToText(d.mes_example),
     note: htmlToText(d.extensions?.depth_prompt?.prompt || ''),
     sysPrompt: htmlToText(d.system_prompt || ''), postHistory: htmlToText(d.post_history_instructions || ''),
-    noteDepth: Math.max(1, Math.min(10, +d.extensions?.depth_prompt?.depth || 4)),
+    // 0 (after the newest message, in other apps) is on the newest message here; no depth: 4
+    noteDepth: (v => v === '' || v == null || !Number.isFinite(+v) ? 4 : Math.max(1, Math.min(100, Math.round(+v))))(d.extensions?.depth_prompt?.depth),
   };
   // Album images bundled by GreenRoom: store them and put them in an album
   const imgs = Object.entries(g?.images || {});
