@@ -7791,7 +7791,14 @@ async function openSharedFile(url) {
 
 $('charSearch').addEventListener('input', later(() => renderList('char'), 150));
 $('personaSearch').addEventListener('input', later(() => renderList('persona'), 150));
+let genReady = null; // a generated character that hasn't been opened yet (kept until the app closes)
+function openGenerated() {
+  const r = genReady; if (!r) return; genReady = null;
+  fillGenerated(r.c, r.img);
+  toast(`Here is ${r.c.name || 'your character'}. Change anything you like, then Save.`);
+}
 $('charAdd').onclick = () => showSheet('New character', [
+  ...(genReady ? [{ label: `Open ${genReady.c.name || 'the generated character'}`, onClick: openGenerated }] : []),
   { label: 'Create new character', onClick: () => openEditor('char') },
   { label: 'Generate', onClick: openGenerator },
   { label: 'New folder', onClick: () => newFolder('char') },
@@ -7899,10 +7906,11 @@ ${BPS('characters.create-a-character.3', GEN_KEYS)}`;
       try { img = await generateImage(String(c.appearance || c.personality) + BPS('pictures.profile-picture.3', '\nA character portrait.') + (style ? BP('pictures.profile-picture.4')`\nStyle: ${style}.` : '') + '\n' + BPS('pictures.profile-picture.2', PROFILE_SHAPE), null, '', '', PROFILE_ASPECT); }
       catch (e) { if (isAbort(e)) throw e; toast('Picture failed: ' + e.message); }
     }
-    $('gen').classList.remove('open');
-    fillGenerated(c, img);
     $('genIdea').value = ''; status.textContent = '';
-    toast(`Here is ${c.name || 'your character'}. Change anything you like, then Save.`);
+    genReady = { c, img };
+    // gone elsewhere meanwhile (maybe editing another character): it waits under "+" instead of taking over the screen
+    if ($('gen').classList.contains('open') && viewStack.at(-1) === 'gen') { $('gen').classList.remove('open'); openGenerated(); }
+    else toast(`${c.name || 'Your character'} is ready: tap + on Characters to open it`);
   } catch (e) {
     status.textContent = isAbort(e) ? 'Stopped.' : 'Something went wrong: ' + e.message;
   } finally { go.disabled = false; setBusy(false); }
