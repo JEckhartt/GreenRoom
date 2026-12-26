@@ -3823,9 +3823,10 @@ function fill(t, c, p) {
 // sees the variables set before it. {{.x}} is the same variable as {{getvar::x}}.
 const VAR_MAX = 20000;
 let macroScratch = null, macroDirty = null; // this request's variable values; which stores changed (saved once at the end)
+let macroAt = null; // { chat, hist }: the chat a request is being built for (a message on their own is built for a chat that isn't open)
 const MACRO_FALSE = new Set(['', '0', 'false', 'off', 'no', 'null', 'undefined', 'nan']);
 function fillNow(s, c, p, depth = 0, sc = macroScratch || { l: {}, g: {} }) {
-  const chat = cur?.chat, hist = cur ? history : [], seen = {}, whole = s;
+  const chat = macroAt ? macroAt.chat : cur?.chat, hist = macroAt ? macroAt.hist : cur ? history : [], seen = {}, whole = s;
   const gm = chat?.group ? chat.group.members.map(id => chars.find(x => x.id === id)).filter(Boolean).map(cn).join(', ') : '';
   s = s.replace(LEGACY_PH, (a, k) => { k = k.toLowerCase(); return k === 'user' ? userName(p) : k === 'bot' || k === 'char' ? (c ? cn(c) : a) : gm || (c ? cn(c) : a); });
   if (!s.includes('{{')) return s;
@@ -4527,11 +4528,11 @@ async function buildMessages(c, p, hist, memory, chat = cur?.chat, opts = {}) {
   const before = buildQueue; let done; buildQueue = new Promise(r => { done = r; });
   await before;
   macroWrite = opts.vec !== false; // a real request (What was sent rebuilds with vec:false and changes nothing)
-  fillCache = new Map(); macroScratch = { l: {}, g: {} }; macroDirty = {};
+  fillCache = new Map(); macroScratch = { l: {}, g: {} }; macroDirty = {}; macroAt = chat ? { chat, hist: hist || [] } : null;
   try { return await buildMessagesInner(c, p, hist, memory, chat, opts); }
   finally {
     try { if (macroDirty?.l) store.set('chats', chats); if (macroDirty?.g) saveCfg(); }
-    finally { macroWrite = false; fillCache = null; macroScratch = null; macroDirty = null; done(); }
+    finally { macroWrite = false; fillCache = null; macroScratch = null; macroDirty = null; macroAt = null; done(); }
   }
 }
 async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {}) {
