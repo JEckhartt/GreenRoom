@@ -10979,10 +10979,15 @@ async function branchFrom(i) {
   const copy = { ...JSON.parse(JSON.stringify(src)), id: uid(), created: Date.now(), updated: Date.now(), branchOf: src.id, preview: lastText(msgs) };
   if (copy.bg) copy.bg = await copyKey(copy.bg);
   delete copy.saved; // the chat album belongs to the original chat
-  MEMH.set(copy.id, JSON.parse(JSON.stringify(memVersions(src)))); memhRead.add(copy.id); memHistSave(copy); // its own memory versions
+  MEMH.set(copy.id, JSON.parse(JSON.stringify(memVersions(src)))); memhRead.add(copy.id); // its own memory versions
   copy.summarizedUpTo = Math.min(src.summarizedUpTo || 0, msgs.length);
+  // a memory that covers messages after the branch point goes back to the version from before them, so the branch
+  // doesn't remember what never happened in it (the original keeps its memory)
+  const H = memVersions(copy); let k = H.length - 1; while (k >= 0 && H[k].upTo > msgs.length) k--;
+  const back = (src.summarizedUpTo || 0) > msgs.length && k >= 0;
+  if (back) memRestore(copy, k); else memHistSave(copy);
   chats.push(copy); msgSet(copy.id, msgs); saveChats();
-  openChat(copy.id); toast('Branched into a new chat. The original is unchanged.');
+  openChat(copy.id); toast('Branched into a new chat. The original is unchanged.' + (back ? ' Its memory went back to before this point.' : ''));
 }
 
 // Scroll to message i in the open chat and make it light up
