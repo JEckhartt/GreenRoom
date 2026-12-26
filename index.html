@@ -6565,13 +6565,16 @@ function parseChat(text, c) {
     return out;
   }
   // Text export: "Name:" on its own line, then the message
-  const head = t.match(/^Chat with (.+) as (.+)$/m);
+  const head = t.match(/^Chat with (.+) as (.+?)(?: · .*)?$/m); // (a renamed or branched chat has its label after " · ")
   const bot = head?.[1] || cn(c), me = head?.[2];
   let who = null, buf = [];
-  const flush = () => { if (who !== null) add(who === 'user', buf.join('\n').trim().replace(/\n\[image\]$/, '')); buf = []; };
+  const flush = () => {
+    if (who !== null) { const n = out.length; add(who !== 'ai', buf.join('\n').trim().replace(/\n\[image\]$/, '')); if (who === 'narr' && out.length > n) out.at(-1).narr = true; }
+    buf = [];
+  };
   for (const line of t.split('\n')) {
     const name = line.match(/^(.{1,60}):$/)?.[1];
-    if (name && (name === bot || name === me || (!me && name !== bot))) { flush(); who = name === bot ? 'ai' : 'user'; continue; }
+    if (name && (name === bot || name === me || name === 'Narrator' || (!me && name !== bot))) { flush(); who = name === bot ? 'ai' : name === 'Narrator' && name !== me ? 'narr' : 'user'; continue; }
     if (who !== null) buf.push(line);
   }
   flush();
