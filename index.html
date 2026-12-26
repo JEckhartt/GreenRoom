@@ -5611,6 +5611,9 @@ async function aiTurn(s, hist, messages, bubble, into) {
   if (trkOn(s.chat)) trkDue = s.chat; // the tracker too
   const idx = hist.indexOf(into || msg);
   bubble.dataset.i = idx;
+  // you left the chat while this was written and came back: its bubble went with the old screen, so the chat is
+  // drawn again with the reply in it (and a picture for it lands in the new bubble)
+  if (here() && !bubble.isConnected) { render(); bubble = $('log').querySelector(`.msg[data-i="${idx}"]`) || bubble; }
   if (dropped) {
     bubble.dataset.dropped = '1'; // a group run stops here, like Stop
     // Continue is offered under the newest reply, except the opening
