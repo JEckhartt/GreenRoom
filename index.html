@@ -3807,6 +3807,8 @@ function macroRoll(spec) {
 function idleText(ms) { const m = Math.round(ms / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} minute${m === 1 ? '' : 's'}` : m < 2880 ? `${Math.round(m / 60)} hour${Math.round(m / 60) === 1 ? '' : 's'}` : `${Math.round(m / 1440)} days`; }
 // SillyTavern's old placeholders (still in many presets and cards): <USER> <BOT> <CHAR> <GROUP> <CHARIFNOTGROUP>
 const LEGACY_PH = /<(user|bot|char|group|charifnotgroup)>/gi;
+// on import they're turned into the {{…}} form, which means the same: as <USER> the HTML clean-up took them for tags and dropped them
+const legacyToMacro = s => s.replace(LEGACY_PH, (a, k) => ({ user: '{{user}}', bot: '{{char}}', char: '{{char}}', group: '{{group}}', charifnotgroup: '{{charIfNotGroup}}' })[k.toLowerCase()]);
 function fill(t, c, p) {
   let s = String(t || '');
   if (!s.includes('{{') && !/<(user|bot|char|group|charifnotgroup)>/i.test(s)) return s;
@@ -8817,6 +8819,7 @@ function renderDesc(el, t) {
 // HTML (common in JanitorAI/Chub cards) → readable plain text
 function htmlToText(h) {
   if (typeof h !== 'string') h = typeof h === 'number' ? String(h) : ''; // cards from other tools can have null, numbers or objects here
+  h = legacyToMacro(h);
   if (!h || !/<\/?[a-z][^>]*>/i.test(h)) return h.trim();
   h = h.replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(p|div|h[1-6]|li|blockquote|tr|section)>/gi, '\n')
@@ -8843,7 +8846,7 @@ function cardChatName(d, name) {
 // Card fields → ours. In other apps "description" is what the AI gets; our description is display-only.
 // JanitorAI-style cards put a public intro (HTML) in "personality"; that becomes our description.
 async function cardToFields(card) {
-  const d = card?.data || card || {}, g = d.extensions?.greenroom, txt = v => typeof v === 'string' ? v : '';
+  const d = card?.data || card || {}, g = d.extensions?.greenroom, txt = v => typeof v === 'string' ? legacyToMacro(v) : ''; // (a personality starting with <BOT> isn't HTML)
   const pers = txt(d.personality), persIsIntro = /<\/?[a-z][^>]*>/i.test(pers);
   const noteParts = [txt(d.creator_notes), persIsIntro ? pers : ''].map(x => x.trim()).filter(Boolean);
   // the description keeps its formatting: HTML stays HTML (cleaned), plain parts are joined in
