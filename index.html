@@ -3471,20 +3471,31 @@ async function writeBackup(put) {
   }
   await add('}}'); await flush();
 }
+// The share sheet needs the backup as a file in the app's cache. It holds everything, API keys too, so it doesn't stay
+// there: gone at once when nothing was shared, else after 5 minutes (another app may still be copying it) or at the
+// next start, which also clears the ones older versions left
+let bkCacheTimer;
+const bkCacheDel = name => FS.deleteFile({ path: name, directory: 'CACHE' }).catch(() => {});
+if (FS) FS.readdir({ path: '', directory: 'CACHE' }).then(({ files }) => {
+  for (const f of files) { const n = f.name ?? f; if (/^Green-Room-backup-.*\.json$/.test(n)) bkCacheDel(n); }
+}).catch(() => {});
 async function exportBackup() {
   toast('Preparing backup…');
+  let cached = '';
   try {
     step('export backup');
     const name = `Green-Room-backup-${new Date().toISOString().slice(0, 10)}.json`;
     const Share = window.Capacitor?.Plugins?.Share;
     if (FS && Share) {
       let started = false;
+      clearTimeout(bkCacheTimer); cached = name;
       await writeBackup(async t => {
         if (!started) { await FS.writeFile({ path: name, data: t, directory: 'CACHE', encoding: 'utf8' }); started = true; }
         else await FS.appendFile({ path: name, data: t, directory: 'CACHE', encoding: 'utf8' });
       });
       const { uri } = await FS.getUri({ path: name, directory: 'CACHE' });
       await Share.share({ title: 'Green Room backup', files: [uri] });
+      bkCacheTimer = setTimeout(() => bkCacheDel(name), 300000);
       return;
     }
     const chunks = []; await writeBackup(t => { chunks.push(t); });
@@ -3493,6 +3504,7 @@ async function exportBackup() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   } catch (e) {
+    if (cached) bkCacheDel(cached);
     if (e?.name === 'AbortError' || /cancel/i.test(e?.message || '')) return;
     toast('Export failed: ' + (e?.message || e));
   }
