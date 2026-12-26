@@ -5827,8 +5827,10 @@ async function send(text, img, forceImage, doc, imgPrompt) {
   if (msg.file) addFileChip(mine, msg.file);
   addStamp(mine, msg);
   if (s.chat.group) {
-    try { await groupRun(s, hist, pickSpeakers(s.chat, hist)); } finally { turnSteer = null; setBusy(false); }
-    return groupAuto(s);
+    let ok;
+    try { ok = await groupRun(s, hist, pickSpeakers(s.chat, hist)); } finally { turnSteer = null; setBusy(false); }
+    if (ok) groupAuto(s);
+    return;
   }
   const bubble = addBubble('ai', '');
   try { await aiTurn(s, hist, await buildMessages(s.c, s.p, hist, s.chat.memory, s.chat), bubble); }
@@ -12129,10 +12131,11 @@ async function replyNow() {
   const steer = takeSteer(s);
   lockReplies(hist);
   for (const b of $('log').querySelectorAll('.alts .cont')) b.remove();
+  let ok = false;
   try {
     if (s.chat.group) {
       const ids = pickSpeakers(s.chat, hist), last = [...hist].reverse().find(m => m.role === 'assistant')?.char;
-      await groupRun(s, hist, ids.length ? ids : [last && s.chat.group.members.includes(last) ? last : s.chat.group.members[0]]);
+      ok = await groupRun(s, hist, ids.length ? ids : [last && s.chat.group.members.includes(last) ? last : s.chat.group.members[0]]);
     } else {
       const bubble = addBubble('ai', '');
       try { await aiTurn(s, hist, await buildMessages(s.c, s.p, hist, s.chat.memory), bubble); }
@@ -12142,7 +12145,7 @@ async function replyNow() {
       }
     }
   } finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
-  if (s.chat.group) groupAuto(s);
+  if (ok) groupAuto(s);
 }
 
 // ---------- Narrator: + → Narrator; the text box writes a line from the story itself ----------
@@ -13935,7 +13938,9 @@ const groupOpeningAsk = (c, p, chat) => {
   return BP('openings.group-opening')`[Write the opening message of this group roleplay as ${cn(c)}, with ${[...others, userName(p)].join(', ')} present. Set the scene from the scenario. You may describe the place and what the others are doing, but don't write their dialogue or ${userName(p)}'s. Stay fully in character. Reply with the message only.${openingTime(chat)}]`;
 };
 // Writes replies one after another (each with its own card); stops on Stop or an error
+// false when it was stopped or a reply failed: Auto-mode then waits for you instead of starting again
 async function groupRun(s, hist, ids) {
+  let ok = true;
   for (const id of ids) {
     const c = chars.find(x => x.id === id); if (!c) continue;
     if (abortCtl?.signal.aborted) break;
@@ -13950,8 +13955,9 @@ async function groupRun(s, hist, ids) {
       const msgs = await buildMessages(c, s.p, hist, s.chat.memory, s.chat);
       await aiTurn(s, hist, msgs, bubble);
       const i = +bubble.dataset.i; if (bubble.isConnected && !bubble.querySelector('.alts')) addAltNav(bubble, hist[i], i);
-      if (s.dropped) break; // the connection dropped partway: what was written is kept, the rest wait (like Stop)
+      if (s.dropped) { ok = false; break; } // the connection dropped partway: what was written is kept, the rest wait (like Stop)
     } catch (e) {
+      ok = false;
       if (!bubble.textContent.trim()) bubble.remove();
       // Retry: this character and the ones still to come write again (your message stays)
       const rest = ids.slice(ids.indexOf(id));
@@ -13959,17 +13965,20 @@ async function groupRun(s, hist, ids) {
       break;
     }
   }
+  if (abortCtl?.signal.aborted) ok = false;
   holdFollow = false;
   groupSync(s);
   renderGroupBar();
   // the reply buttons were made while busy: build them again, enabled
   if (cur?.chat.id === s.chat.id) { busy = false; render(); busy = true; }
+  return ok;
 }
 async function retryGroup(chatId, ids) {
   if (busy || !ready() || cur?.chat.id !== chatId || !cur.chat.group) return;
   const s = cur; setBusy(true, true); clearTimeout(groupAutoTimer);
-  try { await groupRun(s, history, ids); } finally { setBusy(false); }
-  groupAuto(s);
+  let ok;
+  try { ok = await groupRun(s, history, ids); } finally { setBusy(false); }
+  if (ok) groupAuto(s);
 }
 // Auto-mode: 5 seconds after the last reply the next one writes, until you start typing
 let groupAutoTimer = null;
@@ -13980,8 +13989,9 @@ function groupAuto(s) {
     if (cur?.chat.id !== s.chat.id || !s.chat.group.auto || busy || $('input').value.trim() || document.hidden) return;
     const ids = pickSpeakers(s.chat, history); if (!ids.length) return;
     setBusy(true, true);
-    try { await groupRun(s, history, ids); } finally { setBusy(false); }
-    groupAuto(s);
+    let ok;
+    try { ok = await groupRun(s, history, ids); } finally { setBusy(false); }
+    if (ok) groupAuto(s);
   }, 5000);
 }
 $('input').addEventListener('input', () => {
@@ -13994,8 +14004,9 @@ async function forceTalk(id) {
   if (narrMode && $('narrText').value.trim()) postNarr($('narrText').value.trim()); // writing as the narrator: the line goes first, the tapped character reacts
   const s = cur; setBusy(true, true); clearTimeout(groupAutoTimer);
   takeSteer(s); // Steer the next reply goes with the character you tapped
-  try { await groupRun(s, history, [id]); } finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id && !history.length) render(); }
-  groupAuto(s);
+  let ok;
+  try { ok = await groupRun(s, history, [id]); } finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id && !history.length) render(); }
+  if (ok) groupAuto(s);
 }
 function renderGroupBar(talking = null) {
   const bar = $('grpBar'), g = cur?.chat.group;
