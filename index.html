@@ -6508,7 +6508,8 @@ function parseChat(text, c) {
   const t = text.trim();
   // SillyTavern: one JSON object per line, the first is the header
   if (t.startsWith('{') && t.includes('\n')) {
-    const rows = t.split('\n').map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
+    // (only lines that are objects: in pretty-printed JSON a line can be a lone string or number, like "hey" in a swipes list)
+    const rows = t.split('\n').map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(r => r && typeof r === 'object' && !Array.isArray(r));
     if (rows.some(r => 'mes' in r)) {
       for (const r of rows) if ('mes' in r && !r.is_system) add(r.is_user, r.mes, time(r.send_date), r.swipes, r.swipe_id, r.extra?.model, r.swipe_info);
       return out;
