@@ -10215,8 +10215,8 @@ async function trkScan(chat) {
   const start = (m.trk || trkLatest(hist.slice(0, at))?.m.trk)?.fields || {}, F = { ...start }, people = trkPeople(s);
   const gaps = () => fields.filter(f => trkGap(f, F[f.name], people));
   if (!gaps().length) return toast('Every field is filled in already');
-  const ctl = trkCtl = new AbortController(), alt = m.alts?.[m.sel || 0], CH = 16;
-  syncTrkPin(); toast('Scanning the chat…');
+  const ctl = trkCtl = new AbortController(), alt = m.alts?.[m.sel || 0], CH = 16; ctl.scan = true; // it can be stopped: long press the pin
+  syncTrkPin(); toast('Scanning the chat… Long press the pin to stop.');
   const fieldList = G => G.map(f => `- ${f.name}${[f.per && 'per person', f.list && 'full list'].filter(Boolean).map(x => ` (${x})`).join('')}${f.hint?.trim() ? `: ${f.hint.trim()}` : ''}${F[f.name]?.trim() && !TRK_UNKNOWN.test(F[f.name].trim()) ? ` [known so far: ${F[f.name]}]` : ''}`).join('\n');
   const known = () => fields.filter(f => !trkGap(f, F[f.name], people)).map(f => `${f.name}: ${F[f.name]}`).join('\n') || '(nothing yet)';
   const ask = async (sys, user) => {
@@ -10312,7 +10312,10 @@ function openTracker() {
   o.append(wrap);
 }
 $('trkPin').onclick = () => { if ($('trkPin').dataset.long) return delete $('trkPin').dataset.long; openTracker(); };
-holdToOpen($('trkPin'), () => { if (!cur || busy || trkCtl) return; showSheet('', [{ label: 'Scan', onClick: () => trkScan(cur.chat) }]); });
+holdToOpen($('trkPin'), () => {
+  if (cur && trkCtl?.scan) { const c = trkCtl; return showSheet('', [{ label: 'Stop scan', onClick: () => c.abort() }]); }
+  if (!cur || busy || trkCtl) return; showSheet('', [{ label: 'Scan', onClick: () => trkScan(cur.chat) }]);
+});
 // Chat settings → Story → Tracker
 function syncTrkPage() {
   const ch = cur?.chat; if (!ch) return;
