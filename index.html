@@ -6508,8 +6508,9 @@ function parseChat(text, c) {
     out.push(m);
   };
   const t = text.trim();
-  // SillyTavern: one JSON object per line, the first is the header
-  if (t.startsWith('{') && t.includes('\n')) {
+  // a file that is JSON as a whole is read as that; else SillyTavern's form: one JSON object per line, the first is the header
+  let whole; if (/^[[{]/.test(t)) try { whole = JSON.parse(t); } catch {}
+  if (whole === undefined && t.startsWith('{') && t.includes('\n')) {
     // (only lines that are objects: in pretty-printed JSON a line can be a lone string or number, like "hey" in a swipes list)
     const rows = t.split('\n').map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(r => r && typeof r === 'object' && !Array.isArray(r));
     if (rows.some(r => 'mes' in r)) {
@@ -6519,9 +6520,9 @@ function parseChat(text, c) {
   }
   // JSON: an array of messages, or { messages: [...] }
   if (/^[[{]/.test(t)) {
-    let j; try { j = JSON.parse(t); } catch { throw new Error('This file is not valid JSON.'); }
-    const arr = Array.isArray(j) ? j : j.messages || j.chat || j.history || [];
-    for (const m of arr) add(m.role ? m.role === 'user' : m.is_user, m.content ?? m.mes ?? m.text, time(m.t ?? m.send_date ?? m.timestamp), m.swipes, m.swipe_id);
+    if (whole === undefined) throw new Error('This file is not valid JSON.');
+    const j = whole, arr = Array.isArray(j) ? j : j.messages || j.chat || j.history || [];
+    for (const m of arr) if (m && !m.is_system) add(m.role ? m.role === 'user' : m.is_user, m.content ?? m.mes ?? m.text, time(m.t ?? m.send_date ?? m.timestamp), m.swipes, m.swipe_id);
     return out;
   }
   // Text export: "Name:" on its own line, then the message
