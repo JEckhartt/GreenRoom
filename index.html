@@ -4662,7 +4662,12 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
       }
       // at a depth: system text goes on your message at or above it; user/assistant become a message there
       const at = Math.max(0, msgs.length - (b.depth || 1) + 1);
-      if (role === 'system') { let k = Math.max(0, Math.min(msgs.length - (b.depth || 1), msgs.length - 1)); while (k > 0 && msgs[k]?.role !== 'user') k--; if (msgs[k]) addTo(msgs[k], t); else msgs.push({ role: 'user', content: t }); }
+      if (role === 'system') {
+        let k = Math.max(0, Math.min(msgs.length - (b.depth || 1), msgs.length - 1)); while (k > 0 && msgs[k]?.role !== 'user') k--;
+        // none at or above it (a short chat that starts with the greeting): your first message, never the character's words
+        if (msgs[k]?.role !== 'user') k = msgs.findIndex(x => x.role === 'user');
+        if (k >= 0) addTo(msgs[k], t); else msgs.push({ role: 'user', content: t });
+      }
       else msgs.splice(Math.min(at, msgs.length), 0, { role, content: t });
       info.push({ name, where: `in the chat, ${b.depth || 1} back (${role})` });
     }
