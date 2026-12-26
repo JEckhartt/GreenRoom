@@ -6206,7 +6206,7 @@ function openChat(id) {
 // A chat you never wrote anything in isn't worth keeping
 function leaveChat(lookLater = false) {
   $('floatPic').hidden = true;
-  if (helper && busy) input.value = helper.original; // Writing help was still writing: what you typed is kept as the draft, not half its text
+  if (helper?.running) input.value = helper.original; // Writing help was still writing: what you typed is kept as the draft, not half its text
   clearTimeout(draftTimer); saveDraft();
   const s = cur; cur = null; if (s && waitOpening === s.chat.id) waitOpening = null;
   if (s) setTimeout(() => queueReachOut(s.chat), 400);
@@ -11648,7 +11648,7 @@ async function runHelper(mode, original) {
   const ask = mode === 'enhance'
     ? BP('writing-help.around-it.1')`[Out of character. ${task}\nReply with the rewritten message only.]\n\n${original}`
     : BP('writing-help.around-it.2')`[Out of character. ${task}${original.trim() ? BP('writing-help.around-it.2/2')`\nUse this as the idea for the message: ${original.trim()}` : ''}\nReply with ${userName(p)}'s message only.]`;
-  const run = helper = { mode, original };
+  const run = helper = { mode, original, running: true };
   // you left the chat while it was writing (that ends the helper): the text box you see now is another chat's, so nothing goes in it
   const mine = () => helper === run && cur?.chat.id === s.chat.id;
   $('helpBar').hidden = false; $('helpState').textContent = mode === 'enhance' ? 'Enhancing…' : 'Writing…';
@@ -11673,7 +11673,7 @@ async function runHelper(mode, original) {
     if (!mine()) return;
     input.value = original; input.dispatchEvent(new Event('input'));
     $('helpState').textContent = isAbort(e) ? 'Stopped' : 'Failed: ' + e.message;
-  } finally { setBusy(false); $('helpRetry').disabled = $('helpUndo').disabled = false; }
+  } finally { run.running = false; setBusy(false); $('helpRetry').disabled = $('helpUndo').disabled = false; }
 }
 function clearHelper() { helper = null; $('helpBar').hidden = true; }
 $('helpRetry').onclick = () => helper && runHelper(helper.mode, helper.original);
