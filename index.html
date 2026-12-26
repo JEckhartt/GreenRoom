@@ -5772,18 +5772,20 @@ async function continueReply(i) {
     const dots = document.createElement('span'); dots.className = 'dots'; dots.innerHTML = '<i></i><i></i><i></i>';
     if (mode !== 'slide') bubble.append(dots);
     const fader = mode === 'fade' ? makeFader(bubble, () => { dots.remove(); follow(); }, before) : null;
-    let out;
+    let out, dropped = '';
     try {
       out = await streamChat(messages, r => {
         if (fader) return fader.set(join(r));
         if (mode === 'slide') { setText(bubble, join(r)); follow(); }
-      }, { kind: 'Continue', turn: s }); // its own chat's proxy and settings, also if you switch chats meanwhile
+      }, { kind: 'Continue', turn: s, keepPartial: true }); // its own chat's proxy and settings, also if you switch chats meanwhile
+      dropped = lastDropped;
       if (fader) await fader.end();
     } finally { fader?.flush(); dots.remove(); }
     const full = join(applyRules(visible(out, true), s.chat, 'ai', 'both')).trimEnd(); // only the new part: the rest had them already
     m.content = full; if (m.alts) m.alts[m.sel || 0].content = full;
     if (lastUsage) { m.usage = addUsage(m.usage, lastUsage); if (m.alts) m.alts[m.sel || 0].usage = m.usage; }
     saveMsgs(s.chat, hist);
+    if (dropped && cur?.chat.id === s.chat.id) addBubble('err', `The connection dropped (${dropped}). What was written so far is kept: tap Continue to finish it.`);
   } catch (e) { if (!isAbort(e)) toast('Could not continue: ' + e.message); }
   finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
 }
