@@ -7492,6 +7492,7 @@ $('edGenDesc').onclick = async () => {
   if (!pers && !scen && !first) return toast('Fill in the personality first');
   if (busy || !ready()) return;
   const btn = $('edGenDesc'), before = $('edDesc').value;
+  const e0 = edit, mine = () => edit === e0; // the editor was closed or opened for someone else meanwhile: their fields stay as they are
   btn.disabled = true; btn.textContent = 'Writing…'; setBusy(true);
   try {
     const name = $('edName').value.trim() || 'the character';
@@ -7507,9 +7508,9 @@ ${scen}` : ''}${first ? BP('characters.description.2/5')`
 
 First message:
 ${first}` : ''}` },
-    ], r => { $('edDesc').value = r.trim(); descLoad(); }, { free: true });
-    $('edDesc').value = out.trim(); descLoad(); renderCounts();
-  } catch (e) { $('edDesc').value = before; descLoad(); if (!isAbort(e)) toast('Could not write a description: ' + e.message); }
+    ], r => { if (!mine()) return; $('edDesc').value = r.trim(); descLoad(); }, { free: true });
+    if (mine()) { $('edDesc').value = out.trim(); descLoad(); renderCounts(); }
+  } catch (e) { if (mine()) { $('edDesc').value = before; descLoad(); } if (!isAbort(e)) toast('Could not write a description: ' + e.message); }
   finally { btn.disabled = false; btn.textContent = 'Generate description'; setBusy(false); }
 };
 // The description editor: formatted text you edit directly; </> shows and edits the HTML itself.
@@ -7583,7 +7584,7 @@ $('edGenImg').onclick = async () => {
   if (!imageProxyOk()) return toast('No image proxy is set up (Settings → Images)');
   if (busy || !ready()) return;
   const style = askImageStyle(); if (style === null) return;
-  const btn = $('edGenImg'); btn.disabled = true; btn.textContent = 'Making image…'; setBusy(true);
+  const btn = $('edGenImg'), e0 = edit; btn.disabled = true; btn.textContent = 'Making image…'; setBusy(true);
   try {
     const name = $('edName').value.trim() || (edit.kind === 'char' ? 'the character' : 'the person');
     const prompt = (await streamChat([
@@ -7597,6 +7598,7 @@ Description:
 ${desc}` : ''}` },
     ], () => {}, { free: true })).trim();
     const src = await generateImage(prompt + (style ? BP('pictures.profile-picture.4')`\nStyle: ${style}.` : '') + '\n' + BPS('pictures.profile-picture.2', PROFILE_SHAPE), null, '', '', PROFILE_ASPECT);
+    if (edit !== e0) return toast('The editor was closed before the image was ready, so it wasn\'t used.');
     edit.img = src;
     const th = $('edThumb'); th.style.backgroundImage = `url("${src}")`; th.textContent = ''; $('edNoImg').hidden = $('edFrame').hidden = false; edit.frame = null;
     toast('Image ready. Save to keep it.');
@@ -7613,7 +7615,7 @@ function chubPath(link) {
 async function importChub(link) {
   const path = chubPath(link);
   if (!path) return toast('That is not a Chub character link. It looks like chub.ai/characters/creator/name.');
-  toast('Downloading from Chub…');
+  const e0 = edit; toast('Downloading from Chub…');
   try {
     let res;
     try { res = await fetch(`https://avatars.charhub.io/avatars/${path}/chara_card_v2.png`); } catch { res = null; }
@@ -7624,7 +7626,7 @@ async function importChub(link) {
     }
     if (!res.ok) throw new Error(`Chub answered ${res.status}`);
     const blob = await res.blob();
-    await importCardInto(new File([blob], `${path.split('/').pop()}.png`, { type: 'image/png' }));
+    await importCardInto(new File([blob], `${path.split('/').pop()}.png`, { type: 'image/png' }), e0);
   } catch (e) { toast('Could not import from Chub: ' + (e.message || e)); }
 }
 // Any other link: a direct link to a .json or .png card (Catbox, GitHub…), downloaded through the app (no browser limits)
@@ -7632,7 +7634,7 @@ async function importLink(link) {
   const t = String(link || '').trim();
   if (chubPath(t)) return importChub(t);
   if (!/^https?:\/\/\S+$/i.test(t)) return toast('Paste a Chub link, or a link to a .json or .png character card.');
-  toast('Downloading…');
+  const e0 = edit; toast('Downloading…');
   try {
     let res;
     try { res = await (NS ? nativeFetch(t) : fetch(t)); } catch { throw new Error("the link didn't open. Some internet providers block Catbox: try another network, or download the file and import it"); }
@@ -7641,7 +7643,7 @@ async function importLink(link) {
     const head = new TextDecoder().decode(await blob.slice(0, 200).arrayBuffer()).trimStart();
     if (/^<(!doctype|html|head|body)/i.test(head)) throw new Error('that link opens a web page, not a card. Use the direct link to the .json or .png file');
     const name = decodeURIComponent(t.split(/[?#]/)[0].split('/').pop() || 'card');
-    await importCardInto(new File([blob], name, { type: blob.type }));
+    await importCardInto(new File([blob], name, { type: blob.type }), e0);
   } catch (e) { toast('Could not import from that link: ' + (e.message || e)); }
 }
 async function importLinkPrompt() {
@@ -7654,24 +7656,31 @@ $('edCardFile').onchange = () => {
   const f = $('edCardFile').files[0]; $('edCardFile').value = '';
   if (f) importCardInto(f);
 };
-// Fills the open character editor from a PNG or JSON card
-async function importCardInto(f) {
+// Fills the open character editor from a PNG or JSON card. e0: the editor it was asked for (a download takes a while:
+// if that editor was closed or opened for someone else meanwhile, nothing is filled in)
+async function importCardInto(f, e0 = edit) {
   try {
     const isPng = new Uint8Array(await f.slice(0, 8).arrayBuffer()).join() === PNG_SIG.join();
     const card = isPng ? readCardPng(await f.arrayBuffer()) : JSON.parse(await f.text());
     const c = await cardToFields(card);
     if (!c.name && !c.personality) throw new Error('No character data found in this file.');
+    if (edit !== e0 || !$('editor').classList.contains('open')) return toast('The editor was closed before the card arrived, so nothing was filled in.');
     $('edName').value = c.name; $('edDesc').value = c.description; descLoad(); $('edPers').value = c.personality;
     $('edScen').value = c.scenario; $('edAiFirst').checked = c.aiFirst; $('edEx').value = c.examples; $('edChatName').value = c.chatName;
     $('edNote').value = c.note || ''; $('edSysPrompt').value = c.sysPrompt || ''; $('edPostHist').value = c.postHistory || '';
     document.querySelector('#editor [data-f=overrides]').open = !!(c.sysPrompt || c.postHistory); setNoteDepth(c.noteDepth);
     edit.greets = c.firstMessages.length ? c.firstMessages : ['']; edit.gi = 0; $('edFirst').value = edit.greets[0]; renderTabs();
     const book = loreFromJson(card, `${c.name || 'Character'} lore`);
-    if (book) { edit.pendingLore = book; renderEdLore(); }
+    edit.pendingLore = book || null; renderEdLore(); // a card imported before this one doesn't leave its lorebook behind
     syncFirst(); autosizeAll($('editor')); renderCounts();
     if (isPng) {
-      edit.img = await readImage(f);
+      edit.img = edit.cardImg = await readImage(f);
       const th = $('edThumb'); th.style.backgroundImage = `url("${edit.img}")`; th.textContent = ''; $('edNoImg').hidden = $('edFrame').hidden = false; edit.frame = null;
+    } else if (edit.cardImg && edit.img === edit.cardImg) { // nor its picture: the character's own comes back (none for a new one)
+      const it = (edit.kind === 'char' ? chars : personas).find(x => x.id === edit.id);
+      edit.img = edit.frame = edit.cardImg = undefined;
+      setThumb($('edThumb'), it || { name: '+' }); if (!it) $('edThumb').textContent = '+';
+      $('edNoImg').hidden = $('edFrame').hidden = !it?.img;
     }
     toast(`Imported ${c.name || 'character'}${book ? ` with a lorebook (${book.entries.length} entries)` : ''}. Check the fields, then Save.`);
   } catch (e) { toast('Could not read that card: ' + (e.message || e)); }
