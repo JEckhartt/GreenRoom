@@ -2935,7 +2935,7 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem(GR_PREFIX + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) {
     if (restoring) return;
-    try { localStorage.setItem(GR_PREFIX + k, JSON.stringify(v)); }
+    try { localStorage.setItem(GR_PREFIX + k, JSON.stringify(v)); return true; } // (true = really saved)
     catch (e) { dbg('error', `Saving "${k}" failed: ${e.message}`); if (!storeWarned) { storeWarned = true; setTimeout(() => toast('Storage is full: some changes could not be saved. See Settings → App → Debug.'), 0); } }
   },
   del(k) { try { localStorage.removeItem(GR_PREFIX + k); } catch {} }
@@ -6318,10 +6318,11 @@ $('bgFile').onchange = async () => {
   const f = $('bgFile').files[0]; $('bgFile').value = ''; if (!f || !cur) return;
   try {
     const data = await readImage(f, 1600), ch = cur.chat;
-    if (ch.bg) idb.del(ch.bg).catch(() => {});
-    ch.bg = 'bg_' + uid(); await idb.put(ch.bg, data); store.set('chats', chats);
+    const old = ch.bg, key = 'bg_' + uid();
+    await idb.put(key, data); // not stored (storage full): the old background stays
+    ch.bg = key; if (store.set('chats', chats) && old) idb.del(old).catch(() => {});
     syncBgControls(); applyChatBg();
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast('Could not use that picture: ' + errText(e)); }
 };
 $('bgRm').onclick = () => { const ch = cur?.chat; if (!ch?.bg) return; idb.del(ch.bg).catch(() => {}); delete ch.bg; store.set('chats', chats); syncBgControls(); applyChatBg(); };
 $('bgBlack').onchange = () => { const ch = cur?.chat; if (!ch) return; if ($('bgBlack').checked) ch.bgBlack = true; else delete ch.bgBlack; store.set('chats', chats); syncBgControls(); applyChatBg(); };
@@ -7552,13 +7553,20 @@ async function saveEditor() {
     if (edit.pendingLore) { lorebooks.unshift(edit.pendingLore); saveLore(); edit.lore.add(edit.pendingLore.id); edit.pendingLore = null; }
   }
   it.lorebooks = [...edit.lore].filter(id => lorebooks.some(b => b.id === id));
+  const oldImg = it.img, oldFrame = it.frame;
   if (edit.frame !== undefined) { if (edit.frame) it.frame = edit.frame; else delete it.frame; }
   else if (edit.img !== undefined) delete it.frame; // a new picture starts unframed
   if (edit.img !== undefined) {
-    if (it.img) { idb.del(it.img).catch(() => {}); avatarCache.delete(it.img); delete it.img; }
-    if (edit.img) { const key = 'av_' + uid(); try { await idb.put(key, edit.img); it.img = key; } catch { toast('Could not store the image'); } }
+    // the old picture goes only once the new one is stored and the character points to it (storage can be full)
+    if (!edit.img) delete it.img;
+    else {
+      const key = 'av_' + uid();
+      try { await idb.put(key, edit.img); it.img = key; }
+      catch { if (oldFrame) it.frame = oldFrame; else delete it.frame; toast(oldImg ? 'Could not store the new picture, so the old one stays' : 'Could not store the image'); }
+    }
   }
-  edit.kind === 'char' ? saveChars() : savePersonas();
+  const saved = edit.kind === 'char' ? saveChars() : savePersonas();
+  if (saved && oldImg && it.img !== oldImg) { idb.del(oldImg).catch(() => {}); avatarCache.delete(oldImg); }
   renderList(edit.kind); renderChats();
   if (edit.kind === 'char' && profileId === it.id) renderProfile();
   if (cur && (cur.c.id === it.id || cur.p?.id === it.id)) renderChatHead();
