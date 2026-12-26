@@ -5730,7 +5730,7 @@ async function continueReply(i) {
       }, { kind: 'Continue' });
       if (fader) await fader.end();
     } finally { fader?.flush(); dots.remove(); }
-    const full = applyRules(join(visible(out, true)).trimEnd(), s.chat, 'ai', 'both');
+    const full = join(applyRules(visible(out, true), s.chat, 'ai', 'both')).trimEnd(); // only the new part: the rest had them already
     m.content = full; if (m.alts) m.alts[m.sel || 0].content = full;
     if (lastUsage) { m.usage = addUsage(m.usage, lastUsage); if (m.alts) m.alts[m.sel || 0].usage = m.usage; }
     saveMsgs(s.chat, hist);
@@ -12721,16 +12721,29 @@ function ruleRe(r) {
   if (!r.find) return null;
   try { return new RegExp(r.regex ? r.find : escRe(r.find), 'g' + (r.matchCase ? '' : 'i')); } catch { return null; }
 }
-const tidyText = t => t.replace(/[ \t]{2,}/g, ' ').replace(/ +([,.;:!?])/g, '$1').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+// Only the places a rule changed are tidied: where something was deleted, the spaces and empty lines it leaves go.
+// The rest of the message keeps its own spacing (double spaces, French " !", line breaks).
+function tidyRuleMarks(s) {
+  const edge = c => c == null || c === '\n';
+  return s
+    .replace(/([ \t]*)\u0001\u0001([ \t]*)/g, (m, a, b, off, str) => {
+      const prev = str[off - 1], next = str[off + m.length];
+      return (edge(prev) || edge(next) || /[,.;:!?]/.test(next) ? '' : a && b ? ' ' : a || b) + '\u0002';
+    })
+    .replace(/(\n*)\u0002(\n*)/g, (m, a, b, off, str) => off === 0 || off + m.length === str.length ? '' : a && b ? '\n'.repeat(Math.min(2, Math.max(a.length, b.length))) : a + b)
+    .replace(/\u0001/g, '');
+}
 function applyRules(text, chat, side, where) {
-  let t = String(text ?? ''), changed = false;
+  let t = String(text ?? '');
   for (const r of ruleList()) {
     if (r.on === false || r.where !== where || !(r.who === 'both' || r.who === side)) continue;
     const re = ruleRe(r); if (!re) continue;
-    const out = r.regex ? t.replace(re, r.replace || '') : t.replace(re, () => r.replace || '');
-    if (out !== t) { t = out; changed = true; }
+    const rep = r.replace || '';
+    // each change is marked (\u0001…\u0001) so only its surroundings are tidied
+    const out = r.regex ? t.replace(re, '\u0001' + rep + '\u0001') : t.replace(re, () => '\u0001' + rep + '\u0001');
+    if (out !== t) t = tidyRuleMarks(out);
   }
-  return changed ? tidyText(t) : t;
+  return t;
 }
 const ruleLabel = r => r.name?.trim() || (r.replace ? `“${r.find}” → “${r.replace}”` : `Delete “${r.find}”`);
 const ruleWhereText = { both: 'changes the message', screen: 'on screen only', sent: 'only what the AI gets' };
