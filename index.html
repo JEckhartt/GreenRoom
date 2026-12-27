@@ -7640,6 +7640,13 @@ function openEditor(kind, id) {
   $('editor').querySelector('.page-body').scrollTop = 0;
   edit.was = edState();
   openView('editor');
+  const late = it && lateMade.get(it.id);
+  if (late) { // made after you left this editor: filled in, not saved yet
+    lateMade.delete(it.id);
+    if (late.img) edShowImg(late.img);
+    if (late.desc) { $('edDesc').value = late.desc; descLoad(); renderCounts(); document.querySelector('#editor [data-f=desc]').open = true; }
+    toast(`The new ${[late.img && 'picture', late.desc && 'description'].filter(Boolean).join(' and ')} is filled in. Save to keep it.`);
+  }
 }
 // What is in the editor now, to see whether anything changed since it opened
 function edState() {
@@ -7823,6 +7830,34 @@ $('edImport').onclick = () => showSheet('Import', [
   { label: 'From a link', onClick: () => importLinkPrompt() },
 ]);
 
+// Made for a character, persona or story whose editor you left before it was ready: it isn't thrown away. What was empty
+// is filled in and saved at once; what already had one waits here until its editor opens again (until the app closes)
+const lateMade = new Map(); // id → { img, desc }
+const lateNote = (name, what) => toast(`The ${what} for ${name || 'your character'} is ready. Open Edit to see it.`);
+function lateKeep(id, made) { lateMade.set(id, { ...lateMade.get(id), ...made }); }
+// Is an editor open for the one this was made for? (it may have been closed and opened again meanwhile)
+const edOpenFor = e0 => $('editor').classList.contains('open') && (edit === e0 || !!e0.id && edit.kind === e0.kind && edit.id === e0.id);
+const edStored = e0 => e0.id ? (e0.kind === 'char' ? chars : personas).find(x => x.id === e0.id) : null; // (a new one has its id once it's saved)
+const edNoun = e0 => e0.kind === 'char' ? 'character' : 'persona';
+function edChangedItem(e0, it) {
+  e0.kind === 'char' ? saveChars() : savePersonas(); renderList(e0.kind);
+  if (e0.kind === 'char' && profileId === it.id) renderProfile();
+  if (cur && (cur.c.id === it.id || cur.p?.id === it.id)) renderChatHead();
+}
+function edShowImg(src) {
+  edit.img = src; edit.frame = null;
+  const th = $('edThumb'); th.style.backgroundImage = `url("${src}")`; th.textContent = ''; $('edNoImg').hidden = $('edFrame').hidden = false;
+}
+async function lateImage(e0, src) {
+  const it = edStored(e0); if (!it) return toast(`That ${edNoun(e0)} wasn't saved, so the picture wasn't kept.`);
+  if (!it.img) {
+    const key = 'av_' + uid();
+    const ok = await idb.put(key, src).then(() => true, () => false);
+    if (ok && !it.img && edStored(e0) === it) { it.img = key; delete it.frame; edChangedItem(e0, it); return toast(`${it.name} has a new picture`); }
+    if (ok) idb.del(key).catch(() => {});
+  }
+  lateKeep(it.id, { img: src }); lateNote(it.name, 'picture');
+}
 // Generate description: a short intro for the character list, from what is filled in
 $('edGenDesc').onclick = async () => {
   const pers = $('edPers').value.trim(), scen = $('edScen').value.trim();
@@ -7831,7 +7866,8 @@ $('edGenDesc').onclick = async () => {
   if (!pers && !scen && !first) return toast('Fill in the personality first');
   if (busy || !ready()) return;
   const btn = $('edGenDesc'), before = $('edDesc').value;
-  const e0 = edit, mine = () => edit === e0; // the editor was closed or opened for someone else meanwhile: their fields stay as they are
+  const e0 = edit, mine = () => edOpenFor(e0); // the editor was closed or opened for someone else meanwhile: their fields stay as they are
+  let shown = ''; // what the box got so far: leaving with Save keeps half a description
   btn.disabled = true; btn.textContent = 'Writing…'; setBusy(true);
   try {
     const name = $('edName').value.trim() || 'the character';
@@ -7847,10 +7883,18 @@ ${scen}` : ''}${first ? BP('characters.description.2/5')`
 
 First message:
 ${first}` : ''}` },
-    ], r => { if (!mine()) return; $('edDesc').value = r.trim(); descLoad(); }, { free: true });
-    if (mine()) { $('edDesc').value = out.trim(); descLoad(); renderCounts(); }
-  } catch (e) { if (mine()) { $('edDesc').value = before; descLoad(); } if (!isAbort(e)) toast('Could not write a description: ' + e.message); }
-  finally { btn.disabled = false; btn.textContent = 'Generate description'; setBusy(false); }
+    ], r => { if (!mine()) return; $('edDesc').value = shown = r.trim(); descLoad(); }, { free: true });
+    const it = edStored(e0), done = out.trim();
+    if (mine()) { $('edDesc').value = done; descLoad(); renderCounts(); }
+    else if (!it) toast(`That ${edNoun(e0)} wasn't saved, so the description wasn't kept.`);
+    else if (!it.description?.trim() || it.description === shown) { it.description = isHtml(done) ? sanitizeHtml(done) : done; edChangedItem(e0, it); toast(`${it.name} has a new description`); }
+    else { lateKeep(it.id, { desc: done }); lateNote(it.name, 'description'); }
+  } catch (e) {
+    const it = edStored(e0);
+    if (mine()) { $('edDesc').value = before; descLoad(); }
+    else if (it && shown && it.description === shown) { it.description = before; edChangedItem(e0, it); }
+    if (!isAbort(e)) toast('Could not write a description: ' + e.message);
+  } finally { btn.disabled = false; btn.textContent = 'Generate description'; setBusy(false); }
 };
 // The description editor: formatted text you edit directly; </> shows and edits the HTML itself.
 // #edDesc (hidden) always holds the value; the editor shows it
@@ -7940,9 +7984,8 @@ Description:
 ${desc}` : ''}` },
     ], () => {}, { free: true })).trim();
     const src = await generateImage(prompt + (style ? BP('pictures.profile-picture.4')`\nStyle: ${style}.` : '') + '\n' + BPS('pictures.profile-picture.2', PROFILE_SHAPE), null, '', '', PROFILE_ASPECT);
-    if (edit !== e0) return toast('The editor was closed before the image was ready, so it wasn\'t used.');
-    edit.img = src;
-    const th = $('edThumb'); th.style.backgroundImage = `url("${src}")`; th.textContent = ''; $('edNoImg').hidden = $('edFrame').hidden = false; edit.frame = null;
+    if (!edOpenFor(e0)) return await lateImage(e0, src);
+    edShowImg(src);
     toast('Image ready. Save to keep it.');
   } catch (e) { if (!isAbort(e)) toast('Could not make an image: ' + e.message); }
   finally { btn.disabled = false; btn.textContent = 'Generate image'; setBusy(false); }
