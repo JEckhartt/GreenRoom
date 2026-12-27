@@ -1267,6 +1267,7 @@
   .opt { display: flex; align-items: center; gap: 11px; width: 100%; padding: 11px 14px; border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
   .opt + .opt, .pdesc + .opt { border-top: .5px solid var(--line); }
   .opt:active { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+  #sheet .opt.danger { color: #e5484d; }
   .opt .av { width: 30px; height: 30px; font-size: 13px; }
   .opt.cancel { display: none; }
   .opt-d + .opt, .opt + .opt-d, .opt-d + .opt-d { border-top: .5px solid var(--line); }
@@ -1620,6 +1621,10 @@
   body.avs-me[data-sides=left] #preview > .msg.me:not(#styleTarget) { margin-left: calc(var(--side-m, 12px) - 12px + 42px); }
   .preview .msg { max-width: 100%; }
   .btn { padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line); background: none; cursor: pointer; }
+  /* the one thing to do on a page: filled with the accent; grey while it can't be used yet */
+  .btn.go.go { padding: 13px 20px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 600 16px 'Inter', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
+  .btn.go.go:disabled { background: color-mix(in srgb, var(--ink) 12%, var(--bg)); color: var(--ink-soft); cursor: default; }
+  .btn.go.wide { display: block; width: 100%; }
   .btn.danger { color: var(--accent-ink); }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
   [hidden] { display: none !important; }
@@ -6382,7 +6387,8 @@ for (const v of document.querySelectorAll('.view:not(#chat)')) {
 }
 // Work that redraws a screen waits until it has slid away (so the slide stays smooth); skipped if it was opened again
 const afterSlide = (id, fn) => setTimeout(() => { if (!$(id).classList.contains('open')) fn(); }, 340);
-function closeView(id) {
+function closeView(id, sure = false) {
+  if (id === 'editor' && !sure && edChanged()) return askEditor(); // Back never throws away what you typed without asking
   if (id === 'settings' && stPage !== 'main') { document.activeElement?.blur(); return setStPage(stPane(stPage)?.dataset.up || 'main'); } // a Settings page: back to the list (or the page it opened from)
   if (id === 'chatset' && csPane(csTab)?.dataset.up != null) { document.activeElement?.blur(); return setCsTab(+csPane(csTab).dataset.up); } // a Chat settings page: back to its tab
   document.activeElement?.blur(); $(id).classList.remove('open');
@@ -6407,11 +6413,14 @@ function closeView(id) {
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => closeView(b.dataset.close);
 
 // ---------- Bottom sheet ----------
-function showSheet(title, opts, bottom = false) {
+let sheetLock = false; // a question that has to be answered: a tap next to it doesn't close it
+function showSheet(title, opts, bottom = false, lock = false) {
+  sheetLock = lock;
   $('sheet').classList.toggle('bottom', !!bottom);
   $('sheetTitle').textContent = title; $('sheetTitle').hidden = !title;
   $('sheetOpts').replaceChildren(...opts.map(o => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'opt';
+    if (o.danger) b.classList.add('danger');
     if (o.av !== undefined) { const a = document.createElement('span'); a.className = 'av'; setThumb(a, o.av || { name: '–' }); b.append(a); }
     if (o.icon) { const a = document.createElement('span'); a.className = 'ico'; a.innerHTML = o.icon; b.append(a); }
     b.append(o.label);
@@ -6466,7 +6475,7 @@ function placeSheet(at) {
 new ResizeObserver(() => { if ($('sheet').classList.contains('open') && !$('sheet').classList.contains('bottom')) { const pn = $('sheet').querySelector('.panel'), r = pn.getBoundingClientRect(), cs = getComputedStyle(document.documentElement), top = 12 + (parseFloat(cs.getPropertyValue('--sat')) || 0), bot = innerHeight - 12 - (parseFloat(cs.getPropertyValue('--sab')) || 0); if (r.bottom > bot) pn.style.top = Math.max(top, bot - r.height) + 'px'; } }).observe(document.querySelector('#sheet .panel'));
 function hideSheet() { $('sheet').classList.remove('open'); }
 $('sheetCancel').onclick = hideSheet;
-$('sheet').onclick = e => { if (e.target === $('sheet')) hideSheet(); };
+$('sheet').onclick = e => { if (e.target === $('sheet') && !sheetLock) hideSheet(); };
 
 // Tapping a persona unfolds its description with a button to go ahead; No persona goes straight on
 function pickPersona(c, then = null) {
@@ -7434,7 +7443,24 @@ function openEditor(kind, id) {
   $('edLoreHint').textContent = kind === 'persona' ? 'Linked lorebooks are used in every chat where you play this persona.' : 'Linked lorebooks are used in every chat with this character.';
   renderEdLore(); renderCounts();
   $('editor').querySelector('.page-body').scrollTop = 0;
+  edit.was = edState();
   openView('editor');
+}
+// What is in the editor now, to see whether anything changed since it opened
+function edState() {
+  const v = id => $(id).value.trim();
+  const gs = edit.greets.map((g, i) => (i === edit.gi ? $('edFirst').value : g).trim()).filter(Boolean);
+  return JSON.stringify([['edName', 'edChatName', 'edDesc', 'edPers', 'edScen', 'edEx', 'edNote', 'edNoteDepth', 'edSysPrompt', 'edPostHist'].map(v), $('edAiFirst').checked, gs, [...edit.lore].sort(), !!edit.pendingLore]);
+}
+const edChanged = () => !!edit && $('editor').classList.contains('open') && (edit.img !== undefined || edit.frame !== undefined || edState() !== edit.was);
+function askEditor() {
+  document.activeElement?.blur();
+  const noun = edit.kind === 'char' ? 'this character' : 'this persona';
+  showSheet(`Save ${$('edName').value.trim() || noun}?`, [
+    { label: 'Save', onClick: () => $('edSave').click() },
+    { label: 'Discard what I typed', danger: true, onClick: () => closeView('editor', true) },
+    { label: 'Keep editing', onClick: () => {} },
+  ], true);
 }
 // Exact token counts with the GPT-4o tokenizer (loaded on first use); an estimate until then
 let tokLib = null, tokTimer = null;
@@ -7590,11 +7616,11 @@ async function saveEditor() {
   renderList(edit.kind); renderChats();
   if (edit.kind === 'char' && profileId === it.id) renderProfile();
   if (cur && (cur.c.id === it.id || cur.p?.id === it.id)) renderChatHead();
-  closeView('editor');
+  closeView('editor', true);
 }
 $('edSave').onclick = oneAtATime(saveEditor);
 
-$('edDelete').onclick = () => { if (edit.kind === 'persona' && deleteItems('persona', [edit.id])) closeView('editor'); };
+$('edDelete').onclick = () => { if (edit.kind === 'persona' && deleteItems('persona', [edit.id])) closeView('editor', true); };
 
 $('edImport').onclick = () => showSheet('Import', [
   { label: 'Character card (file)', onClick: () => $('edCardFile').click() },
@@ -11036,7 +11062,7 @@ function openSettings(page = 'main') {
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (lb.classList.contains('open')) return closeLightbox();
-  if ($('sheet').classList.contains('open')) return hideSheet();
+  if ($('sheet').classList.contains('open')) return sheetLock ? undefined : hideSheet();
   const top = topView();
   if (top) closeView(top.id);
 });
