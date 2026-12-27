@@ -508,11 +508,13 @@
   #grpBar .gb-heads .auto { flex: none; font: inherit; font-size: 12px; color: var(--accent-ink); border: 1px solid var(--line); border-radius: 999px; padding: 0 10px; height: 32px; border-radius: 999px; }
   #toolsRow.float #grpBar .gb-heads .auto:not(.on) { background: var(--field); }
   #grpBar .gb-heads .auto.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-  .gn-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow-y: auto; }
+  .gn-list { display: flex; flex-direction: column; }
   .gn-item { display: flex; align-items: center; gap: 10px; padding: 6px 4px; background: none; border: 0; border-radius: 10px; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
   .gn-item .av { width: 36px; height: 36px; }
   .gn-row { display: flex; align-items: center; }
   .gn-row .gn-item { flex: 1; min-width: 0; }
+  .gn-wrap { border-bottom: 1px solid var(--line); }
+  .gn-wrap.open .gn-more svg { transform: rotate(180deg); }
   .gn-pick { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; padding: 0; }
   .gn-wrap.on .gn-n { background: var(--accent); border-color: var(--accent); }
   .gn-desc { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s ease; }
@@ -530,6 +532,10 @@
   .gm-row button.gm-b { background: none; border: 1px solid var(--line); border-radius: 8px; width: 30px; height: 30px; color: var(--ink); cursor: pointer; font: inherit; }
   .grp-face { position: relative; }
   .gm-open { cursor: pointer; }
+  button.gm-head { width: 100%; background: none; border: 0; border-top: 1px solid var(--line); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .gm-head .cr-chev { flex: none; color: var(--ink-soft); transition: transform .2s; } .gm-head.open .cr-chev { transform: rotate(90deg); }
+  .gm-body { padding: 0 0 14px 42px; } .gm-body input[type=range] { width: 100%; } .gm-body output { color: var(--ink-soft); font-size: 14px; }
+  .gm-acts { display: flex; gap: 22px; padding-top: 10px; } .gm-acts button { border: 0; background: none; padding: 4px 0; font: inherit; font-size: 14px; color: var(--accent-ink); cursor: pointer; } .gm-acts .rm { margin-left: auto; color: #e5484d; }
   .lay-row { border-bottom: 1px solid var(--line); }
   .lay-row > summary { display: flex; align-items: center; gap: 6px; padding: 8px 0; list-style: none; cursor: pointer; }
   .lay-row > summary::-webkit-details-marker { display: none; }
@@ -656,6 +662,7 @@
   .ed-form .ss-chat .hint:empty { display: none; }
   .ed-pick span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ed-pick svg { flex: none; color: var(--ink-soft); }
+  .save-bar .btn.primary:disabled { background: color-mix(in srgb, var(--ink) 12%, var(--bg)) !important; color: var(--ink-soft) !important; opacity: 1; }
   .ed-form .save-bar { margin-top: 28px; }
   .ed-form .save-bar .btn.primary { width: 100%; background: var(--accent); color: var(--on-accent); border: 0; font-weight: 600; padding: 14px; }
   /* a story's book page */
@@ -1053,6 +1060,8 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .chips button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-size: 14px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chips button.on { background: var(--accent); border-color: var(--accent-ink); color: var(--on-accent); }
+  .lay-fixed { padding: 12px 0 14px; border-bottom: 1px solid var(--line); font-size: 15px; line-height: 1.4; } .lay-fixed .btn { margin-top: 6px; }
+  .own-note { margin-top: 10px; font-size: 13px; }
   .chips button.prov-never { text-decoration: line-through; color: var(--ink-soft); opacity: .7; }
   .sh-form { padding: 0 18px 14px; }
   .sh-form .chips { margin: 6px 0 20px; }
@@ -1062,6 +1071,7 @@
   #chars.picking :is(.all-btn, #charView) { display: none; }
   details.edf > summary .mp-who { display: inline !important; flex: 1; text-align: right; margin-right: 10px; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
   .inl { border: 0; padding: 0; background: none; font: inherit; color: var(--accent-ink); cursor: pointer; }
+  .trk-ex > div { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; } .trk-ex span { flex: none; width: 84px; color: var(--ink-soft); } .trk-ex b { font-weight: 400; }
   .hint.px-what { margin-top: 4px; font-size: 13.5px; line-height: 1.5; }
   .prov .prov-chips { margin-top: 6px; }
   .prov-chips button.two { line-height: 1.2; padding-top: 6px; padding-bottom: 6px; }
@@ -1995,6 +2005,13 @@
   <div class="page-inner cs-pane" data-t="14" data-up="0" data-title="Tracker" hidden>
     <div class="card" style="margin-top:12px">
       <div class="line"><span>Tracker</span><input type="checkbox" class="tgl" id="csTrkOn"></div>
+      <div id="csTrkIntro">
+        <div class="hint px-what">Keeps notes on the scene, so the AI doesn't lose track of it. After each reply it writes down the time, the place, who is there, what they wear and how they feel, and the AI reads that next time.</div>
+        <div class="hint px-what">You find it under the pin above the text box.</div>
+        <div class="hint px-what">Costs one short extra AI request after every reply.</div>
+        <p class="group-title">Example</p>
+        <div class="trk-ex"><div><span>Time</span><b>Tuesday, 8:40 AM</b></div><div><span>Location</span><b>Coffee shop, at the counter</b></div><div><span>Outfits</span><b>Nico: green apron, white tee</b></div><div><span>Mood</span><b>Nico: pleased with himself</b></div></div>
+      </div>
     </div>
     <div id="csTrkMore">
       <div class="group-title" style="padding:20px 2px 10px">Fields</div>
@@ -2090,8 +2107,9 @@
     <div class="gsec" data-g="prompt"><div class="line gsame"><span>Same as Settings</span><input type="checkbox" class="tgl"></div><div class="gbody"><div class="seg pmode" id="cPMode"><button type="button" data-m="general">General prompt</button><button type="button" data-m="layout">Layout</button></div>
       <div class="card pm-general" id="cPromptBox"></div><div class="card pm-layout"><div id="cLayoutBox"></div></div></div><div class="hint gnote"></div></div>
     <div class="card cs-gap">
-      <div class="line"><span>Repeat the character card near the latest message</span><input type="checkbox" class="tgl" id="csCardRepeat"></div>
-      <div class="hint">Sends the whole personality with every reply, for characters that drift. Costs the card's tokens each time.</div>
+      <label class="f">Remind the AI of the character</label>
+      <div class="seg" id="csRemind"><button type="button" data-v="off">Off</button><button type="button" data-v="short">Short reminder</button><button type="button" data-v="card">Whole card</button></div>
+      <div class="hint">For characters who drift out of character in long chats. The whole card works best, and costs its full length with every reply. For this chat.</div>
     </div>
     <p class="group-title">Variables</p>
     <div class="card"><div id="csVars"></div><div class="actions"><button class="btn" type="button" id="csVarAdd">+ Add variable</button></div>
@@ -2343,8 +2361,9 @@ Empty = send everything.</div>
       <div class="actions"><button class="btn" type="button" id="stImport">Import preset</button></div>
     </div>
     <div class="card" style="margin-top:8px">
-      <div class="line"><span>Repeat the character card near the latest message</span><input type="checkbox" class="tgl" data-k="cardRepeat"></div>
-      <div class="hint">Sends the whole personality with every reply, for characters that drift. Costs the card's tokens each time.</div>
+      <label class="f">Remind the AI of the character</label>
+      <div class="seg" id="gRemind"><button type="button" data-v="off">Off</button><button type="button" data-v="short">Short reminder</button><button type="button" data-v="card">Whole card</button></div>
+      <div class="hint">For characters who drift out of character in long chats. The whole card works best, and costs its full length with every reply.</div>
     </div>
     <details class="st-adv"><summary>Advanced</summary>
     <button type="button" class="csrow" id="bpOpen"><span class="cr-n">Built-in prompts</span><span class="cr-v"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -2703,11 +2722,11 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <label class="f" for="gnName" style="margin-top:12px">Name</label>
       <input type="text" id="gnName" placeholder="e.g. The flat">
       <label class="f">Characters <span id="gnCount" style="font-weight:400;color:var(--ink-soft)"></span></label>
+      <input type="search" class="search" id="gnSearch" placeholder="Search characters" autocomplete="off">
       <div id="gnList" class="gn-list"></div>
-      <div class="hint">Pick two or more. The order is the reply order for List order; you can change it later in Chat settings → Group.</div>
     </div>
-    <div class="save-bar"><button class="btn primary" type="button" id="gnGo">Choose persona and start</button></div>
   </div></div>
+  <div class="go-bar"><button class="btn go wide" type="button" id="gnGo"></button></div>
 </section>
 
 <section id="stories" class="view" aria-label="Stories">
@@ -2811,8 +2830,6 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
     <div class="hint" style="margin:0 2px 6px">Every instruction the app writes itself, around what you write. Read straight from the app's code, so this is exactly what is sent. Colored words are filled in when it's sent: {{char}} is the character's name, {{user}} your persona's name.</div>
     <div class="card" id="bpSwitches" style="margin-bottom:10px">
-      <div class="line"><span>Character card reminder</span><input type="checkbox" class="tgl" data-k="cardReminder"></div>
-      <div class="hint">Adds "stay true to the character card" to your last message (or the whole card, with Repeat the character card on). Fights a character drifting into a generic voice, but can make them repeat the same habits every reply. Off by default. Importing a SillyTavern preset switches it off, since the preset brings its own instructions.</div>
       <div class="line"><span>Length note on your last message</span><input type="checkbox" class="tgl" data-k="lengthNote"></div>
       <div class="hint">When a maximum reply length is set, adds "keep your reply under N words" to your last message, so replies end before they're cut off. The Reply length block in the prompt layout is switched separately.</div>
     </div>
@@ -3018,7 +3035,7 @@ const LOOK_DEFAULTS = {
 const DEFAULTS = {
   proxyUrl: '', apiKey: '', model: '',
   imgUrl: '', imgKey: '', imgModel: '',
-  systemPrompt: '', forbidden: '', cardReminder: false, lengthNote: true, imgPrompt: '', contextSize: '', loreBudget: 3000, genImages: true, showThinking: true, presets: [], presetId: '',
+  systemPrompt: '', forbidden: '', lengthNote: true, imgPrompt: '', contextSize: '', loreBudget: 3000, genImages: true, showThinking: true, presets: [], presetId: '',
   proxies: [], proxyId: '', imgProxies: [], imgProxyId: '',
   ...LOOK_DEFAULTS,
 };
@@ -3046,7 +3063,7 @@ const BUILTIN_PROMPTS = [
     ["Forbidden words", "When forbidden words are set", [["chat-replies.forbidden-words", "`--- Forbidden words"]]],
     ["Real time", "When Real time is on: in the system prompt, and a note on each of your messages", [["chat-replies.real-time.1", "`--- Real time ---"], ["chat-replies.real-time.2", "`[Time: ${clockText(m.t)}"], ["chat-replies.real-time.3", "' Right after the previous message"], ["chat-replies.real-time.4", "` ${gapText(ms)} after the previous message${was}: the moment"], ["chat-replies.real-time.5", "` ${gapText(ms)} after the previous message${was}: time has passed"], ["chat-replies.real-time.6", "` It is now the next day"], ["chat-replies.real-time.7", "` It is now ${days} days later."]]],
     ["Images", "When the image proxy is on: in the system prompt, and on your message when it asks for an image", [["chat-replies.pictures.1", "'--- Images ---"], ["chat-replies.pictures.2", "'\\n\\n[Note from the app: the user is asking"]]],
-    ["Character card reminder", "On your last message, when its switch is on: the short reminder, or the whole card when Repeat character card is on", [["chat-replies.character-card-reminder.1", "`\\n\\n[Stay true to ${cn(c)}"], ["chat-replies.character-card-reminder.2", "`\\n\\n[Character card reminder"]]],
+    ["Character card reminder", "On your last message, when Remind the AI of the character is on (Prompt & layout): the short reminder, or the whole card", [["chat-replies.character-card-reminder.1", "`\\n\\n[Stay true to ${cn(c)}"], ["chat-replies.character-card-reminder.2", "`\\n\\n[Character card reminder"]]],
     ["Character's note", "The character's note, a few messages back", [["chat-replies.character-s-note", "`[${cn(c)}'s note:"]]],
     ["Author's note", "The chat's author's note", [["chat-replies.author-s-note", "`--- Author's note ---"]]],
     ["One-time note", "A note for one reply: New version with a note (long press ›) or Steer the next reply (+)", [["chat-replies.one-time-note", "`[For this reply only"]]],
@@ -4349,6 +4366,7 @@ function promptMode(chat) {
 // the layout a request really uses: Standard in General prompt mode
 const activeLayout = chat => promptMode(chat) === 'layout' ? layoutFor(chat) : null;
 // one line for what it's set to: "General prompt · Personal" or "Layout · Lean"
+const remindFor = chat => chat?.remind ?? cfg.remind ?? 'off';
 const modeLabel = chat => promptMode(chat) === 'layout' ? `Layout · ${layoutFor(chat)?.name || 'System'}` : `General prompt · ${promptNameFor(chat)}`;
 function blockIsOn(b, chat, L) {
   const o = chat && L ? chat.blockOn?.[L.id] : null;
@@ -4402,16 +4420,26 @@ function renderLayoutBox(box, scope) {
   const chip = (label, on, fn, onLong) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (on) b.className = 'on'; if (onLong) pressable(b, fn, onLong); else b.onclick = fn; chips.append(b); };
   const pick = id => { if (chat) { if (id === null) delete chat.layoutId; else chat.layoutId = id; } else cfg.layoutId = id || ''; save(); rerender(); };
   const menu = l => showSheet(l.name || 'Layout', [
-    { label: 'Duplicate', onClick: () => { const n = { ...JSON.parse(JSON.stringify(l)), id: uid(), name: `${l.name} copy` }; list.push(n); save(); pick(n.id); } },
+    { label: 'Duplicate', onClick: () => { const n = { ...JSON.parse(JSON.stringify(l)), id: uid(), name: `${l.forChat ? l.from || 'Layout' : l.name} copy` }; delete n.forChat; delete n.from; list.push(n); save(); pick(n.id); } },
     { label: 'Rename', onClick: () => { const t = prompt('Name', l.name); if (t?.trim()) { l.name = t.trim(); save(); rerender(); } } },
     { label: 'Export', onClick: () => exportLayout(l, chat) },
     { label: 'Delete', danger: true, onClick: () => { if (!confirm(`Delete "${l.name}"? Chats that use it go back to System.`)) return; list.splice(list.indexOf(l), 1); if (cfg.layoutId === l.id) cfg.layoutId = ''; for (const ch of chats) { if (ch.layoutId === l.id) ch.layoutId = 'builtin'; if (ch.layoutIdStash === l.id) ch.layoutIdStash = 'builtin'; if (ch.blockOn) delete ch.blockOn[l.id]; } save(); rerender(); } },
   ]);
   // the chip that's on is the layout in use (a chat that never picked one uses Settings')
   chip('System', !L, () => pick(chat ? 'builtin' : ''));
-  for (const l of list) chip(l.name || 'Layout', L === l, () => pick(l.id), () => { navigator.vibrate?.(12); menu(l); });
-  chip('+ New', false, () => { const n = { id: uid(), name: `Layout ${list.length + 1}`, blocks: OWN_BLOCKS(L?.blocks || DEFAULT_BLOCKS()) }; list.push(n); save(); pick(n.id); });
+  for (const l of ownFirst(list, chat)) chip(l.name || 'Layout', L === l, () => pick(l.id), () => { navigator.vibrate?.(12); menu(l); });
+  const makeCopy = () => {
+    if (chat && !list.some(x => x.forChat === chat.id)) return pick(ownCopy(list, { name: L?.name || 'System', blocks: OWN_BLOCKS(L?.blocks || DEFAULT_BLOCKS()) }, chat));
+    const n = { id: uid(), name: `Layout ${list.filter(x => !x.forChat).length + 1}`, blocks: OWN_BLOCKS(L?.blocks || DEFAULT_BLOCKS()) }; list.push(n); save(); pick(n.id);
+  };
+  if (chat && L && !L.forChat && !list.some(x => x.forChat === chat.id)) chip(OWN_NAME, false, makeCopy);
+  chip('+ New', false, makeCopy);
   box.append(chips); syncModes();
+  if (!L) { // System can't be changed: said first, with the way to a layout that can
+    const f = document.createElement('div'), t = document.createElement('div'), b = document.createElement('button'); f.className = 'lay-fixed';
+    t.textContent = 'System is Green Room\'s own order and stays as it is.'; b.type = 'button'; b.className = 'btn'; b.textContent = 'Make a copy to change'; b.onclick = makeCopy;
+    f.append(t, b); box.append(f);
+  } else if (chat) box.append(ownNote(L));
   const blocks = L ? L.blocks : DEFAULT_BLOCKS().filter(b => b.key !== 'general'), fixed = !L; // the general prompt belongs to General prompt mode, not to a layout
   const where = b => b.key === 'chat' ? 'the messages' : `${b.role || 'system'} · ${b.place === 'depth' ? `in the chat, ${b.depth || 1} back` : blocks.indexOf(b) < blocks.findIndex(x => x.key === 'chat') ? 'before the chat' : 'after the chat'}`;
   const listBox = document.createElement('div'); listBox.style.marginTop = '8px';
@@ -4437,8 +4465,8 @@ function renderLayoutBox(box, scope) {
       x.onclick = e => { e.preventDefault(); const j = k + dir; [blocks[k], blocks[j]] = [blocks[j], blocks[k]]; save(); rerender(); }; return x; };
     const n = document.createElement('div'); n.className = 'lay-n'; n.textContent = b.key ? BLOCK_INFO[b.key].name : (b.name || 'Block');
     const sml = document.createElement('small'); sml.textContent = fOff ? OFF_WHY[b.key] : where(b); n.append(sml);
-    sm.append(mv('↑', -1, 'Move up'), mv('↓', 1, 'Move down'), n);
-    if (b.key !== 'chat') {
+    if (fixed) sm.append(n); else sm.append(mv('↑', -1, 'Move up'), mv('↓', 1, 'Move down'), n);
+    if (b.key !== 'chat' && !fixed) {
       const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'tgl'; on.checked = isOn; on.disabled = fixed;
       if (b.key === 'group') { on.checked = !!chat?.group; on.disabled = true; } // automatic: on in a group chat, off otherwise
       if (fOff) { on.checked = false; on.disabled = true; } // its feature is off: nothing to send
@@ -4495,9 +4523,8 @@ function renderLayoutBox(box, scope) {
     box.append(add);
   }
   const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '10px';
-  h.textContent = (fixed ? 'System is the app\'s own layout and can\'t be changed: tap + New for an editable copy. ' : '')
-    + 'System blocks above Chat form the system prompt; other roles there become messages before the chat. Blocks below Chat come after it (system text is added to your last message). "Inside the chat" puts a block that many messages from the end. The card reminder, author\'s note and character\'s note keep their own places.'
-    + (chat ? ' Switching a block on or off here only changes this chat; the blocks themselves (text, order, place) are shared with Settings and other chats.' : ' Long press a layout to duplicate, rename or delete it. A block switched on or off here changes every chat, except chats that switched it themselves.');
+  h.textContent = 'System blocks above Chat form the system prompt; other roles there become messages before the chat. Blocks below Chat come after it (system text is added to your last message). "Inside the chat" puts a block that many messages from the end. The card reminder, author\'s note and character\'s note keep their own places.'
+    + (chat ? ' Switching a block on or off here only changes this chat.' : ' Long press a layout to duplicate, rename or delete it. A block switched on or off here changes every chat, except chats that switched it themselves.');
   box.append(h);
 }
 
@@ -4582,7 +4609,7 @@ $('stImport').onclick = () => {
       const name = f.name.replace(/\.json$/i, '').trim() || 'SillyTavern preset';
       const { layout, preset } = stPresetToGreenRoom(j, name);
       layoutList().push(layout); cfg.presets.push(preset);
-      cfg.cardReminder = false; // the preset brings its own instructions; GreenRoom's card reminder would be sent on top of them
+      cfg.remind = 'off'; // the preset brings its own instructions; GreenRoom's card reminder would be sent on top of them
       const own = layout.blocks.filter(b => !b.key).length;
       if (confirm(`Imported "${name}": a layout with ${layout.blocks.length} blocks (${own} of the preset's own) and a generation preset. The character card reminder is now off (Settings → Prompt & layout → Advanced → Built-in prompts).\n\nUse both now?`)) { cfg.layoutId = layout.id; cfg.presetId = preset.id; cfg.promptMode = 'layout'; }
       saveCfg(); syncControls(); renderLayoutBox($('gLayoutBox'), 'global'); renderProxyBoxes(); if (cur) renderLayoutBox($('cLayoutBox'), 'chat');
@@ -4686,7 +4713,7 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
   const lastUser = hist.at(-1)?.role === 'user' ? base.at(-1) : null;
   const maxT = gen(chat).maxTokens;
   // Close to the newest message (where models look most): stay true to the character card, or the whole card again
-  const cardNote = lastUser && cfg.cardReminder !== false ? ((chat?.cardRepeat ?? cfg.cardRepeat) && fill(c.personality || '', c, p).trim()
+  const cardNote = lastUser && remindFor(chat) !== 'off' ? (remindFor(chat) === 'card' && fill(c.personality || '', c, p).trim()
     ? BP('chat-replies.character-card-reminder.2')`\n\n[Character card reminder: stay true to ${cn(c)} as described here: personality, way of speaking, habits and reactions.\n${fill(c.personality, c, p).trim()}]`
     : BP('chat-replies.character-card-reminder.1')`\n\n[Stay true to ${cn(c)} as described in the character card: personality, way of speaking, habits and reactions. Don't drift into a generic voice.]`) : '';
   const note0 = cardNote + (lastUser && wantsImage(hist.at(-1)) ? (imageEnabled(chat) ? BPS('chat-replies.pictures.2', IMG_NOTE) : '') : '')
@@ -6454,7 +6481,7 @@ function deleteChat(id) {
   if (cur?.chat.id === id) { cur = null; history = []; $('chat').classList.remove('open'); }
   msgGet(id).forEach(dropMsgData);
   msgDel(id); idb.del('vec_' + id).catch(() => {}); MEMH.delete(id); idb.del('memh_' + id).catch(() => {});
-  chats = chats.filter(x => x.id !== id); saveChats();
+  chats = chats.filter(x => x.id !== id); saveChats(); dropOwn(id);
 }
 
 // ---------- Views ----------
@@ -9485,7 +9512,7 @@ function openChatSettings() {
   $('csRealTime').checked = !!cur.chat.realTime;
   $('csGroupTab').hidden = !cur.chat.group; if (cur.chat.group) renderGroupSettings();
   $('csVec').checked = vecOnFor(cur.chat); syncVecState();
-  $('csCardRepeat').checked = !!(cur.chat.cardRepeat ?? cfg.cardRepeat);
+  syncRemind();
   $('csReach').checked = !!cur.chat.reachOut; $('csReachAfter').value = String(cur.chat.reachAfter || 180); syncReachRows();
   syncBgControls();
   renderCsLore();
@@ -9552,7 +9579,7 @@ function renderPromptBox(box, scope) {
   const chat = scope === 'chat' ? cur?.chat : null; if (scope === 'chat' && !chat) return;
   const sel = (chat ? chat.promptSel : cfg.promptSel) || '';
   const persist = () => { saveCfg(); if (chat) store.set('chats', chats); };
-  const items = promptLib(), moving = moveMode.has('prompts');
+  const items = ownFirst(promptLib(), chat), moving = moveMode.has('prompts');
   const rerenderAll = () => { renderPromptBox($('gPromptBox'), 'global'); if (cur) renderPromptBox($('cPromptBox'), 'chat'); };
   box.innerHTML = '';
   const now = box.closest('details.pfold')?.querySelector('.pf-now'); if (now) now.textContent = items.find(x => x.id === sel)?.name || 'None';
@@ -9582,8 +9609,8 @@ function renderPromptBox(box, scope) {
     ta.oninput = () => { it.text = ta.value; autosize(ta); persist(); };
     body.append(ta);
     const h = document.createElement('div'); h.className = 'hint';
-    h.textContent = 'Sent with every message, before the character and persona. {{char}} and {{user}} are filled in.' + (chat ? ' Prompts are shared with Settings and other chats.' : '');
-    body.append(h);
+    h.textContent = 'Sent with every message, before the character and persona. {{char}} and {{user}} are filled in.';
+    body.append(h); if (chat) body.append(ownNote(it));
     {
       const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Delete this prompt';
       del.onclick = () => {
@@ -9599,10 +9626,40 @@ function renderPromptBox(box, scope) {
   }
   if (moving) return moveDone(box, 'prompts', rerenderAll);
   const add = document.createElement('button'); add.type = 'button'; add.className = 'btn'; add.textContent = '+ New prompt';
-  add.onclick = () => { const it = { id: uid(), name: `Prompt ${promptLib().length + 1}`, text: '' }; promptLib().push(it); openPrompts.add(scope + it.id); saveCfg(); renderPromptBox(box, scope); };
+  add.onclick = () => { const it = { id: uid(), name: `Prompt ${promptLib().filter(x => !x.forChat).length + 1}`, text: '' }; promptLib().push(it); openPrompts.add(scope + it.id); saveCfg(); renderPromptBox(box, scope); };
   const a = document.createElement('div'); a.className = 'actions'; a.append(add);
   box.append(a); syncModes();
   requestAnimationFrame(() => autosizeAll(box));
+}
+// "Its own" is really its own: a preset, prompt or layout made for one chat (forChat) is a copy only that chat has.
+// Other chats and Settings don't list it, and it goes when the chat goes.
+const OWN_NAME = 'This chat only';
+const ownVisible = (x, chat) => !x.forChat || x.forChat === chat?.id;
+const ownFirst = (list, chat) => { const v = list.filter(x => ownVisible(x, chat)); return [...v.filter(x => x.forChat), ...v.filter(x => !x.forChat)]; };
+function ownCopy(list, src, chat) {
+  const old = list.find(x => x.forChat === chat.id); if (old) return old.id;
+  const x = { ...JSON.parse(JSON.stringify(src)), id: uid(), name: OWN_NAME, forChat: chat.id, from: src.name || '' };
+  list.push(x); saveCfg(); return x.id;
+}
+const OWN_LISTS = () => [['presetId', cfg.presets], ['promptSel', promptLib()], ['layoutId', layoutList()]];
+// a branch gets copies of its own too
+function ownForBranch(copy, src) {
+  for (const [k, list] of OWN_LISTS()) for (const f of [k, k + 'Stash']) {
+    const x = list.find(y => y.id === copy[f] && y.forChat === src.id); if (!x) continue;
+    const id = ownCopy(list, x, copy), y = list.find(z => z.id === id); y.from = x.from; copy[f] = id;
+    if (k === 'layoutId' && copy.blockOn?.[x.id]) { copy.blockOn[id] = copy.blockOn[x.id]; delete copy.blockOn[x.id]; }
+  }
+}
+function dropOwn(chatId) {
+  let hit = false;
+  for (const [, list] of OWN_LISTS()) for (let i = list.length; i--;) if (list[i].forChat === chatId) { list.splice(i, 1); hit = true; }
+  if (hit) saveCfg();
+}
+// says whose it is, under the choices in Chat settings
+function ownNote(x) {
+  const h = document.createElement('div'); h.className = 'hint own-note';
+  h.textContent = x.forChat ? `A copy${x.from ? ' of ' + x.from : ''} for this chat. What you change here stays here.` : `Changes here apply in every chat that uses ${x.name || 'it'}.`;
+  return h;
 }
 function syncGsecs() {
   if (!cur) return;
@@ -9628,11 +9685,16 @@ for (const d of document.querySelectorAll('#chatset .gsec')) {
     const extra = k === 'prompt' ? ['layoutId', 'blockOn', 'promptMode'] : []; // the layout and its block switches go with the system prompt
     if (inp.checked) { for (const x of [k, ...extra]) { if (x in ch) ch[x + 'Stash'] = ch[x]; delete ch[x]; } }
     else {
+      const fresh = !((k + 'Stash') in ch); // never had its own before
       ch[k] = (k + 'Stash') in ch ? ch[k + 'Stash'] : start(); delete ch[k + 'Stash'];
       if (k === 'prompt' && !('promptSel' in ch)) ch.promptSel = cfg.promptSel || ''; // starts with the prompt Settings uses
       for (const x of extra) if ((x + 'Stash') in ch) { ch[x] = ch[x + 'Stash']; delete ch[x + 'Stash']; }
       if (k === 'prompt' && !('layoutId' in ch)) ch.layoutId = cfg.layoutId || 'builtin'; // starts with the layout Settings uses
       if (k === 'prompt' && !('promptMode' in ch)) ch.promptMode = promptMode(null); // and its mode
+      // what it starts with is a copy, so changing it here changes nothing anywhere else
+      const copyOf = (f, list) => { const x = list.find(y => y.id === ch[f]); if (x && !x.forChat) ch[f] = ownCopy(list, x, ch); };
+      if (fresh && k === 'presetId') copyOf('presetId', cfg.presets);
+      if (fresh && k === 'prompt') { copyOf('promptSel', promptLib()); copyOf('layoutId', layoutList()); }
     }
     store.set('chats', chats); if (k === 'proxyId' || k === 'imgProxyId') clearErrs(); refreshChatSettings();
   };
@@ -9745,11 +9807,13 @@ function renderPresetBox(box, scope) {
   box.innerHTML = '';
   const chips = document.createElement('div'); chips.className = 'chips';
   const chip = (label, on, fn, cls = '', onLong) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.className = (on ? 'on ' : '') + cls; if (onLong) pressable(b, fn, onLong); else b.onclick = fn; chips.append(b); };
-  const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...JSON.parse(JSON.stringify(src)), id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); saveCfg(); select(pr.id); toast('Duplicated'); } }]);
-  for (const pr of list) chip(pr.name || 'Unnamed', pr.id === selId, () => select(pr.id), '', () => { navigator.vibrate?.(12); dup(pr); });
-  chip('+ New', false, () => { const base = presetFor(); const pr = { temperature: 0.9, ...base, id: uid(), name: `Preset ${list.length + 1}` }; list.push(pr); saveCfg(); select(pr.id); }, 'add');
+  const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...JSON.parse(JSON.stringify(src)), id: uid(), name: `${src.forChat ? src.from || 'Preset' : src.name || 'Unnamed'} copy` }; delete pr.forChat; delete pr.from; list.push(pr); saveCfg(); select(pr.id); toast('Duplicated'); } }]);
+  for (const pr of ownFirst(list, chat)) chip(pr.name || 'Unnamed', pr.id === selId, () => select(pr.id), '', () => { navigator.vibrate?.(12); dup(pr); });
+  if (chat && selId && !list.some(x => x.forChat === chat.id)) chip(OWN_NAME, false, () => select(ownCopy(list, list.find(x => x.id === selId), chat)));
+  chip('+ New', false, () => { const base = presetFor(); const pr = { temperature: 0.9, ...base, id: uid(), name: `Preset ${list.length + 1}` }; delete pr.forChat; delete pr.from; list.push(pr); saveCfg(); select(pr.id); }, 'add');
   box.append(chips);
   const pr = list.find(x => x.id === selId);
+  if (pr && chat) box.append(ownNote(pr));
   if (!pr) { const h = document.createElement('div'); h.className = 'hint'; h.style.marginTop = '12px'; h.textContent = chat && list.length ? 'Pick a preset for this chat.' : 'No preset yet. Tap + New.'; return box.append(h); }
   // in a chat the values can be seen, not changed (that's done in Settings)
   const locked = false; // the default can be changed from a chat too
@@ -9801,14 +9865,14 @@ function renderPresetBox(box, scope) {
     ta.oninput = () => { const v = ta.value; if (v.trim()) pr.stop = v; else delete pr.stop; row.setValue(v.trim() ? `${count(v)} set` : 'off'); saveCfg(); };
     box.append(row);
   }
-  { const n = document.createElement('div'); n.className = 'hint'; n.style.marginTop = '10px'; n.textContent = (chat ? 'Presets are shared with Settings and other chats. ' : '') + 'Long press a preset to duplicate it.'; box.append(n); }
-  if (!locked && list.length > 1) {
+  { const n = document.createElement('div'); n.className = 'hint'; n.style.marginTop = '10px'; n.textContent = 'Long press a preset to duplicate it.'; box.append(n); }
+  if (!locked && (pr.forChat || list.filter(x => !x.forChat).length > 1)) {
     const acts = document.createElement('div'); acts.className = 'actions';
     const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Delete this preset';
     del.onclick = () => {
       if (!confirm(`Delete "${pr.name || 'this preset'}"? Chats that use it switch to the default one.`)) return;
       list.splice(list.indexOf(pr), 1);
-      if (cfg.presetId === pr.id) cfg.presetId = list[0]?.id || '';
+      if (cfg.presetId === pr.id) cfg.presetId = list.find(x => !x.forChat)?.id || '';
       for (const ch of chats) if (ch.presetId === pr.id) delete ch.presetId;
       saveCfg(); store.set('chats', chats); renderProxyBoxes();
     };
@@ -10076,6 +10140,7 @@ function renderProxyBox(box, kind, scope) {
   }
 
   function proxyBody(body, pr) {
+    if (chat) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = `Changes here apply in every chat that uses ${pr.name || 'this proxy'}.`; body.append(h); }
   // In a chat the default can be used but not changed (that's done in Settings)
   const locked = false; // the default can be changed from a chat too
   const field = (label, f, type, ph) => {
@@ -10259,7 +10324,17 @@ $('csAutoPics').onchange = () => {
 };
 $('csCtx').oninput = () => { if (!cur) return; cur.chat.contextSize = $('csCtx').value.trim(); store.set('chats', chats); };
 $('csVec').onchange = () => { if (!cur) return; cur.chat.vec = $('csVec').checked; store.set('chats', chats); syncVecState(); };
-$('csCardRepeat').onchange = () => { if (!cur) return; cur.chat.cardRepeat = $('csCardRepeat').checked; store.set('chats', chats); };
+// Remind the AI of the character: Off, Short reminder or Whole card (cfg.remind; chat.remind when a chat differs)
+function syncRemind() {
+  for (const [id, v] of [['gRemind', remindFor(null)], ['csRemind', remindFor(cur?.chat)]]) for (const b of $(id).children) b.classList.toggle('on', b.dataset.v === v);
+}
+for (const [id, inChat] of [['gRemind', false], ['csRemind', true]]) $(id).onclick = e => {
+  const v = e.target.closest('button')?.dataset.v; if (!v) return;
+  if (!inChat) { cfg.remind = v; saveCfg(); }
+  else if (cur) { if (v === remindFor(null)) delete cur.chat.remind; else cur.chat.remind = v; store.set('chats', chats); }
+  syncRemind();
+};
+syncRemind();
 $('csRealTime').onchange = () => { if (!cur) return; if ($('csRealTime').checked) cur.chat.realTime = true; else delete cur.chat.realTime; store.set('chats', chats); };
 
 // ---------- Summaries ----------
@@ -10648,7 +10723,7 @@ holdToOpen($('trkPin'), () => {
 // Chat settings → Story → Tracker
 function syncTrkPage() {
   const ch = cur?.chat; if (!ch) return;
-  const on = trkOn(ch); $('csTrkOn').checked = on; $('csTrkMore').hidden = !on;
+  const on = trkOn(ch); $('csTrkOn').checked = on; $('csTrkMore').hidden = !on; $('csTrkIntro').hidden = on;
   const box = $('csTrkFields'); box.innerHTML = '';
   trkFields(ch).forEach((f, k) => {
     const r = document.createElement('div'); r.className = 'line trk-f';
@@ -10885,7 +10960,7 @@ function syncCsRows() {
   const cs = parseInt('contextSize' in ch ? ch.contextSize : cfg.contextSize, 10) || 0;
   set('crCtx', cs ? k(cs) + ' tokens' : 'no limit', 'contextSize' in ch);
   set('crGen', cfg.presets.length ? presetFor(ch).name || 'none' : 'model defaults', 'presetId' in ch);
-  set('crPrompt', modeLabel(ch), 'prompt' in ch || ('cardRepeat' in ch && !!ch.cardRepeat !== !!cfg.cardRepeat));
+  set('crPrompt', modeLabel(ch), 'prompt' in ch || 'remind' in ch);
   const ip = proxyFor('img', ch);
   set('crPics', imagesOn(ch) ? [ip.name || 'no image proxy', ch.autoPics === false ? 'on tap' : 'automatic'].join(' · ') : 'off',
     ch.genImages !== undefined || 'imgProxyId' in ch || 'imgPrompt' in ch || ch.autoPics === false);
@@ -11251,7 +11326,7 @@ function openSettings(page = 'main') {
   syncVecSettings(); syncMemProxy(); syncTrkSettings(); syncImgStyles(); renderRules(); renderLayoutBox($('gLayoutBox'), 'global'); renderCsVars(true);
   syncDebug(); renderStyles(); renderPromptBox($('gPromptBox'), 'global');
   loadFonts(Object.keys(FONTS));
-  renderProxyBoxes(); syncGenSummaries();
+  renderProxyBoxes(); syncGenSummaries(); syncRemind();
   $('gSumPrompt').value = cfg.summaryPrompt || '';
   setStPage(page);
   openView('settings');
@@ -11404,6 +11479,7 @@ async function branchFrom(i) {
   }
   const copy = { ...JSON.parse(JSON.stringify(src)), id: uid(), created: Date.now(), updated: Date.now(), branchOf: src.id, preview: lastText(msgs) };
   if (copy.bg) copy.bg = await copyKey(copy.bg);
+  ownForBranch(copy, src);
   delete copy.saved; // the chat album belongs to the original chat
   MEMH.set(copy.id, JSON.parse(JSON.stringify(memVersions(src)))); memhRead.add(copy.id); // its own memory versions
   copy.summarizedUpTo = Math.min(src.summarizedUpTo || 0, msgs.length);
@@ -12687,6 +12763,11 @@ document.addEventListener('click', e => { const h = e.target.closest('.page-head
     moved = true;
   }
   if (moved) store.set('chats', chats);
+  // Card reminder and Repeat the card used to be two switches (the second did nothing without the first): one choice now,
+  // set to what was really being sent
+  if (!('remind' in cfg)) { cfg.remind = !cfg.cardReminder ? 'off' : cfg.cardRepeat ? 'card' : 'short'; saveCfg();
+    let hit = false; for (const ch of chats) if (cfg.cardReminder && 'cardRepeat' in ch && !!ch.cardRepeat !== !!cfg.cardRepeat) { ch.remind = ch.cardRepeat ? 'card' : 'short'; hit = true; }
+    if (hit) store.set('chats', chats); }
   if ('activePersona' in cfg) { delete cfg.activePersona; saveCfg(); }
   // Temperature used to be a single setting (globally, and optionally per chat)
   if (!cfg.presets.length) {
@@ -12815,7 +12896,7 @@ function syncStorySetup() {
   $('ssWhoChar').textContent = s?.c ? cn(s.c) : 'Character'; $('ssWhoUser').textContent = s ? userName(s.p) : 'Persona';
   for (const b of $('ssWho').children) b.classList.toggle('on', b.dataset.v === setup.who);
   for (const b of $('ssFormats').children) b.classList.toggle('on', setup.formats.includes(b.dataset.v));
-  $('ssGo').disabled = !s || !!storyJob;
+  $('ssGo').disabled = !s || !!storyJob; $('ssGo').textContent = s ? 'Write the story' : 'Choose a chat first';
   $('ssStyleBox').hidden = !$('ssCover').checked;
   $('ssCost').textContent = storyJob ? 'A story is being written; wait until it is done.' : '';
 }
@@ -13641,8 +13722,8 @@ function versionWith(i, bubble) {
   const pickPrompt = proxyId => {
     const chat = cur.chat, name = list.find(x => x.id === proxyId)?.name || 'Unnamed';
     const curPrompt = chat && 'prompt' in chat ? chat.promptSel : cfg.promptSel, curLayout = layoutFor(chat)?.id ?? null;
-    const prompts = [['=', promptNameFor(chat)], ...promptLib().filter(x => x.id !== curPrompt).map(x => [x.id, x.name || 'Unnamed prompt'])];
-    const layouts = [['=', layoutFor(chat)?.name || 'System'], ...(curLayout ? [[null, 'System']] : []), ...layoutList().filter(l => l.id !== curLayout).map(l => [l.id, l.name || 'Layout'])];
+    const prompts = [['=', promptNameFor(chat)], ...promptLib().filter(x => x.id !== curPrompt && ownVisible(x, chat)).map(x => [x.id, x.name || 'Unnamed prompt'])];
+    const layouts = [['=', layoutFor(chat)?.name || 'System'], ...(curLayout ? [[null, 'System']] : []), ...layoutList().filter(l => l.id !== curLayout && ownVisible(l, chat)).map(l => [l.id, l.name || 'Layout'])];
     const pick = { prompt: '=', layout: '=' };
     showSheet('', [], true); // a bottom sheet, like the persona picker
     const head = document.createElement('div'); head.className = 'dp-head';
@@ -14446,32 +14527,39 @@ const gnPicked = [];
 let gnOpen = null; // the character whose description is unfolded
 function openGroupNew() {
   if (chars.length < 2) return toast('Make at least two characters first');
-  gnPicked.length = 0; gnOpen = null; $('gnName').value = ''; renderGroupNew(); openView('groupNew');
+  gnPicked.length = 0; gnOpen = null; $('gnName').value = $('gnSearch').value = ''; renderGroupNew(); openView('groupNew');
 }
 function renderGroupNew() {
   $('gnCount').textContent = gnPicked.length ? `(${gnPicked.length})` : '';
-  $('gnList').replaceChildren(...[...chars].sort((a, b) => a.name.localeCompare(b.name)).map(c => {
+  const q = $('gnSearch').value.trim().toLowerCase();
+  const found = chars.filter(c => !q || (c.name + ' ' + (c.chatName || '')).toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
+  $('gnList').replaceChildren(...found.map(c => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'gn-item' + (gnPicked.includes(c.id) ? ' on' : '');
     const a = document.createElement('span'); a.className = 'av'; setThumb(a, c);
     const n = document.createElement('span'); n.textContent = c.name;
     const k = document.createElement('span'); k.className = 'gn-n'; k.textContent = gnPicked.includes(c.id) ? gnPicked.indexOf(c.id) + 1 : '';
-    // tapping the character unfolds the description under it (opening one closes the one that was open); the circle picks them
-    b.append(a, n);
-    b.onclick = () => {
+    // a tap anywhere on the row picks them; the small arrow unfolds the description (one at a time)
+    b.append(a, n); b.setAttribute('aria-pressed', gnPicked.includes(c.id));
+    b.onclick = () => { const i = gnPicked.indexOf(c.id); i >= 0 ? gnPicked.splice(i, 1) : gnPicked.push(c.id); renderGroupNew(); };
+    const more = document.createElement('button'); more.type = 'button'; more.className = 'opt-more gn-more'; more.setAttribute('aria-label', `Description of ${c.name}`);
+    more.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    more.onclick = () => {
       gnOpen = gnOpen === c.id ? null : c.id;
       for (const x of $('gnList').querySelectorAll('.gn-wrap')) x.classList.toggle('open', x.dataset.id === gnOpen);
     };
-    const pick = document.createElement('button'); pick.type = 'button'; pick.className = 'gn-pick'; pick.setAttribute('aria-label', gnPicked.includes(c.id) ? `Take ${c.name} out` : `Add ${c.name}`); pick.append(k);
-    pick.onclick = () => { const i = gnPicked.indexOf(c.id); i >= 0 ? gnPicked.splice(i, 1) : gnPicked.push(c.id); renderGroupNew(); };
+    const pick = document.createElement('span'); pick.className = 'gn-pick'; pick.append(k); pick.onclick = b.onclick;
     const w = document.createElement('div'); w.className = 'gn-wrap' + (gnOpen === c.id ? ' open' : '') + (gnPicked.includes(c.id) ? ' on' : '');
     const row = document.createElement('div'); row.className = 'gn-row';
     const d = document.createElement('div'); d.className = 'gn-desc';
     const dt = document.createElement('div'); dt.textContent = htmlToText(c.description || '').trim() || 'No description.'; d.append(dt);
-    w.dataset.id = c.id; row.append(b, pick); w.append(row, d);
+    w.dataset.id = c.id; row.append(b, more, pick); w.append(row, d);
     return w;
   }));
-  $('gnGo').disabled = gnPicked.length < 2;
+  if (!found.length) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'No characters match your search.'; $('gnList').append(h); }
+  const need = 2 - gnPicked.length;
+  $('gnGo').disabled = need > 0; $('gnGo').textContent = need > 0 ? `Pick ${need} more character${need === 1 ? '' : 's'}` : 'Choose persona and start';
 }
+$('gnSearch').oninput = renderGroupNew;
 $('gnGo').onclick = () => {
   if (gnPicked.length < 2) return;
   const members = [...gnPicked], name = $('gnName').value.trim() || members.map(id => cn(chars.find(x => x.id === id))).join(', ');
@@ -14487,6 +14575,7 @@ async function newGroupChat(name, members, personaId) {
   openChatSettings(); setCsTab(5); $('csGoBar').hidden = false;
 }
 // Chat settings → Group
+let gmOpen = null; // the member that is unfolded
 function renderGroupSettings() {
   const ch = cur.chat, g = ch.group, pane = $('grpPane');
   const save = () => { store.set('chats', chats); renderChatHead(); };
@@ -14500,65 +14589,64 @@ function renderGroupSettings() {
   const ni = document.createElement('input'); ni.type = 'text'; ni.value = g.name || ''; ni.placeholder = 'Group name'; ni.oninput = () => { g.name = ni.value; save(); };
   c1.append(lab('Name'), ni, lab('Members'));
   const list = document.createElement('div');
+  const keep = () => { save(); renderGroupSettings(); };
   g.members.forEach((id, k) => {
     const c = chars.find(x => x.id === id); if (!c) return;
-    const r = document.createElement('div'); r.className = 'gm-row';
+    const scen = (c.scenario || '').trim(), talk = g.talk?.[id] ?? .5, open = gmOpen === id;
+    const r = document.createElement('button'); r.type = 'button'; r.className = 'gm-row gm-head' + (open ? ' open' : ''); r.setAttribute('aria-expanded', open);
     const a = document.createElement('span'); a.className = 'av'; setThumb(a, c);
-    const n = document.createElement('div'); n.className = 'gm-name'; n.textContent = c.name;
-    // picture and name open the character's profile
-    for (const el of [a, n]) { el.classList.add('gm-open'); el.setAttribute('role', 'button'); el.onclick = () => openProfile(id); }
-    if (isMuted(g, id)) { const sm = document.createElement('small'); sm.textContent = 'Muted'; n.append(sm); }
-    const b = (t, fn, aria) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'gm-b'; x.textContent = t; x.setAttribute('aria-label', aria); x.onclick = () => { fn(); save(); renderGroupSettings(); }; return x; };
-    const mute = document.createElement('input'); mute.type = 'checkbox'; mute.className = 'tgl'; mute.checked = !isMuted(g, id); mute.setAttribute('aria-label', 'Talks on their own');
-    mute.onchange = () => { g.muted = mute.checked ? g.muted.filter(x => x !== id) : [...g.muted, id]; save(); renderGroupSettings(); };
-    r.append(a, n, b('↑', () => { if (k) [g.members[k - 1], g.members[k]] = [g.members[k], g.members[k - 1]]; }, 'Move up'),
-      b('✕', () => { if (g.members.length <= 2) return toast('A group needs at least two characters'); g.members.splice(k, 1); g.muted = g.muted.filter(x => x !== id); ch.charId = g.members[0]; }, 'Remove'), mute);
-    list.append(r);
+    const n = document.createElement('span'); n.className = 'gm-name'; n.textContent = c.name;
+    const sm = document.createElement('small'); n.append(sm);
+    const label = () => {
+      const t = g.talk?.[id] ?? .5;
+      sm.textContent = [isMuted(g, id) ? 'Only when you tap them' : g.order === 'natural' ? (t === 0 ? 'Only when you name them' : t < .4 ? 'Talks little' : t <= .6 ? 'Talks normally' : 'Talks a lot') : 'Joins in', scen && g.scenIncl?.includes(id) ? 'own scenario on' : ''].filter(Boolean).join(' · ');
+    };
+    label(); r.append(a, n); r.insertAdjacentHTML('beforeend', '<svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>');
+    r.onclick = () => { gmOpen = open ? null : id; renderGroupSettings(); };
+    list.append(r); if (!open) return;
+    const d = document.createElement('div'); d.className = 'gm-body';
+    d.append(tgl('Joins in without being asked', !isMuted(g, id), v => { g.muted = v ? g.muted.filter(x => x !== id) : [...g.muted, id]; label(); }));
+    if (g.order === 'natural') {
+      const l = document.createElement('div'), sp = document.createElement('span'), o = document.createElement('output'), sl = document.createElement('input');
+      l.className = 'line'; sp.textContent = 'How much they talk'; l.append(sp, o);
+      sl.type = 'range'; sl.min = 0; sl.max = 100; sl.step = 5; sl.value = Math.round(talk * 100); sl.setAttribute('aria-label', `How much ${c.name} talks`);
+      const show = () => { o.textContent = +sl.value === 0 ? 'only when named' : `${sl.value}%`; };
+      sl.oninput = () => { g.talk = { ...(g.talk || {}), [id]: +sl.value / 100 }; show(); label(); saveChatsSoon(); };
+      show(); d.append(l, sl);
+    }
+    if (scen) {
+      d.append(tgl('Use their own scenario', g.scenIncl?.includes(id), v => { g.scenIncl = v ? [...(g.scenIncl || []), id] : (g.scenIncl || []).filter(x => x !== id); label(); }));
+      const s = document.createElement('div'); s.className = 'hint gs-text'; s.textContent = fill(scen, c, cur.p); s.onclick = () => s.classList.toggle('open'); d.append(s);
+    }
+    const acts = document.createElement('div'); acts.className = 'gm-acts';
+    const act = (t, fn, cls = '') => { const x = document.createElement('button'); x.type = 'button'; x.textContent = t; x.className = cls; x.onclick = fn; acts.append(x); };
+    if (k) act('Move up', () => { [g.members[k - 1], g.members[k]] = [g.members[k], g.members[k - 1]]; keep(); });
+    act('View card', () => openProfile(id));
+    act('Remove', () => {
+      if (g.members.length <= 2) return toast('A group needs at least two characters');
+      g.members.splice(k, 1); g.muted = g.muted.filter(x => x !== id); ch.charId = g.members[0]; gmOpen = null; keep();
+    }, 'rm');
+    d.append(acts); list.append(d);
   });
   const add = document.createElement('button'); add.type = 'button'; add.className = 'btn'; add.textContent = '+ Add a character'; add.style.marginTop = '8px';
-  add.onclick = () => pickChar('Add to the group', c => { if (g.members.includes(c.id)) return toast(`${c.name} is already in it`); g.members.push(c.id); save(); renderGroupSettings(); }, true); // tap a name to add, the small arrow for the description
-  c1.append(list, add, hint('The switch: talks on their own (off = muted; tapping them above the text box still makes them talk). ↑ changes the order for List order.'));
-  // reply order
+  add.onclick = () => pickChar('Add to the group', c => { if (g.members.includes(c.id)) return toast(`${c.name} is already in it`); g.members.push(c.id); keep(); }, true); // tap a name to add, the small arrow for the description
+  c1.append(list, add);
   const c2 = card();
-  c2.append(lab('Reply order'), seg([['natural', 'Natural'], ['list', 'List'], ['pooled', 'Pooled'], ['manual', 'Manual']], g.order, v => { g.order = v; }),
-    hint({ natural: 'Everyone you mention by name in your message replies, in that order. Otherwise (and in Auto-mode): one character, picked by their talkativeness below, or someone at random. A character at 0% only replies when mentioned. Names in the characters\' own replies don\'t count.', list: 'Everyone replies, in the order of the list.', pooled: 'Someone who hasn\'t spoken since your last message replies; when everyone has, someone at random.', manual: 'Nobody replies on their own: tap a character above the text box.' }[g.order]),
-    ...(g.order === 'natural' ? [lab('Talkativeness in this group'), ...g.members.map(id => chars.find(x => x.id === id)).filter(Boolean).map(c => {
-      const r = document.createElement('div'); r.className = 'gm-row gt-row';
-      const a = document.createElement('span'); a.className = 'av'; setThumb(a, c);
-      const n = document.createElement('div'); n.className = 'gm-name'; n.textContent = c.name;
-      const v = document.createElement('small'), sl = document.createElement('input');
-      sl.type = 'range'; sl.min = 0; sl.max = 100; sl.step = 5; sl.value = Math.round((g.talk?.[c.id] ?? .5) * 100); sl.setAttribute('aria-label', `${c.name}'s talkativeness`);
-      const show = () => { v.textContent = `${sl.value}%${+sl.value === 0 ? ' · only when mentioned' : +sl.value === 100 ? ' · always wants to talk' : ''}`; };
-      sl.oninput = () => { g.talk = { ...(g.talk || {}), [c.id]: +sl.value / 100 }; show(); store.set('chats', chats); };
-      show(); n.append(v, sl); r.append(a, n); return r;
-    }), hint('Only for this group chat.')] : []),
-    tgl('Allow self responses', g.self, v => { g.self = v; }), hint('With Natural order: the character who just spoke may be picked again right away.'),
-    tgl('Auto-mode', g.auto, v => { g.auto = v; if (v) groupAuto(cur); }), hint('Characters keep replying to each other, 5 seconds apart, until you start typing.'));
+  c2.append(lab('Who replies'), seg([['natural', 'Whoever fits'], ['list', 'In order'], ['pooled', 'Take turns'], ['manual', 'On tap']], g.order, v => { g.order = v; }),
+    hint({ natural: 'Whoever you name answers. Name nobody and one character picks it up; the talkative ones more often.', list: 'Everyone answers each message, in the order of the list above.', pooled: 'One character answers each message: someone who hasn\'t spoken since your last one.', manual: 'Nobody answers by themselves. Tap a character above the text box to have them write.' }[g.order] || ''));
+  if (g.order === 'natural') c2.append(tgl('May reply twice in a row', g.self, v => { g.self = v; }));
+  c2.append(tgl('Keep talking without me', g.auto, v => { g.auto = v; if (v) groupAuto(cur); }), hint('They keep answering each other, 5 seconds apart, until you start typing. Every reply is an AI request.'));
   // what the AI gets
   const c3 = card();
-  c3.append(lab('Character cards'), seg([['swap', 'Swap'], ['join', 'Join']], g.mode, v => { g.mode = v; }),
-    hint(g.mode === 'swap' ? 'Only the card of whoever replies goes along (the chat is shared).' : 'Everyone\'s card goes along with every reply. They know each other better, but characters can get confused about who is who, and it costs more tokens.'));
-  if (g.mode === 'join') c3.append(seg([['include', 'Include muted'], ['exclude', 'Exclude muted']], g.joinMuted, v => { g.joinMuted = v; }));
-  // scenarios: the group's, plus the members' own ones you include
+  c3.append(lab('Which cards the AI reads'), seg([['swap', 'Only who replies'], ['join', 'Everyone']], g.mode, v => { g.mode = v; }),
+    hint(g.mode === 'swap' ? 'The AI reads the card of whoever writes; the chat itself is shared.' : 'They know each other better, but the AI can mix up who is who, and every reply costs more.'));
+  if (g.mode === 'join') c3.append(tgl('Also those who only talk when tapped', g.joinMuted !== 'exclude', v => { g.joinMuted = v ? 'include' : 'exclude'; }));
+  // the group's scenario
   const c4 = card();
   const sc = document.createElement('textarea'); sc.value = g.scenario || ''; sc.placeholder = 'Where are they, and what is going on?'; sc.oninput = () => { g.scenario = sc.value; store.set('chats', chats); autosize(sc); };
-  c4.append(lab('Group scenario'), sc, hint('For everyone in this chat. The characters\' own scenarios are left out, unless you include them below.'), lab('Their own scenarios'));
-  for (const id of g.members) {
-    const c = chars.find(x => x.id === id); if (!c) continue;
-    const t = (c.scenario || '').trim();
-    const r = document.createElement('div'); r.className = 'gm-row gs-row';
-    const a = document.createElement('span'); a.className = 'av'; setThumb(a, c);
-    const n = document.createElement('div'); n.className = 'gm-name'; n.textContent = c.name;
-    const sm = document.createElement('small'); sm.className = 'gs-text'; sm.textContent = t ? fill(t, c, cur.p) : 'No scenario';
-    if (t) sm.onclick = () => sm.classList.toggle('open');
-    n.append(sm);
-    const i = document.createElement('input'); i.type = 'checkbox'; i.className = 'tgl'; i.disabled = !t; i.checked = !!t && g.scenIncl?.includes(id); i.setAttribute('aria-label', `Include ${c.name}'s scenario`);
-    i.onchange = () => { g.scenIncl = i.checked ? [...(g.scenIncl || []), id] : (g.scenIncl || []).filter(x => x !== id); store.set('chats', chats); };
-    r.append(a, n, i); c4.append(r);
-  }
-  c4.append(hint('Tap a scenario to read all of it.'),
+  c4.append(lab('Group scenario'), sc, hint('For everyone in this chat. Characters\' own scenarios stay out, unless you switch them on under Members.'),
     tgl('AI writes the opening', g.opening !== false, v => { g.opening = v; if (!history.length) render(); }),
-    hint('In the empty chat, tap a character above the text box: they open the scene from the scenarios above. Off: you write the first message.'));
+    hint('In the empty chat, tap a character above the text box and they open the scene. Off: you write the first message.'));
   pane.replaceChildren(c1, c2, c3, c4);
   requestAnimationFrame(() => autosizeAll(pane));
 }
