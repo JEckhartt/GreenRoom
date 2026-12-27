@@ -62,7 +62,7 @@ With **Enable** on (Settings → Images, or per chat):
 
 1. Ask for an image in your own words ("send me a selfie", "I want a pic of you", "selfie of us?", "\*asks for a photo\*"), or the character offers one ("\*snaps a selfie and sends it\*"). English and Dutch are recognised.
 2. The character replies and describes the image; if it doesn't, the chat proxy writes the description.
-3. The image proxy makes it. **Make images automatically** off: a camera button appears under the reply instead, and the image is made when you tap it.
+3. The image proxy makes it. **Make images automatically** off: a camera button appears under the reply instead, and the image is made when you tap it. Every version of a reply (‹ ›) has its own description.
 
 Long press an image to delete or regenerate it, or **Edit prompt…** to change the description it was made from and make it again (the new picture replaces it; Style and Image prompt are still added). **Create image** (long press a reply) illustrates that moment as a scene seen from outside, not as a photo the character sends. **+ → Generate image** makes a picture you send (typed, or matching what you wrote).
 

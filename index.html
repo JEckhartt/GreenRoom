@@ -5900,7 +5900,10 @@ async function aiTurn(s, hist, messages, bubble, into) {
   const asked = wantsImage(hist[idx - 1]) || replySendsImage(msg.content);
   if (!asked) imgPrompt = '';
   // Automatic pictures off: keep the description, the camera under the reply makes it on tap
-  if (s.chat.autoPics === false) { if (imgPrompt && !into) { msg.pendingImg = imgPrompt; saveMsgs(s.chat, hist); } return; }
+  if (s.chat.autoPics === false) {
+    if (imgPrompt) { msg.pendingImg = imgPrompt; if (into) selectAlt(into, into.sel); saveMsgs(s.chat, hist); } // (a new version has its own)
+    return;
+  }
   // asked, but the model forgot the tag: describe it separately
   if (!imgPrompt && asked) {
     if (!imageEnabled()) { if (here()) addBubble('err', 'An image was asked for or sent, but no image proxy is active. Add one in Settings → Images (or in this chat\'s settings).'); return; }
@@ -6015,13 +6018,14 @@ async function imageForReply(i, again = false, scene = true) {
     // a picture the character announced (pendingImg) stays as it is; otherwise Create image illustrates the moment
     const prompt = (again && m.imgPrompt) || m.pendingImg || await describeImage(s, hist[i - 1]?.role === 'user' ? hist[i - 1].content : '', m.content, scene,
       sceneOthers(s, (hist[i - 1]?.role === 'user' ? hist[i - 1].content : '') + '\n' + m.content, hist.slice(0, i + 1)));
-    delete m.pendingImg;
     let target = m;
     if (m.alts) target = m.alts[m.sel || 0];
     // the old picture goes only once the new one is stored: a refusal, a time-out or Stop keeps it
     const old = target.img;
     bubble.querySelector('figure')?.remove();
     await attachImage(s, hist, target, m.alts ? m : null, bubble, prompt);
+    // made: the description did its job (after a failure it stays, to try again)
+    if (target.img !== old) { delete target.pendingImg; if (m.alts?.[m.sel || 0] === target) delete m.pendingImg; saveMsgs(s.chat, hist); }
     if (old && target.img !== old) idb.del(old).catch(() => {});
   } catch (e) { if (!isAbort(e)) toast('Could not create an image: ' + e.message); }
   finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
@@ -6311,16 +6315,18 @@ async function resendFrom(i, text) {
 }
 
 // ---------- Alternative replies: ‹ › under every reply of the character ----------
-function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.t ? { t: m.t } : {}), ...(m.via ? { via: m.via } : {}), ...(m.provider ? { provider: m.provider } : {}), ...(m.tier ? { tier: m.tier } : {}), ...(m.model ? { model: m.model, proxyName: m.proxyName } : {}), ...(m.note ? { note: m.note } : {}), ...(m.trk ? { trk: m.trk } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
+function ensureAlts(m) { if (!m.alts) { m.alts = [{ content: m.content, img: m.img, imgPrompt: m.imgPrompt, imgSent: m.imgSent, imgCost: m.imgCost, usage: m.usage, thinking: m.thinking, thinkSecs: m.thinkSecs, ...(m.t ? { t: m.t } : {}), ...(m.via ? { via: m.via } : {}), ...(m.provider ? { provider: m.provider } : {}), ...(m.tier ? { tier: m.tier } : {}), ...(m.model ? { model: m.model, proxyName: m.proxyName } : {}), ...(m.note ? { note: m.note } : {}), ...(m.trk ? { trk: m.trk } : {}), ...(m.pendingImg ? { pendingImg: m.pendingImg } : {}) }]; m.sel = 0; if (sentLog.has(m)) logSent(m.alts[0], sentLog.get(m)); } }
 function selectAlt(m, k) {
   m.sel = k; const a = m.alts[k];
   m.content = a.content; if (a.t) m.t = a.t; // old versions without a time keep the message's
-  for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via', 'provider', 'tier', 'model', 'proxyName', 'note', 'trk']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
+  for (const f of ['img', 'imgPrompt', 'imgSent', 'imgCost', 'usage', 'thinking', 'thinkSecs', 'via', 'provider', 'tier', 'model', 'proxyName', 'note', 'trk', 'pendingImg']) { if (a[f]) m[f] = a[f]; else delete m[f]; }
 }
 const imagesOf = m => [m.img, ...(m.alts || []).map(a => a.img)].filter((x, i, arr) => x && arr.indexOf(x) === i);
 // A message that goes takes its own records with it: its pictures (every version) and its attached document
 const dropMsgData = m => { for (const k of [...imagesOf(m), m.file?.key]) if (k) idb.del(k).catch(() => {}); };
 function addAltNav(bubble, m, i) {
+  // from before versions had their own picture description: the one on the message was the first version's
+  if (m.pendingImg && m.alts && !m.alts.some(a => a.pendingImg)) { m.alts[0].pendingImg = m.pendingImg; if (m.sel) delete m.pendingImg; }
   const n = m.alts?.length || 1, k = m.sel || 0;
   const nav = document.createElement('div'); nav.className = 'alts';
   const prev = document.createElement('button'); prev.type = 'button'; prev.textContent = '‹'; prev.setAttribute('aria-label', 'Previous reply');
