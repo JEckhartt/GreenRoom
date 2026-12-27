@@ -416,18 +416,20 @@
   .menu { margin-top: auto; padding: 0 22px 24px; display: flex; flex-direction: column; align-items: flex-start; }
   .menu button { border: 0; background: none; padding: 0; margin: 0; cursor: pointer; text-align: left; font-family: 'Inter', system-ui, sans-serif;
     font-size: clamp(36px, 11.2vw, 50px); font-weight: 500; letter-spacing: -.035em; line-height: 1.1;
-    color: color-mix(in srgb, var(--ink) 36%, var(--bg)); transition: color .15s; }
-  .menu button.on, .menu button:active { color: var(--accent-ink); }
+    color: color-mix(in srgb, var(--ink) 78%, var(--bg)); transition: color .15s; }
+  .menu button.on { color: color-mix(in srgb, var(--ink) 78%, var(--bg)); }
+  .menu button:active { color: var(--accent-ink); }
   .menu sup { font-size: 11px; font-weight: 500; letter-spacing: 0; vertical-align: 2.1em; margin-left: 4px; color: var(--ink-soft); }
   .menu sup:empty { display: none; }
   .menu button.on sup { color: var(--ink-soft); }
   /* Continue: your last five chats, side by side; swipe sideways for the rest */
   .h-recent { border-top: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 6%, transparent); min-height: 112px; display: flex; flex-direction: column; justify-content: space-between; }
   .h-recent[hidden] { display: none; }
+  .h-recent .h-pl { margin-left: auto; margin-right: 10px; }
   .h-recent > .cap { display: flex; align-items: center; justify-content: space-between; padding: 14px 22px 0; color: var(--ink-soft); }
   /* the little switch: character pictures in the cards (not for groups) */
   .act.all-btn { width: auto; padding: 0 8px; font: 600 11px 'Inter', system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); border-radius: 999px; }
-  .act.all-btn[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+  .act.all-btn { white-space: nowrap; } .act.all-btn[hidden] { display: none; }
   /* Move: the ≡ handle left of each row, and the row being dragged */
   .mgrip { flex: none; display: inline-flex; flex-direction: column; justify-content: center; gap: 3px; width: 22px; height: 30px; margin-right: 10px; cursor: grab; touch-action: none; }
   .mgrip i { display: block; height: 2px; border-radius: 1px; background: var(--ink-soft); }
@@ -443,11 +445,11 @@
   .h-pics[aria-checked=true]::after { left: 14px; background: var(--on-accent); }
   .h-card.with-pic { flex-direction: row; align-items: flex-end; justify-content: flex-start; gap: 12px; }
   .h-card.with-pic > span:not(.h-av) { flex: 1; min-width: 0; } /* a long name ends in … instead of running under the next card */
-  .h-card .h-av { flex: none; width: 44px; height: 44px; border-radius: 50%; font-size: 17px; }
+  .h-card .h-av { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; font-size: 17px; }
   .h-row { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
   .h-row::-webkit-scrollbar { display: none; }
   .h-card { flex: none; width: 64%; scroll-snap-align: start; padding: 14px 22px 16px; border: 0; border-radius: 0; background: none; text-align: left; cursor: pointer; color: var(--ink); font: inherit; min-width: 0; }
-  .h-card > span { display: block; }
+  .h-card > span:not(.h-av) { display: block; }
   .h-card { display: flex; flex-direction: column; justify-content: flex-end; }
   .h-card + .h-card { border-left: 1px solid var(--line); }
   .h-card:active { background: var(--bg-2); }
@@ -495,7 +497,7 @@
   #grpBar .gb-heads::-webkit-scrollbar { display: none; }
   #grpBar.shut .gb-heads { max-width: 0; opacity: 0; pointer-events: none; }
   #grpBar .gb-heads button { flex: none; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 50%; }
-  #grpBar .av { width: 32px; height: 32px; display: block; }
+  #grpBar .av { width: 32px; height: 32px; display: grid; place-items: center; }
   #grpBar button.muted { opacity: .4; }
   #grpBar button.muted .av { filter: grayscale(1); }
   #grpBar button.talking .av { box-shadow: 0 0 0 2px var(--accent); }
@@ -1646,7 +1648,20 @@
   .btn.go.go { padding: 13px 20px; border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 600 16px 'Inter', system-ui, sans-serif; letter-spacing: 0; text-transform: none; }
   .btn.go.go:disabled { background: color-mix(in srgb, var(--ink) 12%, var(--bg)); color: var(--ink-soft); cursor: default; }
   .btn.go.wide { display: block; width: 100%; }
-  .btn.danger { color: var(--accent-ink); }
+  .btn.danger { color: #e5484d; }
+  /* every Delete looks the same: red, with a bin */
+  .btn.danger:not(#bgRm)::before, .opt.del::before { content: ''; display: inline-block; flex: none; width: 1.25em; height: 1.25em; margin-right: .5em; vertical-align: -.25em; background: currentColor;
+    -webkit-mask: var(--bin) center / contain no-repeat; mask: var(--bin) center / contain no-repeat; }
+  :root { --bin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6'/%3E%3C/svg%3E"); }
+  .actions.del-row { margin-top: 22px; }
+  /* one button that stays in reach at the bottom of a page */
+  .go-bar { flex: none; padding: 12px 16px max(14px, var(--sab)); border-top: 1px solid var(--line); background: var(--bg); }
+  .go-bar[hidden], body.kb-open #csGoBar { display: none; }
+  /* Settings, Chat settings and Lorebooks save by themselves: the header says so for a moment */
+  .page-head { position: relative; }
+  .saved-tag { position: absolute; right: 18px; bottom: 19px; font: 500 12.5px 'Inter', system-ui, sans-serif; color: var(--ink-soft); opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #lorebook .saved-tag { right: 56px; }
+  .saved-tag.on { opacity: 1; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
   [hidden] { display: none !important; }
   /* ---------- One type system for every form: section headings are small white capitals (a fold only adds its chevron),
@@ -1699,7 +1714,7 @@
     <button type="button" id="goLore" data-sec="lorebooks">Lorebooks<sup></sup></button>
     <button type="button" id="goAlbums" data-sec="albums">Albums<sup></sup></button>
   </nav>
-  <div class="h-recent" id="homeRecent" hidden><span class="cap">Continue chat<button type="button" class="h-pics" id="homePics" role="switch" aria-checked="false" aria-label="Show character pictures"></button></span><div class="h-row" id="homeRow"></div></div>
+  <div class="h-recent" id="homeRecent" hidden><span class="cap">Continue chat<span class="h-pl">Pictures</span><button type="button" class="h-pics" id="homePics" role="switch" aria-checked="false" aria-label="Show character pictures"></button></span><div class="h-row" id="homeRow"></div></div>
   <div class="h-recent h-start" id="homeStart" hidden><span class="cap">Start here</span></div>
   <div class="h-foot"><button type="button" id="goSettings" class="cap">Settings</button></div>
 </section>
@@ -1729,7 +1744,7 @@
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
     <h2 class="ed-title">Lorebooks</h2>
     <input type="file" id="loreFile" accept=".json,application/json" hidden>
-    <div class="hint lore-intro">World info for your stories: places, people, rules. Each entry has keywords; it is only sent to the AI when a keyword comes up in the recent messages, so it doesn't fill up the context. Link a lorebook to a character (in the character editor), to a chat (Chat settings → Story → Lorebooks), or use it everywhere.</div>
+    <div class="hint lore-intro">Facts for your stories: places, people, rules. Each entry has keywords; it is only sent to the AI when a keyword comes up in the recent messages, so it doesn't fill up the context. Link a lorebook to a character (in the character editor), to a chat (Chat settings → Story → Lorebooks), or use it everywhere.</div>
     <div class="card lb-budget">
       <div class="line"><label for="loreBudget">Budget per reply</label><span class="lb-num"><input id="loreBudget" type="number" inputmode="numeric" min="1" step="500" placeholder="3000"> tokens</span></div>
       <div class="hint">The most lorebook entries may take up in one request, all lorebooks together. Entries that don't fit are left out; What was sent lists them. Counted with the GPT-4o tokenizer (100 tokens ≈ 75 words). Empty = 3000.</div>
@@ -2097,6 +2112,7 @@
     </div>
     </div>
   </div></div>
+  <div class="go-bar" id="csGoBar" hidden><button type="button" class="btn go wide" id="csGo">Go to the chat</button></div>
 </section>
 
 <section id="profile" class="view" aria-label="Character profile">
@@ -2111,19 +2127,22 @@
     <div class="actions" hidden>
       <button class="btn" type="button" id="profEdit">Edit</button>
       <button class="btn" type="button" id="profExport">Export card</button>
-      <button class="btn danger" type="button" id="profDelete">Delete</button>
+    </div>
+    <div class="actions del-row">
+      <button class="btn danger" type="button" id="profDelete">Delete this character</button>
     </div>
   </div></div>
 </section>
 
 <section id="gen" class="view" aria-label="Generate a character">
   <div class="page-head"><button class="back" data-close="gen" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Generate a character</h1><span></span></div>
-  <div class="page-body"><div class="page-inner">
+  <div class="page-body"><div class="page-inner ed-form" style="padding-top:12px">
+    <h2 class="ed-title">Who should it be?</h2>
     <div class="card">
       <label class="f" for="genIdea">Describe the character in a few words</label>
       <textarea id="genIdea" placeholder="e.g. a grumpy pirate captain with a soft spot for stray cats"></textarea>
       <div class="line"><span>Also make a picture</span><input type="checkbox" class="tgl" id="genImg" checked></div>
-      <div class="hint" id="genHint">Uses your global proxy for the text and your global image proxy for the picture. Everything lands in the character editor, so you can change it before saving.</div>
+      <div class="hint" id="genHint">Uses your default proxy for the text and your default image proxy for the picture. Everything lands in the character editor, so you can change it before saving.</div>
     </div>
     <details class="card fold" id="genTplFold" style="margin-top:10px">
       <summary class="sub">Template</summary>
@@ -2234,7 +2253,7 @@
       </details>
     </div>
     <div class="card" id="edCounts" style="margin-top:12px;font-size:14px"></div>
-    <div class="actions">
+    <div class="actions del-row">
       <button class="btn danger" type="button" id="edDelete">Delete</button>
     </div>
   </div></div>
@@ -2863,9 +2882,11 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
     <div class="jan-h">Cover</div>
     <div class="card">
       <div class="line"><span>Generate a cover</span><input type="checkbox" class="tgl" id="ssCover" checked></div>
+      <div id="ssStyleBox">
       <label class="f" for="ssStyle">Style</label>
       <textarea id="ssStyle" placeholder="e.g. painted fantasy book cover, moody lighting"></textarea>
       <div class="hint">Only the style: the rest of the cover is worked out from the story, with the profile pictures as reference. Uses your image proxy.</div>
+      </div>
     </div>
     <div class="jan-h">Publish as</div>
     <div class="card">
@@ -3012,7 +3033,7 @@ const BUILTIN_PROMPTS = [
   ["Chat replies", "Sent with every reply, around your character, persona and chat", [
     ["Character", "The character block in the system prompt", [["chat-replies.character.1", "`--- Character: ${cn(c)}"], ["chat-replies.character.2", "`\\n\\nPersonality:\\n${f(c.personality)}"], ["chat-replies.character.3", "`\\n\\nScenario:\\n${f(c.scenario)}"]]],
     ["Persona", "Your persona in the system prompt", [["chat-replies.persona", "`--- User: ${p.name} ---\\nYou are talking"]]],
-    ["World info", "Lorebook entries that triggered", [["chat-replies.world-info", "`--- World info"]]],
+    ["Lorebook", "The entries that triggered", [["chat-replies.world-info", "`--- World info"]]],
     ["Memory", "The chat's Memory", [["chat-replies.memory", "`--- Memory (a summary"]]],
     ["Example dialogue", "The character's example dialogue", [["chat-replies.example-dialogue", "`--- Example dialogue"]]],
     ["Reply length", "When a maximum reply length is set: in the system prompt (a layout block) and on your last message (Length note switch above)", [["chat-replies.reply-length.1", "`--- Reply length"], ["chat-replies.reply-length.2", "`\\n\\n[Length: keep"]]],
@@ -4145,15 +4166,19 @@ async function fetchBalance() {
     return (balCache = (+d.total_credits || 0) - (+d.total_usage || 0));
   } catch { return null; }
 }
+// What the requests since then cost; null when there were some but none came with a price
+function spentSince(since) {
+  const xs = reqLog.filter(x => x.t >= since), priced = xs.map(x => usageNum(x.$)).filter(v => v != null);
+  return xs.length && !priced.length ? null : priced.reduce((a, v) => a + v, 0);
+}
 function renderLogs() {
   const box = $('logsBox'); box.innerHTML = '';
   const money = v => (v = usageNum(v)) == null ? '' : '$' + (v > 0 && v < 0.1 ? v.toFixed(4) : v.toFixed(2));
   const kn = n => (n = usageNum(n)) == null ? '—' : n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
   const day = new Date(); day.setHours(0, 0, 0, 0);
-  const sum = since => reqLog.filter(x => x.t >= since).reduce((a, x) => a + (usageNum(x.$) || 0), 0);
   const tot = document.createElement('div'); tot.className = 'card logs-tot';
-  for (const [v, l] of [[sum(+day), 'Today'], [sum(Date.now() - 7 * 864e5), '7 days'], [sum(0), 'All']]) {
-    const d = document.createElement('div'); d.innerHTML = `<b>${v > 0 && v < 0.01 ? '$' + v.toFixed(4) : '$' + v.toFixed(2)}</b><span>${l}</span>`; tot.append(d);
+  for (const [v, l] of [[spentSince(+day), 'Today'], [spentSince(Date.now() - 7 * 864e5), '7 days'], [spentSince(0), 'All']]) {
+    const d = document.createElement('div'); d.innerHTML = `<b>${v == null ? '—' : v > 0 && v < 0.01 ? '$' + v.toFixed(4) : '$' + v.toFixed(2)}</b><span>${l}</span>`; tot.append(d);
   }
   // OpenRouter balance (credits bought minus used): first column, once OpenRouter answers
   const bal = document.createElement('div'); bal.className = 'logs-bal'; bal.hidden = balCache == null; tot.prepend(bal);
@@ -4162,7 +4187,9 @@ function renderLogs() {
   fetchBalance().then(v => { if (v != null && bal.isConnected) showBal(v); });
   const title = document.createElement('p'); title.className = 'group-title'; title.textContent = `${reqLog.length} request${reqLog.length === 1 ? '' : 's'}`;
   const list = document.createElement('div'); list.className = 'card';
-  box.append(tot, title, list);
+  box.append(tot);
+  if (reqLog.length && spentSince(0) == null) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'This proxy doesn\'t report prices.'; box.append(h); }
+  box.append(title, list);
   if (!reqLog.length) { const h = document.createElement('div'); h.className = 'hint'; h.style.margin = '12px 0'; h.textContent = 'No requests yet.'; list.append(h); }
   for (const x of reqLog) {
     const dt = new Date(x.t), when = (x.t >= +day ? '' : dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ') + dt.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
@@ -4372,7 +4399,7 @@ function renderLayoutBox(box, scope) {
     { label: 'Duplicate', onClick: () => { const n = { ...JSON.parse(JSON.stringify(l)), id: uid(), name: `${l.name} copy` }; list.push(n); save(); pick(n.id); } },
     { label: 'Rename', onClick: () => { const t = prompt('Name', l.name); if (t?.trim()) { l.name = t.trim(); save(); rerender(); } } },
     { label: 'Export', onClick: () => exportLayout(l, chat) },
-    { label: 'Delete', onClick: () => { if (!confirm(`Delete "${l.name}"? Chats that use it go back to System.`)) return; list.splice(list.indexOf(l), 1); if (cfg.layoutId === l.id) cfg.layoutId = ''; for (const ch of chats) { if (ch.layoutId === l.id) ch.layoutId = 'builtin'; if (ch.layoutIdStash === l.id) ch.layoutIdStash = 'builtin'; if (ch.blockOn) delete ch.blockOn[l.id]; } save(); rerender(); } },
+    { label: 'Delete', danger: true, onClick: () => { if (!confirm(`Delete "${l.name}"? Chats that use it go back to System.`)) return; list.splice(list.indexOf(l), 1); if (cfg.layoutId === l.id) cfg.layoutId = ''; for (const ch of chats) { if (ch.layoutId === l.id) ch.layoutId = 'builtin'; if (ch.layoutIdStash === l.id) ch.layoutIdStash = 'builtin'; if (ch.blockOn) delete ch.blockOn[l.id]; } save(); rerender(); } },
   ]);
   // the chip that's on is the layout in use (a chat that never picked one uses Settings')
   chip('System', !L, () => pick(chat ? 'builtin' : ''));
@@ -6260,6 +6287,7 @@ async function newChat(charId, personaId) {
   waitOpening = chat.id;
   openChat(chat.id);
   openChatSettings(); setCsTab(23); // Prompt & layout: what a new story is most often set up with
+  $('csGoBar').hidden = false;
 }
 // Opening a chat: the messages stay invisible until the layout stops moving and they sit at the end,
 // then fade in (no jumping while the chat slides in)
@@ -6458,6 +6486,7 @@ function showSheet(title, opts, bottom = false, lock = false) {
   $('sheetOpts').replaceChildren(...opts.map(o => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'opt';
     if (o.danger) b.classList.add('danger');
+    if (o.danger && /^Delete/.test(o.label)) b.classList.add('del');
     if (o.av !== undefined) { const a = document.createElement('span'); a.className = 'av'; setThumb(a, o.av || { name: '–' }); b.append(a); }
     if (o.icon) { const a = document.createElement('span'); a.className = 'ico'; a.innerHTML = o.icon; b.append(a); }
     b.append(o.label);
@@ -6483,6 +6512,14 @@ function showSheet(title, opts, bottom = false, lock = false) {
 function formSheet(title, fill) {
   showSheet(title, [], true);
   const box = document.createElement('div'); box.className = 'sh-form'; fill(box); $('sheetOpts').append(box);
+}
+// "Saved" in the header after a change on a page that saves by itself
+for (const id of ['settings', 'chatset', 'lorebook']) {
+  const tag = document.createElement('span'); tag.className = 'saved-tag'; tag.setAttribute('role', 'status'); $(id).querySelector('.page-head').append(tag);
+  let t = 0;
+  const show = () => { tag.textContent = 'Saved'; tag.classList.add('on'); clearTimeout(t); t = setTimeout(() => { tag.classList.remove('on'); tag.textContent = ''; }, 1400); };
+  $(id).addEventListener('change', e => { if (e.target.type !== 'file' && e.target.type !== 'search') show(); });
+  $(id).addEventListener('click', e => { if (e.target.closest('.seg button, .chips button:not(.add), .actions .btn.danger')) show(); });
 }
 // where the last tap or long press was: the menu grows out of that spot (centered when there was none)
 let menuTap = null;
@@ -6675,13 +6712,13 @@ function parseChat(text, c) {
 }
 
 // ---------- Chats overview ----------
-// "2M", "1H", "YDA", "MON", "21 NOV": short, for the right of a row
+// "2 MIN", "1 H", "YESTERDAY", "MON", "21 NOV": short, for the right of a row
 const shortWhen = t => {
   const d = new Date(t), now = new Date(), min = (now - d) / 6e4;
-  if (min < 60) return Math.max(1, Math.round(min)) + 'm';
-  if (d.toDateString() === now.toDateString()) return Math.round(min / 60) + 'h';
+  if (min < 60) return Math.max(1, Math.round(min)) + ' min';
+  if (d.toDateString() === now.toDateString()) return Math.round(min / 60) + ' h';
   const y = new Date(now); y.setDate(now.getDate() - 1);
-  if (d.toDateString() === y.toDateString()) return 'Yda';
+  if (d.toDateString() === y.toDateString()) return 'Yesterday';
   if (now - d < 6 * 864e5) return d.toLocaleDateString([], { weekday: 'short' });
   return d.toLocaleDateString([], { day: 'numeric', month: 'short' });
 };
@@ -6852,7 +6889,7 @@ function chatRow(ch, c, withChar = false) {
 function chatFolderMenu(f) {
   showSheet(f.name, [
     { label: 'Rename folder', onClick: () => { const n = prompt('Folder name', f.name)?.trim(); if (n) { f.name = n; saveFolders(); renderChats(); } } },
-    { label: 'Delete folder', onClick: () => {
+    { label: 'Delete folder', danger: true, onClick: () => {
       if (!confirm(`Delete the folder "${f.name}"? The chats in it are kept.`)) return;
       for (const ch of chats) if (ch.folder === f.id) delete ch.folder;
       folders = folders.filter(x => x.id !== f.id); saveFolders(); saveChats();
@@ -6883,7 +6920,7 @@ function chatMenu(ch, c) {
       toast(`This chat is now as ${np?.name || 'no persona'}`);
     }) },
     { label: 'Export', onClick: () => showSheet('Export as', EXPORTS.map(([fmt, name]) => ({ label: name, onClick: () => exportChat(ch, c, fmt) }))) },
-    { label: 'Delete chat', onClick: () => askDeleteChat(ch, c) },
+    { label: 'Delete chat', danger: true, onClick: () => askDeleteChat(ch, c) },
   ]);
 }
 function renameChat(ch) {
@@ -6965,7 +7002,7 @@ $('profMore').onclick = () => {
   showSheet(c.name, [
     { label: 'Edit', onClick: () => $('profEdit').click() },
     { label: 'Export card', onClick: () => $('profExport').click() },
-    { label: 'Delete', onClick: () => $('profDelete').click() },
+    { label: 'Delete', danger: true, onClick: () => $('profDelete').click() },
   ]);
 };
 function renderProfile() {
@@ -7040,7 +7077,7 @@ $('chatMore').onclick = () => {
     ...(ch.group ? [] : [{ label: 'View character', onClick: () => openProfile(c.id) }]),
     { label: 'Export chat', onClick: () => showSheet('Export as', EXPORTS.map(([fmt, name]) => ({ label: name, onClick: () => exportChat(ch, c, fmt) }))) },
     { label: 'Rename chat', onClick: () => renameChat(ch) },
-    { label: 'Delete chat', onClick: () => askDeleteChat(ch, c) },
+    { label: 'Delete chat', danger: true, onClick: () => askDeleteChat(ch, c) },
   ]);
 };
 
@@ -7249,10 +7286,11 @@ for (const [k, id] of [['char', 'charView'], ['persona', 'personaView'], ['album
   syncViewBtn(k);
 }
 // All: every character or persona in one grid, folders left out
-const showAll = kind => kind === 'char' && picking ? false : !!store.get('all.' + kind, false);
+const showAll = kind => kind === 'char' && picking || !folders.some(f => f.kind === kind) ? false : !!store.get('all.' + kind, false);
 for (const [k, id] of [['char', 'charAll'], ['persona', 'personaAll']]) $(id).onclick = () => { store.set('all.' + k, !showAll(k)); renderList(k); };
 function renderList(kind) {
-  const all = showAll(kind); $(kind === 'char' ? 'charAll' : 'personaAll').setAttribute('aria-pressed', all);
+  const all = showAll(kind); ab = $(kind === 'char' ? 'charAll' : 'personaAll'); ab.setAttribute('aria-pressed', all);
+  ab.hidden = !folders.some(f => f.kind === kind); ab.textContent = all ? 'Folders' : 'Show all'; ab.setAttribute('aria-label', all ? 'Show folders' : 'Show all, without folders');
   const q = kind === 'char' ? charQuery() : ($('personaSearch')?.value || '').trim().toLowerCase();
   const items = q ? itemsOf(kind).filter(it => [it.name, it.chatName, it.description, it.personality, it.scenario].some(v => (v || '').toLowerCase().includes(q))) : itemsOf(kind);
   const fs = q || all ? [] : folders.filter(f => f.kind === kind);
@@ -7410,7 +7448,7 @@ function moveTo(kind, list, folderId) {
 function folderMenu(f) {
   showSheet(f.name, [
     { label: 'Rename folder', onClick: () => { const n = prompt('Folder name', f.name)?.trim(); if (n) { f.name = n; saveFolders(); renderKind(f.kind); } } },
-    { label: 'Delete folder', onClick: () => {
+    { label: 'Delete folder', danger: true, onClick: () => {
       if (!confirm(`Delete the folder "${f.name}"? What's inside moves out of it; nothing is deleted.`)) return;
       for (const it of itemsOf(f.kind)) if (it.folder === f.id) delete it.folder;
       folders = folders.filter(x => x.id !== f.id); saveFolders();
@@ -8855,7 +8893,7 @@ $('loreMenu').onclick = () => {
   const b = lorebooks.find(x => x.id === loreId); if (!b) return;
   showSheet(b.name || 'Lorebook', [
     { label: 'Export (SillyTavern format)', onClick: () => exportLore(b) },
-    { label: 'Delete lorebook', onClick: () => { if (deleteLore(b)) closeView('lorebook'); } },
+    { label: 'Delete lorebook', danger: true, onClick: () => { if (deleteLore(b)) closeView('lorebook'); } },
   ]);
 };
 
@@ -9345,7 +9383,7 @@ $('albumSel').onclick = e => {
     { label: `Copy link${s}`, onClick: () => copyText(ids.map(imgLink).join('\n'), n === 1 ? 'Link copied' : `${n} links copied`) },
     { label: 'Copy to album…', onClick: () => pickAlbum(a, ids, false) },
     { label: 'Move to album…', onClick: () => pickAlbum(a, ids, true) },
-    { label: `Delete image${s}`, onClick: del },
+    { label: `Delete image${s}`, danger: true, onClick: del },
   ]);
 };
 function pickAlbum(from, ids, move) {
@@ -9381,22 +9419,24 @@ $('albumFile').onchange = async () => {
   const files = [...$('albumFile').files]; $('albumFile').value = '';
   const a = albums.find(x => x.id === albumId); if (!a || !files.length) return;
   toast(`Adding ${files.length} image${files.length === 1 ? '' : 's'}…`);
+  let added = 0;
   for (const f of files) {
-    try { const id = shortId(); await idb.put('alb_' + id, await readImage(f, 1600)); a.images.push(id); } catch (e) { toast(e.message); }
+    try { const id = shortId(); await idb.put('alb_' + id, await readImage(f, 1600)); a.images.push(id); added++; } catch (e) { toast(e.message); }
   }
   saveAlbums(); renderAlbum(); renderAlbums();
+  if (added) toast(`${added} image${added === 1 ? '' : 's'} added`);
 };
 // Album options: the ⋯ on each album in the Albums list
 function albumOptions(a) {
   showSheet(a.name, [
     { label: 'Rename album', onClick: () => { const n = prompt('Album name', a.name)?.trim(); if (n) { a.name = n; saveAlbums(); renderAlbums(); if (albumId === a.id) renderAlbum(); } } },
-    { label: 'Delete album', onClick: () => { if (deleteAlbum(a) && albumId === a.id) closeView('album'); } },
+    { label: 'Delete album', danger: true, onClick: () => { if (deleteAlbum(a) && albumId === a.id) closeView('album'); } },
   ]);
 }
 
 // ---------- Chat settings: memory + this chat's own style ----------
 function openChatSettings() {
-  dropEmptyProxies();
+  dropEmptyProxies(); $('csGoBar').hidden = true;
   $('memory').value = cur.chat.memory || ''; syncMemSum();
   $('sumPrompt').value = cfg.summaryPrompt || '';
   if (cfg.summaryPrompt?.trim()) $('sumFold').open = false;
@@ -9728,7 +9768,7 @@ function renderPresetBox(box, scope) {
     const acts = document.createElement('div'); acts.className = 'actions';
     const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Delete this preset';
     del.onclick = () => {
-      if (!confirm(`Delete "${pr.name || 'this preset'}"? Chats that use it switch to the global one.`)) return;
+      if (!confirm(`Delete "${pr.name || 'this preset'}"? Chats that use it switch to the default one.`)) return;
       list.splice(list.indexOf(pr), 1);
       if (cfg.presetId === pr.id) cfg.presetId = list[0]?.id || '';
       for (const ch of chats) if (ch.presetId === pr.id) delete ch.presetId;
@@ -10044,7 +10084,7 @@ function renderProxyBox(box, kind, scope) {
   const acts = document.createElement('div'); acts.className = 'actions';
   const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Delete this proxy';
   del.onclick = () => {
-    if (!confirm(`Delete "${pr.name || 'this proxy'}"? Chats that use it switch to the global one.`)) return;
+    if (!confirm(`Delete "${pr.name || 'this proxy'}"? Chats that use it switch to the default one.`)) return;
     list.splice(list.indexOf(pr), 1);
     if (cfg[k] === pr.id) cfg[k] = list[0]?.id || '';
     if (kind === 'chat' && cfg.libProxyId === pr.id) delete cfg.libProxyId;
@@ -10144,7 +10184,7 @@ function renderImgStyles(box, adds, chat) {
     b.onclick = () => { if (b.dataset.long) return delete b.dataset.long; set(name); };
     if (x?.own) holdToOpen(b, () => showSheet('', [
       { label: 'Edit', onClick: () => setTimeout(() => editImgStyle(x), 250) },
-      { label: 'Delete', onClick: () => { if (!confirm(`Delete the style "${x.name}"?`)) return; cfg.imgStyles = cfg.imgStyles.filter(y => y.name !== x.name); if (cfg.imgStyle === x.name) cfg.imgStyle = ''; for (const c of chats) if (c.imgStyle === x.name) delete c.imgStyle; store.set('chats', chats); saveCfg(); syncImgStyles(); } }]));
+      { label: 'Delete', danger: true, onClick: () => { if (!confirm(`Delete the style "${x.name}"?`)) return; cfg.imgStyles = cfg.imgStyles.filter(y => y.name !== x.name); if (cfg.imgStyle === x.name) cfg.imgStyle = ''; for (const c of chats) if (c.imgStyle === x.name) delete c.imgStyle; store.set('chats', chats); saveCfg(); syncImgStyles(); } }]));
     box.append(b);
   };
   chip('None', '');
@@ -10763,7 +10803,7 @@ function renderCsLore() {
   const fromChar = lorebooks.filter(b => cur.c.lorebooks?.includes(b.id) && !b.global).map(b => b.name);
   const fromPersona = cur.p ? lorebooks.filter(b => cur.p.lorebooks?.includes(b.id) && !b.global).map(b => b.name) : [];
   $('csLoreHint').textContent = (fromChar.length ? `Also used here through ${cn(cur.c)}: ${fromChar.join(', ')}. ` : '')
-    + (fromPersona.length ? `Through your persona ${cur.p.name}: ${fromPersona.join(', ')}. ` : '') + 'Used in this chat only. Tap one to take it off.';
+    + (fromPersona.length ? `Through your persona ${cur.p.name}: ${fromPersona.join(', ')}. ` : '') + (sel.size ? 'Used in this chat only. Tap one to take it off.' : lorebooks.some(b => !b.global) ? 'What you add here is used in this chat only.' : '');
 }
 
 // Tabs: Story, AI, Look (+ Group). A row on Story or AI opens its own page (data-up = the tab it belongs to):
@@ -10785,6 +10825,8 @@ function setCsTab(t) {
   $('csBody').scrollTop = 0;
   requestAnimationFrame(() => autosizeAll(document.querySelector(`#csBody .cs-pane[data-t="${csTab}"]`)));
 }
+// a new chat: one button past all of this, straight to the chat
+$('csGo').onclick = () => { document.activeElement?.blur(); setCsTab(0); closeView('chatset'); };
 $('csTabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t !== undefined) setCsTab(+t); };
 $('csBody').addEventListener('click', e => { const r = e.target.closest('.csrow[data-go]'); if (r) setCsTab(+r.dataset.go); });
 // The rows show what the chat uses now; a dot = set for this chat only (not the same as Settings)
@@ -10809,7 +10851,7 @@ function syncCsRows() {
   const ip = proxyFor('img', ch);
   set('crPics', imagesOn(ch) ? [ip.name || 'no image proxy', ch.autoPics === false ? 'on tap' : 'automatic'].join(' · ') : 'off',
     ch.genImages !== undefined || 'imgProxyId' in ch || 'imgPrompt' in ch || ch.autoPics === false);
-  $('csDotNote').hidden = ![...document.querySelectorAll('#csBody .cs-pane[data-t="2"] .cr-dot')].some(d => !d.hidden);
+  $('csDotNote').hidden = ![...document.querySelectorAll('#csBody .cs-pane[data-t="2"] .csrow .cr-dot')].some(d => !d.hidden);
 }
 function setLookCtx(ctx) {
   lookCtx = ctx;
@@ -10925,7 +10967,7 @@ function renderFontGrid() {
 }
 function fontMenu(name) {
   const custom = customFonts().find(f => f.name === name);
-  showSheet(name, [{ label: 'Delete font', onClick: async () => {
+  showSheet(name, [{ label: 'Delete font', danger: true, onClick: async () => {
     if (!confirm(`Delete the font "${name}"?${custom ? '' : ' (A built-in font can be brought back.)'}`)) return;
     if (custom) {
       cfg.customFonts = customFonts().filter(f => f !== custom); idb.del(custom.key).catch(() => {}); delete FONTS[name];
@@ -11015,7 +11057,7 @@ function buildSettings() {
     store.set('chats', chats); applyLook(); syncControls();
   };
   $('resetLook').onclick = () => {
-    if (lookCtx === 'chat' && cur) { if (confirm('Drop this chat\'s own style and use the global one?')) { delete cur.chat.look; store.set('chats', chats); applyLook(); syncControls(); } return; }
+    if (lookCtx === 'chat' && cur) { if (confirm('Drop this chat\'s own style and use the one from Settings?')) { delete cur.chat.look; store.set('chats', chats); applyLook(); syncControls(); } return; }
     if (confirm('Reset every style setting (theme, layout, fonts, colors) to the defaults? Saved styles are kept.')) { Object.assign(cfg, LOOK_DEFAULTS); update('theme', cfg.theme); }
   };
 }
@@ -11062,7 +11104,7 @@ function styleMenu(st, scope) {
   showSheet(st.name, [
     { label: 'Save the current style into it', onClick: () => { if (confirm(`Replace "${st.name}" with the current style?`)) { st.look = currentLook(scope); saveCfg(); toast('Style updated'); } } },
     { label: 'Rename', onClick: () => { const n = prompt('Name', st.name)?.trim(); if (n) { st.name = n; saveCfg(); renderStyles(); } } },
-    { label: 'Delete', onClick: () => { if (confirm(`Delete "${st.name}"?`)) { list.splice(list.indexOf(st), 1); saveCfg(); renderStyles(); } } },
+    { label: 'Delete', danger: true, onClick: () => { if (confirm(`Delete "${st.name}"?`)) { list.splice(list.indexOf(st), 1); saveCfg(); renderStyles(); } } },
   ]);
 }
 
@@ -11100,7 +11142,7 @@ $('bkFile').onchange = () => { const f = $('bkFile').files[0]; $('bkFile').value
 
 function syncDebug() {
   const crashes = dbgLog.filter(e => e.type === 'crash').length, errors = dbgLog.filter(e => e.type === 'error').length;
-  $('dbgSummary').textContent = dbgLog.length ? `${dbgLog.length} entries in the log: ${crashes} crash${crashes === 1 ? '' : 'es'}, ${errors} error${errors === 1 ? '' : 's'}.` : 'The log is empty.';
+  $('dbgSummary').textContent = dbgLog.length ? `${dbgLog.length} entr${dbgLog.length === 1 ? 'y' : 'ies'} in the log: ${crashes} crash${crashes === 1 ? '' : 'es'}, ${errors} error${errors === 1 ? '' : 's'}.` : 'The log is empty.';
 }
 $('logsClear').onclick = () => { if (!confirm('Clear the logs?')) return; reqLog = []; store.set('reqlog', []); renderLogs(); };
 $('dbgClear').onclick = () => { if (!confirm('Clear the debug log?')) return; dbgLog = []; store.set('debug', []); syncDebug(); };
@@ -11149,7 +11191,7 @@ function setStPage(p) {
   $('settings').classList.toggle('titled', sub); // a page has no big title: its name sits in the bar
   if (!sub) syncStRows();
   if (p === 'logs') renderLogs();
-  if (p === 'app') { const t = new Date(); t.setHours(0, 0, 0, 0); const v = reqLog.filter(x => x.t >= +t).reduce((a, x) => a + (x.$ || 0), 0); $('srLogs').textContent = reqLog.length ? `$${v > 0 && v < 0.01 ? v.toFixed(4) : v.toFixed(2)} today` : ''; }
+  if (p === 'app') { const t = new Date(); t.setHours(0, 0, 0, 0); const v = spentSince(+t); $('srLogs').textContent = reqLog.length && v != null ? `$${v > 0 && v < 0.01 ? v.toFixed(4) : v.toFixed(2)} today` : ''; }
   $('stBody').scrollTop = 0;
   requestAnimationFrame(() => autosizeAll(pane));
 }
@@ -11290,6 +11332,8 @@ function syncReachRows() {
   if (!cur) return;
   $('csReachRow').hidden = $('csReachRandRow').hidden = !cur.chat.reachOut;
   $('csReachRand').checked = !!cur.chat.reachRandom;
+  $('csReachHint').textContent = !cur.chat.reachOut ? 'When you\'ve been away for a while, the character writes to you by themselves. One AI request each time.'
+    : `When you leave, the character writes you a message that arrives ${cur.chat.reachRandom ? 'somewhere within' : 'after'} this time. Come back earlier and it's cancelled. One AI request each time.`;
   $('csReachLabel').textContent = cur.chat.reachRandom ? "When you've been away for at most" : "When you've been away for";
 }
 $('csReachRand').onchange = () => { if (!cur) return; if ($('csReachRand').checked) cur.chat.reachRandom = true; else delete cur.chat.reachRandom; store.set('chats', chats); syncReachRows(); };
@@ -11402,7 +11446,7 @@ function renderPanel() {
         { label: 'View full screen', onClick: async () => { const src = await idb.get(k).catch(() => null); if (src) openLightbox(src, { keys, i: n }); } },
         { label: 'Go to message', onClick: () => gotoMsg(i) },
         ...(chatSaved(k) ? [] : [{ label: 'Save to chat album', onClick: () => saveToChatAlbum(k) }]),
-        { label: 'Delete from chat', onClick: () => deleteChatImage(i, k) },
+        { label: 'Delete from chat', danger: true, onClick: () => deleteChatImage(i, k) },
       ]);
     });
     grid.append(b); gridPic(k, b);
@@ -12150,6 +12194,11 @@ function openGenImg() {
   if (!imagesOn()) return toast('Images are off in this chat (Chat settings → AI → Images)');
   $('anPanel').hidden = true;
   $('giPanel').hidden = false; $('giState').textContent = '';
+  const ok = imageProxyOk(); $('giGo').disabled = !ok;
+  if (!ok) { // said before you write anything
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'inl'; b.textContent = 'Set one up'; b.onclick = () => { $('giPanel').hidden = true; openSettings('images'); };
+    $('giState').append('This needs an image proxy. ', b); return;
+  }
   $('giText').focus();
 }
 $('giClose').onclick = () => { $('giPanel').hidden = true; document.activeElement?.blur(); };
@@ -12717,17 +12766,24 @@ function syncStorySetup() {
   for (const b of $('ssWho').children) b.classList.toggle('on', b.dataset.v === setup.who);
   for (const b of $('ssFormats').children) b.classList.toggle('on', setup.formats.includes(b.dataset.v));
   $('ssGo').disabled = !s || !!storyJob;
+  $('ssStyleBox').hidden = !$('ssCover').checked;
   $('ssCost').textContent = storyJob ? 'A story is being written; wait until it is done.' : '';
 }
-$('ssChapters').onchange = syncStorySetup;
+$('ssChapters').onchange = $('ssCover').onchange = syncStorySetup;
 $('ssPov').onclick = e => { const v = e.target.dataset?.v; if (v) { setup.pov = v; syncStorySetup(); } };
 $('ssWho').onclick = e => { const v = e.target.dataset?.v; if (v) { setup.who = v; syncStorySetup(); } };
 $('ssFormats').onclick = e => { const v = e.target.dataset?.v; if (!v) return; setup.formats = setup.formats.includes(v) ? setup.formats.filter(x => x !== v) : [...setup.formats, v]; syncStorySetup(); };
-$('ssChat').onclick = () => pickChar('Story from a chat with…', c => {
-  const cs = chats.filter(ch => ch.charId === c.id && ch.preview).sort((a, b) => b.updated - a.updated);
-  if (!cs.length) return toast(`No chats with ${c.name} yet`);
+$('ssChat').onclick = () => {
+  const by = new Map(); // only characters with a chat that has something in it, the latest first
+  for (const ch of chats) if (ch.preview) { const c = chars.find(x => x.id === ch.charId); if (c) by.set(c, [...(by.get(c) || []), ch]); }
+  if (!by.size) return toast('No chats to write a story from yet');
+  const last = cs => Math.max(...cs.map(ch => ch.updated || 0));
+  showSheet('Which chat becomes a story?', [...by].sort((a, b) => last(b[1]) - last(a[1])).map(([c, cs]) => ({ label: `${c.name} · ${cs.length} chat${cs.length === 1 ? '' : 's'}`, av: c, onClick: () => storyChatOf(c, cs) })), true);
+};
+function storyChatOf(c, cs) {
+  cs.sort((a, b) => b.updated - a.updated);
   showSheet(`Which chat with ${c.name}?`, cs.map(ch => ({ label: `as ${personaOf(ch)?.name || ch.personaName || 'no persona'} · ${ch.count ?? msgGet(ch.id).length} messages · ${when(ch.updated)}${chatLabel(ch) ? ' · ' + chatLabel(ch) : ''}`, fit: true, onClick: () => { setup.chatId = ch.id; syncStorySetup(); } })));
-});
+}
 
 // The chat as plain messages (the versions that show, no picture tags)
 function storyMessages(s) {
@@ -13073,7 +13129,7 @@ function storyMenu(st) {
     ...(st.done ? (() => { const at = store.get('storyPos', {})[st.id] || 0, mark = v => { const o = store.get('storyPos', {}); if (v == null) delete o[st.id]; else o[st.id] = v; store.set('storyPos', o); renderStories(); };
       return [...(at < .995 ? [{ label: 'Mark as read', onClick: () => mark(1) }] : []), ...(at > 0 ? [{ label: 'Mark as unread', onClick: () => mark(null) }] : [])]; })() : []),
     ...(st.status !== 'writing' ? [{ label: 'Edit', onClick: () => openStoryEdit(st) }] : []),
-    { label: 'Delete story', onClick: () => deleteStory(st) },
+    { label: 'Delete story', danger: true, onClick: () => deleteStory(st) },
   ]);
 }
 function deleteStory(st) {
@@ -13822,7 +13878,7 @@ function rdWhere() {
 })();
 $('sbMore').onclick = () => {
   const st = stories.find(x => x.id === bookId); if (!st) return;
-  showSheet('', [{ label: 'Edit', onClick: () => openStoryEdit(st) }, { label: 'Delete', onClick: () => deleteStory(st) }]);
+  showSheet('', [{ label: 'Edit', onClick: () => openStoryEdit(st) }, { label: 'Delete', danger: true, onClick: () => deleteStory(st) }]);
 };
 $('rdBack').onclick = () => closeView('reader');
 // however the reader was closed (its back button or swipe back)
@@ -13946,7 +14002,7 @@ function renderLibrary() {
     const at = pos[b.id], wd = document.createElement('small'); wd.className = 'st-wd';
     wd.innerHTML = `<span></span><em>${at == null ? 'New' : at >= .995 ? 'Read' : Math.round(at * 100) + '%'}</em>`; wd.firstChild.textContent = langName(b.lang);
     card.append(cv, au, wd);
-    pressable(card, () => openLibBook(b.id), () => { navigator.vibrate?.(12); showSheet(b.title || 'Book', [{ label: 'Delete book', onClick: () => deleteLibBook(b) }]); });
+    pressable(card, () => openLibBook(b.id), () => { navigator.vibrate?.(12); showSheet(b.title || 'Book', [{ label: 'Delete book', danger: true, onClick: () => deleteLibBook(b) }]); });
     g.append(card);
   }
 }
@@ -14378,7 +14434,7 @@ async function newGroupChat(name, members, personaId) {
   chats.push(chat); store.set('chats', chats); MSG.set(chat.id, []); // global settings, like a new chat
   openChat(chat.id);
   // set the group up first; back in the chat, tap a character to write the opening
-  openChatSettings(); setCsTab(5);
+  openChatSettings(); setCsTab(5); $('csGoBar').hidden = false;
 }
 // Chat settings → Group
 function renderGroupSettings() {
