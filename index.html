@@ -131,6 +131,9 @@
     -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   .msg.err .retry { display: block; margin: 8px auto 0; padding: 6px 18px; font-size: 14px; color: var(--ink); }
   .msg.err.noreply { color: var(--ink-soft); }
+  .msg.err.plain { color: var(--ink); }
+  .err-code { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 4px; font-size: 12px; line-height: 1.4; color: var(--ink-soft); }
+  .err-acts { display: flex; justify-content: center; gap: 8px; } .err-acts .retry { margin: 8px 0 0; } .err-acts .fix { color: var(--accent-ink); }
   .empty .hint { font-family: var(--me-font); margin-top: 10px; }
   .empty { text-align: center; color: var(--ink-soft); font-family: var(--ai-font); font-weight: 300; font-size: 22px; margin-top: 18vh; padding: 0 16px; }
 
@@ -358,6 +361,7 @@
   .anbox { border: 1px solid var(--accent); border-radius: 16px; background: var(--card); padding: 10px 12px; }
   .anrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-soft); }
   .anrow b { color: var(--ink); font-size: 14px; }
+  .an-acts { display: flex; gap: 14px; } .an-acts .an-clear { color: var(--ink-soft); font-weight: 400; }
   .anrow > span:not(#giState), .anrow > label { font-size: 15px; color: var(--ink); }
   .anrow button { border: 0; background: none; color: var(--accent-ink); font-weight: 600; font-size: 14px; cursor: pointer; }
   /* while the picture is being made, Generate becomes a pulsing square; tap it to stop */
@@ -1184,6 +1188,7 @@
   #editor .card { background: none; border: 0; border-radius: 0; padding: 0; }
   #editor .pick { flex-direction: column; align-items: center; gap: 14px; margin-top: 4px; }
   #editor .pick .thumb { width: 58%; border-radius: 6px; box-shadow: 0 10px 26px rgba(0,0,0,.3); cursor: pointer; }
+  #editor .pick:has(#edNoImg[hidden]) .thumb { width: 128px; } /* no picture yet: the fields come into view sooner */
   #editor .pick .btns { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
   #editor .pick .btns button { border: 0; background: none; padding: 4px 0; color: var(--accent-ink); font: 700 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; }
   #editor .pick .btns button.danger { color: var(--ink-soft); }
@@ -1195,7 +1200,7 @@
   #editor .card input:focus, #editor .card textarea:focus { border-color: var(--accent-ink); }
   #editor details.edf { border-top: 0; margin-top: 26px; }
   #editor details.edf > summary { padding: 0 2px 9px; border-bottom: 1px solid var(--line); font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--ink); }
-  #editor details.edf > summary span { display: none; }
+  #editor details.edf > summary span { flex: 1; margin-left: 8px; font-size: 12.5px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
   #editor details.edf[open] > summary { margin-bottom: 6px; }
   #editor .hint { margin: 8px 2px 0; }
   #editor .rte { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; padding: 10px 2px; }
@@ -1812,13 +1817,14 @@
       <div class="pv" id="attachPv" hidden><button type="button" id="attachRm" aria-label="Remove image">✕</button></div>
       <div class="fchip" id="fileChip" hidden><span id="fileName"></span><button type="button" id="fileRm" aria-label="Remove file">✕</button></div>
       <button type="button" class="anchip" id="anChip" hidden>Author's note</button>
+      <button type="button" class="anchip" id="steerChip" hidden>Steering ready</button>
     </div>
     <div id="grpBar" hidden></div>
     <button type="button" id="trkPin" aria-label="Scene" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></button>
   </div>
   <div id="anPanel" hidden>
     <div class="anbox">
-      <div class="anrow"><b>Author's note</b><button type="button" id="anClose" aria-label="Close author's note">Close</button></div>
+      <div class="anrow"><b>Author's note</b><span class="an-acts"><button type="button" class="an-clear" id="anClear">Clear</button><button type="button" id="anClose">Done</button></span></div>
       <textarea id="anText" placeholder="e.g. Keep replies under 150 words. It is midnight and raining. Never speak for {{user}}."></textarea>
       <div class="anrow"><span>On</span><input type="checkbox" class="tgl" id="anOn"></div>
       <div class="anrow" style="margin-top:8px">
@@ -1855,9 +1861,9 @@
   </div>
   <div id="steerPanel" hidden>
     <div class="anbox">
-      <div class="anrow"><b>Steer the next reply</b><button type="button" id="steerRm" aria-label="Remove steering">Close</button></div>
+      <div class="anrow"><b>Steer the next reply</b><span class="an-acts"><button type="button" class="an-clear" id="steerRm">Clear</button><button type="button" id="steerDone">Done</button></span></div>
       <textarea id="steerText" rows="2" placeholder="What should happen in the next reply?" aria-label="Steer the next reply"></textarea>
-      <div class="hint">Goes with your next message, then it's gone. Send with nothing typed and the character replies with just this.</div>
+      <div class="hint">Used for the next reply only. Done keeps it ready; you can still change it. Send with nothing typed and the character replies with just this.</div>
     </div>
   </div>
   <div id="narrBar" hidden>
@@ -2178,8 +2184,26 @@
         <input id="edChatName" type="text" autocomplete="off" placeholder="Chat name (optional)" aria-label="Chat name: used in chats instead of the name above, and for {{char}}">
       </div>
 
-      <details class="edf" data-for="char" data-f="desc" open>
-        <summary>Description</summary>
+      <details class="edf" data-f="pers" open>
+        <summary>Personality <span id="edPersNote"></span></summary>
+        <textarea id="edPers"></textarea>
+      </details>
+
+      <details class="edf" data-for="char" data-f="scen" open>
+        <summary>Scenario <span>optional</span></summary>
+        <textarea id="edScen" placeholder="Where and how does the story start?"></textarea>
+      </details>
+
+      <details class="edf" data-for="char" data-f="first" open>
+        <summary>First message <span>optional</span></summary>
+        <div class="line tight" style="padding-top:0"><span>Let the AI write the first message</span><input type="checkbox" class="tgl" id="edAiFirst"></div>
+        <div class="tabs" id="edTabs"></div>
+        <textarea id="edFirst" style="margin-top:10px" placeholder="The character's opening line."></textarea>
+        <div class="hint" id="edFirstHint">Use {{char}} and {{user}} as placeholders.</div>
+      </details>
+
+      <details class="edf" data-for="char" data-f="desc">
+        <summary>Description <span>only for your list, the AI never sees it</span></summary>
         <div id="descHost"><div class="rte-bar" id="descBar">
           <select id="rteBlock" aria-label="Text style"><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option></select>
           <button type="button" data-cmd="bold" aria-label="Bold"><b style="font-size:17px">B</b></button>
@@ -2204,38 +2228,20 @@
         <div class="hint">Written by the AI from the personality, scenario and first message.</div>
       </details>
 
-      <details class="edf" data-f="pers" open>
-        <summary>Personality</summary>
-        <textarea id="edPers"></textarea>
-      </details>
-
-      <details class="edf" data-for="char" data-f="scen" open>
-        <summary>Scenario <span style="font-weight:400">(optional)</span></summary>
-        <textarea id="edScen" placeholder="Where and how does the story start?"></textarea>
-      </details>
-
-      <details class="edf" data-for="char" data-f="first" open>
-        <summary>First message</summary>
-        <div class="line tight" style="padding-top:0"><span>Let the AI write the first message</span><input type="checkbox" class="tgl" id="edAiFirst"></div>
-        <div class="tabs" id="edTabs"></div>
-        <textarea id="edFirst" style="margin-top:10px" placeholder="The character's opening line."></textarea>
-        <div class="hint" id="edFirstHint">Use {{char}} and {{user}} as placeholders.</div>
-      </details>
-
       <details class="edf" data-for="char persona" data-f="lore" open>
-        <summary>Lorebooks <span style="font-weight:400">(optional)</span></summary>
+        <summary>Lorebooks <span>optional</span></summary>
         <div class="chips" id="edLore" style="margin-top:4px"></div>
         <div class="hint" id="edLoreHint">Linked lorebooks are used in every chat with this character.</div>
       </details>
 
       <details class="edf" data-for="char" data-f="ex" open>
-        <summary>Example dialogue <span style="font-weight:400">(optional)</span></summary>
+        <summary>Example dialogue <span>optional</span></summary>
         <textarea id="edEx" placeholder="{{user}}: Hi.&#10;{{char}}: …"></textarea>
         <div class="hint">Shows the AI how the character talks. Not part of the conversation.</div>
       </details>
 
       <details class="edf" data-for="char" data-f="note" open>
-        <summary>Character's note <span style="font-weight:400">(optional)</span></summary>
+        <summary>Character's note <span>optional</span></summary>
         <textarea id="edNote" placeholder="e.g. Loud, chaotic, crude jokes, New England drawl, clumsy, laughs at himself. Never quiet for long; never lets {{user}} have the last word."></textarea>
         <div class="line tight"><span>Put it</span>
           <select id="edNoteDepth" class="pick-sel"><option value="1">at the newest message</option><option value="2">2 messages back</option><option value="4">4 messages back</option><option value="6">6 messages back</option><option value="10">10 messages back</option></select></div>
@@ -2243,7 +2249,7 @@
       </details>
 
       <details class="edf" data-for="char" data-f="overrides">
-        <summary>Prompts for this character <span style="font-weight:400">(optional)</span></summary>
+        <summary>Prompts for this character <span>optional</span></summary>
         <label class="f" for="edSysPrompt" style="margin-top:4px">Character prompt</label>
         <textarea id="edSysPrompt" placeholder="e.g. Raito's specific guidelines"></textarea>
         <div class="hint">Instructions for this character only, sent with every reply in their chats (the Character prompt block).</div>
@@ -4876,6 +4882,30 @@ function errNote(text, retry) {
   }
   return n;
 }
+// What went wrong, in plain words, with the button that helps. The provider's own words stay underneath, small.
+function plainError(e, chat) {
+  const msg = String(e?.message || e), pr = proxyFor('chat', chat), who = pr?.name || 'The proxy';
+  const code = +(msg.match(/^(\d{3})\b/)?.[1] || msg.match(/code: (\d{3})\b/)?.[1] || 0);
+  const fix = label => [label, () => { if (pr?.id) openProx.add('global' + 'chat' + pr.id); openSettings('proxy'); }];
+  if (code === 401) return [`${who} didn't accept your API key.`, fix('Check the key')];
+  if (code === 402) return [`Your credit at ${who} is used up, or too low for this reply. Add some on their site, then retry.`];
+  if (code === 404) return [`${who} can't find the model ${pr?.model || ''}`.trim() + ', or nobody offers it right now.', fix('Check the model')];
+  if (code === 429) return [`${who} is too busy, or you've reached its limit. Wait a moment, then retry.`];
+  if (code >= 500 && code < 600) return [`${who} has a problem of its own right now. Your message is safe; retry in a moment.`];
+  if (e instanceof TypeError || /^(Load failed|Failed to fetch|No answer$|NetworkError)/i.test(msg)) return navigator.onLine === false ? ['You are offline. Your message is safe; retry when you have a connection.'] : [`${who} could not be reached. Check your connection, or the proxy's address.`, fix('Check the proxy')];
+  return null;
+}
+// A failed reply: before is what failed ("Could not write an opening")
+function replyError(e, chat, retry, before = '') {
+  const pl = plainError(e, chat);
+  if (!pl) return errNote(`${before || 'Something went wrong'}: ${e.message}`, retry);
+  const n = errNote((before ? before + '. ' : '') + pl[0], retry); n.classList.add('plain');
+  const d = document.createElement('small'); d.className = 'err-code'; d.textContent = e.message;
+  const row = document.createElement('div'); row.className = 'err-acts';
+  if (pl[1]) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn retry fix'; b.textContent = pl[1][0]; b.onclick = pl[1][1]; row.append(b); }
+  const r = n.querySelector('.retry'); if (r) row.append(r);
+  n.append(d, row); return n;
+}
 // Retry for a failed reply to your message: Resend it (the message stays as it is)
 function retryFrom(chatId, t) {
   return () => {
@@ -5930,7 +5960,7 @@ async function send(text, img, forceImage, doc, imgPrompt) {
       // a failed request never deletes your message: it stays, and Retry asks for the reply again
       if (!bubble.textContent) bubble.remove();
       keepSteer(s, steer);
-      if (cur?.chat.id === s.chat.id) errNote('Something went wrong: ' + e.message, retryFrom(s.chat.id, msg.t));
+      if (cur?.chat.id === s.chat.id) replyError(e, s.chat, retryFrom(s.chat.id, msg.t));
     }
   } finally {
     turnSteer = null;
@@ -6174,7 +6204,7 @@ async function resendFrom(i, text) {
   if (ids) { try { await groupRun(s, hist, ids); } finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id) render(); } return; }
   const bubble = addBubble('ai', '');
   try { await aiTurn(s, hist, await buildMessages(s.c, s.p, hist, s.chat.memory), bubble); }
-  catch (e) { bubble.remove(); if (!isAbort(e)) { keepSteer(s, steer); if (cur?.chat.id === s.chat.id) errNote('Something went wrong: ' + e.message, retryFrom(s.chat.id, hist[i].t)); } }
+  catch (e) { bubble.remove(); if (!isAbort(e)) { keepSteer(s, steer); if (cur?.chat.id === s.chat.id) replyError(e, s.chat, retryFrom(s.chat.id, hist[i].t)); } }
   finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
 }
 
@@ -6264,7 +6294,7 @@ async function writeOpening() {
   setBusy(true, true); render();
   const bubble = addBubble('ai', '');
   try { await aiTurn(s, hist, await buildMessages(c, p, [], s.chat.memory, s.chat, { extra: [{ role: 'user', content: openingAsk(c, p) }] }), bubble); }
-  catch (e) { bubble.remove(); if (cur?.chat.id === s.chat.id) { render(); if (!isAbort(e)) errNote('Could not write an opening: ' + e.message, () => { if (cur?.chat.id === s.chat.id && !history.length) writeOpening(); }); } }
+  catch (e) { bubble.remove(); if (cur?.chat.id === s.chat.id) { render(); if (!isAbort(e)) replyError(e, s.chat, () => { if (cur?.chat.id === s.chat.id && !history.length) writeOpening(); }, 'Could not write an opening'); } }
   finally { setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
 }
 
@@ -7074,6 +7104,8 @@ $('chatMore').onclick = () => {
   if (!cur) return;
   const ch = cur.chat, c = cur.c;
   showSheet('', [
+    { label: 'Chat settings', onClick: () => openChatSettings() },
+    { label: 'Search, pins and images', onClick: () => openChatImages() },
     ...(ch.group ? [] : [{ label: 'View character', onClick: () => openProfile(c.id) }]),
     { label: 'Export chat', onClick: () => showSheet('Export as', EXPORTS.map(([fmt, name]) => ({ label: name, onClick: () => exportChat(ch, c, fmt) }))) },
     { label: 'Rename chat', onClick: () => renameChat(ch) },
@@ -7495,6 +7527,8 @@ function openEditor(kind, id) {
   for (const el of document.querySelectorAll('#editor [data-for]')) el.hidden = !el.dataset.for.split(' ').includes(kind);
   $('edName').value = it?.name || '';
   $('edName').placeholder = kind === 'char' ? 'Character name' : 'Your name';
+  $('edPersNote').textContent = kind === 'char' ? 'what the AI plays from' : 'what the AI knows about you';
+  document.querySelector('#editor [data-f=desc]').open = false;
   $('edPers').placeholder = kind === 'char' ? 'Who is this character? Looks, traits, how they talk.' : 'Who are you in the story? The character will know this.';
   descMoveTo('descHost', 'Shown on the character list. Not sent to the AI.');
   $('edDesc').value = it?.description || ''; descShowEditor(); descLoad();
@@ -7513,7 +7547,7 @@ function openEditor(kind, id) {
   setThumb($('edThumb'), it || { name: '+' }); if (!it) $('edThumb').textContent = '+';
   $('edNoImg').hidden = $('edFrame').hidden = !it?.img;
   $('edDelete').hidden = !it || kind === 'char'; // characters are deleted from their profile
-  $('edImport').hidden = kind !== 'char';
+  $('edImport').hidden = kind !== 'char' || !it; // a new one is imported from the + menu
   $('edLoreHint').textContent = kind === 'persona' ? 'Linked lorebooks are used in every chat where you play this persona.' : 'Linked lorebooks are used in every chat with this character.';
   renderEdLore(); renderCounts();
   $('editor').querySelector('.page-body').scrollTop = 0;
@@ -7552,6 +7586,7 @@ function renderCounts() {
   tokTimer = setTimeout(async () => {
     const box = $('edCounts'); if (!box) return;
     const char = edit?.kind === 'char';
+    if (char) $('edRefineOpen').firstElementChild.textContent = rfEmpty(rfCard()) ? 'Describe a character, the AI fills this in…' : 'Ask for changes…';
     edit && (edit.greets[edit.gi] = $('edFirst').value);
     const always = char ? [$('edPers').value, $('edScen').value, $('edEx').value, $('edNote').value, $('edSysPrompt').value, $('edPostHist').value].join('\n\n').trim() : $('edPers').value.trim();
     const first = char && !$('edAiFirst').checked ? (edit.greets[edit.gi] || '') : '';
@@ -7866,15 +7901,18 @@ async function importLink(link) {
     await importCardInto(new File([blob], name, { type: blob.type }), e0);
   } catch (e) { toast('Could not import from that link: ' + (e.message || e)); }
 }
+// Import from the + menu has no editor yet
+const editorForCard = () => { if (edit?.kind !== 'char' || !$('editor').classList.contains('open')) openEditor('char'); };
 async function importLinkPrompt() {
   let clip = '';
   try { clip = (await navigator.clipboard.readText()).trim(); } catch {}
   const link = prompt('Paste a Chub link, or a link to a .json or .png character card', chubPath(clip) || /^https?:\/\/\S+$/i.test(clip) ? clip : '');
-  if (link) importLink(link);
+  if (link) { editorForCard(); importLink(link); }
 }
 $('edCardFile').onchange = () => {
   const f = $('edCardFile').files[0]; $('edCardFile').value = '';
-  if (f) importCardInto(f);
+  if (!f) return;
+  editorForCard(); importCardInto(f);
 };
 // Fills the open character editor from a PNG or JSON card. e0: the editor it was asked for (a download takes a while:
 // if that editor was closed or opened for someone else meanwhile, nothing is filled in)
@@ -7949,11 +7987,11 @@ const newCharSheet = (title = 'New character', bottom = title !== 'New character
   ...(bottom ? [] : [{ label: 'New folder', onClick: () => newFolder('char') }]),
 ], bottom);
 $('charAdd').onclick = () => newCharSheet();
-// Import a card: the empty editor opens and is filled in
+// Import a card: once there is a file or a link, an empty editor opens and is filled in
 function importCardSheet() {
   showSheet('Import a card', [
-    { label: 'Character card (file)', onClick: () => { openEditor('char'); $('edCardFile').click(); } },
-    { label: 'From a link', onClick: () => { openEditor('char'); importLinkPrompt(); } },
+    { label: 'Character card (file)', onClick: () => $('edCardFile').click() },
+    { label: 'From a link', onClick: () => importLinkPrompt() },
   ], true);
 }
 // The character template: field headings plus [instructions]; the generator fills it in
@@ -12049,6 +12087,7 @@ $('helpUndo').onclick = () => { if (!helper) return; input.value = helper.origin
 let attached = null;    // data URL of the image waiting to be sent
 let attachedPrompt = null; // its image prompt when it was generated
 let attachedDoc = null; // { name, text } of the file waiting to be sent
+let steerDone = null; // the chat whose steering is ready and folded into its chip
 // The send button is grey while there is nothing to send
 let sendIdle = null;
 function syncSend() {
@@ -12063,7 +12102,9 @@ function syncTools() {
   $('anChip').hidden = !cur?.chat.authorNote?.trim() || !!cur?.chat.authorOff || !$('anPanel').hidden;
   $('plusBtn').classList.toggle('has', !!(attached || attachedDoc));
   const st = cur?.chat.steer;
-  $('steerPanel').hidden = st == null;
+  if (!st?.trim()) steerDone = null;
+  $('steerPanel').hidden = st == null || steerDone === cur?.chat.id;
+  $('steerChip').hidden = !st?.trim() || !$('steerPanel').hidden;
   if (st != null && document.activeElement !== $('steerText')) { $('steerText').value = st; fitSteer(); }
 }
 function setAttached(src, prompt = null) {
@@ -12311,6 +12352,7 @@ function openNote() {
 }
 function closeNote() { $('anPanel').hidden = true; document.activeElement?.blur(); syncTools(); }
 $('anClose').onclick = closeNote;
+$('anClear').onclick = () => { if (!cur) return; delete cur.chat.authorNote; $('anText').value = ''; store.set('chats', chats); closeNote(); };
 $('anChip').onclick = openNote;
 $('anText').addEventListener('input', () => {
   if (!cur) return;
@@ -12404,12 +12446,20 @@ $('nvText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shift
 function fitSteer() { const t = $('steerText'); t.style.height = 'auto'; t.style.height = Math.min(120, t.scrollHeight) + 'px'; }
 function openSteer() {
   if (!cur) return;
+  steerDone = null;
   if (cur.chat.steer == null) { cur.chat.steer = ''; store.set('chats', chats); }
   syncTools(); requestAnimationFrame(() => { fitSteer(); $('steerText').focus(); });
 }
 $('steerText').addEventListener('input', () => { if (!cur) return; cur.chat.steer = $('steerText').value; saveChatsSoon(); fitSteer(); syncSend(); });
 $('steerText').addEventListener('blur', () => { if (cur && cur.chat.steer != null && !cur.chat.steer.trim()) { delete cur.chat.steer; store.set('chats', chats); syncTools(); } });
 $('steerRm').onclick = () => { if (!cur) return; delete cur.chat.steer; store.set('chats', chats); syncTools(); };
+$('steerDone').onclick = () => {
+  if (!cur) return;
+  document.activeElement?.blur();
+  if (cur.chat.steer?.trim()) steerDone = cur.chat.id; else delete cur.chat.steer;
+  store.set('chats', chats); syncTools();
+};
+$('steerChip').onclick = openSteer;
 // Takes the chat's steering for the reply about to be written (cleared from the bar straight away)
 function takeSteer(s) {
   const t = s.chat.steer?.trim();
@@ -12420,7 +12470,7 @@ function takeSteer(s) {
 // The reply it was meant for failed: back in the bar for the next try (Retry takes it from there)
 function keepSteer(s, t) {
   if (!t || s.chat.steer) return;
-  s.chat.steer = t; store.set('chats', chats); syncTools();
+  steerDone = null; s.chat.steer = t; store.set('chats', chats); syncTools();
 }
 // Send with nothing typed and steering set: the character (in a group: whoever is next) replies with just that
 const steerReply = () => replyNow();
@@ -12442,7 +12492,7 @@ async function replyNow() {
       try { await aiTurn(s, hist, await buildMessages(s.c, s.p, hist, s.chat.memory), bubble); }
       catch (e) {
         if (!bubble.textContent) bubble.remove();
-        if (!isAbort(e)) { keepSteer(s, steer); if (cur?.chat.id === s.chat.id) errNote('Something went wrong: ' + e.message); }
+        if (!isAbort(e)) { keepSteer(s, steer); if (cur?.chat.id === s.chat.id) replyError(e, s.chat); }
       }
     }
   } finally { turnSteer = null; setBusy(false); if (cur?.chat.id === s.chat.id) render(); }
@@ -14288,7 +14338,7 @@ async function groupRun(s, hist, ids) {
       // Retry: this character and the ones still to come write again (your message stays)
       const rest = ids.slice(ids.indexOf(id));
       if (!isAbort(e) && turnSteer?.chat === s.chat) keepSteer(s, turnSteer.text);
-      if (!isAbort(e) && cur?.chat.id === s.chat.id) errNote(`${cn(c)} could not reply: ${e.message}`, () => retryGroup(s.chat.id, rest));
+      if (!isAbort(e) && cur?.chat.id === s.chat.id) replyError(e, s.chat, () => retryGroup(s.chat.id, rest), `${cn(c)} could not reply`);
       break;
     }
   }
