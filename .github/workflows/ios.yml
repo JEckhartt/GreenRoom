@@ -95,14 +95,16 @@ jobs:
             --prerelease
 
       # Other branches publish theirs apart from it: an iPhone can download a release's .ipa as it is, while an
-      # artifact always comes in a zip. The newest branch build replaces the one before
+      # artifact always comes in a zip. The newest branch build replaces the one before.
+      # Each has its own file name: KravaSign wouldn't import a test build that was called GreenRoom.ipa as well
       - name: Publish as release "test-build"
         if: github.ref_type == 'branch' && github.ref_name != github.event.repository.default_branch
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete test-build -y --cleanup-tag || true
-          gh release create test-build GreenRoom.ipa \
+          cp GreenRoom.ipa "GreenRoom-test-${GITHUB_RUN_NUMBER}.ipa"
+          gh release create test-build "GreenRoom-test-${GITHUB_RUN_NUMBER}.ipa" \
             --target "$GITHUB_SHA" \
             --title "GreenRoom – test build" \
             --notes "Not released yet, for testing. Unsigned IPA from ${GITHUB_REF_NAME} @ ${GITHUB_SHA::7}." \
