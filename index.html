@@ -5958,8 +5958,10 @@ async function continueReply(i) {
   if (s.chat.group) s.c = speakerChar(m, s.c);
   const bubble = [...$('log').querySelectorAll('.msg.ai')].find(b => +b.dataset.i === i); if (!bubble) return;
   const before = m.content || '';
+  // in a group every message goes along as "Name: …", so the model may start with the name again: not in the middle of the reply
+  const noName = t => { if (!s.chat.group) return t; const at = t.search(/\S|$/); return t.slice(0, at) + stripName(t.slice(at), s.c); };
   const join = r => {
-    const t = visible(r);
+    const t = noName(visible(r));
     const sep = !t || /\s$/.test(before) || /^[\s,.;:!?)\]…]/.test(t) ? '' : ' ';
     return before + sep + t;
   };
