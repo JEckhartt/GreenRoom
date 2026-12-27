@@ -11573,7 +11573,8 @@ async function queueReachOut(chat) {
   try {
     const ask = BP('on-their-own.message-on-their-own')`[Out of character: ${userName(p)} has been away for ${awayText(mins)} without writing. Write the message ${cn(c)} now sends on their own initiative, like a text message, fully in character: maybe they miss ${userName(p)}, share what they are doing, ask something or pick up the story. Keep it short. Reply with the message only.${chat.realTime ? BP('on-their-own.message-on-their-own/5')` It arrives on ${clockText(Date.now() + mins * 60000)}; fit it to that moment.` : ''}]`;
     const messages = await buildMessages(c, p, hist, chat.memory, chat, { extra: [{ role: 'user', content: ask }] });
-    const text = visible(await streamChat(messages, () => {}, { chat, kind: 'Reach out' }), true).trim();
+    let text = visible(await streamChat(messages, () => {}, { chat, kind: 'Reach out' }), true).trim();
+    if (chat.group) text = stripName(text, c);
     // gone, switched off or its character deleted while this was being written: nothing to send
     if (!text || !chats.includes(chat) || !chat.reachOut || chat.charId !== c.id || !chars.some(x => x.id === c.id)) return;
     // you're back, or the chat has moved on since this was asked for: it would answer something already answered
@@ -11581,7 +11582,7 @@ async function queueReachOut(chat) {
     if (now.length !== n0 || now.at(-1) !== last || last.content !== lastWas) { again = !looking(chat); return; }
     if (looking(chat)) return;
     const at = Date.now() + mins * 60000, nid = Math.floor(Math.random() * 2e9);
-    chat.pendingReach = { text, at, nid }; store.set('chats', chats);
+    chat.pendingReach = { text, at, nid, ...(chat.group ? { char: c.id } : {}) }; store.set('chats', chats);
     const n = notifier();
     if (n) await n.schedule({ notifications: [{ id: nid, title: cn(c), body: stripMd(text).slice(0, 180), schedule: { at: new Date(at), allowWhileIdle: true }, extra: { chatId: chat.id } }] }).catch(e => console.warn('Notification', e));
   } catch (e) { console.warn('Message from the character failed', e); }
@@ -11597,7 +11598,7 @@ function deliverReach() {
   for (const ch of chats) {
     const pr = ch.pendingReach; if (!pr || pr.at > Date.now() || msgUnread.has(ch.id)) continue;
     const hist = cur?.chat.id === ch.id ? history : msgGet(ch.id);
-    hist.push({ role: 'assistant', content: pr.text, t: pr.at, reach: true });
+    hist.push({ role: 'assistant', content: pr.text, t: pr.at, reach: true, ...(ch.group ? { char: pr.char || ch.charId } : {}) }); // in a group: who sent it
     msgSet(ch.id, hist);
     ch.updated = pr.at; ch.preview = lastText(hist);
     delete ch.pendingReach; any = true;
