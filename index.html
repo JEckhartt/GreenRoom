@@ -13169,6 +13169,7 @@ async function writeStory(id) {
   let stored;
   try { stored = await idbRead('story_' + id); }
   catch (e) { meta.status = 'error'; meta.error = 'The story text could not be read just now. Try again.'; saveStories(); return renderStories(); }
+  if (storyJob) return; // (tapped twice while the text was read)
   const body = stored || { chapters: [], summary: '' };
   const job = storyJob = { id, stop: false, ctl: new AbortController() };
   // a stopped request still returns what it had written: after Stop (or Delete) nothing of it is saved as finished
@@ -13407,7 +13408,11 @@ function storyPanel(st) {
   const acts = box.querySelector('.actions'), btn = (label, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn ' + cls; b.textContent = label; b.onclick = fn; acts.append(b); };
   if (live) btn('Stop', () => { storyJob.stop = true; storyJob.ctl.abort(); });
   else {
-    btn(st.done ? 'Continue writing' : 'Start writing', () => writeStory(st.id), 'primary');
+    btn(st.done ? 'Continue writing' : 'Start writing', () => {
+      if (!storyJob) return writeStory(st.id);
+      const other = stories.find(x => x.id === storyJob.id); // one at a time
+      toast(`${other?.title ? `"${other.title}"` : 'Another story'} is still being written. You can continue this one when it's done.`);
+    }, 'primary');
     if (st.done) btn('Read what is written', () => openReader(st.id));
   }
   requestAnimationFrame(() => liveUpdate(box, st));
