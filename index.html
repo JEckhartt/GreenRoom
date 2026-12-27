@@ -1549,10 +1549,9 @@
   /* the AI / You / Both tabs sit above the preview on the page itself (readable on any chat background); both stay pinned while scrolling */
   .preview-wrap { position: sticky; top: 0; z-index: 2; margin-bottom: 10px; background: var(--bg); padding-top: 2px; }
   .preview-wrap > #styleTarget { margin: 0 2px 8px; }
-  /* scrolled into the options: the example is one line, so the options get the room */
-  .preview-wrap.mini #preview { padding-top: 6px; padding-bottom: 6px; }
-  .preview-wrap.mini #preview .msg.off-target, .preview-wrap.mini #preview .msg > :not(.txt) { display: none; }
-  .preview-wrap.mini #preview .txt { display: block; max-height: 1.75em; overflow: hidden; }
+  #chatset .preview-wrap { top: 44px; } /* under the pinned title bar, not over it */
+  /* very large text: the example scrolls inside itself instead of covering the options */
+  #preview { max-height: 45vh; overflow-y: auto; } #preview > * { flex-shrink: 0; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0 12px 12px; }
   .card + .card { margin-top: 8px; }
   #janHub .btn.primary { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; padding: 13px; }
@@ -9705,19 +9704,6 @@ function openChatSettings() {
 }
 $('memory').addEventListener('input', () => { if (!cur) return; cur.chat.memory = $('memory').value; cur.chat.memEdited = true; saveChatsSoon(); });
 
-// The Look example shrinks to one line once you scroll past it. The height it gives up stays as space under it, so the
-// page doesn't jump; nothing is measured while it stays small or stays big
-for (const id of ['stBody', 'csBody']) $(id).addEventListener('scroll', () => {
-  const w = document.querySelector('.preview-wrap'), body = $(id); if (!body.contains(w) || !w.offsetParent) return;
-  const top = w.parentElement.getBoundingClientRect().top - body.getBoundingClientRect().top, mini = w.classList.contains('mini');
-  if (mini ? top < -12 : top > -60) return;
-  w.style.marginBottom = '';
-  const h = w.offsetHeight;
-  for (const m of w.querySelectorAll('.msg')) m.classList.toggle('off-target', !m.classList.contains(styleTarget === 'me' ? 'me' : 'ai'));
-  w.classList.toggle('mini', !mini);
-  if (!mini) w.style.marginBottom = 10 + h - w.offsetHeight + 'px';
-}, { passive: true });
-
 // "Same as Settings" switches on the Chat settings pages (Model, Context, Generation, Prompt & layout, Pictures): on = the chat uses Settings and the controls hide;
 // off = the chat's own value (it starts from the global one, and comes back as it was after switching on and off)
 const GSECS = {
@@ -11221,7 +11207,6 @@ function syncControls() {
     if (on('md_hr')) txt += '\n\n---\n\n…';
     if (t.dataset.shown !== txt) { t.dataset.shown = txt; rich(t, txt); }
   }
-  for (const m of document.querySelectorAll('#preview .msg')) m.classList.toggle('off-target', !m.classList.contains(styleTarget === 'me' ? 'me' : 'ai'));
   // the mock-up uses the open chat's names and pictures when there is one
   for (const m of document.querySelectorAll('#preview .msg')) {
     const role = m.classList.contains('me') ? 'me' : 'ai';
