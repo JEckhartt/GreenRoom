@@ -7666,7 +7666,7 @@ function openEditor(kind, id) {
     lateMade.delete(it.id);
     if (late.img) edShowImg(late.img);
     if (late.desc) { $('edDesc').value = late.desc; descLoad(); renderCounts(); document.querySelector('#editor [data-f=desc]').open = true; }
-    toast(`The new ${[late.img && 'picture', late.desc && 'description'].filter(Boolean).join(' and ')} is filled in. Save to keep it.`);
+    toast(`The new ${[late.img && 'picture', late.desc && 'description'].filter(Boolean).join(' and ')} ${late.img && late.desc ? 'are' : 'is'} filled in. Save to keep ${late.img && late.desc ? 'them' : 'it'}.`);
   }
 }
 // What is in the editor now, to see whether anything changed since it opened
