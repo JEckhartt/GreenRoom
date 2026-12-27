@@ -3210,6 +3210,10 @@ const BP_NAMES = { 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'oth
   n: 'name', name: 'name', 'style': 'style', pers: 'personality', desc: 'description', scen: 'scenario', first: 'first message', 'meta.title': 'title', "body.summary || 'see the characters'": 'story summary',
   prev: 'current memory', 'transcriptOf(rest, s.c, s.p)': 'the chat', people: 'the characters', "fill(c.scenario, c, p).trim()": 'setting', 'povText(meta, cc, uu)': 'point of view', 'meta.parts.length': 'number of parts',
   'body.summary': 'the story so far', prevEnd: 'end of the previous part', transcript: 'the chat for this part', who: 'name', "st.title || 'Untitled'": 'title', story: 'the story', cc_: '',
+  "lines.join('\\n')": 'the scene', "people.join(', ')": 'people', 'fieldList(gaps())': 'fields still unknown', 'known()': 'what is known', "newest ? 'The newest messages' : 'An older part of the chat'": 'newest or older messages', 'transcriptOf(part, s.c, s.p)': 'this part of the chat',
+  "fields.map(f => `- ${f.name}${[f.per && 'per person', f.list && 'full list'].filter(Boolean).map(x => ` (${x})`).join('')}${f.hint?.trim() ? `: ${f.hint.trim()}` : ''}`).join('\\n')": 'fields',
+  "prev ? fields.map(f => `${f.name}: ${prev[f.name] || 'unknown'}`).join('\\n') : '(nothing yet: work it out from the messages)'": 'the scene as it was',
+  'transcriptOf(hist.slice(Math.max(0, at + 1 - trkDepth(chat)), at + 1), s.c, s.p)': 'the newest messages',
   idea: 'your idea', 'JSON.stringify(before, null, 1)': 'the card', convo: 'the conversation', ask: 'your request', 'genTemplate()': 'character template', GEN_KEYS: 'JSON keys', 'before.toLocaleString()': 'tokens', 'CARD_MAX.toLocaleString()': '2,000', '(CARD_MAX - 200).toLocaleString()': '1,800',
   "JSON.stringify({ personality: c.personality || '', scenario: c.scenario || '', examples: ex(c.examples) })": 'the card as JSON', "others.join(' or ')": 'the others', scenes: 'the chat',
   "names.join(', ')": 'characters', known: 'entries so far', 'k + 1': 'number', 'job.parts.length': 'number of parts', 'job.parts[k]': 'this part of the chat', 'want.trim()': 'your wish',
@@ -3289,6 +3293,11 @@ function bpParts(id) {
 }
 // the default text with {{placeholders}}
 const bpDefault = id => (bpParts(id)?.parts || []).map(x => x.ph != null ? `{{${x.ph}}}` : x.t).join('');
+// The Tracker's placeholders had no name at first and showed as a piece of code: texts edited then get the names
+function bpRename(id, text) {
+  for (const x of bpParts(id)?.parts || []) if (x.ph != null && x.ph !== x.e) text = text.split(`{{${x.e}}}`).join(`{{${x.ph}}}`);
+  return text;
+}
 // An edited text with its {{placeholders}} filled by the values the code has at that moment
 function bpApply(id, text, vals) {
   const P = bpParts(id); if (!P) return text;
@@ -15094,6 +15103,9 @@ function dropStorylineData() {
   if (changed) saveCfg();
 }
 dropStorylineData();
+for (const id of Object.keys(cfg.bpEdits || {})) if (id.startsWith('tracker.')) { // edited before these placeholders had a name
+  const t = bpRename(id, cfg.bpEdits[id]); if (t !== cfg.bpEdits[id]) { cfg.bpEdits[id] = t; saveCfg(); }
+}
 if (localStorage.getItem(RESTORE_FLAG)) undoCutRestore();
 else loadMsgs().then(async () => { await dropPlayData(); deliverReach(); renderChats(); renderHome(); step('started'); });
 if (sessionStorage.getItem('restored')) {
