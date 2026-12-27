@@ -130,6 +130,7 @@
   .msg.err { align-self: center; color: var(--accent-ink); font-size: 14px; max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere;
     -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   .msg.err .retry { display: block; margin: 8px auto 0; padding: 6px 18px; font-size: 14px; color: var(--ink); }
+  .msg.err.noreply { color: var(--ink-soft); }
   .empty .hint { font-family: var(--me-font); margin-top: 10px; }
   .empty { text-align: center; color: var(--ink-soft); font-family: var(--ai-font); font-weight: 300; font-size: 22px; margin-top: 18vh; padding: 0 16px; }
 
@@ -371,6 +372,7 @@
   #send svg.i-send { width: 17px; height: 17px; }
   #send .i-stop, #send.stop .i-send { display: none; }
   #send.stop .i-stop { display: block; margin: auto; }
+  #send.idle:not(.stop) { background: color-mix(in srgb, var(--ink) 14%, var(--bg)); color: var(--ink-soft); } /* nothing to send yet */
   #send.stop { background: var(--ink); color: var(--bg); }
   #send:disabled { opacity: .45; cursor: default; }
 
@@ -451,6 +453,16 @@
   .h-card:active { background: var(--bg-2); }
   .h-big { display: block; font-family: 'Inter', system-ui, sans-serif; font-size: 19px; font-weight: 500; letter-spacing: -.01em; color: var(--ink); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .h-sub { display: block; font-size: 12px; color: var(--ink-soft); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* the first start: three steps where Continue chat comes later */
+  .h-start { display: block; }
+  .h-start > .cap { padding-bottom: 12px; }
+  .h-step { display: flex; align-items: flex-start; gap: 14px; width: 100%; padding: 12px 22px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  .h-step:active { background: var(--bg-2); }
+  .h-step i { flex: none; width: 14px; font: 500 17px/1.3 'Inter', system-ui, sans-serif; color: var(--accent-ink); }
+  .h-step b { display: block; font-weight: 500; font-size: 17px; line-height: 1.3; }
+  .h-step small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.4; color: var(--ink-soft); }
+  .h-step.done b { color: var(--ink-soft); text-decoration: line-through; text-decoration-thickness: 1px; }
+  .h-step.wait > * { opacity: .55; }
   .h-foot { border-top: 1px solid var(--line); padding: 0 22px; display: flex; justify-content: space-between; }
   .h-foot button { border: 0; background: none; padding: 16px 0 6px; color: var(--ink-soft); cursor: pointer; }
   .h-foot button:active { color: var(--accent-ink); }
@@ -698,9 +710,9 @@
   :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .seg button { flex: none; padding: 8px 0 9px; border-radius: 0; color: var(--ink-soft); border-bottom: 1px solid transparent; margin-bottom: -1px; font-size: 15px; }
   :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .seg button.on { background: none; color: var(--ink); border-bottom-color: var(--accent-ink); }
   :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .chips button { border-radius: 4px; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .btn:not(.primary):not(.gm-b) + .btn:not(.primary) { margin-left: 18px; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .btn:not(.primary):not(.gm-b) { border: 0; background: none; padding: 8px 0; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .btn.danger { color: #e5484d; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .btn:not(.primary):not(.gm-b):not(.go) + .btn:not(.primary):not(.go) { margin-left: 18px; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .btn:not(.primary):not(.gm-b):not(.go) { border: 0; background: none; padding: 8px 0; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .btn.danger.danger.danger.danger { color: #e5484d; }
   :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) details.edf { border-top: 1px solid var(--line); }
   :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) details.edf > summary { font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
   :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .pitem > summary .pname { font-size: 15px; }
@@ -1036,6 +1048,15 @@
   .chips button { padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); font-size: 14px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chips button.on { background: var(--accent); border-color: var(--accent-ink); color: var(--on-accent); }
   .chips button.prov-never { text-decoration: line-through; color: var(--ink-soft); opacity: .7; }
+  .sh-form { padding: 0 18px 14px; }
+  .sh-form .chips { margin: 6px 0 20px; }
+  .sh-form .chips button { border-radius: 4px; }
+  .sh-form input[type=text] { width: 100%; padding: 11px 12px; border: 0; border-bottom: 1px solid var(--line); border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); font: inherit; font-size: 16px; outline: none; }
+  .sh-form input[type=text]:focus { border-color: var(--accent-ink); }
+  #chars.picking :is(.all-btn, #charView) { display: none; }
+  details.edf > summary .mp-who { display: inline !important; flex: 1; text-align: right; margin-right: 10px; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
+  .inl { border: 0; padding: 0; background: none; font: inherit; color: var(--accent-ink); cursor: pointer; }
+  .hint.px-what { margin-top: 4px; font-size: 13.5px; line-height: 1.5; }
   .prov .prov-chips { margin-top: 6px; }
   .prov-chips button.two { line-height: 1.2; padding-top: 6px; padding-bottom: 6px; }
   .prov-chips .psub { display: block; font-size: 11px; opacity: .65; margin-top: 1px; }
@@ -1679,6 +1700,7 @@
     <button type="button" id="goAlbums" data-sec="albums">Albums<sup></sup></button>
   </nav>
   <div class="h-recent" id="homeRecent" hidden><span class="cap">Continue chat<button type="button" class="h-pics" id="homePics" role="switch" aria-checked="false" aria-label="Show character pictures"></button></span><div class="h-row" id="homeRow"></div></div>
+  <div class="h-recent h-start" id="homeStart" hidden><span class="cap">Start here</span></div>
   <div class="h-foot"><button type="button" id="goSettings" class="cap">Settings</button></div>
 </section>
 
@@ -1929,9 +1951,9 @@
       <details class="pitem fold" id="memTextFold"><summary><span class="pname" id="memTextSum">Memory text</span></summary>
         <textarea id="memory" placeholder="A summary of what happened so far, or things the character should always remember."></textarea>
       </details>
-      <div class="actions" id="sumActs" style="align-items:center" hidden><button class="btn primary" type="button" id="sumBtn" style="padding:10px 18px">Summarize</button><button class="btn" type="button" id="memUndo" hidden>Undo</button><span class="hint" id="memUndoWhen" style="margin:0;white-space:nowrap"></span></div>
+      <div class="actions" id="sumActs" style="align-items:center"><button class="btn go" type="button" id="sumBtn" style="padding:10px 18px">Summarize</button><button class="btn" type="button" id="memUndo" hidden>Undo</button><span class="hint" id="memUndoWhen" style="margin:0;white-space:nowrap"></span></div>
       <details class="edf" id="sumFold">
-        <summary>Memory prompt</summary>
+        <summary>Memory prompt <span class="mp-who"></span></summary>
         <textarea id="sumPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
         <div class="actions"><button class="btn" type="button" id="sumExample">Use the GreenRoom memory prompt</button></div>
       </details>
@@ -1942,7 +1964,7 @@
       <div class="line" id="csAutoWhenRow"><span>When</span>
         <select id="csAutoWhen" class="pick-sel"><option value="ctx">When the context is almost full</option><option value="n">Every few messages</option></select></div>
       <div class="line" id="csAutoNRow"><span>Every</span><span class="auto-n"><input id="csAutoN" type="number" inputmode="numeric" min="2" step="1"><span>messages</span></span></div>
-      <div class="hint" id="csAutoState" hidden></div>
+      <div class="hint" id="csAutoState"></div>
     </div>
     <div class="card" style="margin-top:8px">
       <div class="line"><span>Use another proxy</span><input type="checkbox" class="tgl" id="csMemProxyOn"></div>
@@ -2313,10 +2335,11 @@ Empty = send everything.</div>
     <div class="card">
       <div class="line" style="margin-top:4px"><span>Update memory by itself in all chats</span><input type="checkbox" class="tgl" data-k="autoMem"></div>
       <div class="hint">When the context is almost full (or every few messages); per chat in Chat settings → Story → Memory.</div>
-      <label class="f" for="gSumPrompt" style="margin-top:12px">Memory prompt</label>
+      <details class="edf" id="gSumFold"><summary>Memory prompt <span class="mp-who"></span></summary>
       <textarea id="gSumPrompt" data-k="summaryPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
       <div class="hint">Used by Summarize in every chat (Chat settings → Story → Memory).</div>
       <div class="actions"><button class="btn" type="button" id="gSumExample">Use the GreenRoom memory prompt</button></div>
+      </details>
     </div>
     <div class="card" style="margin-top:8px">
       <div class="line"><span>Vector storage on for all chats</span><input type="checkbox" class="tgl" data-k="vecOn"></div>
@@ -3034,7 +3057,7 @@ const BUILTIN_PROMPTS = [
     ["Story cover", "The cover of a story", [["pictures.story-cover.1", "`The cover image for the novel"], ["pictures.story-cover.2", "'\\nFormat: a portrait-orientation book cover"]]],
   ]],
   ["Memory", "Summarize / Update memory (by tap or by itself) in Chat settings → Story → Memory", [
-    ["Summary prompt (example)", "Put in by Use the example; yours is used when you have one", [["memory.summary-prompt-example", "\"You keep {{char}}'s long-term memory"]]],
+    ["Summary prompt (example)", "Used until you write your own memory prompt", [["memory.summary-prompt-example", "\"You keep {{char}}'s long-term memory"]]],
     ["First summary", "With an empty memory", [["memory.first-summary", "`The chat so far:\\n\\n${transcriptOf"]]],
     ["Update", "With a memory already there", [["memory.update", "`Current memory:\\n\\n${prev}"]]],
   ]],
@@ -4803,9 +4826,21 @@ $('scroller').addEventListener('scroll', () => {
 }, { passive: true });
 const follow = () => { if (following) scrollDown(); };
 // Error notes go away once you try again or pick another proxy
+// Your message is last and nothing is being written: say so, with a button that gets the reply.
+// Not under an error (that has its own Retry), and not in a group where you pick who writes.
+const dropNoReply = () => $('log').querySelector('.noreply')?.remove();
+function noReplyNote() {
+  dropNoReply();
+  const m = history.at(-1), i = history.length - 1;
+  if (busy || !cur || m?.role !== 'user' || m.narr || cur.chat.group?.order === 'manual' || $('log').querySelector('.msg.err')) return;
+  const n = addBubble('err', 'No reply to this yet.'), b = document.createElement('button'); n.classList.add('noreply');
+  b.type = 'button'; b.className = 'btn retry'; b.textContent = 'Get a reply'; b.onclick = () => resendFrom(i, m.content);
+  n.append(b);
+}
 const clearErrs = () => { for (const n of $('log').querySelectorAll('.msg.err')) n.remove(); };
 // An error note with a Retry button (retry: what asks for the reply again)
 function errNote(text, retry) {
+  dropNoReply();
   const n = addBubble('err', text);
   if (retry) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'btn retry'; b.textContent = 'Retry';
@@ -5086,7 +5121,7 @@ function showEarlier(to) {
   if (to === undefined) sc.scrollTop = top + (sc.scrollHeight - oldH);
 }
 function renderLog() {
-  const notes = [...$('log').querySelectorAll('.msg.err')].filter(e => e.dataset.chat === (cur?.chat.id || ''));
+  const notes = [...$('log').querySelectorAll('.msg.err:not(.noreply)')].filter(e => e.dataset.chat === (cur?.chat.id || ''));
   $('log').innerHTML = '';
   const t0 = performance.now();
   if (shownFrom > history.length) shownFrom = Math.max(0, history.length - SHOW_MAX);
@@ -5121,6 +5156,7 @@ function renderLog() {
   }
   if (ml && ml.to === history.length && history.length) addMemLine(ml);
   for (const n of notes) $('log').append(n);
+  noReplyNote();
   const ms = Math.round(performance.now() - t0);
   if (ms > 400) dbg('slow', `Drawing ${history.length - shownFrom} messages took ${ms} ms`);
 }
@@ -5397,6 +5433,7 @@ const isAbort = e => e?.name === 'AbortError';
 // live: the character is writing (their picture pulses); writing help, summaries and the like don't pulse it
 function setBusy(on, live = false) {
   busy = on; $('chatAv').classList.toggle('live', on && live);
+  if (on) dropNoReply();
   abortCtl = on ? new AbortController() : null;
   if (on && live) trkCtl?.abort(); // a new reply: a tracker update still running is dropped (the next one catches up)
   $('send').classList.toggle('stop', on); $('send').disabled = false;
@@ -6398,7 +6435,7 @@ function closeView(id, sure = false) {
   matchNative();
   if (!document.querySelector('.view.open')) { renderHome(); setTimeout(() => { if (!document.querySelector('.view.open')) foldSettings(); }, 340); } // (once the screen has slid away)
   if (id === 'chats') { $('chatSearch').value = ''; expanded.clear(); afterSlide('chats', renderChats); } // leaving: everything folds again
-  if (id === 'chars') { openCharRow = null; gridOpen.clear(); afterSlide('chars', () => renderList('char')); }
+  if (id === 'chars') { gridOpen.clear(); afterSlide('chars', () => { picking = false; syncPicking(); }); }
   if (id === 'personas') { gridOpen.clear(); afterSlide('personas', () => renderList('persona')); }
   if (id === 'chat') { leaveChat(true); setAttached(null); setDoc(null); clearHelper(); hideSendMenu(); hidePlus(); $('anPanel').hidden = true; $('nvPanel').hidden = true; $('chat').classList.remove('nv-open'); setNarr(false);
     afterSlide('chat', () => { $('chat').classList.remove('has-bg', 'black-bg'); if (!cur) applyLook(); }); }
@@ -6441,6 +6478,11 @@ function showSheet(title, opts, bottom = false, lock = false) {
     b.style.fontSize = '';
     for (let fs = parseFloat(getComputedStyle(b).fontSize); b.scrollWidth > b.clientWidth && fs > 11.5; ) b.style.fontSize = (fs -= .5) + 'px';
   }
+}
+// A few fields in a bottom sheet: fill(box) puts them in
+function formSheet(title, fill) {
+  showSheet(title, [], true);
+  const box = document.createElement('div'); box.className = 'sh-form'; fill(box); $('sheetOpts').append(box);
 }
 // where the last tap or long press was: the menu grows out of that spot (centered when there was none)
 let menuTap = null;
@@ -6547,11 +6589,21 @@ function pickChar(title, then, descs) {
   if (!chars.length) return toast('Make a character first');
   showSheet(title, [...chars].sort((a, b) => a.name.localeCompare(b.name)).map(c => ({ label: c.name, av: c, ...(descs ? { desc: htmlToText(c.description || '').trim() } : {}), onClick: () => then(c) })));
 }
+// Start new chat: the Characters screen as a grid of pictures, to pick from; your own view of it stays as it was
+let picking = false;
+function pickForChat() {
+  if (!chars.length) return newCharSheet('Make a character first');
+  picking = true; syncPicking(); openView('chars');
+}
+function syncPicking() {
+  $('chars').classList.toggle('picking', picking); $('chars').querySelector('.ed-title').textContent = picking ? 'Who with?' : 'Characters';
+  renderList('char');
+}
 // Chats screen +: start a chat, or import one (SillyTavern .jsonl, Green Room text export, or JSON)
 let importTo = null;
 $('chatAdd').onclick = () => showSheet('Chats', [
   // pick the character on the Characters screen (picture and description), then Start new chat there
-  { label: 'Start new chat', onClick: () => { const v = store.get('view', {}); v.char = 'grid'; store.set('view', v); syncViewBtn('char'); renderList('char'); openView('chars'); } }, // always as a grid of pictures
+  { label: 'Start new chat', onClick: pickForChat },
   { label: 'New group chat', onClick: openGroupNew },
   { label: 'Import chat', onClick: () => pickChar('Import a chat with…', c => pickPersona(c, pid => { importTo = { c, pid }; $('chatFile').click(); })) },
   { label: 'New folder', onClick: () => newFolder('chat') },
@@ -7184,7 +7236,7 @@ const charQuery = () => ($('charSearch')?.value || '').trim().toLowerCase();
 const GRID_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
 const LIST_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg>';
 const COMPACT_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3.5" width="4" height="4" rx="1"/><rect x="3" y="10" width="4" height="4" rx="1"/><rect x="3" y="16.5" width="4" height="4" rx="1"/><path d="M10.5 5.5h10M10.5 12h10M10.5 18.5h10"/></svg>';
-const viewOf = k => store.get('view', {})[k] || 'list';
+const viewOf = k => k === 'char' && picking ? 'grid' : store.get('view', {})[k] || 'list';
 const isGrid = k => viewOf(k) === 'grid';
 const isCompact = k => viewOf(k) === 'compact';
 // Characters and Personas cycle list → compact → grid; Chats list ↔ compact; Albums list ↔ grid
@@ -7197,7 +7249,7 @@ for (const [k, id] of [['char', 'charView'], ['persona', 'personaView'], ['album
   syncViewBtn(k);
 }
 // All: every character or persona in one grid, folders left out
-const showAll = kind => !!store.get('all.' + kind, false);
+const showAll = kind => kind === 'char' && picking ? false : !!store.get('all.' + kind, false);
 for (const [k, id] of [['char', 'charAll'], ['persona', 'personaAll']]) $(id).onclick = () => { store.set('all.' + k, !showAll(k)); renderList(k); };
 function renderList(kind) {
   const all = showAll(kind); $(kind === 'char' ? 'charAll' : 'personaAll').setAttribute('aria-pressed', all);
@@ -7209,7 +7261,7 @@ function renderList(kind) {
   openSwipe = null;
   if (!items.length && !fs.length) {
     const e = document.createElement('div'); e.className = 'list-empty';
-    e.textContent = q ? `No ${kind === 'char' ? 'characters' : 'personas'} match your search.` : kind === 'char' ? 'No characters yet.' : 'No personas yet.';
+    e.textContent = q ? `No ${kind === 'char' ? 'characters' : 'personas'} match your search.` : kind === 'char' ? 'No characters yet. Tap + to import or make one.' : 'No personas yet. Tap + to make one: it\'s who you are in the story.';
     list.appendChild(e);
   }
   for (const f of fs) {
@@ -7241,8 +7293,7 @@ function renderList(kind) {
   bar.querySelector('span').textContent = `${sel.ids.size} selected`;
 }
 
-const gridOpen = new Set(); // grid tiles showing their whole description
-let openCharRow = null; // the character whose Profile / Chat buttons are unfolded
+const gridOpen = new Set(); // persona tiles showing their whole description
 function row(kind, it) {
   const w = document.createElement('div'); w.className = 'swipe';
   const acts = document.createElement('div'); acts.className = 'swipe-acts';
@@ -7262,31 +7313,16 @@ function row(kind, it) {
   const grid = isGrid(kind) || showAll(kind);
   if (grid) {
     if (gridOpen.has(it.id)) b.classList.add('expanded');
-    b.addEventListener('pointerdown', e => { b._onText = !!e.target.closest('.info'); });
+    if (kind !== 'char') b.addEventListener('pointerdown', e => { b._onText = !!e.target.closest('.info'); });
   }
   gestures(w, b, () => {
     if (sel.kind) return toggleSel(kind, it.id);
-    // grid: the text unfolds the whole description, the picture opens the profile (or the persona)
-    if (grid && b._onText) { gridOpen.has(it.id) ? gridOpen.delete(it.id) : gridOpen.add(it.id); b.classList.toggle('expanded', gridOpen.has(it.id)); const gc = w.querySelector('.grid-chat'); if (gc) gc.hidden = !gridOpen.has(it.id); return; }
-    if (kind !== 'char') return openEditor('persona', it.id);
-    if (grid) return openProfile(it.id);
-    openCharRow = openCharRow === it.id ? null : it.id; renderList('char');
+    if (kind === 'char') return picking ? pickPersona(it) : openProfile(it.id); // the same everywhere: list, compact and grid
+    // personas in the grid: the text unfolds the whole description, the picture opens the persona
+    if (grid && b._onText) { gridOpen.has(it.id) ? gridOpen.delete(it.id) : gridOpen.add(it.id); b.classList.toggle('expanded', gridOpen.has(it.id)); return; }
+    openEditor('persona', it.id);
   }, () => startSelect(kind, it.id), grid ? 0 : SW);
-  if (grid && kind === 'char' && !sel.kind) {
-    // grid: a Chat button under a character whose description is unfolded
-    const go = document.createElement('button'); go.type = 'button'; go.className = 'grid-chat'; go.textContent = 'Chat'; go.hidden = !gridOpen.has(it.id);
-    go.onclick = () => pickPersona(it);
-    w.append(go);
-  }
-  if (kind !== 'char' || grid || openCharRow !== it.id || sel.kind) return w;
-  // unfolded: one card, the options attached underneath (like a character on the Chats screen)
-  const box = document.createElement('div'); box.className = 'group open cgroup'; box.append(w);
-  const sub = document.createElement('div'); sub.className = 'sublist';
-  const lr = document.createElement('div'); lr.className = 'linkrow';
-  const pf = document.createElement('button'); pf.type = 'button'; pf.className = 'link'; pf.textContent = 'Profile ›'; pf.onclick = () => openProfile(it.id);
-  const ch = document.createElement('button'); ch.type = 'button'; ch.className = 'link'; ch.textContent = '+ Start new chat'; ch.onclick = () => pickPersona(it);
-  lr.append(pf, ch); sub.append(lr); box.append(sub);
-  return box;
+  return w;
 }
 
 function closeSwipe() {
@@ -7867,12 +7903,21 @@ function openGenerated() {
   fillGenerated(r.c, r.img);
   toast(`Here is ${r.c.name || 'your character'}. Change anything you like, then Save.`);
 }
-$('charAdd').onclick = () => showSheet('New character', [
+const newCharSheet = (title = 'New character', bottom = title !== 'New character') => showSheet(title, [
   ...(genReady ? [{ label: `Open ${genReady.c.name || 'the generated character'}`, onClick: openGenerated }] : []),
-  { label: 'Create new character', onClick: () => openEditor('char') },
-  { label: 'Generate', onClick: openGenerator },
-  { label: 'New folder', onClick: () => newFolder('char') },
-]);
+  { label: 'Write one yourself', onClick: () => openEditor('char') },
+  { label: 'Let the AI write one', onClick: openGenerator },
+  { label: 'Import a card', onClick: () => setTimeout(importCardSheet, 50) },
+  ...(bottom ? [] : [{ label: 'New folder', onClick: () => newFolder('char') }]),
+], bottom);
+$('charAdd').onclick = () => newCharSheet();
+// Import a card: the empty editor opens and is filled in
+function importCardSheet() {
+  showSheet('Import a card', [
+    { label: 'Character card (file)', onClick: () => { openEditor('char'); $('edCardFile').click(); } },
+    { label: 'From a link', onClick: () => { openEditor('char'); importLinkPrompt(); } },
+  ], true);
+}
 // The character template: field headings plus [instructions]; the generator fills it in
 const GEN_TEMPLATE = "Public description:\n\n[3-4 paragraph hook covering: core premise, physical presence, backstory catalyst, current state]\n\n**Personality field:**\n\n>Basic Information\n\nFirst name: \n\nLast name: \n\nAliases: \n\nSpecies: \n\nSex/Gender: \n\nSexuality: \n\nAge: \n\n[Nationality: - only if relevant, delete if not]\n\n[Ethnicity: - only if relevant, delete if not]\n\nOccupation: \n\n[Wealth: - only if relevant, delete if not]\n\n>Physical Description\n\nAppearance: \n\nHair: \n\nEyes: \n\nFacial Features: \n\n[Hands: - only if relevant, delete if not]\n\n[Feet: - only if relevant , delete if not]\n\n[Chest: - only if relevant , delete if not]\n\n[Penis Descriptors: - only if relevant]\n\n[Testicle Descriptors: - only if relevant]\n\n[Anus Descriptors: - only if relevant]\n\n>Speech Patterns\n\nVoice: \n\n[Accent: - only if relevant, delete if not]\n\n- [bullet point speech pattern 1]\n- [bullet point speech pattern 2]\n- [etc]\n\n>Outfits\n\n[Category 1]: \n\n[Category 2]: \n\n>Background & Reputation\n\n- [bullet point backstory element 1]\n- [bullet point backstory element 2]\n- [etc - focus on how past shapes current behavior]\n\n>Personality & Behavior\n\n- [bullet point personality trait 1 with behavioral examples]\n- [bullet point personality trait 2 with behavioral examples]\n- [etc - concrete actions, not abstract descriptions]\n\n>Wants, Fears & Flaws\n\n- Wants: [what they're after, short and long term]\n- Fears: [what they avoid, and how it shows]\n- Flaws: [what they get wrong, with an example]\n\n>Interests\n\n- [bullet point interest 1 - why they do it, what it means]\n- [bullet point interest 2]\n- [etc]\n\n>Kinks\n\n[If applicable - delete entirely if not relevant]\n\n>Sexual Behavior\n\n- [bullet point sexual behavior 1]\n- [bullet point sexual behavior 2]\n- [etc - psychological approach to intimacy, what it means to them]\n\n**Scenario field:**\n\n[setting, location details, current situation setup]\n\n**First message field:**\n\n[Opening scene - start mid-action or mid-tension, establish atmosphere through concrete details, end with hook that demands response; about 150-300 words, the length replies should be]\n\n**Example dialogue field:**\n\n{{user}}: \"[question/statement]\"\n\n{{char}}: \"[response that demonstrates speech pattern and personality]\"\n\n{{user}}: \"[question/statement]\"\n\n{{char}}: \"[response]\"\n\n[etc - 3-5 exchanges demonstrating voice, humor, deflection patterns, core beliefs]";
 const genTemplate = () => (cfg.genTemplate ?? BPS('characters.character-template-default', GEN_TEMPLATE)).trim() || BPS('characters.character-template-default', GEN_TEMPLATE);
@@ -9351,6 +9396,7 @@ function albumOptions(a) {
 
 // ---------- Chat settings: memory + this chat's own style ----------
 function openChatSettings() {
+  dropEmptyProxies();
   $('memory').value = cur.chat.memory || ''; syncMemSum();
   $('sumPrompt').value = cfg.summaryPrompt || '';
   if (cfg.summaryPrompt?.trim()) $('sumFold').open = false;
@@ -9516,8 +9562,13 @@ for (const d of document.querySelectorAll('#chatset .gsec')) {
 for (const d of document.querySelectorAll('#chatset details[data-g], #chatset details[data-f]')) d.addEventListener('toggle', () => { if (d.open) autosizeAll?.(d); });
 
 // ---------- Proxy lists: tap one to make it active; + New adds one ----------
+const OPENROUTER_URL = 'https://openrouter.ai/api/v1';
+// Drafts nobody filled in don't stay behind in the list
+function dropEmptyProxies() {
+  for (const kind of ['chat', 'img']) { const l = proxyList(kind); for (let i = l.length; i--;) if (l[i].fresh && !(l[i].key || '').trim() && !(l[i].model || '').trim()) l.splice(i, 1); }
+}
 const PROXY_HINT = {
-  chat: 'OpenAI-compatible. <code>/chat/completions</code> is appended automatically.',
+  chat: 'The address your service gives you, usually ending in <code>/v1</code>. The rest (<code>/chat/completions</code>) is added by itself.',
   img: 'A chat-style image model, like OpenRouter with an image model (URL ending in <code>/v1</code>). <code>/images/generations</code> isn\'t supported: it can\'t take reference images.',
 };
 // ---------- Move: long press a row → Move; a ≡ handle shows left of every row, drag it up or down; Done ends it ----------
@@ -9854,7 +9905,7 @@ function renderProxyBox(box, kind, scope) {
   const selId = chat ? (list.some(x => x.id === chat[k]) ? chat[k] : '') : lib ? (list.some(x => x.id === cfg.libProxyId) ? cfg.libProxyId : cfg[k]) : cfg[k];
   const save = () => { saveCfg(); if (chat) store.set('chats', chats); };
   const okey = id => scope + kind + id;
-  const select = id => { if (chat) chat[k] = id; else if (lib) cfg.libProxyId = id; else cfg[k] = id; for (const x of list) openProx.delete(okey(x.id)); openProx.add(okey(id)); save(); clearErrs(); renderProxyBoxes(); };
+  const select = id => { const f = list.find(x => x.id === id); if (f) delete f.fresh; if (chat) chat[k] = id; else if (lib) cfg.libProxyId = id; else cfg[k] = id; for (const x of list) openProx.delete(okey(x.id)); openProx.add(okey(id)); save(); clearErrs(); renderProxyBoxes(); };
   const mkey = 'proxy-' + kind, moving = moveMode.has(mkey);
   const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...JSON.parse(JSON.stringify(src)), id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); select(pr.id); toast('Duplicated'); } }, // a full copy: its provider choices are its own
     { label: 'Move', onClick: () => { moveMode.add(mkey); renderProxyBoxes(); } }]);
@@ -9866,22 +9917,27 @@ function renderProxyBox(box, kind, scope) {
     if (moving) sm.append(moveGrip(d, box, 'details.pitem', ids => { reorderBy(list, ids); saveCfg(); }));
     const dot = document.createElement('span'); dot.className = 'pdot' + (pr.id === selId ? ' on' : '');
     const nm = document.createElement('span'); nm.className = 'pname';
-    nm.textContent = (pr.name || 'Unnamed') + (pr.id === selId ? ' · in use' : '') + (chat && pr.id === cfg[k] ? ' · default' : '');
+    nm.textContent = (pr.name || (pr.fresh ? 'New proxy' : 'Unnamed')) + (pr.id === selId ? ' · in use' : pr.fresh ? ' · not in use yet' : '') + (chat && pr.id === cfg[k] ? ' · default' : '');
     sm.append(dot, nm);
     sm.addEventListener('click', e => e.preventDefault()); // opening is handled below
     pressable(sm, () => {
       if (moving) return;
-      if (pr.id !== selId) return select(pr.id);
+      if (pr.id !== selId && !pr.fresh) return select(pr.id);
       openProx.has(okey(pr.id)) ? openProx.delete(okey(pr.id)) : openProx.add(okey(pr.id)); renderProxyBoxes();
     }, () => { if (moving) return; navigator.vibrate?.(12); dup(pr); });
     const body = document.createElement('div'); body.className = 'pbody';
-    if (d.open) proxyBody(body, pr);
+    if (d.open) pr.fresh && pr.id !== selId ? freshBody(body, pr) : proxyBody(body, pr);
     d.append(sm, body); box.append(d);
   }
   if (moving) return moveDone(box, mkey, renderProxyBoxes);
   if (chat && !selId && list.length) { const h = document.createElement('div'); h.className = 'hint'; h.textContent = 'Pick one for this chat.'; box.append(h); }
   const add = document.createElement('button'); add.type = 'button'; add.className = 'btn'; add.textContent = kind === 'img' ? '+ New image proxy' : '+ New proxy';
-  add.onclick = () => { const pr = { id: uid(), name: `${kind === 'img' ? 'Image proxy' : 'Proxy'} ${list.length + 1}`, url: '', key: '', model: '' }; list.push(pr); select(pr.id); };
+  // a new proxy starts as a draft (fresh): the one in use stays in use until the new one is ready
+  add.onclick = () => {
+    let pr = list.find(x => x.fresh && !x.key && !x.model);
+    if (!pr) list.push(pr = { id: uid(), name: '', url: OPENROUTER_URL, key: '', model: '', fresh: true });
+    openProx.clear(); openProx.add(okey(pr.id)); saveCfg(); renderProxyBoxes();
+  };
   const a = document.createElement('div'); a.className = 'actions'; a.append(add);
   if (!chat && !lib && kind === 'chat') {
     const imp = document.createElement('button'); imp.type = 'button'; imp.className = 'btn'; imp.textContent = 'Import';
@@ -9892,8 +9948,54 @@ function renderProxyBox(box, kind, scope) {
     a.append(imp);
   }
   const hint = document.createElement('div'); hint.className = 'hint';
-  hint.textContent = (list.length ? 'Tap a proxy to use it and see its settings. Long press to duplicate or move it.' : 'No proxy yet. Tap + New.') + (chat ? ' Saved proxies are shared with Settings and other chats.' : lib ? ' Saved proxies are shared with Settings and chats.' : '');
+  hint.textContent = (list.length ? 'Tap a proxy to use it and see its settings. Long press to duplicate or move it.' : `No proxy yet. Tap ${add.textContent}.`) + (chat ? ' Saved proxies are shared with Settings and other chats.' : lib ? ' Saved proxies are shared with Settings and chats.' : '');
   box.append(a, hint);
+
+  // A new proxy: what it is, the fields it needs, and one button that starts using it
+  function freshBody(body, pr) {
+    const el = (tag, cls, text) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; };
+    const img = kind === 'img', other = pr.url !== OPENROUTER_URL;
+    body.append(el('div', 'hint px-what', img ? 'An image proxy is the service that makes the pictures. You make an account there, and it charges you for what you use.'
+      : 'Green Room has no AI of its own. A proxy is the service that writes the replies. You make an account there, and it charges you for what you use.'));
+    const field = (label, f, type, ph, note) => {
+      const l = el('label', 'f', label), i = document.createElement('input'); i.type = type; i.value = pr[f] || ''; i.placeholder = ph; i.id = l.htmlFor = 'px-' + scope + '-' + f + '-' + pr.id;
+      i.autocomplete = 'off'; i.setAttribute('autocapitalize', 'off'); i.setAttribute('autocorrect', 'off');
+      i.oninput = () => { pr[f] = i.value; saveCfg(); delete testNotes[pr.id]; anyway.hidden = true; sync(); };
+      body.append(l, i); if (note) body.append(el('div', 'hint', note)); return i;
+    };
+    body.append(el('label', 'f', 'Service'));
+    const seg = el('div', 'chips');
+    for (const [t, on, set] of [['OpenRouter', !other, () => { pr.url = OPENROUTER_URL; }], ['Another one', other, () => { pr.url = ''; }]]) {
+      const b = el('button', on ? 'on' : '', t); b.type = 'button'; b.onclick = () => { if (on) return; set(); saveCfg(); delete testNotes[pr.id]; renderProxyBoxes(); }; seg.append(b);
+    }
+    body.append(seg);
+    if (other) {
+      field('Name', 'name', 'text', 'e.g. My service');
+      field('Address', 'url', 'url', 'https://…/v1', img ? 'The service\'s page says it. It has to be a chat-style address (usually ending in /v1), not /images/generations.' : 'The service\'s page calls it API URL or base URL. It usually ends in /v1.');
+    }
+    field('API key', 'key', 'password', 'sk-or-…', (other ? 'Your password for the service.' : 'Your password for the service. Make one on openrouter.ai, then paste it here.') + ' It stays on this phone.');
+    field('Model', 'model', 'text', img ? 'google/gemini-2.5-flash-image' : 'anthropic/claude-sonnet-4.5', (img ? 'Which AI draws.' : 'Which AI writes.') + ' Copy its name from the service\'s model list.');
+    const use = () => { if (!pr.name.trim()) pr.name = other ? (pr.url.match(/^https?:\/\/([^/]+)/)?.[1] || (img ? 'Image proxy' : 'Proxy')) : list.some(x => x.name === 'OpenRouter') ? pr.model.split('/').pop() : 'OpenRouter'; select(pr.id); toast(`${pr.name} is in use`); };
+    const go = el('button', 'btn go wide', img ? 'Use this image proxy' : 'Test and use'); go.type = 'button'; go.style.marginTop = '20px';
+    const st = el('div', 'hint'); st.id = 'ptest-' + pr.id; st.style.textAlign = 'center';
+    // some services answer the chat but not a test: the test never has the last word
+    const anyway = el('button', 'btn', 'Use it anyway'); anyway.type = 'button'; anyway.hidden = true;
+    const missing = () => [!pr.url?.trim() && 'an address', !other && !pr.key?.trim() && 'a key', !pr.model?.trim() && 'a model'].filter(Boolean);
+    const sync = () => { const m = missing(); go.disabled = !!m.length; st.textContent = m.length ? `Fill in ${m.join(' and ').replace(/ and (?=.* and )/, ', ')} first.` : testNotes[pr.id] || ''; };
+    go.onclick = async () => {
+      if (img) return use();
+      go.disabled = true;
+      const ok = await runProxyTest(pr);
+      if (!list.includes(pr) || !pr.fresh) return;
+      go.disabled = false; if (ok) return use(); anyway.hidden = false;
+    };
+    anyway.onclick = use;
+    const a = el('div', 'actions'); a.style.justifyContent = 'center'; a.append(anyway);
+    body.append(go, st, a);
+    const acts = el('div', 'actions'), del = el('button', 'btn danger', 'Delete this proxy'); del.type = 'button';
+    del.onclick = () => { if ((pr.key || pr.model) && !confirm(`Delete "${pr.name || 'New proxy'}"?`)) return; list.splice(list.indexOf(pr), 1); saveCfg(); renderProxyBoxes(); };
+    acts.append(del); body.append(acts); sync();
+  }
 
   function proxyBody(body, pr) {
   // In a chat the default can be used but not changed (that's done in Settings)
@@ -9965,7 +10067,7 @@ async function runProxyTest(pr, img = false) {
   try {
     const r = await pfetch(a, endpoint(a.url), { method: 'POST', headers: authHeaders(a.key), body: JSON.stringify({ model: a.model, messages: [{ role: 'user', content }], stream: false, ...(routeBody(a) ? { provider: routeBody(a) } : {}) }) });
     if (!r.ok) return show((img ? 'Can\'t see images: ' : 'Doesn\'t work: ') + (await httpError(r)).message.slice(0, 220));
-    if (!img) return show('Works.');
+    if (!img) { show('Works.'); return true; }
     const j = await r.json().catch(() => ({})), m = j.choices?.[0]?.message?.content;
     const said = (Array.isArray(m) ? m.map(x => x.text || '').join('') : String(m || '')).trim();
     show(/red/i.test(said) ? 'Sees images.' : `Answers, but didn't see the image${said ? ` (it said: "${said.slice(0, 60)}")` : ''}. It probably can't see images.`);
@@ -10113,13 +10215,16 @@ function syncSummary() {
   const b = document.createElement('span');
   if (ctx) { b.textContent = `context size ${ctx.toLocaleString()}`; if (tok > ctx * 0.6) b.className = 'warn'; }
   bar.append(a, b);
-  $('sumActs').hidden = !cfg.summaryPrompt?.trim();
+  for (const x of document.querySelectorAll('.mp-who')) x.textContent = memPromptOwn() ? 'your own' : 'GreenRoom\'s own';
   $('sumBtn').disabled = busy || !rest.length;
   if (!busy) $('sumBtn').textContent = (cur.chat.memory || '').trim() ? 'Update memory' : 'Summarize';
   syncAutoMem();
 }
 $('sumPrompt').addEventListener('input', () => { cfg.summaryPrompt = $('sumPrompt').value; saveCfg(); syncSummary(); });
 const MEMORY_PROMPT = "You keep {{char}}'s long-term memory of this roleplay with {{user}}. You get the current memory and the newest part of the chat. Return the complete updated memory.\n\nRules:\n- Keep the headings below. Update facts that changed, add what is new, and remove what is no longer true or no longer matters. Never drop something that still matters just to save space.\n- Facts, not prose: short bullet points, third person. Present tense for how things are now, past tense for events.\n- Be specific: names, places, objects, dates, amounts, promises, plans, nicknames, running jokes, and words that were said and still matter.\n- Leave out small talk, blow-by-blow scene detail and anything that will never matter again.\n- Keep the whole memory under about 1,200 words. When it grows, compress older events into fewer lines instead of cutting important ones.\n\n## Right now\nWhere they are, the date and time, what is happening, what was about to happen.\n\n## {{char}} and {{user}}\nTheir relationship as it is now, how it changed, promises and plans, nicknames and inside jokes.\n\n## People\nOne line each: name: who they are, how they relate to {{char}} and {{user}}, where things stand.\n\n## Places and things\nOne line each: places that matter, important objects, gifts, money.\n\n## Story so far\nThe key events in order, one line each; the older, the shorter.\n\n## Recent events\nThe last few scenes in a little more detail (3 to 6 lines). Replace this part completely each time.\n\nOutput only the memory, nothing else.";
+// yours when you wrote one, otherwise GreenRoom's own
+const memPrompt = () => cfg.summaryPrompt?.trim() || BPS('memory.summary-prompt-example', MEMORY_PROMPT);
+const memPromptOwn = () => !!cfg.summaryPrompt?.trim() && cfg.summaryPrompt.trim() !== BPS('memory.summary-prompt-example', MEMORY_PROMPT).trim();
 $('sumExample').onclick = () => {
   if ($('sumPrompt').value.trim() && !confirm('Replace your summary prompt with the example?')) return;
   $('sumPrompt').value = BPS('memory.summary-prompt-example', MEMORY_PROMPT);
@@ -10141,7 +10246,7 @@ async function runSummary(s, auto = false) {
   if (auto && cur === s) { live = addMemLine(null); if (nearBottom()) scrollDown(); }
   try {
     for (let k = 0; k < parts.length; k++) {
-      const out = await streamChat([{ role: 'system', content: fill(cfg.summaryPrompt, s.c, s.p) }, { role: 'user', content: askFor(prev, parts[k]) }],
+      const out = await streamChat([{ role: 'system', content: fill(memPrompt(), s.c, s.p) }, { role: 'user', content: askFor(prev, parts[k]) }],
         r => { if (cur === s) $('sumBtn').textContent = `${verb}…${of(k)} · ${r.length.toLocaleString()} characters`; }, { free: true, whole: true, chat: s.chat, proxy: memProxy(s.chat), signal: abortCtl?.signal, kind: 'Memory' });
       if (abortCtl?.signal.aborted) throw new DOMException('Stopped', 'AbortError'); // Stop: no half-written memory (parts already done stay)
       if (!out.trim()) throw new Error('the reply was empty');
@@ -10487,12 +10592,23 @@ $('csTrkN').oninput = () => { if (!cur) return; const v = parseInt($('csTrkN').v
 $('csTrkN').onchange = () => { if (!cur) return; const v = parseInt($('csTrkN').value, 10); if (v) { cur.chat.trkDepth = Math.min(30, Math.max(2, v)); store.set('chats', chats); } $('csTrkN').value = trkDepth(cur.chat); };
 $('csTrkAdd').onclick = () => {
   if (!cur) return; const ch = cur.chat;
-  const name = prompt('Field name (e.g. Hunger, Money, Injuries)')?.trim(); if (!name) return;
-  const F = ch.trkFields = trkFields(ch);
-  if (F.some(f => f.name.toLowerCase() === name.toLowerCase())) return toast('There is a field with that name already');
-  const hint = prompt('What should it keep track of? (optional)', '')?.trim() || '';
-  const per = confirm('One entry for each person? (OK = per person, Cancel = one for the scene)');
-  F.push({ name, hint, per, on: true, own: true }); store.set('chats', chats); syncTrkPage();
+  let per = true;
+  formSheet('New field', box => {
+    const lab = (t, n) => { const l = document.createElement('label'); l.className = 'f'; l.textContent = t; if (n) l.htmlFor = n.id; box.append(l); if (n) box.append(n); };
+    const inp = (id, ph) => { const i = document.createElement('input'); i.type = 'text'; i.id = id; i.placeholder = ph; return i; };
+    const nm = inp('trkFName', 'e.g. Injuries'), hint = inp('trkFHint', 'e.g. bruises, cuts, what still hurts');
+    lab('Name', nm); lab('What should it keep track of? (optional)', hint); lab('Write it down');
+    const seg = document.createElement('div'); seg.className = 'chips'; box.append(seg);
+    const bs = [['For each person', true], ['Once for the scene', false]].map(([t, v]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { per = v; bs.forEach(x => x.classList.toggle('on', x === b)); }; seg.append(b); return b; });
+    bs[0].classList.add('on');
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'btn go wide'; go.textContent = 'Add field'; go.disabled = true; box.append(go);
+    nm.oninput = () => { go.disabled = !nm.value.trim(); };
+    go.onclick = () => {
+      const name = nm.value.trim(), F = ch.trkFields = trkFields(ch);
+      if (F.some(f => f.name.toLowerCase() === name.toLowerCase())) return toast('There is a field with that name already');
+      F.push({ name, hint: hint.value.trim(), per, on: true, own: true }); store.set('chats', chats); hideSheet(); if (cur?.chat === ch) syncTrkPage();
+    };
+  });
 };
 $('csTrkProxyOn').onchange = () => { if (!cur) return; const ch = cur.chat; ch.trkProxyOn = $('csTrkProxyOn').checked; if (ch.trkProxyOn && !ch.trkProxyId) ch.trkProxyId = trkProxy({ trkProxyOn: true })?.id || ''; store.set('chats', chats); syncTrkPage(); };
 $('csTrkProxy').onchange = () => { if (!cur) return; cur.chat.trkProxyId = $('csTrkProxy').value; cur.chat.trkProxyOn = true; store.set('chats', chats); };
@@ -10526,7 +10642,7 @@ function autoMemNeeded(chat, hist) {
   return rest >= autoMemN(chat);
 }
 function maybeAutoMem(chat) {
-  if (busy || !cur || cur.chat !== chat || !autoMemOn(chat) || !cfg.summaryPrompt?.trim()) return;
+  if (busy || !cur || cur.chat !== chat || !autoMemOn(chat)) return;
   if (autoMemNeeded(chat, history)) runSummary(cur, true);
 }
 // The line in the chat where the memory was last updated (null: while it's being written)
@@ -10606,15 +10722,18 @@ function syncAutoMem() {
   const ch = cur?.chat; if (!ch) return;
   syncMemProxy();
   const on = autoMemOn(ch), limit = gen(ch).contextSize, ctxMode = autoMemWhen(ch) === 'ctx', N = autoMemN(ch);
-  $('csAutoMem').checked = on; $('csAutoWhen').value = autoMemWhen(ch);
+  $('csAutoMem').checked = on; $('csAutoWhen').querySelector('[value=ctx]').disabled = !limit; $('csAutoWhen').value = limit ? autoMemWhen(ch) : 'n';
   if (document.activeElement !== $('csAutoN')) $('csAutoN').value = N;
   $('csAutoWhenRow').hidden = !on; $('csAutoNRow').hidden = !on || (ctxMode && !!limit);
   const rest = unsummarized().length, ci = ctxSeen.get(ch.id);
+  const left = Math.max(1, N - rest), next = `Next update in ${left} message${left === 1 ? '' : 's'}.`;
   $('csAutoState').textContent = !on ? 'Off: the memory only changes when you tap Summarize or Update memory.'
-    : !cfg.summaryPrompt?.trim() ? 'Needs a memory prompt first (Memory prompt, above).'
-    : ctxMode && !limit ? `This chat has no context size, so it updates every ${N} messages instead.`
-    : ctxMode ? `Updates when the context is almost full${ci?.budget ? ` (now about ${Math.min(100, Math.round(ci.tokens / ci.budget * 100))}% full)` : ''}.`
-    : `Next update in ${Math.max(1, N - rest)} message${Math.max(1, N - rest) === 1 ? '' : 's'}.`;
+    : ctxMode && limit ? `Updates when the context is almost full${ci?.budget ? ` (now about ${Math.min(100, Math.round(ci.tokens / ci.budget * 100))}% full)` : ''}.`
+    : next;
+  if (on && !limit) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'inl'; b.textContent = 'set a context size'; b.onclick = () => setCsTab(21);
+    $('csAutoState').append(' To update when the context is almost full instead, ', b, ' first.');
+  }
   const P = !ch.memUndone && memVersions(ch).at(-1);
   $('memUndo').hidden = !P;
   $('memUndoWhen').textContent = !P ? '' : !P.text.trim() ? 'back to empty' : P.t ? `back to ${hhmm(P.t)}` : '';
@@ -10630,8 +10749,7 @@ $('memTextFold').addEventListener('toggle', () => { if ($('memTextFold').open) {
 $('sumFold').addEventListener('toggle', () => { if ($('sumFold').open) { $('memTextFold').open = false; toFoldTop($('sumFold')); } });
 $('memTextFold').addEventListener('toggle', () => { if ($('memTextFold').open) autosize($('memory')); });
 $('memory').addEventListener('input', syncMemSum);
-// no memory prompt yet: opening Memory opens its Memory prompt too (unless the memory text is open)
-const onMemPage = () => { if (!cfg.summaryPrompt?.trim() && !$('memTextFold').open) $('sumFold').open = true; autosizeAll($('memFold')); };
+const onMemPage = () => { autosizeAll($('memFold')); };
 $('sumFold').addEventListener('toggle', () => { if ($('sumFold').open) autosizeAll($('sumFold')); });
 
 function renderCsLore() {
@@ -11049,6 +11167,7 @@ function syncStRows() {
   set('srBackup', ''); set('srApp', '');
 }
 function openSettings(page = 'main') {
+  dropEmptyProxies();
   syncVecSettings(); syncMemProxy(); syncTrkSettings(); syncImgStyles(); renderRules(); renderLayoutBox($('gLayoutBox'), 'global'); renderCsVars(true);
   syncDebug(); renderStyles(); renderPromptBox($('gPromptBox'), 'global');
   loadFonts(Object.keys(FONTS));
@@ -11886,7 +12005,15 @@ $('helpUndo').onclick = () => { if (!helper) return; input.value = helper.origin
 let attached = null;    // data URL of the image waiting to be sent
 let attachedPrompt = null; // its image prompt when it was generated
 let attachedDoc = null; // { name, text } of the file waiting to be sent
+// The send button is grey while there is nothing to send
+let sendIdle = null;
+function syncSend() {
+  const v = !$('input').value.trim() && !attached && !attachedDoc && !cur?.chat.steer?.trim();
+  if (v !== sendIdle) $('send').classList.toggle('idle', sendIdle = v);
+}
+$('input').addEventListener('input', syncSend);
 function syncTools() {
+  syncSend();
   $('attachPv').hidden = !attached;
   $('fileChip').hidden = !attachedDoc;
   $('anChip').hidden = !cur?.chat.authorNote?.trim() || !!cur?.chat.authorOff || !$('anPanel').hidden;
@@ -12231,7 +12358,7 @@ function openSteer() {
   if (cur.chat.steer == null) { cur.chat.steer = ''; store.set('chats', chats); }
   syncTools(); requestAnimationFrame(() => { fitSteer(); $('steerText').focus(); });
 }
-$('steerText').addEventListener('input', () => { if (!cur) return; cur.chat.steer = $('steerText').value; saveChatsSoon(); fitSteer(); });
+$('steerText').addEventListener('input', () => { if (!cur) return; cur.chat.steer = $('steerText').value; saveChatsSoon(); fitSteer(); syncSend(); });
 $('steerText').addEventListener('blur', () => { if (cur && cur.chat.steer != null && !cur.chat.steer.trim()) { delete cur.chat.steer; store.set('chats', chats); syncTools(); } });
 $('steerRm').onclick = () => { if (!cur) return; delete cur.chat.steer; store.set('chats', chats); syncTools(); };
 // Takes the chat's steering for the reply about to be written (cleared from the bar straight away)
@@ -13834,13 +13961,14 @@ $('libFile').onchange = async () => {
   let ep;
   try { ep = await parseEpub(await f.arrayBuffer()); }
   catch (e) { dbg('error', 'EPUB import: ' + (e?.message || e)); return toast(e?.message === 'drm' ? 'This book is protected (DRM) and can\'t be opened' : 'This file could not be read as an EPUB'); }
-  showSheet('', LIB_LANGS.map(([l, n]) => ({ label: n, onClick: async () => {
+  const bt = ep.title || f.name.replace(/\.epub$/i, '');
+  showSheet(`Translate “${bt}” into`, LIB_LANGS.map(([l, n]) => ({ label: n, onClick: async () => {
     const id = uid();
     try { await idb.put('book_' + id, { chapters: ep.chapters }); if (ep.cover) await idb.put('bookcover_' + id, ep.cover); }
     catch (e) { idb.del('book_' + id).catch(() => {}); return toast('The book could not be saved: ' + errText(e)); }
     books.unshift({ id, title: ep.title || f.name.replace(/\.epub$/i, ''), author: ep.author, lang: l, added: Date.now(), words: ep.words });
     saveBooks(); renderLibrary(); renderHome();
-  } })));
+  } })).concat({ label: 'Don\'t add the book', onClick: () => {} }), true, true);
 };
 function deleteLibBook(b) {
   if (!confirm(`Delete "${b.title || 'this book'}"?`)) return;
@@ -14491,6 +14619,24 @@ $('dummyReset').onclick = async () => {
   try { await createDummy(); toast('Dummy account reset'); } catch (e) { toast(e.message); }
 };
 // ---------- Home: counts, the section you opened last, and your last chat ----------
+// The first start: three steps, ticked off as they're done; gone for good once there is a chat
+function renderStart() {
+  const box = $('homeStart');
+  if (chats.length && !store.get('home.started', false)) store.set('home.started', true);
+  box.hidden = !!store.get('home.started', false); if (box.hidden) return;
+  const a = api(null), ai = !!(a.url && a.model), ch = !!chars.length;
+  const steps = [
+    ['Connect an AI', 'The service that writes the replies. Takes a few minutes.', ai, () => openSettings('proxy')],
+    ['Get a character', 'Import a card, make one, or let the AI write one.', ch, () => { openView('chars'); $('charAdd').click(); }],
+    ['Start your first chat', ai && ch ? 'Pick who you want to talk to.' : 'Opens when 1 and 2 are done.', false, () => ai && ch ? pickForChat() : toast(ai ? 'Get a character first' : 'Connect an AI first')],
+  ];
+  box.querySelectorAll('.h-step').forEach(x => x.remove());
+  steps.forEach(([t, d, done, go], i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'h-step' + (done ? ' done' : i === 2 && !(ai && ch) ? ' wait' : ''); b.onclick = go;
+    const n = document.createElement('i'), s = document.createElement('span'), h = document.createElement('b'), sm = document.createElement('small');
+    n.textContent = done ? '✓' : i + 1; h.textContent = t; sm.textContent = d; s.append(h, sm); b.append(n, s); box.append(b);
+  });
+}
 function renderHome() {
   const n = { chats: chats.length, stories: stories.length, library: books.length };
   const last = store.get('home.last', 'chats');
@@ -14500,6 +14646,7 @@ function renderHome() {
   }
   const recent = [...chats].filter(x => chars.some(c => c.id === x.charId)).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 5);
   $('homeRecent').hidden = !recent.length;
+  renderStart();
   const pics = !!store.get('home.pics', false); $('homePics').setAttribute('aria-checked', pics);
   const key = (pics ? 'p|' : '') + recent.map(x => x.id + ':' + (x.updated || 0)).join('|');
   if ($('homeRow').dataset.key === key) return; // nothing new: leave it (and where you swiped it) alone
