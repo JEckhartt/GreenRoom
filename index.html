@@ -9103,14 +9103,15 @@ function loreFromJson(j, fallbackName) {
   const d = j?.data || j;
   const book = d?.character_book || j?.character_book || (j?.entries ? j : null);
   if (!book) return null;
+  const T = t => cardText(t, !!(d?.extensions?.greenroom || book.extensions?.greenroom)); // Green Room's own: exactly as it was
   const raw = (Array.isArray(book.entries) ? book.entries : book.entries && typeof book.entries === 'object' ? Object.values(book.entries) : []).filter(x => x && typeof x === 'object');
   const list = v => (Array.isArray(v) ? v : typeof v === 'string' ? v.split(',') : []).map(k => String(k).trim()).filter(Boolean).join(', ');
   const int = v => { const n = parseInt(v, 10); return n > 0 ? n : undefined; };
   const entries = raw.map(x => {
     // SillyTavern world info keeps these on the entry; a character_book (V2) keeps them in extensions
     const X = x.extensions || {}, pick = k => x[k] ?? X[k];
-    const e = { id: uid(), title: htmlToText(x.comment || x.name || ''), keys: list(x.key ?? x.keys),
-      content: htmlToText(x.content || ''), always: !!x.constant, on: !(x.enabled === false || x.disable === true) };
+    const e = { id: uid(), title: T(x.comment || x.name || ''), keys: list(x.key ?? x.keys),
+      content: T(x.content || ''), always: !!x.constant, on: !(x.enabled === false || x.disable === true) };
     // second keywords only count when the entry is selective (SillyTavern ignores them otherwise)
     const k2 = list(x.keysecondary ?? x.secondary_keys);
     if (k2 && x.selective !== false) {
@@ -9143,7 +9144,7 @@ const stLoreExtras = e => ({ selectiveLogic: Math.max(0, ST_LOGIC.indexOf(e.logi
 async function exportLore(b) {
   const entries = {};
   b.entries.forEach((e, i) => { const k2 = splitKeys(e.keys2); entries[i] = { uid: i, key: splitKeys(e.keys), keysecondary: k2, comment: e.title || '', content: e.content || '', constant: !!e.always, disable: e.on === false, order: 100, position: 0, selective: k2.length > 0, ...stLoreExtras(e) }; });
-  const blob = new Blob([JSON.stringify({ name: b.name, entries }, null, 2)], { type: 'application/json' });
+  const blob = new Blob([JSON.stringify({ name: b.name, entries, extensions: { greenroom: { version: 1 } } }, null, 2)], { type: 'application/json' });
   try { await shareFile(`${(b.name || 'lorebook').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'lorebook'}.json`, blob); }
   catch (e) { if (!(isAbort(e) || /cancel/i.test(e?.message || ''))) toast('Export failed: ' + e.message); }
 }
@@ -9297,7 +9298,20 @@ function renderDesc(el, t) {
   }
 }
 
-// HTML (common in JanitorAI/Chub cards) → readable plain text
+// The text of a card or lorebook → ours. HTML (common in JanitorAI/Chub cards) becomes plain text, but only tags that lay
+// out text: any other <tag> is part of the prompt (<rules>, <START>…) and stays as written. own: made by Green Room, so
+// it's plain text already and nothing is changed
+const HTML_TAG = /^(html|head|body|meta|link|script|style|p|div|br|hr|b|i|u|s|em|strong|span|font|big|small|h[1-6]|ul|ol|li|dl|dt|dd|img|picture|figure|figcaption|a|blockquote|strike|del|ins|center|mark|sub|sup|code|pre|kbd|section|article|header|footer|nav|table|caption|thead|tbody|tfoot|tr|td|th|iframe|video|audio|source|svg)$/i;
+const ANY_TAG = /<(\/?)([a-z][\w:.-]*)((?:\s[^<>]*)?\/?)>/gi;
+const hasHtml = t => [...String(t || '').matchAll(ANY_TAG)].some(m => HTML_TAG.test(m[2]));
+function cardText(t, own = false) {
+  if (typeof t !== 'string') return htmlToText(t);
+  t = legacyToMacro(t);
+  if (own || !hasHtml(t)) return t.trim();
+  return htmlToText(t.replace(ANY_TAG, (m, a, tag, rest) => HTML_TAG.test(tag) ? m : `&lt;${a}${tag}${rest}&gt;`));
+}
+
+// HTML → readable plain text
 function htmlToText(h) {
   if (typeof h !== 'string') h = typeof h === 'number' ? String(h) : ''; // cards from other tools can have null, numbers or objects here
   h = legacyToMacro(h);
@@ -9339,22 +9353,22 @@ function setNoteDepth(v) {
 }
 async function cardToFields(card) {
   const d = card?.data || card || {}, g = d.extensions?.greenroom, txt = v => typeof v === 'string' ? legacyToMacro(v) : ''; // (a personality starting with <BOT> isn't HTML)
-  const pers = txt(d.personality), persIsIntro = /<\/?[a-z][^>]*>/i.test(pers);
+  const pers = txt(d.personality), persIsIntro = hasHtml(pers), T = t => cardText(t, !!g);
   const noteParts = [txt(d.creator_notes), persIsIntro ? pers : ''].map(x => x.trim()).filter(Boolean);
   // the description keeps its formatting: HTML stays HTML (cleaned), plain parts are joined in
   const notes = noteParts.some(isHtml) ? sanitizeHtml(noteParts.map(x => isHtml(x) ? mixMarkdown(x) : mdToHtml(x)).join('')) : noteParts.join('\n\n');
   const out = {
-    name: htmlToText(d.name),
+    name: T(d.name),
     description: g?.description ?? notes,
-    personality: g?.personality ?? [htmlToText(d.description), persIsIntro ? '' : htmlToText(pers)].filter(Boolean).join('\n\n'),
-    scenario: htmlToText(d.scenario),
+    personality: g?.personality ?? [T(d.description), persIsIntro ? '' : T(pers)].filter(Boolean).join('\n\n'),
+    scenario: T(d.scenario),
     firstMessages: (Array.isArray(g?.firstMessages) ? g.firstMessages : g?.firstMessage != null ? [g.firstMessage]
-      : [htmlToText(d.first_mes), ...(Array.isArray(d.alternate_greetings) ? d.alternate_greetings : []).map(htmlToText)]).filter(x => typeof x === 'string' && x.trim()),
-    chatName: g?.chatName || cardChatName(d, htmlToText(d.name)),
+      : [T(d.first_mes), ...(Array.isArray(d.alternate_greetings) ? d.alternate_greetings : []).map(T)]).filter(x => typeof x === 'string' && x.trim()),
+    chatName: g?.chatName || cardChatName(d, T(d.name)),
     aiFirst: !!g?.aiFirst,
-    examples: htmlToText(d.mes_example),
-    note: htmlToText(d.extensions?.depth_prompt?.prompt || ''),
-    sysPrompt: htmlToText(d.system_prompt || ''), postHistory: htmlToText(d.post_history_instructions || ''),
+    examples: T(d.mes_example),
+    note: T(d.extensions?.depth_prompt?.prompt || ''),
+    sysPrompt: T(d.system_prompt || ''), postHistory: T(d.post_history_instructions || ''),
     // 0 (after the newest message, in other apps) is on the newest message here; no depth: 4
     noteDepth: (v => v === '' || v == null || !Number.isFinite(+v) ? 4 : Math.max(1, Math.min(100, Math.round(+v))))(d.extensions?.depth_prompt?.depth),
   };
