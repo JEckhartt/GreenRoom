@@ -644,6 +644,7 @@
   .st-panel .actions { margin-top: 14px; }
   .st-panel .btn.primary { background: var(--accent); color: var(--on-accent); border: 0; font-weight: 600; }
   .st-empty { grid-column: 1 / -1; text-align: center; color: var(--ink-soft); padding: 40px 0; font-size: 15px; }
+  .lib-empty { max-width: 310px; margin: 0 auto; line-height: 1.5; } .lib-empty b { display: block; font-weight: 500; font-size: 19px; line-height: 1.3; color: var(--ink); } .lib-empty p { margin: 8px 0 20px; }
   /* Edit story and New story: forms in the same style — no boxes, hairlines, small-capital labels */
   .ed-form .card { background: none; border: 0; border-radius: 0; padding: 0; }
   .ed-form .jan-h { margin: 30px 2px 0; padding-bottom: 9px; border-bottom: 1px solid var(--line); font-size: 10.5px; font-weight: 600; letter-spacing: .18em; color: var(--ink); }
@@ -688,7 +689,8 @@
   .sb-row.link:active { background: color-mix(in srgb, var(--ink) 5%, transparent); }
   /* a lorebook: its name as the big title, settings on thin lines, entries folding open below */
   .lb-form .card #lbName { margin: 6px 0 4px; padding: 0 2px 8px; border-bottom: 0; font-family: 'Inter', system-ui, sans-serif; font-size: 40px; font-weight: 500; letter-spacing: -.035em; line-height: 1.05; }
-  .lb-form #lbUsedBy { margin-bottom: 4px; }
+  .lb-form #lbUsedBy { margin-bottom: 4px; } .lb-use small { color: var(--ink-soft); font-size: 12.5px; } .lb-use .trk-x { border: 0; background: none; color: var(--ink-soft); font-size: 15px; padding: 6px 4px; cursor: pointer; }
+  .lb-use-add { display: flex; gap: 22px; padding: 12px 0 4px; } .lb-use-add button { border: 0; background: none; padding: 6px 0; color: var(--accent-ink); font: 700 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; }
   .lb-add { display: flex; align-items: center; justify-content: space-between; margin: 30px 0 0; padding: 0 2px 9px; border-bottom: 1px solid var(--line); }
   .lb-add .st-cap { color: var(--ink); letter-spacing: .18em; }
   .lb-add button { border: 0; background: none; padding: 0; color: var(--accent-ink); font: 700 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; }
@@ -1073,6 +1075,8 @@
   .inl { border: 0; padding: 0; background: none; font: inherit; color: var(--accent-ink); cursor: pointer; }
   .trk-ex > div { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; } .trk-ex span { flex: none; width: 84px; color: var(--ink-soft); } .trk-ex b { font-weight: 400; }
   .hint.px-what { margin-top: 4px; font-size: 13.5px; line-height: 1.5; }
+  .doc-it { padding: 12px 2px; border-bottom: 1px solid var(--line); } .doc-it b { display: block; font-weight: 500; font-size: 15px; } .doc-it span { display: block; margin-top: 3px; font-size: 13.5px; line-height: 1.45; color: var(--ink-soft); }
+  .doc .btn.go { margin-top: 22px; }
   .prov .prov-chips { margin-top: 6px; }
   .prov-chips button.two { line-height: 1.2; padding-top: 6px; padding-bottom: 6px; }
   .prov-chips .psub { display: block; font-size: 11px; opacity: .65; margin-top: 1px; }
@@ -1562,6 +1566,10 @@
   /* the AI / You / Both tabs sit above the preview on the page itself (readable on any chat background); both stay pinned while scrolling */
   .preview-wrap { position: sticky; top: 0; z-index: 2; margin-bottom: 10px; background: var(--bg); padding-top: 2px; }
   .preview-wrap > #styleTarget { margin: 0 2px 8px; }
+  /* scrolled into the options: the example is one line, so the options get the room */
+  .preview-wrap.mini #preview { padding-top: 6px; padding-bottom: 6px; }
+  .preview-wrap.mini #preview .msg.off-target, .preview-wrap.mini #preview .msg > :not(.txt) { display: none; }
+  .preview-wrap.mini #preview .txt { display: block; max-height: 1.75em; overflow: hidden; }
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0 12px 12px; }
   .card + .card { margin-top: 8px; }
   #janHub .btn.primary { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; padding: 13px; }
@@ -1776,8 +1784,9 @@
       <div class="line"><span>Use in every chat</span><input type="checkbox" class="tgl" id="lbGlobal"></div>
       <div class="line"><span>Look for keywords in the last</span>
         <select id="lbDepth" class="pick-sel"><option value="2">2 messages</option><option value="4">4 messages</option><option value="6">6 messages</option><option value="10">10 messages</option><option value="20">20 messages</option></select></div>
-      <div class="hint" id="lbUsedBy"></div>
     </div>
+    <div class="lb-add"><span class="st-cap">Used by</span></div>
+    <div id="lbUsedBy"></div>
     <div class="lb-add"><span class="st-cap">Entries</span><button type="button" id="lbAdd">+ Add entry</button></div>
     <div id="lbEntries"></div>
   </div></div>
@@ -2371,7 +2380,7 @@ Empty = send everything.</div>
     <div class="card">
       <div id="gVars"></div>
       <div class="actions"><button class="btn" type="button" id="gVarAdd">+ Add variable</button></div>
-      <div class="hint">Values every chat can read and change with macros, like {{getglobalvar::name}}. The full list is in Settings → Documentation.</div>
+      <div class="hint">Values every chat can read and change with macros, like {{getglobalvar::name}}. The full list is in Settings → Documentation → Macros.</div>
     </div>
     </details>
   </div>
@@ -2602,7 +2611,58 @@ Empty = send everything.</div>
       <div class="hint">Export saves all characters, personas, chats, images and settings (API keys included) in one file. Keep it in Files or iCloud Drive. Import restores it after reinstalling or on another phone, and replaces everything currently in the app.</div>
     </div>
   </div>
-  <div class="page-inner st-pane" data-p="docs" data-title="Documentation" hidden>
+  <div class="page-inner st-pane doc" data-p="docs" data-title="Documentation" hidden>
+    <p class="group-title">Getting started</p>
+    <button type="button" class="csrow" data-go="doc-ai"><span class="cr-n">Connect an AI</span><span class="cr-v"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="doc-char"><span class="cr-n">Import or make a character</span><span class="cr-v"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="doc-chat"><span class="cr-n">Your first chat</span><span class="cr-v"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <p class="group-title">Hidden in a chat</p>
+    <div class="doc-it"><b>Swipe left</b><span>Search this chat, pinned messages, all images.</span></div>
+    <div class="doc-it"><b>Tap the name at the top</b><span>Chat settings.</span></div>
+    <div class="doc-it"><b>Hold a message</b><span>Edit, resend, pin, branch.</span></div>
+    <div class="doc-it"><b>Hold the › under a reply</b><span>Another version, with a note or another proxy.</span></div>
+    <div class="doc-it"><b>Hold the send button</b><span>Write for me and Enhance my message.</span></div>
+    <p class="group-title">Hidden in lists</p>
+    <div class="doc-it"><b>Swipe a row left</b><span>Move it to a folder, or delete it.</span></div>
+    <div class="doc-it"><b>Hold a row</b><span>Pick several at once, or open its menu.</span></div>
+    <p class="group-title">Words</p>
+    <button type="button" class="csrow" data-go="doc-words"><span class="cr-n">Proxy, model, key, tokens, context</span><span class="cr-v"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <p class="group-title">For card and prompt writers</p>
+    <button type="button" class="csrow" data-go="doc-macros"><span class="cr-n">Macros</span><span class="cr-v">{{char}}, {{user}}, dice…</span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div class="page-inner st-pane doc" data-p="doc-ai" data-title="Connect an AI" data-up="docs" hidden>
+    <div class="doc-it"><b>Green Room has no AI of its own</b><span>A service writes the replies. You make an account there, and it charges you for what you use. OpenRouter is the easiest to start with: one account, most models.</span></div>
+    <div class="doc-it"><b>1. Make an account</b><span>On openrouter.ai, and add a little credit.</span></div>
+    <div class="doc-it"><b>2. Make a key</b><span>Under Keys on their site. It works like a password: copy it once, share it with nobody.</span></div>
+    <div class="doc-it"><b>3. Pick a model</b><span>Copy its name from their model list, e.g. anthropic/claude-sonnet-4.5. Every model writes differently, and you can switch at any time.</span></div>
+    <div class="doc-it"><b>4. Put them in Green Room</b><span>Settings → Proxy → + New proxy. Paste the key and the model, then tap Test and use.</span></div>
+    <button type="button" class="btn go wide" data-doc="proxy">Open Proxy</button>
+  </div>
+  <div class="page-inner st-pane doc" data-p="doc-char" data-title="Import or make a character" data-up="docs" hidden>
+    <div class="doc-it"><b>Import a card</b><span>Characters → + → Import a card. Green Room reads the PNG and JSON cards other apps use, and Chub links.</span></div>
+    <div class="doc-it"><b>Let the AI write one</b><span>Describe them in a few words. You get a complete character to change as you like.</span></div>
+    <div class="doc-it"><b>Write one yourself</b><span>Only the name is required. Personality matters most: that is what the AI plays from. The description is for your own list; the AI never sees it.</span></div>
+    <div class="doc-it"><b>Make a persona</b><span>That is you in the story. Without one the character knows nothing about you.</span></div>
+    <button type="button" class="btn go wide" data-doc="chars">Open Characters</button>
+  </div>
+  <div class="page-inner st-pane doc" data-p="doc-chat" data-title="Your first chat" data-up="docs" hidden>
+    <div class="doc-it"><b>Start</b><span>Title screen → Chats → + → Start new chat. Pick a character, then who you are.</span></div>
+    <div class="doc-it"><b>Set it up, or don't</b><span>Chat settings open first. Go to the chat takes you past them; everything has a sensible start.</span></div>
+    <div class="doc-it"><b>Not happy with a reply?</b><span>Tap › under it for another version. ‹ brings the old one back.</span></div>
+    <div class="doc-it"><b>Long chats</b><span>The AI only sees as much as fits. Memory (Chat settings → Story) keeps a summary, so it remembers what came before.</span></div>
+  </div>
+  <div class="page-inner st-pane doc" data-p="doc-words" data-title="Words" data-up="docs" hidden>
+    <div class="doc-it"><b>Proxy</b><span>The service that passes your messages to an AI and brings the replies back.</span></div>
+    <div class="doc-it"><b>Model</b><span>The AI that writes. A service usually offers many.</span></div>
+    <div class="doc-it"><b>API key</b><span>Your password for the service. Green Room keeps it on this phone.</span></div>
+    <div class="doc-it"><b>Token</b><span>A piece of a word; about four letters. Services charge per token, for what they read and for what they write.</span></div>
+    <div class="doc-it"><b>Context</b><span>All that the AI reads before it answers: the character, you, and the chat. A context size sets a limit; past it, the oldest messages are left out.</span></div>
+    <div class="doc-it"><b>Preset</b><span>A set of writing settings, such as temperature.</span></div>
+    <div class="doc-it"><b>Temperature</b><span>How adventurous the writing is. Low is predictable, high is surprising.</span></div>
+    <div class="doc-it"><b>Persona</b><span>Who you are in the story.</span></div>
+    <div class="doc-it"><b>Lorebook</b><span>Facts about your world. Each is only sent when one of its keywords comes up.</span></div>
+  </div>
+  <div class="page-inner st-pane" data-p="doc-macros" data-title="Macros" data-up="docs" hidden>
     <p class="group-title">Macros you can use</p>
     <div class="card">
       <div class="hint" style="margin-top:12px;white-space:pre-line">In prompts, layout blocks, cards, notes, persona, lorebook entries, prefill and stop strings:
@@ -8789,7 +8849,7 @@ function loreUsers(b) {
 }
 function renderLoreList() {
   const list = $('loreList'); list.innerHTML = ''; openSwipe = null;
-  if (!lorebooks.length) { const e = document.createElement('div'); e.className = 'list-empty'; e.textContent = 'No lorebooks yet.'; return list.append(e); }
+  if (!lorebooks.length) { const e = document.createElement('div'); e.className = 'list-empty'; e.textContent = 'No lorebooks yet. Tap + to make or import one.'; return list.append(e); }
   // folders first (swipe a lorebook left → Move to make one), then the lorebooks that aren't in one
   const fs = folders.filter(f => f.kind === 'lore');
   for (const f of fs) {
@@ -8851,11 +8911,42 @@ function newLore() {
   setTimeout(() => { $('lbName').focus(); $('lbName').select(); }, 350);
 }
 function openLore(id) { loreId = id; renderLore(); $('lorebook').querySelector('.page-body').scrollTop = 0; openView('lorebook'); }
+// Used by: who and what this lorebook works for, with a way to add and remove them right here
+function renderLoreUse(b) {
+  const box = $('lbUsedBy'); box.innerHTML = '';
+  const hint = t => { const h = document.createElement('div'); h.className = 'hint'; h.textContent = t; box.append(h); };
+  if (b.global) return hint('Every chat uses this lorebook. Entries marked "Always on" are always sent.');
+  const chatName = ch => `${ch.group?.name || chars.find(c => c.id === ch.charId)?.name || 'Chat'}${chatLabel(ch) ? ' · ' + chatLabel(ch) : ''}`;
+  const KINDS = [['Character', chars, c => c.name, () => saveChars()], ['Persona', personas, c => c.name, () => savePersonas()], ['Chat', chats, chatName, () => store.set('chats', chats)]];
+  let n = 0;
+  for (const [kind, list, name, save] of KINDS) for (const it of list) if (it.lorebooks?.includes(b.id)) {
+    n++;
+    const r = document.createElement('div'), s = document.createElement('span'), sm = document.createElement('small'), x = document.createElement('button');
+    r.className = 'line lb-use'; s.textContent = name(it) + ' '; sm.textContent = kind.toLowerCase(); s.append(sm);
+    x.type = 'button'; x.className = 'trk-x'; x.textContent = '✕'; x.setAttribute('aria-label', `Stop using it for ${name(it)}`);
+    x.onclick = () => { it.lorebooks = it.lorebooks.filter(y => y !== b.id); save(); renderLoreUse(b); };
+    r.append(s, x); box.append(r);
+  }
+  if (!n) hint('Nobody yet. A lorebook does nothing until a character, a persona or a chat uses it.');
+  else hint('Entries marked "Always on" are always sent.');
+  const acts = document.createElement('div'); acts.className = 'lb-use-add';
+  for (const [kind, list, name, save] of KINDS) {
+    const a = document.createElement('button'); a.type = 'button'; a.textContent = '+ ' + kind;
+    a.onclick = () => {
+      const free = list.filter(it => !it.lorebooks?.includes(b.id));
+      if (!free.length) return toast(list.length ? `Every ${kind.toLowerCase()} already uses it` : `No ${kind.toLowerCase()}s yet`);
+      const o = kind === 'Chat' ? [...free].sort((x, y) => (y.updated || 0) - (x.updated || 0)) : [...free].sort((x, y) => name(x).localeCompare(name(y)));
+      showSheet(`Which ${kind.toLowerCase()} uses it?`, o.map(it => ({ label: name(it) + (kind === 'Chat' ? ` · ${shortWhen(it.updated)}` : ''), av: kind === 'Chat' ? chars.find(c => c.id === it.charId) : it, onClick: () => { it.lorebooks = [...(it.lorebooks || []), b.id]; save(); renderLoreUse(b); } })), true);
+    };
+    acts.append(a);
+  }
+  box.append(acts);
+}
 function renderLore() {
   const b = lorebooks.find(x => x.id === loreId); if (!b) return;
   $('loreTitle').textContent = b.name || 'Lorebook';
   $('lbName').value = b.name || ''; $('lbGlobal').checked = !!b.global; $('lbDepth').value = String(b.depth || 4);
-  $('lbUsedBy').textContent = loreUsers(b) + '. Entries marked "Always on" are always sent.';
+  renderLoreUse(b);
   const box = $('lbEntries'); box.innerHTML = ''; const moving = moveMode.has('lore');
   for (const e of b.entries) if (!e.id) e.id = uid();
   b.entries.forEach((e, n) => {
@@ -9523,6 +9614,19 @@ function openChatSettings() {
   openView('chatset');
 }
 $('memory').addEventListener('input', () => { if (!cur) return; cur.chat.memory = $('memory').value; cur.chat.memEdited = true; saveChatsSoon(); });
+
+// The Look example shrinks to one line once you scroll past it. The height it gives up stays as space under it, so the
+// page doesn't jump; nothing is measured while it stays small or stays big
+for (const id of ['stBody', 'csBody']) $(id).addEventListener('scroll', () => {
+  const w = document.querySelector('.preview-wrap'), body = $(id); if (!body.contains(w) || !w.offsetParent) return;
+  const top = w.parentElement.getBoundingClientRect().top - body.getBoundingClientRect().top, mini = w.classList.contains('mini');
+  if (mini ? top < -12 : top > -60) return;
+  w.style.marginBottom = '';
+  const h = w.offsetHeight;
+  for (const m of w.querySelectorAll('.msg')) m.classList.toggle('off-target', !m.classList.contains(styleTarget === 'me' ? 'me' : 'ai'));
+  w.classList.toggle('mini', !mini);
+  if (!mini) w.style.marginBottom = 10 + h - w.offsetHeight + 'px';
+}, { passive: true });
 
 // "Same as Settings" switches on the Chat settings pages (Model, Context, Generation, Prompt & layout, Pictures): on = the chat uses Settings and the controls hide;
 // off = the chat's own value (it starts from the global one, and comes back as it was after switching on and off)
@@ -11021,6 +11125,7 @@ function syncControls() {
     if (on('md_hr')) txt += '\n\n---\n\n…';
     if (t.dataset.shown !== txt) { t.dataset.shown = txt; rich(t, txt); }
   }
+  for (const m of document.querySelectorAll('#preview .msg')) m.classList.toggle('off-target', !m.classList.contains(styleTarget === 'me' ? 'me' : 'ai'));
   // the mock-up uses the open chat's names and pictures when there is one
   for (const m of document.querySelectorAll('#preview .msg')) {
     const role = m.classList.contains('me') ? 'me' : 'ai';
@@ -11308,7 +11413,10 @@ function setStPage(p) {
   $('stBody').scrollTop = 0;
   requestAnimationFrame(() => autosizeAll(pane));
 }
-$('stBody').addEventListener('click', e => { const r = e.target.closest('.csrow[data-go]'); if (r) setStPage(r.dataset.go); });
+$('stBody').addEventListener('click', e => {
+  const r = e.target.closest('.csrow[data-go]'); if (r) return setStPage(r.dataset.go);
+  const d = e.target.closest('[data-doc]')?.dataset.doc; if (d === 'proxy') setStPage('proxy'); else if (d === 'chars') { renderList('char'); openView('chars'); }
+});
 function syncStRows() {
   const set = (id, v) => { $(id).textContent = v; };
   const pr = proxyFor('chat', null), m = (pr.model || '').split('/').pop(), pn = (pr.name || '').trim();
@@ -14120,7 +14228,11 @@ const libCovers = new Map();
 function renderLibrary() {
   libPxName();
   const g = $('libGrid'); g.innerHTML = '';
-  if (!books.length) { const e = document.createElement('div'); e.className = 'st-empty'; e.textContent = 'No books yet. Tap + to add an EPUB.'; g.append(e); return; }
+  if (!books.length) { const e = document.createElement('div'); e.className = 'st-empty lib-empty';
+    const h = document.createElement('b'), t = document.createElement('p'), b = document.createElement('button');
+    h.textContent = 'Read a real book in another language'; t.textContent = `Add an EPUB you own and every line gets its translation right under it, in ${LIB_LANGS.map(l => l[1]).join(', ').replace(/, ([^,]*)$/, ' or $1')}. Your proxy does the translating.`;
+    b.type = 'button'; b.className = 'btn go'; b.textContent = 'Add a book'; b.onclick = () => $('libNew').click();
+    e.append(h, t, b); g.append(e); return; }
   const pos = store.get('bookPos', {});
   for (const b of books) {
     const card = document.createElement('button'); card.type = 'button'; card.className = 'st-card';
