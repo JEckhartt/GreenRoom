@@ -566,8 +566,6 @@
   .sent-info { font-size: 14px; line-height: 1.5; }
   .sent-info b { font-weight: 600; }
   .sent-msg { margin-top: 10px; }
-  .bp-group { display: flex; flex-direction: column; gap: 2px; margin: 22px 2px 2px; }
-  .bp-group span { font: 600 10.5px/1.3 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-soft); }
   .bp-group small { font-size: 12.5px; color: var(--ink-soft); }
   .bp-item summary > span { display: flex; flex-direction: column; gap: 2px; }
   .bp-item summary > span { min-width: 0; }
@@ -692,7 +690,6 @@
   .lb-form #lbUsedBy { margin-bottom: 4px; } .lb-use small { color: var(--ink-soft); font-size: 12.5px; } .lb-use .trk-x { border: 0; background: none; color: var(--ink-soft); font-size: 15px; padding: 6px 4px; cursor: pointer; }
   .lb-use-add { display: flex; gap: 22px; padding: 12px 0 4px; } .lb-use-add button { border: 0; background: none; padding: 6px 0; color: var(--accent-ink); font: 700 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; }
   .lb-add { display: flex; align-items: center; justify-content: space-between; margin: 30px 0 0; padding: 0 2px 9px; border-bottom: 1px solid var(--line); }
-  .lb-add .st-cap { color: var(--ink); letter-spacing: .18em; }
   .lb-add button { border: 0; background: none; padding: 0; color: var(--accent-ink); font: 700 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; }
   .lb-form .entry { margin: 0; border-bottom: 1px solid var(--line); }
   .lb-form .entry > summary.sub { padding: 14px 2px 13px; font-size: 17px; font-weight: 500; letter-spacing: -.01em; }
@@ -734,7 +731,6 @@
   :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) summary.sub { font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
   /* a chat's search, pinned messages and pictures: the same editorial look */
   #chatimgs input.search { position: sticky; top: 0; z-index: 3; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--bg); padding: 10px 2px; margin: 0; }
-  #chatimgs .group-title { color: var(--ink); font-size: 10.5px; letter-spacing: .18em; padding: 26px 2px 10px; border-bottom: 1px solid var(--line); }
   #chatimgs .items { gap: 0; }
   #chatimgs .srow { display: block; width: 100%; padding: 13px 2px 14px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
   #chatimgs .srow:active { background: color-mix(in srgb, var(--ink) 5%, transparent); }
@@ -1533,9 +1529,6 @@
   #chatset .cr-dot[hidden] { display: none; }
   #chatset .cs-dotnote { margin: 12px 2px 0; } #chatset .cs-dotnote .cr-dot { margin-right: 4px; vertical-align: 1px; }
   #chatset .cs-dotnote[hidden] { display: none; }
-  #chatset .csmore > summary { justify-content: flex-start; gap: 8px; padding: 16px 2px 10px; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-  #chatset .csmore > summary::after { width: 5px; height: 5px; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin-top: -3px; }
-  #chatset .csmore[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
   #chatset .csmore .csrow:first-of-type { border-top: 1px solid var(--line); }
   #chatset .gsame { border-bottom: 1px solid var(--line); }
   #chatset .gsame > span { font-size: 10.5px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; }
@@ -1543,16 +1536,6 @@
   #chatset .gsec .gbody > .group-title:first-child { padding-top: 20px; }
   #chatset .cs-gap { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 4px; }
   #csTabs[hidden] { display: none; }
-  #settings .st-adv { margin-top: 14px; border-top: 1px solid var(--line); }
-  #settings .st-adv > summary { justify-content: flex-start; gap: 8px; padding: 16px 2px 10px; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-  #settings .st-adv > summary::after { width: 5px; height: 5px; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin-top: -3px; }
-  #settings .st-adv[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
-  .pfold > summary { justify-content: flex-start; gap: 8px; padding: 20px 2px 10px; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
-  .pfold > summary::after { width: 5px; height: 5px; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); margin-top: -3px; }
-  .pfold[open] > summary::after { transform: rotate(-135deg); margin-top: 3px; }
-  .pfold > summary .pf-now { order: 2; margin-left: auto; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-soft); max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pfold > summary::after { order: 3; }
-  #settings .st-pane > .group-title:first-child { padding-top: 20px; }
   #vecMore[hidden] { display: none; }
   #chatset #csTabs { gap: 0; padding: 12px 0 0; } #chatset #csTabs button { flex: 1; text-align: center; }
   .pmode { margin: 10px 0 0; } .pmode + .card, .pmode + .card + .card { margin-top: 0; border-top: 0; } .pm-layout .chips { margin-top: 12px; } .pm-general[hidden], .pm-layout[hidden] { display: none; }
@@ -1573,7 +1556,6 @@
   .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0 12px 12px; }
   .card + .card { margin-top: 8px; }
   #janHub .btn.primary { border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; padding: 13px; }
-  .jan-h { font-size: 13px; color: var(--ink-soft); margin: 18px 6px 6px; text-transform: uppercase; letter-spacing: .04em; }
   .jan-list { padding: 0 14px; }
   .jrow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; background: none; border: 0; border-top: 1px solid var(--line); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
   .jrow:first-child { border-top: 0; }
@@ -1687,11 +1669,32 @@
   .saved-tag.on { opacity: 1; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
   [hidden] { display: none !important; }
-  /* ---------- One type system for every form: section headings are small white capitals (a fold only adds its chevron),
+  /* ---------- One type system for every form: a section starts with a title bar across the screen (a fold only adds its chevron),
      field labels read like the rows (15px, regular, white), explanations stay small and grey; accent is for things you tap ---------- */
-  .group-title, details.sec > summary.group-title, details.edf > summary, :is(#settings, #chatset, #profile) .sub:not(.entry > summary),
-  .pfold > summary, #settings .st-adv > summary, #chatset .csmore > summary, .lb-form .lb-more > summary, .jan-h, .ed-form .jan-h, .bp-group span {
-    font-family: 'Inter', system-ui, sans-serif !important; font-size: 10.5px !important; font-weight: 600 !important; letter-spacing: .16em !important; text-transform: uppercase !important; color: var(--ink) !important; }
+  :is(.group-title:not(summary), .jan-h, .lb-add, .bp-group > span, #editor details.edf > summary, #profile #profSecs .fold > summary.sub, #settings .st-adv > summary, #chatset .csmore > summary) {
+    --bar: color-mix(in srgb, var(--ink) 11%, var(--bg));
+    display: flex; align-items: center; box-sizing: border-box; min-height: 44px; margin: var(--bar-gap, 30px) 0 6px !important; padding: 8px 2px !important; border: 0 !important;
+    font: 600 15px/1.3 'Inter', system-ui, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important;
+    /* the shadow carries the bar to both edges of the screen, whatever padding it sits in; it stays on top while its section scrolls */
+    background: var(--bar) !important; box-shadow: 0 0 0 100vw var(--bar); clip-path: inset(0 -100vw); position: sticky; top: 0; z-index: 2; }
+  .page-body { scroll-padding-top: 44px; }
+  /* the first thing on a page: the bar touches the header */
+  .page-inner > :is(.group-title, .jan-h):first-child, #privacySec > .group-title, #privacySec[hidden] + .group-title { --bar-gap: 0px; }
+  .page-inner:has(> :is(.group-title, .jan-h):first-child), .st-pane[data-p="app"] { padding-top: 0 !important; }
+  #settings .st-adv, #chatset .csmore { margin-top: 0; border-top: 0; }
+  #editor details.edf { margin-top: 0; } #editor details.edf:not([open]) { padding-bottom: 0; }
+  #profile #profSecs .fold { border: 0 !important; }
+  #profile #profSecs .fold > summary.sub { margin: 2px 0 0 !important; } #profile #profSecs .prof-body { padding-top: 8px; }
+  .bp-group { display: contents; } .bp-group small { display: block; margin: 0 2px 6px; }
+  #chatimgs .group-title { top: calc(var(--search-h, 41px) - 1px); }
+  .lb-add .st-cap { font: inherit; letter-spacing: 0; text-transform: none; color: inherit; }
+  /* folds and small headings inside a section read like its rows, so they don't pass for a new section */
+  details.edf > summary, .lb-form .lb-more > summary { font: 400 15px/1.3 'Inter', system-ui, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
+  :is(#settings, #chatset) p.sub { font: 600 15px/1.3 'Inter', system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: var(--ink); }
+  /* text buttons on pages with sections: no capitals, so a button never looks like a title */
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .btn:not(.primary):not(.gm-b):not(.go), .trk-add, #seNewCover, .lb-add button, .lb-use-add button, .lb-form .entry .btn.danger,
+  #editor .pick .btns button, #editor .actions .btn, #storyEdit .actions .btn:not(.primary) {
+    font: 500 15px/1.3 'Inter', system-ui, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
   label.f, .lb-t, .lb-form .lb-t, .jan-f > small, .jan-f .jan-fh small, #chatset .gsame > span {
     font-family: 'Inter', system-ui, sans-serif !important; font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
   label.f, .ed-form label.f, #editor label.f, :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) label.f { margin: 18px 2px 4px; }
@@ -1711,12 +1714,11 @@
   details > summary::after { width: 7px !important; height: 7px !important; border-style: solid !important; border-color: var(--ink-soft) !important; border-width: 0 1.5px 1.5px 0 !important;
     transform: rotate(-45deg) !important; margin: 0 5px 0 auto !important; opacity: 1 !important; flex: none; order: 9; }
   details[open] > summary::after { transform: rotate(45deg) translate(-2px, -2px) !important; }
-  .pfold > summary::after { margin-left: 12px !important; }
   :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow .cr-chev { width: 15px; height: 15px; margin-right: 1px; opacity: 1; }
   /* a fold that opens a group of settings reads like a row you tap (Background, Saved styles, Theme, Font…), as on the Settings list */
   :is(#settings, #chatset) details.fold > summary.sub, #chatset #bgFold > summary.group-title {
     font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
-  #storyEdit .actions .btn:not(.primary) { border: 0; background: none; padding: 6px 0; color: var(--accent-ink); font-size: 10.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  #storyEdit .actions .btn:not(.primary) { border: 0; background: none; padding: 6px 0; color: var(--accent-ink); }
 </style>
 </head>
 <body data-color="theme">
@@ -1998,7 +2000,7 @@
         <div class="actions"><button class="btn" type="button" id="sumExample">Use the GreenRoom memory prompt</button></div>
       </details>
     </div>
-    <div class="group-title" style="padding:20px 2px 10px">Automatic</div>
+    <div class="group-title">Automatic</div>
     <div class="card">
       <div class="line"><span>Update memory by itself</span><input type="checkbox" class="tgl" id="csAutoMem"></div>
       <div class="line" id="csAutoWhenRow"><span>When</span>
@@ -2023,7 +2025,7 @@
       </div>
     </div>
     <div id="csTrkMore">
-      <div class="group-title" style="padding:20px 2px 10px">Fields</div>
+      <div class="group-title">Fields</div>
       <div class="card"><div id="csTrkFields"></div>
         <button type="button" class="trk-add" id="csTrkAdd">+ Add field</button></div>
       <div class="card" style="margin-top:8px">
@@ -6862,6 +6864,16 @@ const shortWhen = t => {
 };
 // pinned chats sit flush under the pinned search field, whatever height it has on this device
 new ResizeObserver(() => $('chats').style.setProperty('--search-h', $('chatSearch').offsetHeight + 'px')).observe($('chatSearch'));
+new ResizeObserver(() => $('chatimgs').style.setProperty('--search-h', $('ciSearch').offsetHeight + 'px')).observe($('ciSearch'));
+// A title bar stays on top while you scroll through its section. Closing a section from there would leave you
+// somewhere further down the page, so the page goes back to that bar.
+document.addEventListener('click', e => {
+  const sm = e.target.closest?.('summary'), d = sm?.parentElement, body = sm?.closest('.page-body');
+  if (e.defaultPrevented || !d?.open || !body || getComputedStyle(sm).position !== 'sticky') return;
+  const above = body.getBoundingClientRect().top - d.getBoundingClientRect().top;
+  if (above <= 0) return;
+  e.preventDefault(); d.open = false; body.scrollTop -= above;
+});
 // the big "Chats" title gone from view: the bar shows the title instead
 for (const id of ['chats', 'chatimgs', 'settings', 'chars', 'personas', 'lorebooks', 'albums', 'stories', 'storyEdit', 'storySetup', 'lorebook']) $(id).querySelector('.page-body').addEventListener('scroll', e => {
   const t = $(id).querySelector('.ed-title, #lbName').getBoundingClientRect(), top = e.target.getBoundingClientRect().top;

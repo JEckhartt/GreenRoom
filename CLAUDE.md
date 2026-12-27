@@ -65,7 +65,7 @@ The Built-in prompts page reads prompt texts out of the app's own source code, s
 
 - Colours come from the theme variables (`--bg`, `--ink`, `--ink-soft`, `--line`, `--field`, `--card`, …), never fixed values. Accent as text is `--accent-ink`; text on the accent is `--on-accent`.
 - Themes: `original` (follows the phone's light or dark), `light`, `dark`, `dim`, `green`, each with any accent. Check at least one light and one dark.
-- Style outside chats: editorial. A big title, thin lines instead of cards, small spaced capitals for details.
+- Style outside chats: editorial. A big title, thin lines instead of cards, small spaced capitals for details. On pages with settings or fields, every section starts with a title bar (`.group-title`, `.jan-h`) that stays on top while you scroll; text buttons there have no capitals.
 - **Characters, Personas, Lorebooks and Albums share one CSS block** (`:is(#chars, #personas, #lorebooks, #albums)`), and Characters and Personas also share `renderList` and `row`. For a change to one screen only, scope it to that screen's id.
 - Characters has a list, a compact list and a grid, plus folders, search, the All switch, swipe actions and multi-select. Check each one your change touches.
 - The Chat screen's look is settled: leave it alone when restyling other screens.
