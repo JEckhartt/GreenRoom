@@ -5579,7 +5579,7 @@ function setBusy(on, live = false) {
   busy = on; $('chatAv').classList.toggle('live', on && live);
   if (on) dropNoReply();
   abortCtl = on ? new AbortController() : null;
-  if (on && live) trkCtl?.abort(); // a new reply: a tracker update still running is dropped (the next one catches up)
+  if (on && live && !trkCtl?.scan) trkCtl?.abort(); // a new reply: a tracker update still running is dropped (the next one catches up); a Scan goes on
   $('send').classList.toggle('stop', on); $('send').disabled = false;
   $('send').setAttribute('aria-label', on ? 'Stop' : 'Send');
   if (!on && !matchMedia('(pointer: coarse)').matches) $('input').focus(); // no auto keyboard on phones
@@ -5607,7 +5607,7 @@ async function streamChat(messages, onText, opts = {}) {
   catch (e) { err = e; throw e; }
   finally { try { logRequest(rec, opts, err); } catch {} }
 }
-// opts: { onThink(text, done), onAlive() = something came in (thinking or a keep-alive too), free: true = no max length (summaries, generators), kind: what it is, for the log }
+// opts: { onThink(text, done), onAlive() = something came in (thinking or a keep-alive too), onFilter(label) = a filter cut it off, free: true = no max length (summaries, generators), kind: what it is, for the log }
 async function streamChatRaw(messages, onText, opts = {}) {
   // the chat it's for: opts.turn (a reply: { chat, c, p }) or opts.chat (background work), else the open one. A reply keeps
   // its own chat's proxy and settings when you switch chats while it's on its way (a group's next speaker, Different proxy…)
@@ -5622,7 +5622,10 @@ async function streamChatRaw(messages, onText, opts = {}) {
   const route = routeBody(a); if (route) body.provider = route;
   if (a.tier && isOpenRouter(a.url)) body.service_tier = a.tier; // OpenRouter's service tier: flex (cheaper, lower priority) or priority
   if (isOpenRouter(a.url)) body.usage = { include: true }; // OpenRouter: what this request cost
-  lastUsage = null; lastProvider = ''; lastTier = '';
+  // what the last request reported (tokens, provider, thinking…) is read when a reply is done. A background request (opts.chat:
+  // a Scan, a story, a translation) can run at the same time and keeps out of it
+  const fg = !opts.chat;
+  if (fg) { lastUsage = null; lastProvider = ''; lastTier = ''; }
   // The AI is asked to stay well under the max length; the hard limit gets room on top so a reply
   // that runs a little long ends naturally instead of being chopped off mid-sentence
   const replyCap = !opts.free && g.maxTokens ? Math.round(g.maxTokens * 1.5) + 50 : 0;
@@ -5647,7 +5650,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
   // assistant prefill: only for a character's reply; the reply shown and kept starts with it
   const prefill = opts.reply && !opts.free && g.prefill.trim() ? fill(g.prefill, who?.c || { name: '' }, who?.p) : '';
   if (prefill && messages.at(-1)?.role !== 'assistant') body.messages = [...messages, { role: 'assistant', content: prefill }];
-  lastReq = { model, prefill: body.messages !== messages ? prefill : '' };
+  if (fg) lastReq = { model, prefill: body.messages !== messages ? prefill : '' };
   const send = () => pfetch(a, endpoint(a.url), { method: 'POST', headers: authHeaders(a.key), signal: opts.signal ?? (opts.chat ? undefined : abortCtl?.signal), body: JSON.stringify(body) });
   let res = await send();
   // Some models (OpenAI's newer ones) want max_completion_tokens instead of max_tokens
@@ -5667,16 +5670,16 @@ async function streamChatRaw(messages, onText, opts = {}) {
   }
   if (!res.ok) throw await httpError(res);
   let cutOff = false, filtered = '', stopped = false, finish = '';
-  lastFilter = ''; lastDropped = '';
+  if (fg) { lastFilter = ''; lastDropped = ''; }
   const reader = res.body.getReader(); const dec = new TextDecoder();
   let buf = '', reply = '', raw = '', thinkField = '', t0 = 0, t1 = 0;
   const thinking = () => [thinkField, splitThink(raw).think].filter(Boolean).join('\n').trim();
-  lastThink = { text: '', secs: 0 };
+  let think = { text: '', secs: 0 }; if (fg) lastThink = think;
   // Stopped halfway: keep what was written so far
   try { await readStream(); } catch (e) {
     if (isAbort(e) && reply) { finishThink(); rec.status = 'stopped'; return prefill + reply; } // (with the prefill, as shown while it was written)
     // Connection lost partway (keepPartial: a character's reply): keep what was written, like Stop, and say so
-    if (opts.keepPartial && reply) { finishThink(); rec.status = 'connection lost'; lastDropped = e?.message || 'connection lost'; if (filtered) lastFilter = filterLabel(filtered); return prefill + reply; }
+    if (opts.keepPartial && reply) { finishThink(); rec.status = 'connection lost'; if (fg) { lastDropped = e?.message || 'connection lost'; if (filtered) lastFilter = filterLabel(filtered); } return prefill + reply; }
     throw e;
   }
   finishThink();
@@ -5687,19 +5690,20 @@ async function streamChatRaw(messages, onText, opts = {}) {
     const m = reply.match(/^[\s\S]*[.!?…*"”)](?=\s|$)/);
     if (m && m[0].length > reply.length * 0.5) { reply = m[0]; onText(reply); }
   }
-  if (filtered) lastFilter = filterLabel(filtered);
+  if (filtered) { if (fg) lastFilter = filterLabel(filtered); opts.onFilter?.(filterLabel(filtered)); }
   if (prefill && reply) { reply = prefill + reply; }
   if (reply) rec.status = filtered ? 'filtered' : cutOff ? 'cut off' : '';
   // opts.whole: the reply replaces or finishes something (the memory, a story part), so half of it is no use
   if (opts.whole && reply && (filtered || finish === 'length')) throw new Error(filtered ? `the provider's filter (${filterLabel(filtered)}) cut the reply off partway` : "the reply was cut off at the model's length limit");
   if (!reply && filtered) throw new Error(`Blocked by the provider's filter (${filterLabel(filtered)}), before anything was written. That's ${a.model || 'the model'}'s provider, not the app: try again, change the wording, or use another proxy or model (Chat settings → AI → Proxy).`);
   // why there's thinking but no reply: what the service reported ('length': ran out of room)
-  if (!reply) throw new Error(lastThink.text ? (finish === 'length' ? (body.max_tokens || body.max_completion_tokens ? 'The model only returned its thinking, no reply: it used up the max length. Raise the max reply length, or try again.' : 'The model only returned its thinking, no reply: it ran out of room. The chat fills almost the whole context window, or the provider limits how long a reply can be. Lower the context size or the thinking effort, or try again.') : 'The model stopped after thinking, without writing a reply. Try again.') : 'Received an empty response.');
+  if (!reply) throw new Error(think.text ? (finish === 'length' ? (body.max_tokens || body.max_completion_tokens ? 'The model only returned its thinking, no reply: it used up the max length. Raise the max reply length, or try again.' : 'The model only returned its thinking, no reply: it ran out of room. The chat fills almost the whole context window, or the provider limits how long a reply can be. Lower the context size or the thinking effort, or try again.') : 'The model stopped after thinking, without writing a reply. Try again.') : 'Received an empty response.');
   return reply;
   function finishThink() {
     const t = thinking();
-    lastThink = { text: t, secs: t ? Math.max(1, Math.round(((t1 || Date.now()) - t0) / 1000)) : 0 };
-    if (t) opts.onThink?.(t, true, lastThink.secs);
+    think = { text: t, secs: t ? Math.max(1, Math.round(((t1 || Date.now()) - t0) / 1000)) : 0 };
+    if (fg) lastThink = think;
+    if (t) opts.onThink?.(t, true, think.secs);
   }
   async function readStream() {
   let sse = false, plain = '';
@@ -5737,10 +5741,10 @@ async function streamChatRaw(messages, onText, opts = {}) {
           const u = j.usage, n = v => usageNum(v) || 0;
           rec.usage = { prompt_tokens: n(u.prompt_tokens), completion_tokens: n(u.completion_tokens), cost: usageNum(u.cost),
             prompt_tokens_details: { cached_tokens: n(u.prompt_tokens_details?.cached_tokens) }, completion_tokens_details: { reasoning_tokens: n(u.completion_tokens_details?.reasoning_tokens) } };
-          lastUsage = { in: rec.usage.prompt_tokens, out: rec.usage.completion_tokens, cost: rec.usage.cost, ca: rec.usage.prompt_tokens_details.cached_tokens, th: rec.usage.completion_tokens_details.reasoning_tokens };
+          if (fg) lastUsage = { in: rec.usage.prompt_tokens, out: rec.usage.completion_tokens, cost: rec.usage.cost, ca: rec.usage.prompt_tokens_details.cached_tokens, th: rec.usage.completion_tokens_details.reasoning_tokens };
         }
-        if (j.provider) lastProvider = rec.prov = String(j.provider);
-        const tier = j.service_tier || j.usage?.service_tier; if (tier) lastTier = rec.tier = String(tier); // which tier served it (OpenRouter)
+        if (j.provider) { rec.prov = String(j.provider); if (fg) lastProvider = rec.prov; }
+        const tier = j.service_tier || j.usage?.service_tier; if (tier) { rec.tier = String(tier); if (fg) lastTier = rec.tier; } // which tier served it (OpenRouter)
         if (j.choices?.[0]?.finish_reason) finish = j.choices[0].finish_reason;
         if (finish === 'length') cutOff = true;
         // the provider's own filter stopped it (Gemini: SAFETY, PROHIBITED_CONTENT…; others: content_filter)
@@ -10708,10 +10712,12 @@ function setTrk(m, v) {
   const a = m.alts?.[m.sel || 0]; if (a) { if (v) a.trk = v; else delete a.trk; }
 }
 let trkDue = null, trkCtl = null;
+let trkWaits = null; // the chat whose update came while a Scan was running: done right after it
 // people in the scene: the user and the character(s)
 const trkPeople = s => [userName(s.p), ...(s.chat.group ? s.chat.group.members.map(id => chars.find(x => x.id === id)).filter(Boolean) : [s.c]).map(cn)];
 async function trkRun(chat, force = false) {
-  const s = cur; if (!s || s.chat !== chat || !trkOn(chat) || busy || trkCtl) return;
+  const s = cur; if (!s || s.chat !== chat || !trkOn(chat) || busy) return;
+  if (trkCtl) { if (trkCtl.scan) trkWaits = chat; return; }
   const hist = history;
   let at = hist.length - 1; while (at >= 0 && (hist[at].role !== 'assistant' || hist[at].narr)) at--;
   if (at < 0) return;
@@ -10801,12 +10807,16 @@ async function trkScan(chat) {
     const filled = fields.filter(f => (F[f.name] || '') !== (start[f.name] || '')).map(f => f.name);
     const was = Object.fromEntries(filled.map(n => [n, start[n] || '']));
     const v = { fields: Object.fromEntries(Object.entries(F).filter(([, x]) => x)), changed: filled, was, t: Date.now() };
-    if (alt) alt.trk = v; if (!alt || m.alts[m.sel || 0] === alt) m.trk = v;
+    const mine = alt || m.alts?.[0]; // (its first new version was written during the scan: the reply it's for is version 1 now)
+    if (mine) mine.trk = v; if (!mine || m.alts[m.sel || 0] === mine) m.trk = v;
     saveMsgs(chat, hist);
     const left = gaps().map(f => f.name);
     if (cur?.chat === chat) toast(left.length ? `Scan done: still unknown: ${left.join(', ')}` : `Scan done: filled in ${filled.length} field${filled.length === 1 ? '' : 's'}`);
   } catch (e) { if (cur?.chat === chat) toast(isAbort(e) ? 'Scan stopped' : 'Scan failed: ' + e.message); }
-  finally { if (trkCtl === ctl) trkCtl = null; syncTrkPin(); }
+  finally {
+    if (trkCtl === ctl) trkCtl = null; syncTrkPin();
+    if (trkWaits) { const ch = trkWaits; trkWaits = null; setTimeout(() => trkRun(ch), 300); }
+  }
 }
 function syncTrkPin() {
   const b = $('trkPin'), ch = cur?.chat, on = !!ch && trkOn(ch);
@@ -14438,7 +14448,7 @@ async function bkPump() {
     if (rd.bkKey === key && l.el.isConnected) l.el.lastElementChild.innerHTML = bkFit(text, l.tCss, W);
   };
   const take = (out, all) => { const rows = out.split('\n'); if (!all) rows.pop(); for (const r of rows) { const m = r.match(/^\s*\**(\d+)\**[.):]\**\s*(.*)$/); if (m) put(+m[1], m[2].replace(/\*\*/g, '').trim()); } };
-  let ok = false, said = '';
+  let ok = false, said = '', filter = '';
   // the AI said no (or its provider's filter stopped it): say so, with the filter's reason when known
   const refused = why => toast(`The model wouldn't translate this page${why ? ` (${why})` : ''}`);
   const gaveUp = () => { dbg('warn', `Library: ${where}, nothing came for 30 s, stopped after ${got.size} of ${idx.length} lines`); toast('Translating stopped: nothing came for 30 seconds'); };
@@ -14450,7 +14460,7 @@ async function bkPump() {
 The page is split into numbered lines, exactly as they appear on the reader's screen; a sentence often runs over several lines, and a blank line separates paragraphs. Write one line for every numbered line, starting with the same number: the ${lang} for what that line says. Your lines are shown right under the original ones, so keep each one to its own line's words and keep the order of the ideas close to the original, while your lines read in order still give a natural, correct ${lang} translation. Keep names as they are. Output only the numbered lines.${ctx ? BP('library.translate/2')`\n\nThe text just before this page (for context only; don't translate it):\n${ctx}` : ''}
 
 ${txt}` },
-    ], o => { said = o; take(o, false); }, { chat: { proxyId: pr.id }, free: true, signal: ctl.signal, reasoning: 'none', onAlive: () => { last = Date.now(); } }); // a model still thinking isn't stalled
+    ], o => { said = o; take(o, false); }, { chat: { proxyId: pr.id }, free: true, signal: ctl.signal, reasoning: 'none', onAlive: () => { last = Date.now(); }, onFilter: f => { filter = f; } }); // a model still thinking isn't stalled
     said = out;
     // cut off (page turned, Back, nothing for 30 s): a stopped request returns what it had, and its last line may be
     // half there, so only the complete lines (already taken while it came in) are kept
@@ -14459,8 +14469,8 @@ ${txt}` },
       take(out, true); ok = true;
       dbg('info', `Library: ${where}, ${idx.length} lines asked, ${got.size} translated, ${((Date.now() - t0) / 1000).toFixed(1)} s (${pr.model})`);
       // lines missing: what came back instead, and why it stopped
-      if (got.size < idx.length) dbg('warn', `Library: ${where}, ${idx.length - got.size} lines missing${lastFilter ? `, stopped by the filter (${lastFilter})` : ''}. The reply began: ${JSON.stringify(said.slice(0, 300))}`);
-      if (!got.size) refused(lastFilter);
+      if (got.size < idx.length) dbg('warn', `Library: ${where}, ${idx.length - got.size} lines missing${filter ? `, stopped by the filter (${filter})` : ''}. The reply began: ${JSON.stringify(said.slice(0, 300))}`);
+      if (!got.size) refused(filter);
     }
   } catch (e) {
     if (stalled) gaveUp();
