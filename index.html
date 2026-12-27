@@ -14558,6 +14558,8 @@ function groupAuto(s) {
   if (!s.chat.group?.auto) return;
   groupAutoTimer = setTimeout(async () => {
     if (cur?.chat.id !== s.chat.id || !s.chat.group.auto || busy || $('input').value.trim() || document.hidden) return;
+    // you're changing a message (or about to: its menu is open): the next reply would redraw the chat over it, so it waits
+    if ($('log').querySelector('.msg.editing') || !$('msgMenu').hidden) return groupAuto(s);
     const ids = pickSpeakers(s.chat, history); if (!ids.length) return;
     setBusy(true, true);
     let ok;
