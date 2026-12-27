@@ -13940,7 +13940,9 @@ let seStory = null, seBody = null;
 async function openStoryEdit(st) {
   const body = await idb.get('story_' + st.id).catch(() => null);
   seStory = st; seBody = body;
-  $('seTitle').value = st.title || ''; $('seNames').value = st.charName || ''; $('seStyle').value = st.style || ''; seShowCover(st); descMoveTo('seDescHost', "Shown on the story's book page"); $('edDesc').value = st.description || ''; descShowEditor(); descLoad();
+  $('seTitle').value = st.title || ''; $('seNames').value = st.charName || ''; $('seStyle').value = st.style || ''; seShowCover(st); descMoveTo('seDescHost', "Shown on the story's book page"); $('edDesc').value = st.description || ''; 
+  const late = lateMade.get(st.id)?.desc; if (late) { lateMade.delete(st.id); $('edDesc').value = late; toast('The new description is filled in. Save to keep it.'); }
+  descShowEditor(); descLoad();
   const box = $('seChapters'); box.innerHTML = '';
   if (!body?.chapters?.length) { const e = document.createElement('div'); e.className = 'hint'; e.textContent = 'Nothing written yet.'; box.append(e); }
   else body.chapters.forEach((c, i) => {
@@ -13982,8 +13984,13 @@ $('seGenDesc').onclick = async () => {
   const pr = cfg.proxies.find(x => x.id === st.proxyId) || cfg.proxies.find(x => x.id === cfg.proxyId);
   if (!pr?.url || !pr?.model) return toast('Choose a proxy with a URL and model in Settings');
   const btn = $('seGenDesc'); btn.disabled = true; btn.textContent = 'Writing…';
-  try { $('edDesc').value = await storyBlurb({ ...st, title: $('seTitle').value.trim() || st.title }, seBody, { chat: { proxyId: pr.id }, free: true }); descShowEditor(); descLoad(); }
-  catch (e) { if (!isAbort(e)) toast('Could not write a description: ' + e.message); }
+  try {
+    const d = await storyBlurb({ ...st, title: $('seTitle').value.trim() || st.title }, seBody, { chat: { proxyId: pr.id }, free: true });
+    // the box is shared with the character editor: only fill it while it's still this story's
+    if (seStory === st && $('storyEdit').classList.contains('open') && $('edDesc').parentElement === $('seDescHost')) { $('edDesc').value = d; descShowEditor(); descLoad(); }
+    else if (stories.includes(st) && !st.description?.trim()) { st.description = d; saveStories(); if (bookId === st.id) renderBook(); toast(`"${st.title || 'Your story'}" has a description`); }
+    else if (stories.includes(st)) { lateKeep(st.id, { desc: d }); toast(`The description for "${st.title || 'your story'}" is ready. Open Edit to see it.`); }
+  } catch (e) { if (!isAbort(e)) toast('Could not write a description: ' + e.message); }
   finally { btn.disabled = false; btn.textContent = 'Generate description'; }
 };
 
