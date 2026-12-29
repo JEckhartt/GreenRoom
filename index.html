@@ -1002,7 +1002,7 @@
   #profile .page-inner { padding-top: 14px; }
   #profile .hero-wrap { width: min(64%, calc(52vh * var(--r))); }
   #profile .hero { margin-top: 4px; border-radius: 6px; box-shadow: 0 10px 26px rgba(0,0,0,.3); }
-  .pr-edit, .pr-more, .mo { display: none; } /* only in the Plain theme */
+  .pr-edit, .mo { display: none; } /* only in the Plain theme */
   #profile .prof-name { margin: 20px 2px 4px; text-align: center; font-family: 'Inter', system-ui, sans-serif; font-size: 30px; font-weight: 500; letter-spacing: -.03em; line-height: 1.1; }
   #profile .prof-as { text-align: center; font-size: 10.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
   #profile #profChat { margin-top: 20px; }
@@ -1390,7 +1390,6 @@
   /* ---------- Character profile ---------- */
   .hero { width: 100%; aspect-ratio: var(--r); margin-top: 12px; border-radius: 18px; background: var(--accent-soft) center / cover no-repeat;
     display: grid; place-items: center; font-family: 'Fraunces', Georgia, serif; font-size: 90px; color: var(--accent-ink); cursor: zoom-in; }
-  .pr-edit, .pr-more { display: none; } /* only in the Plain theme */
   .prof-name { font-family: 'Fraunces', Georgia, serif; font-size: 32px; font-weight: 400; margin: 18px 4px 12px; }
   .prof-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; margin-top: 2px; }
   .chat-who .av.live::after { content: ''; position: absolute; inset: -3px; border-radius: 50%; animation: pulse 1.4s ease-out infinite; }
@@ -1846,7 +1845,7 @@
   html[data-theme] #profile .page-inner { padding-top:0!important; }
   html[data-theme] #profile .hero-wrap { position:relative; margin:0 -16px!important; }
   html[data-theme]:not(#a#b#c) #profile .hero { height:560px!important; aspect-ratio:auto!important; width:100%!important; max-height:none!important; margin:0!important; background-size:cover!important; background-position:50% 0!important; font-size:200px!important; color:var(--dim-2)!important; }
-  html[data-theme] #profile .hero-wrap::after { content:''; position:absolute; inset:0; background:linear-gradient(#000b,#0006 70px,#0000 130px,#0000 67%,#000b 87%,#000); pointer-events:none; }
+  html[data-theme] #profile .hero-wrap::after { content:''; position:absolute; inset:0; background:linear-gradient(#0000 67%,#000b 87%,#000); pointer-events:none; }
   html[data-theme] #profile #profEye { z-index:3; }
   html[data-theme] #profile .prof-name { position:relative; z-index:2; text-align:center; font-size:70px!important; line-height:.9!important; margin:-72px 0 8px!important; color:var(--ink); }
   html[data-theme] #profile .prof-name.long { font-size:44px!important; margin-top:-48px!important; }
@@ -1936,7 +1935,7 @@
   /* character: the picture starts under the Dynamic Island */
   html[data-theme]:not(#a#b#c#d) #profile .hero-wrap { margin-top:var(--sat)!important; }
   html[data-theme]:not(#a#b#c#d) #profile .hero { height:510px!important; }
-  html[data-theme]:not(#a#b#c#d) #profile .hero-wrap::after { --t:color-mix(in srgb,var(--bg) 0%,transparent); background:linear-gradient(var(--bg),color-mix(in srgb,var(--bg) 60%,transparent) 26px,color-mix(in srgb,var(--bg) 27%,transparent) 70px,var(--t) 110px,var(--t) 64%,color-mix(in srgb,var(--bg) 73%,transparent) 86%,var(--bg))!important; }
+  html[data-theme]:not(#a#b#c#d) #profile .hero-wrap::after { --t:color-mix(in srgb,var(--bg) 0%,transparent); background:linear-gradient(var(--t) 64%,color-mix(in srgb,var(--bg) 73%,transparent) 86%,var(--bg))!important; }
   html[data-theme]:not(#a#b#c#d) #profEye { top:6px!important; }
   /* editor: everything about the picture stands to its right */
   html[data-theme]:not(#a#b#c#d) #editor .pick { display:flex!important; flex-direction:row!important; align-items:stretch!important; justify-content:flex-start!important; gap:24px!important; margin:10px 2px 0!important; }
@@ -2064,8 +2063,7 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .page-head :is(button,.head-acts) { pointer-events:auto; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .prof-body.pr-full { padding:0!important; font-size:17px!important; line-height:1.45!important; color:var(--ink); }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-full p { margin:0 0 8px!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-d.long { text-align:left; max-height:178px; overflow:hidden; padding:6px 0 0; -webkit-mask:linear-gradient(#000 72%,#0000); mask:linear-gradient(#000 72%,#0000); }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-more { color:var(--ink-soft); font-size:17px; height:40px; line-height:36px; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-d.long { text-align:left; padding:6px 0 0; }
   /* editor */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick { margin-left:0!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick .thumb { font-size:90px!important; color:var(--dim-2)!important; }
@@ -2144,10 +2142,13 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #home .menu sup::after { content: attr(data-n); font: 400 15px 'Sofia Sans'; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #home .h-sub i { display: none; } html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #home .h-sub span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* character */
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile :is(.pr-edit, .pr-more:not([hidden])) { display: block; border: 0; background: none; color: var(--ink); font: 500 18px/44px 'Sofia Sans' !important; padding: 0 4px; height: 44px; cursor: pointer; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-more { color: var(--ink-soft) !important; font-weight: 400 !important; padding: 0; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-edit { display: block; border: 0; background: none; color: var(--ink); font: 500 18px/44px 'Sofia Sans' !important; padding: 0 4px; height: 44px; cursor: pointer; }
   /* text that scrolls under the clock and the two buttons fades into the page */
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .page-head { background: linear-gradient(var(--bg) var(--sat), color-mix(in srgb, var(--bg) 70%, transparent) calc(var(--sat) + 26px), transparent) !important; }
+  /* no fade over the picture: only the strip behind the clock is filled. The buttons are light with a dark edge, readable on any
+     picture; once the text scrolls up to them (.past) the bar is filled and they get the text color */
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .page-head { background: linear-gradient(var(--bg) var(--sat), transparent 0) !important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile.past .page-head { background: var(--bg) !important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile:has(#profHero.pic) #profEye, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile:not(.past):has(#profHero.pic) .page-head :is(.back, .act) { color: #fff !important; filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000c) drop-shadow(0 1px 3px #0008); }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile #profSecs .prof-body { padding: 2px 0 16px !important; font-size: 16px; }
   /* the pulse is a shadow elsewhere */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #giGo.busy::before { animation: memblink 1.4s ease-in-out infinite; }
@@ -2163,7 +2164,6 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#personas,#lorebooks) .folder-head .info p { font-size:15px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k) :is(#chars #charList,#lorebooks #loreList):not(.gridview)>:not(:first-child) { border-top-color:var(--line)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k) :is(#chars #charList,#personas #personaList,#lorebooks #loreList):not(.gridview)>:first-child { border-top-color:transparent!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-d:has(~ #profMoreText:not([hidden])) { text-align:left; padding-left:0; padding-right:0; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .items.gridview .folder-items>.hint { grid-column:1/-1; padding:10px 12px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #home .h-card { height:auto!important; min-height:88px; padding:13px 0 12px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #home .h-row { max-height:calc(100% - 64px - 84px); overflow:hidden auto!important; }
@@ -2654,7 +2654,6 @@
     <h2 class="prof-name" id="profName"></h2>
     <div class="prof-as" id="profAs"></div>
     <div class="pr-d prof-body" id="profDesc" hidden></div>
-    <button type="button" class="pr-more" id="profMoreText" hidden>Read all</button>
     <div class="pr-b"><button type="button" class="sb-read" id="profChat">Chat</button><button type="button" class="pr-edit" id="profEdit2">Edit</button></div>
     <div id="profSecs"></div>
     <div class="prof-tok" id="profTok"></div>
@@ -7660,7 +7659,7 @@ async function exportChat(ch, c, fmt) {
 let profileId = null;
 function openProfile(id) {
   profileId = id; if (!renderProfile()) return;
-  $('profile').querySelector('.page-body').scrollTop = 0;
+  $('profile').querySelector('.page-body').scrollTop = 0; $('profile').classList.remove('past');
   openView('profile');
 }
 $('profMore').onclick = () => {
@@ -7694,13 +7693,13 @@ function renderProfile() {
     + (parts.length ? `<div>${parts.map(([a, k]) => `<span>${a} ${n(k)}</span>`).join(' · ')}</div>` : '')
     + (gt.length ? `<div>First message${gt.length > 1 ? 's' : ''} ${gt.length > 1 ? `${n(Math.min(...gt))}–${n(Math.max(...gt))}` : n(gt[0])} (once, at the start)</div>` : '');
   if (!tokSync) loadTokenizer().then(() => { if (tokSync && profileId === c.id) renderProfile(); }).catch(() => {});
-  // The description stands under the name, not in a fold; a long one opens with Read all
+  // The description stands under the name, not in a fold; always in full; a long one is easier to read from the left
   const pd = $('profDesc'), under = !!c.description?.trim();
-  pd.hidden = !under; pd.classList.remove('long'); $('profMoreText').hidden = true; pd.replaceChildren();
+  pd.hidden = !under; pd.classList.remove('long'); pd.replaceChildren();
   $('profName').classList.toggle('long', c.name.length > 9);
   if (under) {
     renderDesc(pd, c.description);
-    requestAnimationFrame(() => { if (profileId === c.id && pd.offsetHeight > 236) { pd.classList.add('long'); $('profMoreText').textContent = 'Read all'; $('profMoreText').hidden = false; } });
+    requestAnimationFrame(() => { if (profileId === c.id && pd.offsetHeight > 236) pd.classList.add('long'); });
   }
   $('profSecs').replaceChildren(...secs.filter(([t, v]) => v?.trim() && !(under && t === 'Description')).map(([t, v]) => {
     const d = document.createElement('details'); d.className = 'card fold';
@@ -7714,7 +7713,14 @@ function renderProfile() {
   }));
   return true;
 }
-$('profMoreText').onclick = () => { const long = $('profDesc').classList.toggle('long'); $('profMoreText').textContent = long ? 'Read all' : 'Show less'; };
+// Once the name scrolls up to the buttons at the top, their bar is filled, so text never runs through them
+{
+  const p = $('profile'), head = p.querySelector('.page-head'), body = p.querySelector('.page-body');
+  let raf = 0;
+  body.addEventListener('scroll', () => { raf ||= requestAnimationFrame(() => {
+    raf = 0; p.classList.toggle('past', $('profName').getBoundingClientRect().top < head.getBoundingClientRect().bottom);
+  }); }, { passive: true });
+}
 $('profHero').onclick = async () => {
   const c = chars.find(x => x.id === profileId);
   const src = c?.img && await idb.get(c.img).catch(() => null);
