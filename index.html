@@ -993,7 +993,7 @@
 
   /* ---------- Editor ---------- */
   .pick { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
-  .pick .thumb { width: 110px; cursor: pointer; background-size: contain !important; }
+  .pick .thumb { width: 110px; cursor: pointer; }
   .pick .btns { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
   .card .line.tight { padding-top: 10px; }
   .save-bar { margin-top: 18px; }
@@ -2159,7 +2159,7 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .hero { height:clamp(230px, calc(100vw / var(--r)), 510px)!important; background-size:100% auto!important; background-position:50% clamp(0px, calc((230px - 100vw / var(--r)) / 2), 60px)!important; background-color:var(--bg)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .hero:not(.pic) { background-color:var(--bar)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-d :is(ul,ol,blockquote,pre) { width:fit-content; max-width:100%; margin-left:auto; margin-right:auto; text-align:left; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #edThumb.pic, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #edThumb { background-size:contain!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #edThumb.pic, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #edThumb { background-size:cover!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#personas,#lorebooks) .folder-head .info p { font-size:15px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k) :is(#chars #charList,#lorebooks #loreList):not(.gridview)>:not(:first-child) { border-top-color:var(--line)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k) :is(#chars #charList,#personas #personaList,#lorebooks #loreList):not(.gridview)>:first-child { border-top-color:transparent!important; }
@@ -2224,6 +2224,8 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .items.gridview .folder-head .info { flex:1 1 0; min-width:0; }
   /* pages are lines and bars, not cards: no tint of their own in the themes that have one */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .page-inner .card { background:none!important; }
+  /* a group's faces stand on their own, without a box behind them */
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#home,#chats,#sheet,.view) .av.gring { background:none!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #msgMenu .sep { background:var(--sep, rgba(0,0,0,.35)); }
 </style>
 </head>
@@ -7811,19 +7813,21 @@ async function albThumb(id) {
     return small || src;
   });
 }
+// A picture nobody framed: the middle, and high up, because that's where the face usually is
+const AUTO_FRAME = { x: .5, y: .35, z: 1 };
 function framedSrc(key, src, f, aspect = 1) {
   const ck = `${key}|${f.x}|${f.y}|${f.z}|${aspect}`;
-  if (!framedCache.has(ck)) framedCache.set(ck, loadImg(src).then(img => cropFrame(img, f, aspect, 320)));
+  if (!framedCache.has(ck)) framedCache.set(ck, loadImg(src).then(img => cropFrame(img, f, aspect, 360)));
   return framedCache.get(ck);
 }
 function cropFrame(img, f, aspect, outW) {
   const W = img.naturalWidth, H = img.naturalHeight, L = Math.min(W, H) / (f.z || 1);
-  const cw = L, ch = L / aspect, x0 = f.x * W - cw / 2, y0 = f.y * H - ch / 2;
-  const outH = Math.round(outW / aspect), k = outW / cw;
+  // the part always fills its box: it never reaches outside the picture, which would leave empty strips
+  const fit = Math.min(1, W / L, H * aspect / L), cw = L * fit, ch = cw / aspect;
+  const x0 = Math.min(W - cw, Math.max(0, f.x * W - cw / 2)), y0 = Math.min(H - ch, Math.max(0, f.y * H - ch / 2));
+  const outH = Math.round(outW / aspect);
   const c = document.createElement('canvas'); c.width = outW; c.height = outH;
-  // only the part inside the picture is drawn (the rest stays empty)
-  const sx = Math.max(0, x0), sy = Math.max(0, y0), ex = Math.min(W, x0 + cw), ey = Math.min(H, y0 + ch);
-  if (ex > sx && ey > sy) c.getContext('2d').drawImage(img, sx, sy, ex - sx, ey - sy, (sx - x0) * k, (sy - y0) * k, (ex - sx) * k, (ey - sy) * k);
+  c.getContext('2d').drawImage(img, x0, y0, cw, ch, 0, 0, outW, outH);
   return c.toDataURL('image/jpeg', .9);
 }
 // Frame picture: drag / pinch / slider, with live previews of every spot the picture appears
@@ -7924,13 +7928,12 @@ async function setThumb(el, it) {
   const src = await avatarCache.get(key);
   if (!src || it.img !== key) return;
   if (el.id === 'profHero') loadImg(src).then(i => { if (it.img === key) el.parentElement.style.setProperty('--r', (i.naturalWidth / i.naturalHeight).toFixed(4)); }).catch(() => {});
-  // framed (Frame picture): the chosen part fills small pictures; otherwise scaled to fit, never cropped
-  const framed = it.frame && !el.matches('#profHero, #edThumb');
-  // lists and small pictures get a small copy; only the profile and the editor show the picture itself
-  const url = framed ? await framedSrc(key, src, frameFor(it.frame, spotOf(el)), el.classList.contains('thumb') ? 3 / 4 : 1).catch(() => src)
-    : el.matches('#profHero, #edThumb') ? src : await shrinkSrc(key, src, 480).catch(() => src);
+  // every picture fills its box. Small ones get a small copy of the part chosen in Frame picture (or the usual part);
+  // only the profile and the editor use the picture itself
+  const url = el.matches('#profHero, #edThumb') ? src
+    : await framedSrc(key, src, frameFor(it.frame, spotOf(el)) || AUTO_FRAME, el.classList.contains('thumb') || el.classList.contains('h-av') ? 3 / 4 : 1).catch(() => src);
   if (it.img !== key) return;
-  el.style.background = `var(--accent-soft) url("${url}") center / ${framed ? 'cover' : 'contain'} no-repeat`; el.textContent = ''; el.classList.add('pic'); el.classList.toggle('blurred', !!it.blur);
+  el.style.background = `var(--accent-soft) url("${url}") 50% ${el.id === 'edThumb' ? 15 : 50}% / cover no-repeat`; el.textContent = ''; el.classList.add('pic'); el.classList.toggle('blurred', !!it.blur);
 }
 
 const folderSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
