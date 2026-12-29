@@ -852,7 +852,6 @@
   .items.gridview .folder-head .info h3 { margin: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .items.gridview .folder-head .info p { white-space: nowrap; font-size: 13px; }
   /* tapping the text of a tile shows the whole description */
-  .items.gridview .item.expanded p { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
   .item { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); text-align: left; cursor: pointer; }
   .thumb { flex: none; width: 96px; aspect-ratio: 3 / 4; border-radius: 12px; background: var(--accent-soft) top / cover no-repeat; display: grid; place-items: center; font-family: 'Fraunces', Georgia, serif; font-size: 34px; color: var(--accent-ink); overflow: hidden; }
   .item .info { flex: 1; min-width: 0; }
@@ -2046,10 +2045,6 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #personas .items.gridview { margin-top:12px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .items.gridview .folder-head .info p { display:block!important; margin:2px 0 0!important; font-size:14px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .items.gridview .folder-head>.item { padding:8px 12px!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #personas .items.gridview .item.expanded .thumb { display:none!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #personas .items.gridview .item.expanded { background:var(--bar)!important; height:100%; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #personas .items.gridview .item.expanded .info { position:static!important; padding:14px 12px!important; background:none!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #personas .items.gridview .item.expanded .info p { display:block!important; font-size:15px!important; line-height:1.4!important; color:var(--ink)!important; margin-top:8px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .jan-list { border-bottom:0!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .jrow .jto { font-size:16px!important; }
   /* home: the real switch, written out */
@@ -7118,8 +7113,8 @@ function closeView(id, sure = false) {
   matchNative();
   if (!document.querySelector('.view.open')) { renderHome(); setTimeout(() => { if (!document.querySelector('.view.open')) foldSettings(); }, 340); } // (once the screen has slid away)
   if (id === 'chats') { $('chatSearch').value = ''; expanded.clear(); afterSlide('chats', renderChats); } // leaving: everything folds again
-  if (id === 'chars') { gridOpen.clear(); afterSlide('chars', () => { picking = false; syncPicking(); }); }
-  if (id === 'personas') { gridOpen.clear(); afterSlide('personas', () => renderList('persona')); }
+  if (id === 'chars') { afterSlide('chars', () => { picking = false; syncPicking(); }); }
+  if (id === 'personas') { afterSlide('personas', () => renderList('persona')); }
   if (id === 'chat') { leaveChat(true); setAttached(null); setDoc(null); clearHelper(); hideSendMenu(); hidePlus(); $('anPanel').hidden = true; $('nvPanel').hidden = true; $('chat').classList.remove('nv-open'); setNarr(false);
     afterSlide('chat', () => { $('chat').classList.remove('has-bg', 'black-bg'); if (!cur) applyLook(); }); }
   if (id === 'settings') afterSlide('settings', () => applyLook());
@@ -8027,7 +8022,6 @@ function renderList(kind) {
   bar.querySelector('span').textContent = `${sel.ids.size} selected`;
 }
 
-const gridOpen = new Set(); // persona tiles showing their whole description
 function row(kind, it) {
   const w = document.createElement('div'); w.className = 'swipe';
   const acts = document.createElement('div'); acts.className = 'swipe-acts';
@@ -8044,18 +8038,12 @@ function row(kind, it) {
   info.append(h, p); b.append(th, info);
   if (sel.kind === kind) { const c = document.createElement('span'); c.className = 'check'; c.textContent = sel.ids.has(it.id) ? '✓' : ''; b.append(c); }
   w.append(acts, b);
-  const grid = isGrid(kind) || showAll(kind);
-  if (grid) {
-    if (gridOpen.has(it.id)) b.classList.add('expanded');
-    if (kind !== 'char') b.addEventListener('pointerdown', e => { b._onText = !!e.target.closest('.info'); });
-  }
   gestures(w, b, () => {
     if (sel.kind) return toggleSel(kind, it.id);
-    if (kind === 'char') return picking ? pickPersona(it) : openProfile(it.id); // the same everywhere: list, compact and grid
-    // personas in the grid: the text unfolds the whole description, the picture opens the persona
-    if (grid && b._onText) { gridOpen.has(it.id) ? gridOpen.delete(it.id) : gridOpen.add(it.id); b.classList.toggle('expanded', gridOpen.has(it.id)); return; }
+    // the same everywhere: list, compact and grid, wherever you tap it
+    if (kind === 'char') return picking ? pickPersona(it) : openProfile(it.id);
     openEditor('persona', it.id);
-  }, () => startSelect(kind, it.id), grid ? 0 : SW);
+  }, () => startSelect(kind, it.id), isGrid(kind) || showAll(kind) ? 0 : SW);
   return w;
 }
 
