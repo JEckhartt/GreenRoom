@@ -851,7 +851,6 @@
   .items.gridview .folder-head .info { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
   .items.gridview .folder-head .info h3 { margin: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .items.gridview .folder-head .info p { white-space: nowrap; font-size: 13px; }
-  /* tapping the text of a tile shows the whole description */
   .item { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); text-align: left; cursor: pointer; }
   .thumb { flex: none; width: 96px; aspect-ratio: 3 / 4; border-radius: 12px; background: var(--accent-soft) top / cover no-repeat; display: grid; place-items: center; font-family: 'Fraunces', Georgia, serif; font-size: 34px; color: var(--accent-ink); overflow: hidden; }
   .item .info { flex: 1; min-width: 0; }
@@ -2042,7 +2041,7 @@
   /* titles once */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#library,#libPx,#storyBook) .page-head h1 { visibility:hidden; }
   /* lists */
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #personas .items.gridview { margin-top:12px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #personas .items .swipe .info>p { font-size:15px!important; line-height:1.4!important; } /* the same as on Characters */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .items.gridview .folder-head .info p { display:block!important; margin:2px 0 0!important; font-size:14px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .items.gridview .folder-head>.item { padding:8px 12px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .jan-list { border-bottom:0!important; }
