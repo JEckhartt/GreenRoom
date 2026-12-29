@@ -7484,7 +7484,7 @@ function renderChats() {
   for (const [c, cs] of tab === 'chats' ? groups : []) {
     const g = document.createElement('div'); g.className = 'group' + (expanded.has(c.id) ? ' open' : '');
     const head = document.createElement('button'); head.type = 'button'; head.className = 'item';
-    const th = document.createElement('div'); th.className = 'thumb sm'; setThumb(th, c);
+    const th = document.createElement('div'); th.className = 'thumb sm' + (isCompact('chat') ? ' sq' : ''); setThumb(th, c);
     const info = document.createElement('div'); info.className = 'info';
     const h = document.createElement('h3'); h.textContent = c.name;
     const names = [...new Set(cs.map(ch => personaOf(ch)?.name || ch.personaName || 'no persona'))];
@@ -7517,7 +7517,7 @@ function pinnedRow(ch) {
   const b = document.createElement('button'); b.type = 'button'; b.className = 'item';
   let pic;
   if (ch.group) { pic = document.createElement('div'); pic.className = 'folder-icon'; pic.innerHTML = groupSvg; }
-  else { pic = document.createElement('div'); pic.className = 'thumb sm'; setThumb(pic, c); }
+  else { pic = document.createElement('div'); pic.className = 'thumb sm' + (isCompact('chat') ? ' sq' : ''); setThumb(pic, c); }
   const info = document.createElement('div'); info.className = 'info';
   const h = document.createElement('h3'); h.textContent = ch.group ? (ch.group.name || 'Group chat') : c.name;
   const pn = personaOf(ch)?.name || ch.personaName, label = chatLabel(ch);
@@ -7817,7 +7817,7 @@ async function albThumb(id) {
 const AUTO_FRAME = { x: .5, y: 0, z: 1 };
 // The main framing. Exactly the middle without zoom is what Frame picture used to save when nothing was moved, so that counts as not framed
 const mainFrame = fr => !fr || (fr.x === .5 && fr.y === .5 && fr.z === 1) ? AUTO_FRAME : fr;
-// Gives the cut-out picture and `y`: which part of it a box less tall than the cut-out (compact lists) shows, in %.
+// Gives the cut-out picture and `y`: which part of it a box less tall than the cut-out (Home) shows, in %.
 // That's the circle chosen in Frame picture, or the top when it was never moved
 function framedSrc(key, src, f, aspect = 1, main = f) {
   const ck = [key, f.x, f.y, f.z, aspect, main.x, main.y, main.z].join('|');
@@ -7844,7 +7844,8 @@ function cropFrame(img, f, aspect, outW) {
 // Frame picture: drag / pinch / slider, with live previews of every spot the picture appears
 // Spots: where a small picture appears. Each can have its own framing; without one it follows the main framing
 const FR_SPOTS = { header: { name: 'Chat header', aspect: 1, round: true }, msg: { name: 'Messages', aspect: 1, round: true }, chats: { name: 'Chats list', aspect: 3 / 4 }, list: { name: 'Characters list', aspect: 3 / 4 } };
-const spotOf = el => el.id === 'chatAv' ? 'header' : el.closest?.('#log') ? 'msg' : el.classList.contains('thumb') ? (el.classList.contains('sm') ? 'chats' : 'list') : 'msg';
+// .sq: the square pictures of a compact list, always the same cut-out as Message (square) in Frame picture
+const spotOf = el => el.id === 'chatAv' ? 'header' : el.classList.contains('sq') || el.closest?.('#log') ? 'msg' : el.classList.contains('thumb') ? (el.classList.contains('sm') ? 'chats' : 'list') : 'msg';
 const frameFor = (fr, spot) => fr?.spots?.[spot] || mainFrame(fr);
 let frState = null;
 // kind 'persona': only the spots a persona appears in (messages and the personas list)
@@ -7942,7 +7943,7 @@ async function setThumb(el, it) {
   // every picture fills its box. Small ones get a small copy of the part chosen in Frame picture (or the usual part);
   // only the profile and the editor use the picture itself
   const { url, y } = el.matches('#profHero, #edThumb') ? { url: src, y: 0 }
-    : await framedSrc(key, src, frameFor(it.frame, spotOf(el)), el.classList.contains('thumb') || el.classList.contains('h-av') ? 3 / 4 : 1, mainFrame(it.frame)).catch(() => ({ url: src, y: 0 }));
+    : await framedSrc(key, src, frameFor(it.frame, spotOf(el)), !el.classList.contains('sq') && (el.classList.contains('thumb') || el.classList.contains('h-av')) ? 3 / 4 : 1, mainFrame(it.frame)).catch(() => ({ url: src, y: 0 }));
   if (it.img !== key) return;
   el.style.background = `var(--accent-soft) url("${url}") 50% ${y}% / cover no-repeat`; el.textContent = ''; el.classList.add('pic'); el.classList.toggle('blurred', !!it.blur);
 }
@@ -8030,7 +8031,7 @@ function row(kind, it) {
   rm.onclick = () => { closeSwipe(); deleteItems(kind, [it.id]); };
   acts.append(mv, rm);
   const b = document.createElement('button'); b.type = 'button'; b.className = 'item' + (sel.ids.has(it.id) ? ' selected' : '');
-  const th = document.createElement('div'); th.className = 'thumb'; setThumb(th, it);
+  const th = document.createElement('div'); th.className = 'thumb' + (isCompact(kind) && !showAll(kind) ? ' sq' : ''); setThumb(th, it);
   const info = document.createElement('div'); info.className = 'info';
   const h = document.createElement('h3'); h.textContent = it.name;
   const p = document.createElement('p'); p.textContent = kind === 'char' ? descPlain(it.description) : stripMd(it.personality);
