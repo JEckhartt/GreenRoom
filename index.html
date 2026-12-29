@@ -1818,7 +1818,13 @@
   html[data-theme="plain"] .folder-icon { border:0!important; }
   /* characters, personas, albums as a grid: wall to wall */
   html[data-theme="plain"] :is(#chars,#personas,#albums) .items.gridview { margin:0 -16px!important; gap:2px!important; padding-top:0!important; }
-  html[data-theme="plain"] :is(#chars,#personas,#albums) .items.gridview .item { position:relative; padding:0!important; display:block!important; border:0!important; width:100%; }
+  /* Flex, not block: in a block <button> with align-items flex-start, iOS shrinks the content to fit, and a picture of 100% width becomes 0 wide. */
+  html[data-theme="plain"] :is(#chars,#personas,#albums) .items.gridview .item { position:relative; padding:0!important; display:flex!important; flex-direction:column; gap:0; overflow:hidden; border:0!important; width:100%; }
+  /* The other themes pull folders together over their 24px gap; here the gap is 2px. */
+  html[data-theme="plain"] :is(#chars,#personas,#lorebooks,#albums) .items.gridview > .group + .group { margin-top:-2px; }
+  html[data-theme="plain"] :is(#chars,#personas,#albums) .items.gridview .folder-items { gap:2px; padding:0; border-top:0; }
+  /* The pictures run wall to wall, the search field doesn't: hide what scrolls past beside it. */
+  html[data-theme="plain"] :is(#chars,#personas):has(.items.gridview) input.search { box-shadow:-16px 0 var(--bg), 16px 0 var(--bg)!important; }
   html[data-theme="plain"] :is(#chars,#personas,#albums) .items.gridview .thumb { width:100%!important; height:auto!important; aspect-ratio:194/262!important; font-size:90px!important; color:var(--dim-2)!important; }
   html[data-theme="plain"] :is(#chars,#personas,#albums) .items.gridview .info { position:absolute; left:0; right:0; bottom:0; padding:90px 12px 12px!important; background:linear-gradient(#0000,#000b 55%,#000); }
   html[data-theme="plain"] :is(#chars,#personas,#albums) .items.gridview .info h3 { font-size:27px!important; line-height:1!important; margin:0!important; color:var(--ink)!important; }
@@ -1876,7 +1882,7 @@
   html[data-theme="plain"]:not(#a#b#c) .fr-stage { width:220px!important; }
   html[data-theme="plain"]:not(#a#b#c) :is(.csrow,.line)>:not(.tgl):not(select):not(input):not(svg) { font-size:17px!important; }
   html[data-theme="plain"]:not(#a#b#c) .items.gridview .folder-head .info { position:static!important; background:none!important; padding:0!important; display:block!important; }
-  html[data-theme="plain"]:not(#a#b#c) .items.gridview .folder-head>.item { display:flex!important; align-items:center; gap:14px; padding:8px 16px!important; }
+  html[data-theme="plain"]:not(#a#b#c) .items.gridview .folder-head>.item { display:flex!important; flex-direction:row; align-items:center; gap:14px; padding:8px 16px!important; }
   html[data-theme="plain"]:not(#a#b#c) .items.gridview .folder-head .info h3 { font:500 18px 'Sofia Sans'!important; }
   html[data-theme="plain"]:not(#a#b#c) .items.gridview .folder-head { border-bottom:1px solid var(--line); }
   html[data-theme="plain"]:not(#a#b#c) .items.gridview .item.selected::after { content:''; position:absolute; inset:0; border:3px solid var(--accent); z-index:3; }
@@ -2031,7 +2037,7 @@
   html[data-theme="plain"]:not(#a#b#c#d#e#f#g#h#i) :is(#library,#libPx,#storyBook) .page-head h1 { visibility:hidden; }
   /* lists */
   html[data-theme="plain"]:not(#a#b#c#d#e#f#g#h#i) #personas .items.gridview { margin-top:12px!important; }
-  html[data-theme="plain"]:not(#a#b#c#d#e#f#g#h#i) .items.gridview .folder-head .info p { display:block!important; margin:2px 0 0!important; }
+  html[data-theme="plain"]:not(#a#b#c#d#e#f#g#h#i) .items.gridview .folder-head .info p { display:block!important; margin:2px 0 0!important; font-size:14px!important; }
   html[data-theme="plain"]:not(#a#b#c#d#e#f#g#h#i) .items.gridview .folder-head>.item { padding:8px 12px!important; }
   html[data-theme="plain"]:not(#a#b#c#d#e#f#g#h#i) #personas .items.gridview .item.expanded .thumb { display:none!important; }
   html[data-theme="plain"]:not(#a#b#c#d#e#f#g#h#i) #personas .items.gridview .item.expanded { background:var(--bar)!important; height:100%; }
