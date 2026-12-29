@@ -1768,10 +1768,8 @@
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
     <h2 class="ed-title">Lorebooks</h2>
     <input type="file" id="loreFile" accept=".json,application/json" hidden>
-    <div class="hint lore-intro">Facts for your stories: places, people, rules. Each entry has keywords; it is only sent to the AI when a keyword comes up in the recent messages, so it doesn't fill up the context. Link a lorebook to a character (in the character editor), to a chat (Chat settings → Story → Lorebooks), or use it everywhere.</div>
     <div class="card lb-budget">
       <div class="line"><label for="loreBudget">Budget per reply</label><span class="lb-num"><input id="loreBudget" type="number" inputmode="numeric" min="1" step="500" placeholder="3000"> tokens</span></div>
-      <div class="hint">The most lorebook entries may take up in one request, all lorebooks together. Entries that don't fit are left out; What was sent lists them. Counted with the GPT-4o tokenizer (100 tokens ≈ 75 words). Empty = 3000.</div>
     </div>
     <div class="items" id="loreList"></div>
   </div></div>
@@ -1805,7 +1803,7 @@
   <div class="page-head"><button class="back" data-close="album" type="button" aria-label="Albums"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="albumTitle"></h1><span></span></div>
   <div class="page-body"><div class="page-inner">
     <div class="create alb-add"><button type="button" id="albumAdd">+ Add images</button></div>
-    <div class="hint" style="margin:0 4px 10px">Tap an image to view it and copy its link; paste the link in a character's description to show it on the card. Long press to select several.</div>
+    <div class="hint" style="margin:0 4px 10px">Long press to select several.</div>
     <div class="grid" id="albumGrid"></div>
     <input type="file" id="albumFile" accept="image/*" multiple hidden>
   </div></div>
@@ -1858,7 +1856,6 @@
           <option value="10">10 messages back</option>
         </select>
       </div>
-      <div class="hint" style="margin-top:8px">While on, it is sent with your messages in this chat, close to the newest messages, so it keeps working in long chats. Hidden from the chat. Turned off, the text is kept for later.</div>
     </div>
   </div>
   <div id="giPanel" hidden>
@@ -1866,7 +1863,7 @@
       <div class="anrow"><b>Image to send</b><button type="button" id="giClose">Close</button></div>
       <textarea id="giText" placeholder="Describe the image, e.g. me on the beach at sunset, wet hair, laughing"></textarea>
       <div class="anrow"><span>Match what I wrote in my message</span><input type="checkbox" class="tgl" id="giMatch"></div>
-      <div class="hint" style="margin-top:6px">On: the image fits the message you typed; the text above becomes extra direction. Your persona's profile picture and description set how you look. It's added to your message; send as usual.</div>
+      <div class="hint" style="margin-top:6px">On: the text above becomes extra direction.</div>
       <div class="anrow" style="margin-top:8px"><span id="giState"></span><button type="button" id="giGo">Generate</button></div>
     </div>
   </div>
@@ -1875,7 +1872,7 @@
       <div class="anrow"><b>New version</b><button type="button" id="nvClose">Close</button></div>
       <textarea id="nvText" rows="2" placeholder="How should it be different?" aria-label="How should the new version be different?"></textarea>
       <div class="nv-chips" id="nvChips"></div>
-      <div class="hint">Only this version gets it; nothing stays in the chat or in later replies. Long press an option to delete it.</div>
+      <div class="hint">Long press an option to delete it.</div>
       <button type="button" class="nv-go" id="nvGo">Write</button>
     </div>
   </div>
@@ -1883,7 +1880,7 @@
     <div class="anbox">
       <div class="anrow"><b>Steer the next reply</b><span class="an-acts"><button type="button" class="an-clear" id="steerRm">Clear</button><button type="button" id="steerDone">Done</button></span></div>
       <textarea id="steerText" rows="2" placeholder="What should happen in the next reply?" aria-label="Steer the next reply"></textarea>
-      <div class="hint">Used for the next reply only. Done keeps it ready; you can still change it. Send with nothing typed and the character replies with just this.</div>
+      <div class="hint">Used for the next reply only.</div>
     </div>
   </div>
   <div id="narrBar" hidden>
@@ -1940,12 +1937,10 @@
     <p class="group-title">Enhance my message</p>
     <div class="card">
       <textarea id="hpEnhance"></textarea>
-      <div class="hint">Used by Enhance my message: the AI rewrites what you typed following this prompt. {{char}} and {{user}} are filled in.</div>
     </div>
     <p class="group-title">Write for me</p>
     <div class="card">
       <textarea id="hpWrite"></textarea>
-      <div class="hint">Used by Write for me: the AI writes your next message. Anything already in the text box is passed along as an idea.</div>
     </div>
   </div></div>
 </section>
@@ -1962,7 +1957,7 @@
     <div class="grid" id="chatImgGrid"></div>
     <p class="group-title" id="ciSavedTitle">Saved images</p>
     <div class="grid" id="ciSaved"></div>
-    <div class="hint ci-hint">Tap an image to go to its message; long press for more. Save the good ones to the chat album: they stay when the image is deleted or replaced.</div>
+    <div class="hint ci-hint">Long press an image for more. In the album they stay, also when the message goes.</div>
   </div></div>
 </section>
 
@@ -1980,7 +1975,6 @@
     <button type="button" class="csrow" data-go="14"><span class="cr-n">Tracker</span><span class="cr-v" id="crTrk"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button type="button" class="csrow" data-go="11"><span class="cr-n">Lorebooks</span><span class="cr-v" id="crLore"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="csrow cs-tglrow"><span class="cr-n">Real time</span><input type="checkbox" class="tgl" id="csRealTime" aria-label="Send the real date and time"></div>
-    <div class="hint cs-rowhint">The AI knows your date, time and how long you've been away.</div>
     <button type="button" class="csrow" data-go="12"><span class="cr-n">Messages you first</span><span class="cr-v" id="crReach"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <details class="csmore"><summary>More</summary>
       <button type="button" class="csrow" data-go="13"><span class="cr-n">Vector storage</span><span class="cr-v" id="crVec"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -2016,9 +2010,8 @@
     <div class="card" style="margin-top:12px">
       <div class="line"><span>Tracker</span><input type="checkbox" class="tgl" id="csTrkOn"></div>
       <div id="csTrkIntro">
-        <div class="hint px-what">Keeps notes on the scene, so the AI doesn't lose track of it. After each reply it writes down the time, the place, who is there, what they wear and how they feel, and the AI reads that next time.</div>
-        <div class="hint px-what">You find it under the pin above the text box.</div>
-        <div class="hint px-what">Costs one short extra AI request after every reply.</div>
+        <div class="hint px-what">Long press the pin above the text box for more.</div>
+        <div class="hint px-what">One extra AI request after every reply.</div>
         <p class="group-title">Example</p>
         <div class="trk-ex"><div><span>Time</span><b>Tuesday, 8:40 AM</b></div><div><span>Location</span><b>Coffee shop, at the counter</b></div><div><span>Outfits</span><b>Nico: green apron, white tee</b></div><div><span>Mood</span><b>Nico: pleased with himself</b></div></div>
       </div>
@@ -2052,13 +2045,13 @@
           <option value="480">8 hours</option><option value="1440">1 day</option><option value="4320">3 days</option>
         </select></div>
       <div class="line" id="csReachRandRow"><span>Random moment</span><input type="checkbox" class="tgl" id="csReachRand"></div>
-      <div class="hint" id="csReachHint">When you leave, the character writes you a message that arrives after this time (Random: anywhere up to it). Come back earlier and it's cancelled. One AI request each time.</div>
+      <div class="hint" id="csReachHint">Come back earlier and it's cancelled. One AI request each time.</div>
     </div>
   </div>
   <div class="page-inner cs-pane" data-t="13" data-up="0" data-title="Vector storage" hidden>
     <div class="card" style="margin-top:12px">
       <div class="line"><span>Vector storage</span><input type="checkbox" class="tgl" id="csVec"></div>
-      <div class="hint" id="csVecHint">Brings back old moments from this chat that fit what you write now.</div>
+      <div class="hint" id="csVecHint"></div>
       <div class="vec-row"><span class="hint" id="csVecState" style="margin:0"></span><button class="btn" type="button" id="csVecNow">Index now</button></div>
     </div>
   </div>
@@ -2076,9 +2069,7 @@
       <input type="file" id="bgFile" accept="image/*" hidden>
       <div id="bgDimRow"><div class="line"><span>Dim the image</span><output id="bgDimOut"></output></div>
       <input type="range" id="bgDim" min="0" max="0.9" step="0.05"></div>
-      <div class="hint">Shown behind this chat only. Dim it so the text stays readable.</div>
-      <div id="bgBlackRow"><div class="line"><span>Black background</span><input type="checkbox" class="tgl" id="bgBlack"></div>
-      <div class="hint">Pure black behind this chat, like an OLED screen. An image replaces it.</div></div>
+      <div id="bgBlackRow"><div class="line"><span>Black background</span><input type="checkbox" class="tgl" id="bgBlack"></div></div>
     </div>
     </details>
     <p class="group-title">Style for this chat</p>
@@ -2094,7 +2085,7 @@
     <div class="cs-cost" id="csCost" hidden></div>
     <p class="group-title">This chat uses</p>
     <button type="button" class="csrow" data-go="20"><span class="cr-n">Proxy</span><span class="cr-v" id="crModel"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
-    <button type="button" class="csrow" data-go="21"><span class="cr-n">Context</span><span class="cr-v" id="crCtx"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="21"><span class="cr-n">Context size</span><span class="cr-v" id="crCtx"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button type="button" class="csrow" data-go="22"><span class="cr-n">Generation</span><span class="cr-v" id="crGen"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button type="button" class="csrow" data-go="23"><span class="cr-n">Prompt &amp; layout</span><span class="cr-v" id="crPrompt"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button type="button" class="csrow" data-go="24"><span class="cr-n">Images</span><span class="cr-v" id="crPics"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -2103,11 +2094,11 @@
   <div class="page-inner cs-pane" data-t="20" data-up="2" data-title="Proxy" hidden>
     <div class="gsec" data-g="proxy"><div class="line gsame"><span>Same as Settings</span><input type="checkbox" class="tgl"></div><div class="gbody"><div class="card" id="cProxyBox"></div></div><div class="hint gnote"></div></div>
   </div>
-  <div class="page-inner cs-pane" data-t="21" data-up="2" data-title="Context" hidden>
+  <div class="page-inner cs-pane" data-t="21" data-up="2" data-title="Context size" hidden>
     <div class="gsec" data-g="ctx"><div class="line gsame"><span>Same as Settings</span><input type="checkbox" class="tgl"></div><div class="gbody"><div class="card">
       <label class="f" for="csCtx">Context size (tokens)</label>
       <input id="csCtx" type="number" inputmode="numeric" min="0" step="1000" placeholder="No limit">
-      <div class="hint">The most the AI gets per request. Past this, the oldest messages are left out. Empty: no limit.</div>
+      <div class="hint">Empty: no limit.</div>
     </div></div><div class="hint gnote"></div></div>
   </div>
   <div class="page-inner cs-pane" data-t="22" data-up="2" data-title="Generation" hidden>
@@ -2119,11 +2110,10 @@
     <div class="card cs-gap">
       <label class="f">Remind the AI of the character</label>
       <div class="seg" id="csRemind"><button type="button" data-v="off">Off</button><button type="button" data-v="short">Short reminder</button><button type="button" data-v="card">Whole card</button></div>
-      <div class="hint">For characters who drift out of character in long chats. The whole card works best, and costs its full length with every reply. For this chat.</div>
+      <div class="hint">The whole card costs its full length with every reply.</div>
     </div>
     <p class="group-title">Variables</p>
-    <div class="card"><div id="csVars"></div><div class="actions"><button class="btn" type="button" id="csVarAdd">+ Add variable</button></div>
-      <div class="hint">Values this chat remembers for macros, like {{getvar::name}}. Macros can change them; so can you, here.</div></div>
+    <div class="card"><div id="csVars"></div><div class="actions"><button class="btn" type="button" id="csVarAdd">+ Add variable</button></div></div>
   </div>
   <div class="page-inner cs-pane" data-t="24" data-up="2" data-title="Images" hidden>
     <div class="card" style="margin-top:12px">
@@ -2138,11 +2128,10 @@
     <div class="card cs-gap">
       <label class="f" for="csImgPrompt">Image prompt</label>
       <textarea id="csImgPrompt"></textarea>
-      <div class="hint">Sent with every image in this chat.</div>
     </div>
     <div class="card cs-gap" id="csAutoPicsCard">
       <div class="line"><span>Make images automatically</span><input type="checkbox" class="tgl" id="csAutoPics"></div>
-      <div class="hint">Off: tap the camera under the reply to make it.</div>
+      <div class="hint">Off: tap the camera under a reply to make one.</div>
     </div>
     </div>
   </div></div>
@@ -2176,11 +2165,11 @@
       <label class="f" for="genIdea">Describe the character in a few words</label>
       <textarea id="genIdea" placeholder="e.g. a grumpy pirate captain with a soft spot for stray cats"></textarea>
       <div class="line"><span>Also make a picture</span><input type="checkbox" class="tgl" id="genImg" checked></div>
-      <div class="hint" id="genHint">Uses your default proxy for the text and your default image proxy for the picture. Everything lands in the character editor, so you can change it before saving.</div>
+      <div class="hint" id="genHint">You can change everything before it is saved.</div>
     </div>
     <details class="card fold" id="genTplFold" style="margin-top:10px">
       <summary class="sub">Template</summary>
-      <div class="hint" style="margin-top:0">How the character is written. Keep the field headings (Public description, **Personality field:**, **Scenario field:**, **First message field:**, **Example dialogue field:**); everything in [brackets] is an instruction for the AI.</div>
+      <div class="hint" style="margin-top:0">Keep the field headings; everything in [brackets] is an instruction for the AI.</div>
       <textarea id="genTpl" class="big" style="margin-top:8px"></textarea>
       <div class="actions"><button class="btn" type="button" id="genTplReset">Reset to default</button></div>
     </details>
@@ -2227,7 +2216,7 @@
         <div class="line tight" style="padding-top:0"><span>Let the AI write the first message</span><input type="checkbox" class="tgl" id="edAiFirst"></div>
         <div class="tabs" id="edTabs"></div>
         <textarea id="edFirst" style="margin-top:10px" placeholder="The character's opening line."></textarea>
-        <div class="hint" id="edFirstHint">Use {{char}} and {{user}} as placeholders.</div>
+        <div class="hint" id="edFirstHint">{{char}} and {{user}} become the names.</div>
       </details>
 
       <details class="edf" data-for="char" data-f="desc">
@@ -2253,19 +2242,17 @@
         <div class="rte md" id="descEd" contenteditable="true" data-placeholder="Shown on the character list. Not sent to the AI."></div>
         <textarea id="edDesc" hidden spellcheck="false" placeholder="HTML"></textarea></div>
         <div class="actions" style="margin-top:8px"><button class="btn" type="button" id="edGenDesc">Generate description</button></div>
-        <div class="hint">Written by the AI from the personality, scenario and first message.</div>
       </details>
 
       <details class="edf" data-for="char persona" data-f="lore" open>
         <summary>Lorebooks <span>optional</span></summary>
         <div class="chips" id="edLore" style="margin-top:4px"></div>
-        <div class="hint" id="edLoreHint">Linked lorebooks are used in every chat with this character.</div>
+        <div class="hint" id="edLoreHint"></div>
       </details>
 
       <details class="edf" data-for="char" data-f="ex" open>
         <summary>Example dialogue <span>optional</span></summary>
         <textarea id="edEx" placeholder="{{user}}: Hi.&#10;{{char}}: …"></textarea>
-        <div class="hint">Shows the AI how the character talks. Not part of the conversation.</div>
       </details>
 
       <details class="edf" data-for="char" data-f="note" open>
@@ -2273,17 +2260,16 @@
         <textarea id="edNote" placeholder="e.g. Loud, chaotic, crude jokes, New England drawl, clumsy, laughs at himself. Never quiet for long; never lets {{user}} have the last word."></textarea>
         <div class="line tight"><span>Put it</span>
           <select id="edNoteDepth" class="pick-sel"><option value="1">at the newest message</option><option value="2">2 messages back</option><option value="4">4 messages back</option><option value="6">6 messages back</option><option value="10">10 messages back</option></select></div>
-        <div class="hint">A few lines the AI gets with every reply, close to the end of the chat, where it pays the most attention: what this character tends to lose in long chats (voice, attitude, habits). Short is best. {{char}} and {{user}} are filled in.</div>
+        <div class="hint">Sent with every reply. Short is best.</div>
       </details>
 
       <details class="edf" data-for="char" data-f="overrides">
         <summary>Prompts for this character <span>optional</span></summary>
         <label class="f" for="edSysPrompt" style="margin-top:4px">Character prompt</label>
         <textarea id="edSysPrompt" placeholder="e.g. Raito's specific guidelines"></textarea>
-        <div class="hint">Instructions for this character only, sent with every reply in their chats (the Character prompt block).</div>
         <label class="f" for="edPostHist">After the chat, for this character</label>
         <textarea id="edPostHist" placeholder="e.g. Stay in {{char}}'s voice. Third person."></textarea>
-        <div class="hint">An instruction placed after the chat with every reply of this character (SillyTavern's "post-history instructions"). Very strong; keep it short.</div>
+        <div class="hint">Very strong; keep it short.</div>
       </details>
     </div>
     <div class="card" id="edCounts" style="margin-top:12px;font-size:14px"></div>
@@ -2297,7 +2283,7 @@
 <div id="lightbox">
   <div class="stage"><img alt="" draggable="false"></div>
   <div class="bar top"><button type="button" id="lbClose" aria-label="Close" style="width:44px;height:44px;padding:0">✕</button><span id="lbCount"></span></div>
-  <div class="bar bottom"><button type="button" id="lbSave">Save to Photos</button><button type="button" id="lbLink" hidden>Copy link</button><button type="button" id="lbDel" hidden>Delete</button></div>
+  <div class="bar bottom"><button type="button" id="lbSave">Save to Photos</button><button type="button" id="lbLink" hidden>Copy link for a card</button><button type="button" id="lbDel" hidden>Delete</button></div>
 </div>
 <div id="toast"></div>
 <div id="jobBar" role="status" aria-live="polite"><span></span><em></em><b><i></i></b></div>
@@ -2346,16 +2332,11 @@
     <div class="card prows" style="margin-top:10px">
       <details class="prow" data-sec="gen-thinking">
         <summary><span>Show the AI's thinking</span><em id="sumThinking"></em></summary>
-        <div class="hint">Some models ("reasoning" models) think before they answer.
-On: you can read that thinking, folded above the reply. Off: it's hidden.
-It is never sent back to the AI.</div>
         <div class="line"><span>Show it</span><input type="checkbox" class="tgl" data-k="showThinking"></div>
       </details>
       <details class="prow" data-sec="gen-context">
         <summary><span>Context size</span><em id="sumContext"></em></summary>
-        <div class="hint">The most the AI gets per request, in tokens (100 tokens ≈ 75 words): everything counts, prompts, notes and lorebook entries included. When it's more, the oldest messages of the chat are left out; prompts and notes always go. Counted with the GPT-4o tokenizer, with 5% to spare because other models count a little differently (What was sent shows the count).
-Set it a little below your model's limit, e.g. 30000 for a 32k model.
-Empty = send everything.</div>
+        <div class="hint">In tokens (100 tokens ≈ 75 words). Past this, the oldest messages are left out.</div>
         <input id="contextSize" data-k="contextSize" type="number" inputmode="numeric" min="0" step="1000" placeholder="No limit">
       </details>
     </div>
@@ -2373,7 +2354,7 @@ Empty = send everything.</div>
     <div class="card" style="margin-top:8px">
       <label class="f">Remind the AI of the character</label>
       <div class="seg" id="gRemind"><button type="button" data-v="off">Off</button><button type="button" data-v="short">Short reminder</button><button type="button" data-v="card">Whole card</button></div>
-      <div class="hint">For characters who drift out of character in long chats. The whole card works best, and costs its full length with every reply.</div>
+      <div class="hint">The whole card costs its full length with every reply.</div>
     </div>
     <details class="st-adv"><summary>Advanced</summary>
     <button type="button" class="csrow" id="bpOpen"><span class="cr-n">Built-in prompts</span><span class="cr-v"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -2381,39 +2362,34 @@ Empty = send everything.</div>
     <div class="card">
       <div id="gVars"></div>
       <div class="actions"><button class="btn" type="button" id="gVarAdd">+ Add variable</button></div>
-      <div class="hint">Values every chat can read and change with macros, like {{getglobalvar::name}}. The full list is in Settings → Documentation → Macros.</div>
     </div>
     </details>
   </div>
   <div class="page-inner st-pane" data-p="memory" data-title="Memory" hidden>
     <div class="card">
       <div class="line" style="margin-top:4px"><span>Update memory by itself in all chats</span><input type="checkbox" class="tgl" data-k="autoMem"></div>
-      <div class="hint">When the context is almost full (or every few messages); per chat in Chat settings → Story → Memory.</div>
       <details class="edf" id="gSumFold"><summary>Memory prompt <span class="mp-who"></span></summary>
       <textarea id="gSumPrompt" data-k="summaryPrompt" placeholder="e.g. Summarize the story so far for {{char}}'s memory: key events, relationships, promises, places and details that matter later. Short, third person, past tense."></textarea>
-      <div class="hint">Used by Summarize in every chat (Chat settings → Story → Memory).</div>
       <div class="actions"><button class="btn" type="button" id="gSumExample">Use the GreenRoom memory prompt</button></div>
       </details>
     </div>
     <div class="card" style="margin-top:8px">
       <div class="line"><span>Vector storage on for all chats</span><input type="checkbox" class="tgl" data-k="vecOn"></div>
-      <div class="hint" style="margin-top:0">A chat can be switched on or off by itself in Chat settings → Story → Vector storage.</div>
-      <div class="hint">A long-term memory that searches by meaning: with every message, the moments from long ago in the same chat that fit what you write now are given to the AI again. Works with any chat model; the searching is done by an embedding model through OpenRouter.</div>
       <div id="vecMore">
       <label class="f" for="vecProxy">Proxy for the search</label>
       <select id="vecProxy" class="ss-select"></select>
-      <div class="hint">Your OpenRouter proxy (its key is used). Proxies that only pass on chat, like LoreBary, can't do this.</div>
+      <div class="hint">Only works with OpenRouter.</div>
       <label class="f" for="vecModel">Embedding model</label>
       <input type="text" id="vecModel" data-k="vecModel" placeholder="openai/text-embedding-3-small" autocapitalize="off" autocorrect="off">
       <label class="f" for="vecCount">Moments recalled per message</label>
       <input type="number" id="vecCount" data-k="vecCount" min="1" max="12" inputmode="numeric" placeholder="4">
-      <div class="hint">Only moments that are no longer in what the AI sees are recalled: messages your context size left out. Without a context size the AI sees the whole chat, so nothing is recalled. The first time in a long chat, its messages are indexed once (a few cents for a very long chat).</div>
+      <div class="hint">Needs a context size: without one the AI already sees the whole chat. The first time in a long chat costs a few cents.</div>
       <div class="actions"><button class="btn" type="button" id="vecTest">Test</button></div>
       <div class="hint" id="vecState"></div>
       </div>
     </div>
     <div class="card" style="margin-top:8px">
-      <div class="line"><span>Scene tracker in all chats</span><input type="checkbox" class="tgl" id="gTrkOn"></div>
+      <div class="line"><span>Tracker in all chats</span><input type="checkbox" class="tgl" id="gTrkOn"></div>
       <div class="line" id="gTrkProxyOnRow"><span>Use another proxy for the tracker</span><input type="checkbox" class="tgl" id="gTrkProxyOn"></div>
       <div class="line" id="gTrkProxyRow"><span>Proxy</span><select id="gTrkProxy" class="pick-sel"></select></div>
     </div>
@@ -2426,18 +2402,16 @@ Empty = send everything.</div>
     <div class="card">
       <label class="f" style="margin-top:12px">Forbidden words</label>
       <textarea id="forbidden" data-k="forbidden" placeholder="One per line or comma separated, e.g.&#10;shivers down the spine, ministrations"></textarea>
-      <div class="hint">The AI is told never to use these words or phrases. Models follow this well, but it's an instruction, not a hard filter.</div>
     </div>
     <div class="card" style="margin-top:8px">
       <label class="f" style="margin-top:12px">Replace rules</label>
-      <div class="hint" style="margin-top:0">Find and replace that runs by itself on messages: delete a model's pet phrases, swap words, fix formatting. Plain text works; a pattern (regex) is optional.</div>
       <div id="ruleList"></div>
       <div class="actions"><button class="btn" type="button" id="ruleAdd">+ Add rule</button><button class="btn" type="button" id="ruleDescribe">Describe it…</button></div>
     </div>
   </div>
   <div class="page-inner st-pane" data-p="images" data-title="Images" hidden>
     <div class="card" style="margin-bottom:10px">
-      <div class="line" style="padding-top:12px"><span>Enable</span><input type="checkbox" class="tgl" data-k="genImages"></div>
+      <div class="line"><span>Images</span><input type="checkbox" class="tgl" data-k="genImages"></div>
     </div>
     <div class="card" style="margin-bottom:10px">
       <label class="f">Style</label><div class="chips" id="gImgStyles"></div><div class="hint" id="gImgStyleAdds" style="margin-top:10px"></div>
@@ -2445,7 +2419,6 @@ Empty = send everything.</div>
     <div class="card" style="margin-bottom:10px">
       <div class="line" style="padding-top:12px"><span>Image prompt</span></div>
       <textarea id="imgPrompt" data-k="imgPrompt"></textarea>
-      <div class="hint">Sent to the image proxy with every image, before the description of the image. {{char}} and {{user}} are filled in. Empty: nothing extra is sent. A chat can have its own (Chat settings → AI → Images).</div>
     </div>
     <div class="card" id="gImgBox"></div>
   </div>
@@ -2503,7 +2476,7 @@ Empty = send everything.</div>
           <button type="button" data-v="circle">Circle</button>
           <button type="button" data-v="square">Rounded square</button>
         </div>
-        <div class="hint">In a chat, tap a picture to float it: pinch to resize, drag it anywhere, ✕ to close.</div>
+        <div class="hint">In a chat, tap a picture to float it; pinch to resize.</div>
       </div>
       <div class="line"><span>Picture in the chat header</span><input type="checkbox" class="tgl" data-k="chatHead"></div>
       <div class="line"><span>Message bubble <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="aiBubble"></div>
@@ -2516,10 +2489,8 @@ Empty = send everything.</div>
       </div>
       <div class="line"><span>See-through <span class="tgt" style="color:var(--ink-soft)"></span></span><output data-out="bubbleSee"></output></div>
       <input type="range" data-k="bubbleSee" min="0" max="90" step="5">
-      <div class="hint">How much of the chat background shows through the bubble. 0% is solid.</div>
       </div>
       <div class="line"><span>Full width <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="wide"></div>
-      <div class="hint" style="margin-top:2px">The message fills the screen from side to side, with or without a bubble.</div>
       <div class="line"><span>Timestamps <span class="tgt" style="color:var(--ink-soft)"></span></span><input type="checkbox" class="tgl" data-k="showTimes"></div>
       <p class="sub" style="margin:16px 0 0">For all messages</p>
       <label class="f">Where messages sit</label>
@@ -2529,7 +2500,6 @@ Empty = send everything.</div>
         <button type="button" data-v="center">Centered</button>
         <button type="button" data-v="right">All right</button>
       </div>
-      <div class="hint">Left &amp; right: the character on the left, you on the right. All left, Centered or All right puts every message there, with its picture, name and text.</div>
       <label class="f">Space between messages</label>
       <div class="seg" data-k="spacing">
         <button type="button" data-v="compact">Compact</button>
@@ -2538,14 +2508,12 @@ Empty = send everything.</div>
       </div>
       <div class="line"><span>Side margin</span><output data-out="sideMargin"></output></div>
       <input type="range" data-k="sideMargin" min="0" max="48" step="2">
-      <div class="hint">Space between the messages and the left and right edge of the screen.</div>
       <label class="f">How new messages appear</label>
       <div class="seg" data-k="anim">
         <button type="button" data-v="none">Appear</button>
         <button type="button" data-v="fade">Fade in</button>
         <button type="button" data-v="slide">Slide up</button>
       </div>
-      <div class="hint">Appear: the reply is written out of sight (typing dots) and shows when it's finished. Fade in: it starts showing once the AI is a little ahead, each new bit fading in, while the AI keeps writing ahead. Slide up: you watch it being written.</div>
     </details>
 
     <details class="card fold" data-sec="look-fonts">
@@ -2590,7 +2558,6 @@ Empty = send everything.</div>
 
     <details class="card fold" data-sec="look-quotes">
       <summary class="sub">Markdown <span class="tgt" style="font-weight:400;color:var(--ink-soft)"></span></summary>
-      <div class="hint" style="margin-top:0">Give each kind of formatting its own color. Only used in chats.</div>
       <div id="mdRows"></div>
     </details>
     <div class="actions" id="resetRow"><button class="btn" type="button" id="resetLook">Reset style</button></div>
@@ -2600,16 +2567,16 @@ Empty = send everything.</div>
     <p class="group-title">JanitorAI</p>
     <div class="card" style="padding-top:14px">
       <button class="btn" type="button" id="goJanitor" style="width:100%">Connect to JanitorAI</button>
-      <div class="hint">Import chats, characters and custom prompts, find missing definitions on JannyAI, open the site or log out.</div>
     </div>
     <p class="group-title">Backup</p>
     <div class="card">
       <div class="actions">
         <button class="btn" type="button" id="bkExport">Export backup</button>
-        <button class="btn" type="button" id="bkImport">Import backup</button>
+        <button class="btn" type="button" id="bkImport">Restore backup</button>
       </div>
       <input type="file" id="bkFile" accept="application/json,.json" hidden>
-      <div class="hint">Export saves all characters, personas, chats, images and settings (API keys included) in one file. Keep it in Files or iCloud Drive. Import restores it after reinstalling or on another phone, and replaces everything currently in the app.</div>
+      <div class="hint">Export saves all characters, personas, chats, images and settings (API keys included) in one file.</div>
+      <div class="hint">Restoring replaces everything in the app.</div>
     </div>
   </div>
   <div class="page-inner st-pane doc" data-p="docs" data-title="Documentation" hidden>
@@ -2691,16 +2658,14 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
   <div class="page-inner st-pane" data-p="logs" data-title="Logs" data-up="app" hidden>
     <div id="logsBox"></div>
     <div class="actions"><button class="btn" type="button" id="logsClear">Clear logs</button></div>
-    <div class="hint">The last 500 requests, kept on this phone. Tap one for details.</div>
   </div>
   <div class="page-inner st-pane" data-p="app" data-title="App" hidden>
     <div id="privacySec">
     <p class="group-title">Privacy</p>
     <div class="card">
       <div class="line"><span>Activate dummy account</span><input type="checkbox" class="tgl" id="dummyOn"></div>
-      <div class="hint">A second account with its own characters, personas and chats; your settings (proxies, prompts, styles, lorebooks) are copied into it once. Long press the title on the title screen to switch; in the dummy account it says Switch back.</div>
+      <div class="hint">Long press the title on Home to switch.</div>
       <div class="line"><span>Launch app into dummy account</span><input type="checkbox" class="tgl" id="dummyLaunch"></div>
-      <div class="hint">When the app starts, it opens in the dummy account. Switching back lasts until the app is closed.</div>
       <div class="actions"><button class="btn" type="button" id="dummyReset">Reset dummy account</button></div>
     </div>
     </div>
@@ -2713,7 +2678,7 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
         <button class="btn" type="button" id="dbgReport">Download debug report</button>
         <button class="btn" type="button" id="dbgClear">Clear log</button>
       </div>
-      <div class="hint">For when the app crashes or something goes wrong: share this file when you report it. It holds errors, crashes, storage use and chat sizes, but no messages, prompts or API keys.</div>
+      <div class="hint">No messages, prompts or API keys in it.</div>
     </div>
   </div>
   </div>
@@ -2724,25 +2689,21 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
   <div class="page-body"><div class="page-inner" style="padding-top:4px">
     <div class="jan-h">Import chats</div>
     <div class="card">
-      <div class="hint" style="padding-top:12px;margin-top:0">Downloads your chats from JanitorAI. You review every character, persona and chat before anything is added.</div>
       <div class="line"><span>Create characters I don't have yet</span><input type="checkbox" class="tgl" id="janOChars"></div>
       <div class="line"><span>Create personas I don't have yet</span><input type="checkbox" class="tgl" id="janOPers"></div>
       <div class="line"><span>Skip chats I already imported</span><input type="checkbox" class="tgl" id="janOSkip"></div>
-      <div class="hint">Off: chats you imported before are updated with new messages, unless you continued them here.</div>
+      <div class="hint">Off: they get the new messages, unless you continued them here.</div>
       <div class="line"><span>Use JanitorAI's descriptions for characters I have</span><input type="checkbox" class="tgl" id="janODesc"></div>
-      <div class="hint">Switches on Replace mine for every matched character; you can still turn it off per character.</div>
       <button class="btn primary" type="button" id="janStart" style="width:100%;margin-top:14px">Import</button>
     </div>
     <div class="jan-h">Missing definitions</div>
     <div class="card">
-      <div class="hint" style="padding-top:12px;margin-top:0">Characters whose creator hid the definition on JanitorAI, with their page on JannyAI. Only looks at your characters, so it's quick.</div>
       <div class="line"><span>Only ones I'm missing</span><input type="checkbox" class="tgl" id="janOMiss"></div>
-      <div class="hint">Off: every character with a hidden definition, also ones you already filled in.</div>
       <button class="btn" type="button" id="janFind" style="width:100%;margin-top:14px">Find on JannyAI</button>
     </div>
     <div class="jan-h">Custom prompts</div>
     <div class="card">
-      <div class="hint" style="padding-top:12px;margin-top:0">JanitorAI opens: go to a chat → Using proxy → edit a proxy → Custom prompt and open the list, then tap Done. You choose which prompts to add to Settings → Prompt &amp; layout.</div>
+      <div class="hint" style="padding-top:12px;margin-top:0">On JanitorAI: a chat → Using proxy → edit a proxy → Custom prompt, open the list, then tap Done.</div>
       <button class="btn" type="button" id="janPrompts" style="width:100%;margin-top:14px">Import custom prompts</button>
     </div>
     <div class="jan-h">Website</div>
@@ -2859,7 +2820,6 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
         <select id="lfcBook" class="pick-sel" style="width:100%"></select></div>
         <div class="line" style="margin-top:12px"><span>Use another proxy</span><input type="checkbox" class="tgl" id="lfcProxyOn"></div>
         <div class="line" id="lfcProxyRow"><span>Proxy</span><select id="lfcProxy" class="pick-sel"></select></div>
-        <div class="hint">The AI reads the whole chat, part by part, and writes an entry for every side character, place, group, lasting object and running joke that matters, each with specific keywords. Only facts that stay true go in; what happened is the memory's job. The characters in the chat and your persona don't get entries (they have their own cards). You check the entries before anything is saved; the lorebook is then linked to this chat.</div>
         <div class="hint" id="lfcSize"></div>
       </div>
       <div class="save-bar"><button class="btn primary" type="button" id="lfcGo">Read the chat</button></div>
@@ -2889,10 +2849,8 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
 <section id="builtins" class="view" aria-label="Built-in prompts">
   <div class="page-head"><button class="back" data-close="builtins" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Built-in prompts</h1><button class="act" id="bpEdit" type="button">Edit</button></div>
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
-    <div class="hint" style="margin:0 2px 6px">Every instruction the app writes itself, around what you write. Read straight from the app's code, so this is exactly what is sent. Colored words are filled in when it's sent: {{char}} is the character's name, {{user}} your persona's name.</div>
     <div class="card" id="bpSwitches" style="margin-bottom:10px">
       <div class="line"><span>Length note on your last message</span><input type="checkbox" class="tgl" data-k="lengthNote"></div>
-      <div class="hint">When a maximum reply length is set, adds "keep your reply under N words" to your last message, so replies end before they're cut off. The Reply length block in the prompt layout is switched separately.</div>
     </div>
     <div id="bpBox"></div>
     <button class="btn" type="button" id="bpResetAll" hidden style="width:100%;margin-top:18px"></button>
@@ -2921,10 +2879,8 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <input type="text" id="seTitle">
       <label class="f" for="seNames">Characters</label>
       <input type="text" id="seNames" placeholder="e.g. Cormac Ashwood &amp; Joey">
-      <div class="hint">Shown under the cover, on the title page ("A story with …") and in the exports.</div>
       <label class="f" for="seStyle">Cover style</label>
       <input type="text" id="seStyle" placeholder="e.g. realistic 4k photo">
-      <div class="hint">Used by New cover above. Uses your image proxy.</div>
       <label class="f">Description</label>
       <div id="seDescHost"></div>
       <div class="actions" style="margin-top:10px"><button class="btn" type="button" id="seGenDesc">Generate description</button></div>
@@ -2947,7 +2903,6 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <label class="f" for="ssProxy">Proxy</label>
       <select id="ssProxy" class="ss-select"></select>
       <div class="line"><span>Divide into chapters</span><input type="checkbox" class="tgl" id="ssChapters" checked></div>
-      <div class="hint">For longer chats: about one chapter per 14,000 characters of chat, cut at natural breaks.</div>
       <label class="f">Point of view</label>
       <div class="seg" id="ssPov">
         <button type="button" data-v="first">First person</button>
@@ -2961,7 +2916,6 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <label class="f" for="ssTitle">Title</label>
       <input type="text" id="ssTitle" placeholder="Leave empty and the AI picks one">
       <div class="line"><span>Write a description</span><input type="checkbox" class="tgl" id="ssDesc" checked></div>
-      <div class="hint">A few lines about the story for its book page, like the back of a book. No spoilers.</div>
     </div>
     <div class="jan-h">Cover</div>
     <div class="card">
@@ -2969,13 +2923,11 @@ Short variables: {{.x}} = {{getvar::x}} · {{.x = on}} · {{.x += 1}} · {{.x++}
       <div id="ssStyleBox">
       <label class="f" for="ssStyle">Style</label>
       <textarea id="ssStyle" placeholder="e.g. painted fantasy book cover, moody lighting"></textarea>
-      <div class="hint">Only the style: the rest of the cover is worked out from the story, with the profile pictures as reference. Uses your image proxy.</div>
       </div>
     </div>
     <div class="jan-h">Publish as</div>
     <div class="card">
       <div class="chips" id="ssFormats"><button type="button" data-v="txt">Text</button><button type="button" data-v="pdf">PDF</button><button type="button" data-v="epub" class="on">EPUB</button></div>
-      <div class="hint">Saved when the story is finished (you can always export again from the story).</div>
     </div>
     <div class="save-bar"><button class="btn primary" type="button" id="ssGo">Write the story</button></div>
     <div class="hint" id="ssCost" style="text-align:center;margin-top:10px"></div>
@@ -3153,7 +3105,7 @@ const BUILTIN_PROMPTS = [
   ]],
   ["Images", "Describing an image, and what goes to the image proxy", [
     ["Image the character sends", "When an image is asked for and the reply has no description", [["pictures.picture-the-character-sends.1", "'You write prompts for an image generator."], ["pictures.picture-the-character-sends.2", "`${bothAbout(c, p)}\\n\\n${userText ? `${userName(p)} asked:"]]],
-    ["Create image", "Long press a message → Create image", [["pictures.create-image", "`${bothAbout(c, p)}\\n\\n${userText ? `${userName(p)} wrote:"]]],
+    ["Create image", "Long press a message → Generate image", [["pictures.create-image", "`${bothAbout(c, p)}\\n\\n${userText ? `${userName(p)} wrote:"]]],
     ["Who is who", "Goes with both of the above", [["pictures.who-is-who.1", "`Character: ${cn(c)}\\nAbout"], ["pictures.who-is-who.2", "`${userName(p)} (the user's persona)"], ["pictures.who-is-who.3", "`Also in the scene: ${cn(o)}"]]],
     ["Image you send", "Generate image from the + menu, matching what you wrote", [["pictures.picture-you-send.1", "`${userName(p)} is chatting with ${cn(c)}."], ["pictures.picture-you-send.2", "`\\n(The picture is sent by"]]],
     ["To the image proxy", "Wrapped around every image description", [["pictures.to-the-image-proxy.1", "`Style and instructions for this picture"], ["pictures.to-the-image-proxy.2", "`Reference ${i + 1} is"], ["pictures.to-the-image-proxy.3", "`The reference image is"], ["pictures.to-the-image-proxy.4", "`Image to create: "]]],
@@ -6092,7 +6044,7 @@ function showMsgMenu(el, anchor = el, onImage = false, at = null) {
   const acts = onImage ? [...(regen ? [['imgregen', 'Regenerate image']] : []), ...(regen && m.imgPrompt ? [['imgedit', 'Edit prompt…']] : []), ...(chatSaved(m.img) ? [] : [['imgsave', 'Save to chat album']]), '|', ['imgdel', 'Delete image']]
     : m.narr ? [['copy', 'Copy'], ['aedit', 'Edit'], '|', ['delete', 'Delete']]
     : m.role === 'user' ? [['copy', 'Copy'], ['edit', 'Edit'], ['resend', 'Resend'], '|', pin, branch, '|', ['delete', 'Delete']]
-    : [['copy', 'Copy'], ['aedit', 'Edit'], ...(i === 0 ? [['direct', 'Rewrite with a prompt']] : []), ...(imagesOn() ? [['image', 'Create image']] : []), '|',
+    : [['copy', 'Copy'], ['aedit', 'Edit'], ...(i === 0 ? [['direct', 'Rewrite with a prompt']] : []), ...(imagesOn() ? [['image', 'Generate image']] : []), '|',
        pin, branch, ['sent', 'What was sent'], '|', ['delete', 'Delete']];
   const box = $('msgMenu'); box.innerHTML = '';
   for (const it of acts) {
@@ -7667,7 +7619,7 @@ function openEditor(kind, id) {
   $('edNoImg').hidden = $('edFrame').hidden = !it?.img;
   $('edDelete').hidden = !it || kind === 'char'; // characters are deleted from their profile
   $('edImport').hidden = kind !== 'char' || !it; // a new one is imported from the + menu
-  $('edLoreHint').textContent = kind === 'persona' ? 'Linked lorebooks are used in every chat where you play this persona.' : 'Linked lorebooks are used in every chat with this character.';
+  $('edLoreHint').textContent = '';
   renderEdLore(); renderCounts();
   $('editor').querySelector('.page-body').scrollTop = 0;
   edit.was = edState();
@@ -7727,7 +7679,7 @@ function renderCounts() {
         + (first ? row(`First message${edit.greets.length > 1 ? ` (option ${edit.gi + 1})` : ''}`, first) : '')
         + row('Description <small style="color:var(--ink-soft)">(not sent)</small>', desc, false)
       : row('Sent with every message<br><small style="color:var(--ink-soft)">personality</small>', always))
-      + `<div class="hint">${tk ? 'Counted exactly with the GPT-4o tokenizer. Other models (Claude, Llama, Gemini…) count up to ~15% differently.' : 'Estimated (about 4 characters per token). The exact count needs an internet connection.'}</div>`;
+      + `<div class="hint">${tk ? '' : 'Estimated (about 4 characters per token).'}</div>`;
   }, 250);
 }
 for (const id of ['edPers', 'edScen', 'edEx', 'edFirst', 'edDesc', 'edNote', 'edSysPrompt', 'edPostHist']) $(id).addEventListener('input', renderCounts);
@@ -7763,7 +7715,7 @@ function syncFirst() {
   $('edFirst').hidden = ai; if (!ai) autosize($('edFirst'));
   $('edFirstHint').textContent = ai
     ? 'Every new chat starts with an opening the AI writes from the personality, scenario and system prompt.'
-    : 'Use {{char}} and {{user}} as placeholders.';
+    : '{{char}} and {{user}} become the names.';
 }
 $('edAiFirst').onchange = syncFirst;
 for (const d of document.querySelectorAll('#editor details.edf')) d.addEventListener('toggle', () => { if (d.open) autosizeAll(d); });
@@ -8607,7 +8559,7 @@ function janOpenChar(r) {
     const top = document.createElement('div'); top.className = 'card';
     top.append(janToLine(r, chars, 'char', jc.name, draw));
     const h = document.createElement('div'); h.className = 'hint'; h.style.paddingBottom = '2px';
-    h.textContent = r.to === 'new' ? 'A new character is made from what is below.' : r.to === 'skip' ? 'Nothing from this character is imported.' : 'The chats go to this character; it stays as it is (unless you switch on Replace mine at Description).';
+    h.textContent = r.to === 'new' ? '' : r.to === 'skip' ? 'Nothing from this character is imported.' : 'The chats go to this character; it stays as it is (unless you switch on Replace mine at Description).';
     top.append(h);
     const info = document.createElement('div'); info.className = 'card';
     const pic = document.createElement('div'); pic.className = 'jan-pic'; if (janCharPic(jc)) pic.style.backgroundImage = `url("${janCharPic(jc)}")`;
@@ -8990,7 +8942,7 @@ function openLore(id) { loreId = id; renderLore(); $('lorebook').querySelector('
 function renderLoreUse(b) {
   const box = $('lbUsedBy'); box.innerHTML = '';
   const hint = t => { const h = document.createElement('div'); h.className = 'hint'; h.textContent = t; box.append(h); };
-  if (b.global) return hint('Every chat uses this lorebook. Entries marked "Always on" are always sent.');
+  if (b.global) return hint('Every chat uses this lorebook.');
   const chatName = ch => `${ch.group?.name || chars.find(c => c.id === ch.charId)?.name || 'Chat'}${chatLabel(ch) ? ' · ' + chatLabel(ch) : ''}`;
   const KINDS = [['Character', chars, c => c.name, () => saveChars()], ['Persona', personas, c => c.name, () => savePersonas()], ['Chat', chats, chatName, () => store.set('chats', chats)]];
   let n = 0;
@@ -9003,7 +8955,6 @@ function renderLoreUse(b) {
     r.append(s, x); box.append(r);
   }
   if (!n) hint('Nobody yet. A lorebook does nothing until a character, a persona or a chat uses it.');
-  else hint('Entries marked "Always on" are always sent.');
   const acts = document.createElement('div'); acts.className = 'lb-use-add';
   for (const [kind, list, name, save] of KINDS) {
     const a = document.createElement('button'); a.type = 'button'; a.textContent = '+ ' + kind;
@@ -9072,7 +9023,7 @@ function renderLore() {
       w.append(sp, i); timing.append(w);
     }
     const th = document.createElement('div'); th.className = 'hint'; th.style.marginTop = '4px';
-    th.textContent = 'In messages; 0 = off. Sticky: stays on after it triggers, even when nobody says the keyword (people in a scene). Cooldown: afterwards it can\'t trigger for a while (running jokes). Delay: only once the chat has that many messages (slow reveals).';
+    th.textContent = 'In messages; 0 = off.';
     // More options (closed by default): second keywords, chance, timing
     const more = document.createElement('details'); more.className = 'lb-more';
     const ms = document.createElement('summary'); ms.textContent = 'More options';
@@ -9085,13 +9036,13 @@ function renderLore() {
       bt.onclick = () => { if (v === 'and') delete e.logic2; else e.logic2 = v; saveLore(); for (const x of seg.children) x.classList.toggle('on', x === bt); label(); };
       seg.append(bt);
     }
-    const h2 = document.createElement('div'); h2.className = 'hint'; h2.textContent = 'Empty: the keywords above are enough. Otherwise, And any: one of these must also be in the recent messages. And all: every one of them. Not any: none of them may be. Not all: it stays out only when every one of them is there.';
+    const h2 = document.createElement('div'); h2.className = 'hint'; h2.textContent = 'Empty: the keywords above are enough.';
     const pr = document.createElement('div'); pr.className = 'line';
     const prl = document.createElement('span'); prl.textContent = 'Chance it fires (%)';
     const pri = document.createElement('input'); pri.type = 'number'; pri.min = 1; pri.max = 100; pri.inputMode = 'numeric'; pri.placeholder = '100'; pri.value = e.prob && e.prob < 100 ? e.prob : ''; pri.style.width = '84px'; pri.style.textAlign = 'center';
     pri.oninput = () => { const v = Math.max(1, Math.min(100, parseInt(pri.value, 10) || 100)); if (v < 100) e.prob = v; else delete e.prob; saveLore(); label(); };
     pr.append(prl, pri);
-    const ph = document.createElement('div'); ph.className = 'hint'; ph.textContent = 'Each time its keyword comes up, it only goes along this share of the time (random events). Once it fires, sticky keeps it on without rolling again.';
+    const ph = document.createElement('div'); ph.className = 'hint'; ph.textContent = '';
     const tl = document.createElement('label'); tl.className = 'f'; tl.textContent = 'Timing';
     more.append(ms, l2, k2, seg, h2, pr, ph, tl, timing, th);
     d.append(more);
@@ -9789,7 +9740,6 @@ function renderPromptBox(box, scope) {
     ta.oninput = () => { it.text = ta.value; autosize(ta); persist(); };
     body.append(ta);
     const h = document.createElement('div'); h.className = 'hint';
-    h.textContent = 'Sent with every message, before the character and persona. {{char}} and {{user}} are filled in.';
     body.append(h); if (chat) body.append(ownNote(it));
     {
       const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Delete this prompt';
@@ -9888,7 +9838,7 @@ function dropEmptyProxies() {
   for (const kind of ['chat', 'img']) { const l = proxyList(kind); for (let i = l.length; i--;) if (l[i].fresh && !(l[i].key || '').trim() && !(l[i].model || '').trim()) l.splice(i, 1); }
 }
 const PROXY_HINT = {
-  chat: 'The address your service gives you, usually ending in <code>/v1</code>. The rest (<code>/chat/completions</code>) is added by itself.',
+  chat: 'Usually ends in <code>/v1</code>; the rest is added by itself.',
   img: 'A chat-style image model, like OpenRouter with an image model (URL ending in <code>/v1</code>). <code>/images/generations</code> isn\'t supported: it can\'t take reference images.',
 };
 // ---------- Move: long press a row → Move; a ≡ handle shows left of every row, drag it up or down; Done ends it ----------
@@ -9950,7 +9900,7 @@ function renderProxyBoxes() {
 // A token is a piece of a word: 100 tokens ≈ 75 English words ≈ one paragraph.
 const PRESET_FIELDS = [
   ['maxTokens', 'Max reply length', '1', 'e.g. 400',
-   'How long replies should be, in tokens (100 tokens ≈ 75 words ≈ one paragraph).\nThe AI is told to stay under it; the hard limit is half again as much, so replies are not chopped off mid-sentence.\nTry 300 for short chat, 600–800 for long descriptive replies.'],
+   'In tokens (100 tokens ≈ 75 words). Try 300 for short chat, 600–800 for long replies.'],
   ['topP', 'Top-p', '0.01', '0.1 – 1',
    'Throws away unlikely words before the AI picks one.\n1 = keep everything. 0.9 = drop the rarest 10%.\nReplies get weird or nonsense? Lower it to 0.9. Not sure? Leave it empty.'],
   ['topK', 'Top-k', '1', 'e.g. 40',
@@ -10000,7 +9950,7 @@ function renderPresetBox(box, scope) {
   const lock = el => { if (locked) { el.disabled = true; el.classList.add('locked'); } return el; };
   // name
   const nm = lock(document.createElement('input')); nm.type = 'text'; nm.value = pr.name || '';
-  const nameRow = prow('Name', pr.name || '', 'The name shown on the preset buttons.', nm);
+  const nameRow = prow('Name', pr.name || '', '', nm);
   nm.oninput = () => { pr.name = nm.value; nameRow.setValue(nm.value); saveCfg(); }; nm.onchange = () => renderProxyBoxes();
   box.append(nameRow);
   // temperature
@@ -10008,7 +9958,7 @@ function renderPresetBox(box, scope) {
   const tr = lock(document.createElement('input')); tr.type = 'range'; tr.min = 0; tr.max = 2; tr.step = 0.05; tr.value = numOr(pr.temperature) ?? 0.9;
   const tDef = document.createElement('div'); tDef.className = 'line'; tDef.innerHTML = '<span>Model default</span>';
   const tCb = lock(document.createElement('input')); tCb.type = 'checkbox'; tCb.className = 'tgl'; tCb.checked = !!pr.tempDefault; tDef.append(tCb);
-  const tRow = prow('Temperature', '', 'How adventurous the writing is.\nLow (0.5): safe and predictable, can feel flat.\nHigh (1.2): surprising and creative, can lose the thread.\nFor roleplay try 0.8–1.0.\nModel default: no temperature is sent, so the model uses its own.', tDef, tr);
+  const tRow = prow('Temperature', '', 'Low is safe, high is surprising. Try 0.8–1.0.', tDef, tr);
   const tShow = () => { tr.style.display = tCb.checked ? 'none' : ''; tRow.setValue(tCb.checked ? 'default' : (+tr.value).toFixed(2)); };
   tCb.onchange = () => { if (tCb.checked) pr.tempDefault = true; else { delete pr.tempDefault; pr.temperature = +tr.value; } tShow(); saveCfg(); };
   tr.oninput = () => { pr.temperature = +tr.value; tShow(); saveCfg(); };
@@ -10156,7 +10106,7 @@ function providerPicker(body, pr) {
     }
     thint.textContent = pr.tier === 'flex' ? 'Flex: cheaper, but lower priority. It never falls back to anything pricier, so when Flex is busy you get an error; try again. Not every model has it (then it runs as normal).'
       : pr.tier === 'priority' ? 'Priority: goes first, costs more. Where a model has no priority tier it runs as normal. A :floor on the model name is left out while Priority is on.'
-      : 'The normal tier. Flex (cheaper, slower) and Priority (faster, pricier) are there for models that offer them.';
+      : 'Flex is cheaper and slower, Priority faster and pricier.';
   };
   drawTier();
   wrap.append(priceLine, tl, tseg, thint, l, chips, fb, state, add); body.append(wrap);
@@ -10270,7 +10220,7 @@ function renderProxyBox(box, kind, scope) {
     a.append(imp);
   }
   const hint = document.createElement('div'); hint.className = 'hint';
-  hint.textContent = (list.length ? 'Tap a proxy to use it and see its settings. Long press to duplicate or move it.' : `No proxy yet. Tap ${add.textContent}.`) + (chat ? ' Saved proxies are shared with Settings and other chats.' : lib ? ' Saved proxies are shared with Settings and chats.' : '');
+  hint.textContent = (list.length ? 'Long press a proxy to duplicate or move it.' : `No proxy yet. Tap ${add.textContent}.`);
   box.append(a, hint);
 
   // A new proxy: what it is, the fields it needs, and one button that starts using it
@@ -11066,7 +11016,7 @@ function syncAutoMem() {
   $('csAutoWhenRow').hidden = !on; $('csAutoNRow').hidden = !on || (ctxMode && !!limit);
   const rest = unsummarized().length, ci = ctxSeen.get(ch.id);
   const left = Math.max(1, N - rest), next = `Next update in ${left} message${left === 1 ? '' : 's'}.`;
-  $('csAutoState').textContent = !on ? 'Off: the memory only changes when you tap Summarize or Update memory.'
+  $('csAutoState').textContent = !on ? ''
     : ctxMode && limit ? `Updates when the context is almost full${ci?.budget ? ` (now about ${Math.min(100, Math.round(ci.tokens / ci.budget * 100))}% full)` : ''}.`
     : next;
   if (on && !limit) {
@@ -11222,7 +11172,7 @@ function syncControls() {
   if (lookCtx === 'chat' && cur) { $('csGlobalLook').checked = !own; $('chatLookHost').hidden = !own; }
   $('resetLook').hidden = lookCtx === 'chat';
   $('resetLook').disabled = lookCtx === 'chat' && !own;
-  $('chatLookState').textContent = own ? 'This chat has its own style. Changes here only apply to this chat.' : 'Uses the style from Settings. Turn off Same as Settings to give this chat its own.';
+  $('chatLookState').textContent = own ? 'This chat has its own style. Changes here only apply to this chat.' : '';
 }
 
 // Look keys go to the open chat in chat settings, otherwise to the global config
@@ -11635,8 +11585,8 @@ function syncReachRows() {
   if (!cur) return;
   $('csReachRow').hidden = $('csReachRandRow').hidden = !cur.chat.reachOut;
   $('csReachRand').checked = !!cur.chat.reachRandom;
-  $('csReachHint').textContent = !cur.chat.reachOut ? 'When you\'ve been away for a while, the character writes to you by themselves. One AI request each time.'
-    : `When you leave, the character writes you a message that arrives ${cur.chat.reachRandom ? 'somewhere within' : 'after'} this time. Come back earlier and it's cancelled. One AI request each time.`;
+  $('csReachHint').textContent = !cur.chat.reachOut ? 'One AI request each time.'
+    : "Come back earlier and it's cancelled. One AI request each time.";
   $('csReachLabel').textContent = cur.chat.reachRandom ? "When you've been away for at most" : "When you've been away for";
 }
 $('csReachRand').onchange = () => { if (!cur) return; if ($('csReachRand').checked) cur.chat.reachRandom = true; else delete cur.chat.reachRandom; store.set('chats', chats); syncReachRows(); };
@@ -13544,7 +13494,7 @@ function openRule(r = null, draft = null) {
 function syncRuleEd() {
   const d = reDraft;
   for (const [id, k] of [['reWho', 'who'], ['reWhere', 'where']]) for (const b of $(id).children) b.classList.toggle('on', b.dataset.v === d[k]);
-  $('reWhereHint').textContent = { both: 'The message itself is changed as soon as it is written, so you see it and the AI gets it changed. The original is not kept.', screen: 'Only what you see is changed; the message stays as it is and the AI gets the original.', sent: 'Only what the AI gets is changed (for example to save tokens); you still see the original.' }[d.where];
+  $('reWhereHint').textContent = { both: 'The original is not kept.', screen: 'Only what you see is changed; the message stays as it is and the AI gets the original.', sent: 'Only what the AI gets is changed (for example to save tokens); you still see the original.' }[d.where];
   const re = ruleRe(d);
   $('reErr').textContent = d.find && !re ? 'That pattern is not valid.' : '';
   // the test: matches in the open (or last) chat, the newest first, up to 3 examples
@@ -13566,7 +13516,7 @@ function syncRuleEd() {
       box.append(ex); shown++;
     }
   }
-  box.prepend(document.createTextNode(n ? `${n} match${n === 1 ? '' : 'es'} in this chat${n > 3 ? ', the newest:' : ':'}` : 'No matches in this chat (it may still match new messages).'));
+  box.prepend(document.createTextNode(n ? `${n} match${n === 1 ? '' : 'es'} in this chat${n > 3 ? ', the newest:' : ':'}` : 'No matches in this chat.'));
 }
 for (const [id, k] of [['reWho', 'who'], ['reWhere', 'where']]) $(id).onclick = e => { const v = e.target.dataset?.v; if (!v) return; reDraft[k] = v; syncRuleEd(); };
 for (const [id, k] of [['reName', 'name'], ['reFind', 'find'], ['reRepl', 'replace']]) $(id).addEventListener('input', () => { reDraft[k] = $(id).value; syncRuleEd(); });
@@ -13831,7 +13781,7 @@ async function openSent(i) {
         return `<div><b>Cost of this reply: ${c != null ? usd(c) : '–'}</b>${U?.in ? ` <span style="color:var(--ink-soft)">· ${inT} · ${outT}</span>` : ''}</div>`
           + (ic != null ? `<div>Its picture: ${usd(ic)}${c != null ? ` · together ${usd(c + ic)}` : ''}</div>` : ''); })()
 
-    + `<div class="hint" style="margin-top:6px">${rebuilt ? 'Rebuilt from the chat as it is now: this reply was written before the app was last opened, so the exact request is gone. Settings changed since then show here as they are now; vector storage recalls are left out.' : `Exactly as sent at ${new Date(info.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</div>`;
+    + `<div class="hint" style="margin-top:6px">${rebuilt ? 'Rebuilt from the chat as it is now; the exact request is gone.' : `Exactly as sent at ${new Date(info.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}.`}</div>`;
   box.append(info1);
   if (info.layout) {
     const lc = document.createElement('div'); lc.className = 'card sent-info'; lc.style.cssText = 'padding:12px 16px;margin-top:10px';
@@ -14841,20 +14791,19 @@ function renderGroupSettings() {
   c1.append(list, add);
   const c2 = card();
   c2.append(lab('Who replies'), seg([['natural', 'Whoever fits'], ['list', 'In order'], ['pooled', 'Take turns'], ['manual', 'On tap']], g.order, v => { g.order = v; }),
-    hint({ natural: 'Whoever you name answers. Name nobody and one character picks it up; the talkative ones more often.', list: 'Everyone answers each message, in the order of the list above.', pooled: 'One character answers each message: someone who hasn\'t spoken since your last one.', manual: 'Nobody answers by themselves. Tap a character above the text box to have them write.' }[g.order] || ''));
+    hint({ natural: '', list: 'Everyone answers each message, in the order of the list above.', pooled: 'One character answers each message: someone who hasn\'t spoken since your last one.', manual: 'Nobody answers by themselves. Tap a character above the text box to have them write.' }[g.order] || ''));
   if (g.order === 'natural') c2.append(tgl('May reply twice in a row', g.self, v => { g.self = v; }));
-  c2.append(tgl('Keep talking without me', g.auto, v => { g.auto = v; if (v) groupAuto(cur); }), hint('They keep answering each other, 5 seconds apart, until you start typing. Every reply is an AI request.'));
+  c2.append(tgl('Keep talking without me', g.auto, v => { g.auto = v; if (v) groupAuto(cur); }), hint('Every reply is an AI request.'));
   // what the AI gets
   const c3 = card();
   c3.append(lab('Which cards the AI reads'), seg([['swap', 'Only who replies'], ['join', 'Everyone']], g.mode, v => { g.mode = v; }),
-    hint(g.mode === 'swap' ? 'The AI reads the card of whoever writes; the chat itself is shared.' : 'They know each other better, but the AI can mix up who is who, and every reply costs more.'));
+    hint(g.mode === 'swap' ? '' : 'They know each other better, but the AI can mix up who is who, and every reply costs more.'));
   if (g.mode === 'join') c3.append(tgl('Also those who only talk when tapped', g.joinMuted !== 'exclude', v => { g.joinMuted = v ? 'include' : 'exclude'; }));
   // the group's scenario
   const c4 = card();
   const sc = document.createElement('textarea'); sc.value = g.scenario || ''; sc.placeholder = 'Where are they, and what is going on?'; sc.oninput = () => { g.scenario = sc.value; store.set('chats', chats); autosize(sc); };
-  c4.append(lab('Group scenario'), sc, hint('For everyone in this chat. Characters\' own scenarios stay out, unless you switch them on under Members.'),
-    tgl('AI writes the opening', g.opening !== false, v => { g.opening = v; if (!history.length) render(); }),
-    hint('In the empty chat, tap a character above the text box and they open the scene. Off: you write the first message.'));
+  c4.append(lab('Group scenario'), sc, hint('Characters\' own scenarios stay out, unless switched on under Members.'),
+    tgl('AI writes the opening', g.opening !== false, v => { g.opening = v; if (!history.length) render(); }));
   pane.replaceChildren(c1, c2, c3, c4);
   requestAnimationFrame(() => autosizeAll(pane));
 }
@@ -14923,7 +14872,7 @@ async function syncVecState() {
   if (!cur) return;
   const on = vecOnFor(cur.chat), el = $('csVecState'), btn = $('csVecNow');
   btn.hidden = !on;
-  if (!on) { el.textContent = 'Off for this chat.'; return; }
+  if (!on) { el.textContent = ''; return; }
   const { done, total } = await vecStatus(cur.chat, cur.c, cur.p, history);
   el.textContent = !total ? 'Nothing to index yet.' : done >= total ? `Indexed: ${total} of ${total} exchanges · up to date`
     : `Indexed: ${done} of ${total} exchanges · the rest is done with your next message, or tap Index now`;
