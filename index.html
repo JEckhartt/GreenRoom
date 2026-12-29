@@ -553,7 +553,7 @@
   .lay-row .lay-n { flex: 1; min-width: 0; font-size: 15px; }
   .lay-row .lay-n small { display: block; color: var(--ink-soft); font-size: 12px; }
   .lay-row.chatb .lay-n { font-weight: 600; color: var(--accent-ink); }
-  .lay-row.off .lay-n { opacity: .45; }
+  .lay-row.off .lay-n { opacity: .7; }
   .lay-row .gm-b { flex: none; }
   .lay-body { padding: 0 0 12px; }
   .lb-timing { display: flex; gap: 8px; margin-top: 4px; }
@@ -1041,6 +1041,10 @@
   /* gradient text is painted through the text; boxes with their own background need a visible color */
   body[data-color="gradient"] .msg.ai .txt :is(code, pre) { -webkit-text-fill-color: var(--c1); color: var(--c1); }
   body[data-ucolor="gradient"] .msg.me .txt :is(code, pre) { -webkit-text-fill-color: var(--u-c1); color: var(--u-c1); }
+  /* inside a bubble the normal line color is almost the bubble's own */
+  .msg.me .txt :is(blockquote, hr), body.ai-bubble .msg.ai .txt :is(blockquote, hr) { border-color: color-mix(in srgb, var(--ink) 30%, transparent); }
+  body[data-color="gradient"] :is(#log, #preview) .msg.ai .txt li::marker { color: var(--c1); -webkit-text-fill-color: var(--c1); }
+  body[data-ucolor="gradient"] :is(#log, #preview) .msg.me .txt li::marker { color: var(--u-c1); -webkit-text-fill-color: var(--u-c1); }
   body[data-color="gradient"] .msg.ai .txt blockquote { border-left-color: var(--c2); border-right-color: var(--c2); }
   body[data-ucolor="gradient"] .msg.me .txt blockquote { border-left-color: var(--u-c2); border-right-color: var(--u-c2); }
   .md code { font-family: ui-monospace, Menlo, monospace; font-size: .88em; background: color-mix(in srgb, var(--ink) 8%, transparent); padding: .1em .35em; border-radius: 5px; }
@@ -1816,6 +1820,7 @@
   html[data-theme] #home .h-step { padding:16px 0!important; }
   html[data-theme] #home .h-step b { font-size:19px!important; }
   html[data-theme] #home .h-step small { font-size:15px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .dp-k { font:500 15px 'Sofia Sans', sans-serif!important; letter-spacing:0!important; text-transform:none!important; }
   /* pictures */
   html[data-theme] .av { overflow:hidden; }
   html[data-theme] .thumb, html[data-theme] .av, html[data-theme] .folder-icon { background-color:var(--bar); }
@@ -2151,7 +2156,7 @@
   /* found on the phone and in a full check of every screen */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profEye { z-index:6!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .prof-name { overflow-wrap:anywhere!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .hero { height:clamp(230px, calc(100vw / var(--r)), 510px)!important; background-size:100% auto!important; background-position:50% clamp(0px, calc((230px - 100vw / var(--r)) / 2), 60px)!important; background-color:var(--bg)!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .hero { height:clamp(230px, calc(100vw / var(--r)), 510px)!important; background-size:100% auto!important; background-position:50% 100%!important; background-color:var(--bg)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .hero:not(.pic) { background-color:var(--bar)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-d :is(ul,ol,blockquote,pre) { width:fit-content; max-width:100%; margin-left:auto; margin-right:auto; text-align:left; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #edThumb.pic, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #edThumb { background-size:cover!important; }
@@ -2221,6 +2226,76 @@
   /* a group's faces stand on their own, without a box behind them */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#home,#chats,#sheet,.view) .av.gring { background:none!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #msgMenu .sep { background:var(--sep, rgba(0,0,0,.35)); }
+  /* ---- found by using every control ---- */
+  /* chats and the open chat */
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) form#composer .field.open { grid-template-columns:auto minmax(0,1fr) auto!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) form#composer .field.open #personaPill { max-width:calc(100% - 16px)!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #personaPill .pp-name { min-width:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) form#composer .field.open #inputGrip { margin-bottom:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chats .pins:not(.shut) .pin-rows { max-height:42vh; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chats .pins:not(.shut) .pin-rows>* { overflow-y:auto; overscroll-behavior:contain; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#sendMenu,#plusMenu,#plusSub) { z-index:41!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #sendMenu button:disabled { opacity:.4!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #log .alts button.cam::before { content:none!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #log .alts button.cam { padding:8px 12px 8px 14px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #sheet .pdesc .btn.primary { height:auto!important; min-height:44px; line-height:1.25!important; padding:10px 14px!important; white-space:normal; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chats .crow .who>span { min-width:0; overflow:hidden; overflow-wrap:anywhere; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #chats#chats .srow { border:0!important; border-bottom:1px solid var(--line)!important; border-radius:0!important; background:none!important; padding:13px 2px 14px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #chats#chats .srow .who { font-size:15px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #chats#chats .srow .who>:last-child { flex:none; white-space:nowrap; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) figure.gen.folded .imgfold { border-radius:0!important; margin-left:1px; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) figure.gen .wait { border-radius:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body[data-sides=right].notime-ai:not(.ai-bubble) #log .msg.ai .alts .ts { position:absolute!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#anPanel,#giPanel,#steerPanel):not([hidden]) { padding-bottom:8px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #giGo.busy { font-size:0!important; width:44px!important; padding:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #giGo.busy::before { background:var(--on-accent)!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #nvChips { margin-top:10px!important; }
+  /* pictures */
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #lightbox #lbCount { background:rgba(40,40,40,.75); padding:0 10px; height:44px; line-height:44px; opacity:1; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #lightbox .bar.bottom { bottom:0!important; padding-bottom:max(16px,var(--sab))!important; padding-top:28px!important; background:linear-gradient(transparent,rgba(0,0,0,.75) 45%); }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) :is(#stories,#library,#storyBook,#storyEdit) .st-cover, html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) .st-mini { background-position:50% 0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #profile #profEye { transform:translateZ(0); }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #home .h-av.pic.blurred { clip-path:inset(0)!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(.jan-pic,.jrow .av,.jlink .av) { background-position:50% 0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .pbody > img.ptest-img { flex:0 0 auto!important; width:auto!important; height:140px!important; object-fit:contain!important; }
+  /* characters, personas, albums, lorebooks */
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#charAll,#personaAll)[aria-pressed=true]+.vbtn { display:none!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) :is(#chars,#personas) .items.gridview > .group { border-top:0!important; border-bottom:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#lorebooks,#chars,#personas,#albums) .items:not(.gridview) .folder-items>.swipe:first-child { border-top:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #lorebooks #loreList > .list-empty { border-bottom:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .items.gridview .list-empty { padding-left:28px!important; padding-right:28px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) :is(#chars,#personas) .page-head h1 { padding-right:8px; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #albumList:not(.gridview) .item .info { padding-right:44px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .prof-body a { color:var(--accent-ink); }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .prof-body hr { border:0; border-top:1px solid var(--menu-edge); margin:12px 0; width:100%; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .lb-form .entry>summary { flex-wrap:wrap; row-gap:6px; justify-content:flex-end; padding-right:30px!important; position:relative; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .lb-form .entry>summary .ek { flex:1 1 40%!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .lb-form .entry>summary::after { position:absolute; right:8px; top:calc(50% - 5px); }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #lbEntries .tag { margin-right:8px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #lorebook .page-head h1 { padding-left:44px!important; padding-right:44px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #lorebook .line:has(> #lbDepth) > span:first-child { margin-right:0!important; max-width:none!important; flex:0 1 auto!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #lorebook #lbDepth { flex:none!important; }
+  /* editor */
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #editor#editor [aria-label^="Add first"] { min-width:44px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body #sheet .rf-field textarea { border:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body:not(.kb-open) .rf-log { max-height:calc(70vh - 185px); }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rf-f { font-size:15px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar :disabled, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar .rte-col:has(:disabled) { opacity:.35!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .btn:not(.primary):not(.go):disabled { opacity:.45!important; }
+  /* settings and chat settings */
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#settings,#chatset) .prov .chips~.hint { margin-top:10px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) [id^=ptest-].hint { text-align:left!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .pbody .actions { justify-content:flex-start!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #settings .st-pane[data-p=filters] { padding-top:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #gSumFold { padding-bottom:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #gSumFold>summary { padding:13px 0 12px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #csVecNow:disabled { opacity:.4!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chatset .csmore .csrow:first-of-type { border-top:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #chatset#chatset .cs-pane[data-t="2"] .group-title { margin-top:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) body :is(.group-title,.jan-h,.lb-add,.bp-group > span):not(summary) { padding-left:0!important; }
+  /* stories */
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #ssFormats { margin-top:0!important; padding-top:12px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #stPanel { scroll-margin-bottom:calc(var(--sab) + 12px); }
 </style>
 </head>
 <body data-color="theme">
@@ -3463,7 +3538,7 @@
         <div class="seg" id="ssWho"><button type="button" data-v="char" id="ssWhoChar">Character</button><button type="button" data-v="user" id="ssWhoUser">Persona</button></div>
       </div>
       <label class="f" for="ssTitle">Title</label>
-      <input type="text" id="ssTitle" placeholder="Leave empty and the AI picks one">
+      <input type="text" id="ssTitle" placeholder="Empty: the AI picks one">
       <div class="line"><span>Write a description</span><input type="checkbox" class="tgl" id="ssDesc" checked></div>
     </div>
     <div class="jan-h">Cover</div>
@@ -5190,8 +5265,8 @@ $('stImport').onclick = () => {
       layoutList().push(layout); cfg.presets.push(preset);
       cfg.remind = 'off'; // the preset brings its own instructions; GreenRoom's card reminder would be sent on top of them
       const own = layout.blocks.filter(b => !b.key).length;
-      if (confirm(`Imported "${name}": a layout with ${layout.blocks.length} blocks (${own} of the preset's own) and a generation preset. The character card reminder is now off (Settings → Prompt & layout → Advanced → Built-in prompts).\n\nUse both now?`)) { cfg.layoutId = layout.id; cfg.presetId = preset.id; cfg.promptMode = 'layout'; }
-      saveCfg(); syncControls(); renderLayoutBox($('gLayoutBox'), 'global'); renderProxyBoxes(); if (cur) renderLayoutBox($('cLayoutBox'), 'chat');
+      if (confirm(`Imported "${name}": a layout with ${layout.blocks.length} blocks (${own} of the preset's own) and a generation preset. “Remind the AI of the character” is now off (Settings → Prompt & layout).\n\nUse both now?`)) { cfg.layoutId = layout.id; cfg.presetId = preset.id; cfg.promptMode = 'layout'; }
+      saveCfg(); syncControls(); renderLayoutBox($('gLayoutBox'), 'global'); renderProxyBoxes(); syncRemind(); if (cur) renderLayoutBox($('cLayoutBox'), 'chat');
     } catch (e) { toast('Could not import it: ' + e.message); }
   };
   inp.click();
@@ -5774,14 +5849,25 @@ function render() {
   syncTrkPin();
   if (keep === null) scrollDown(); else sc.scrollTop = keep;
 }
+// Runs place(message i) for some frames, while the messages around it get their real height
+function keepAt(i, place, frames = 10) {
+  const id = cur?.chat.id, step = () => {
+    const el = cur?.chat.id === id && $('log').querySelector(`.msg[data-i="${i}"]`); if (!el) return;
+    place(el); if (--frames > 0) requestAnimationFrame(step);
+  };
+  step();
+}
 // Very long chats: only the newest messages are drawn; "Show earlier messages" adds more
 const SHOW_MAX = 120;
 let shownFrom = 0;
 function showEarlier(to) {
-  const sc = $('scroller'), oldH = sc.scrollHeight, top = sc.scrollTop;
+  // the first message on screen stays where it is. Messages off screen have an estimated height until they come into view,
+  // so its place is corrected for a few frames
+  const sc = $('scroller'), edge = sc.getBoundingClientRect().top;
+  const el = [...$('log').querySelectorAll('.msg[data-i]')].find(e => e.getBoundingClientRect().bottom > edge), i = el?.dataset.i, y = el?.getBoundingClientRect().top;
   shownFrom = Math.max(0, to ?? shownFrom - SHOW_MAX);
   render();
-  if (to === undefined) sc.scrollTop = top + (sc.scrollHeight - oldH);
+  if (to === undefined && el) keepAt(i, e => { sc.scrollTop += e.getBoundingClientRect().top - y; });
 }
 function renderLog() {
   const notes = [...$('log').querySelectorAll('.msg.err:not(.noreply)')].filter(e => e.dataset.chat === (cur?.chat.id || ''));
@@ -6943,7 +7029,7 @@ async function newChat(charId, personaId) {
 function settleScroll(id) {
   const sc = $('scroller'), t0 = performance.now(); let last = '', same = 0;
   const step = () => {
-    if (cur?.chat.id !== id) return sc.classList.remove('settling');
+    if (cur?.chat.id !== id || !stickNow()) return sc.classList.remove('settling');
     scrollDown();
     const size = sc.scrollHeight + '/' + sc.clientHeight;
     same = size === last ? same + 1 : 0; last = size;
@@ -7114,7 +7200,7 @@ function closeView(id, sure = false) {
   if (id === 'chats') { $('chatSearch').value = ''; expanded.clear(); afterSlide('chats', renderChats); } // leaving: everything folds again
   if (id === 'chars') { afterSlide('chars', () => { picking = false; syncPicking(); }); }
   if (id === 'personas') { afterSlide('personas', () => renderList('persona')); }
-  if (id === 'chat') { leaveChat(true); setAttached(null); setDoc(null); clearHelper(); hideSendMenu(); hidePlus(); $('anPanel').hidden = true; $('nvPanel').hidden = true; $('chat').classList.remove('nv-open'); setNarr(false);
+  if (id === 'chat') { leaveChat(true); setAttached(null); setDoc(null); clearHelper(); hideSendMenu(); hidePlus(); $('anPanel').hidden = true; $('giPanel').hidden = true; $('nvPanel').hidden = true; $('chat').classList.remove('nv-open'); setNarr(false);
     afterSlide('chat', () => { $('chat').classList.remove('has-bg', 'black-bg'); if (!cur) applyLook(); }); }
   if (id === 'settings') afterSlide('settings', () => applyLook());
   if (id === 'chars' || id === 'personas') { endSelect(); closeSwipe(); }
@@ -7557,7 +7643,7 @@ function chatFolderMenu(f) {
 }
 function moveChatToFolder(ch) {
   const fs = folders.filter(f => f.kind === 'chat');
-  const put = id => { if (id) ch.folder = id; else delete ch.folder; saveChats(); toast(id ? `Moved to ${fs.find(f => f.id === id)?.name || 'the folder'}` : 'Taken out of the folder'); };
+  const put = id => { if (id) ch.folder = id; else delete ch.folder; saveChats(); toast(id ? `Moved to ${folders.find(f => f.id === id)?.name || 'the folder'}` : 'Taken out of the folder'); };
   showSheet('Move to folder', [
     ...fs.map(f => ({ label: f.name + (ch.folder === f.id ? ' · here now' : ''), icon: folderSvg, onClick: () => put(f.id) })),
     { label: 'New folder…', onClick: () => { const n = prompt('Folder name')?.trim(); if (!n) return; const f = { id: uid(), kind: 'chat', name: n }; folders.push(f); saveFolders(); put(f.id); } },
@@ -7872,7 +7958,7 @@ function frSelect(on) {
   if (on !== 'all') {
     const a = document.createElement('a'); a.href = '#'; a.textContent = 'Back to all';
     a.onclick = e => { e.preventDefault(); frSelect('all'); }; el.append(a);
-    if (frState.spots[on]) { const r = document.createElement('a'); r.href = '#'; r.textContent = 'Reset'; r.onclick = e => { e.preventDefault(); delete frState.spots[on]; frSelect(on); }; el.append(r); }
+    { const r = document.createElement('a'); r.href = '#'; r.id = 'frReset'; r.textContent = 'Reset'; r.onclick = e => { e.preventDefault(); delete frState.spots[on]; frSelect(on); }; el.append(r); }
   }
   for (const p of document.querySelectorAll('#framer [data-pv]')) p.classList.toggle('sel', p.dataset.pv === on);
   // the mask takes the spot's shape
@@ -7891,6 +7977,7 @@ function frClamp(f, asp) {
 let frRaf = 0;
 function frDraw() {
   const asp = FR_SPOTS[frState.on]?.aspect ?? 1, f = frCur(); frClamp(f, asp);
+  if ($('frReset')) { const m = { ...frState.main }; frClamp(m, asp); $('frReset').hidden = f.x === m.x && f.y === m.y && f.z === m.z; } // only when this spot has its own framing
   const { W, H, img } = frState, S = $('frStage').clientWidth;
   const sc = S * Math.min(1, asp) / (Math.min(W, H) / f.z); // the crop's width fills the mask
   const fi = $('frImg'); fi.style.width = W + 'px'; fi.style.height = H + 'px';
@@ -8010,7 +8097,7 @@ function renderList(kind) {
     if (open) {
       const box = document.createElement('div'); box.className = 'folder-items';
       for (const it of inside) box.append(row(kind, it));
-      if (!inside.length) { const e = document.createElement('div'); e.className = 'hint'; e.style.padding = '0 6px 6px'; e.textContent = 'Empty. Swipe an item left and choose Move.'; box.append(e); }
+      if (!inside.length) { const e = document.createElement('div'); e.className = 'hint'; e.style.padding = '0 6px 6px'; e.textContent = isGrid(kind) ? `Empty. Long press a ${kind === 'char' ? 'character' : 'persona'} and tap Move.` : 'Empty. Swipe an item left and choose Move.'; box.append(e); }
       g.append(box);
     }
     list.append(g);
@@ -8058,7 +8145,7 @@ function gestures(w, b, onTap, onLong, width = SW) {
     x0 = e.clientX; y0 = e.clientY; dx = 0; mode = null;
     start = openSwipe === w ? -width : 0;
     if (openSwipe && openSwipe !== w) closeSwipe();
-    if (onLong) timer = setTimeout(() => { mode = 'long'; navigator.vibrate?.(12); onLong(); }, 480);
+    if (onLong) timer = setTimeout(() => { mode = 'long'; navigator.vibrate?.(12); eatTap(); onLong(); }, 480);
   });
   b.addEventListener('pointermove', e => {
     if (x0 === null) return;
@@ -8428,7 +8515,8 @@ $('edGenDesc').onclick = async () => {
   edit.greets[edit.gi] = $('edFirst').value;
   const first = $('edAiFirst').checked ? '' : (edit.greets.find(g => g.trim()) || '').trim();
   if (!pers && !scen && !first) return toast('Fill in the personality first');
-  if (busy || !ready()) return;
+  if (busy) return toast('Wait until the reply is finished.');
+  if (!ready()) return;
   const btn = $('edGenDesc'), before = $('edDesc').value;
   const e0 = edit, mine = () => edOpenFor(e0); // the editor was closed or opened for someone else meanwhile: their fields stay as they are
   let shown = ''; // what the box got so far: leaving with Save keeps half a description
@@ -8532,7 +8620,8 @@ $('edGenImg').onclick = async () => {
   const pers = $('edPers').value.trim(), desc = edit.kind === 'char' ? descPlain($('edDesc').value) : '';
   if (!pers && !desc) return toast('Fill in the personality first');
   if (!imageProxyOk()) return toast('No image proxy is set up (Settings → Images)');
-  if (busy || !ready()) return;
+  if (busy) return toast('Wait until the reply is finished.');
+  if (!ready()) return;
   const style = askImageStyle(); if (style === null) return;
   const btn = $('edGenImg'), e0 = edit; btn.disabled = true; btn.textContent = 'Making image…'; setBusy(true);
   try {
@@ -8552,7 +8641,7 @@ ${desc}` : ''}` },
     edShowImg(src);
     toast('Image ready. Save to keep it.');
   } catch (e) { if (!isAbort(e)) toast('Could not make an image: ' + e.message); }
-  finally { btn.disabled = false; btn.textContent = 'Generate image'; setBusy(false); }
+  finally { btn.disabled = false; btn.textContent = 'Generate'; setBusy(false); }
 };
 
 // Chub: a character link → the card PNG on Chub's image server (all data is embedded in it)
@@ -8757,7 +8846,8 @@ const GEN_KEYS = `Reply with only a JSON object (no markdown fences) with these 
 $('genGo').onclick = async () => {
   const idea = $('genIdea').value.trim();
   if (!idea) return toast('Describe the character first');
-  if (busy || !ready()) return;
+  if (busy) return toast('Wait until the reply is finished.');
+  if (!ready()) return;
   let style = '';
   if ($('genImg').checked && imageProxyOk()) { style = askImageStyle(); if (style === null) return; }
   const status = $('genStatus'), go = $('genGo');
@@ -9083,7 +9173,7 @@ function janPickTarget(name, list, kind, onPick) {
 }
 function janAv(el, name, pic) {
   el.textContent = (name || '?').charAt(0).toUpperCase();
-  if (pic) { el.style.backgroundImage = `url("${pic}")`; el.textContent = ''; }
+  if (pic) loadImg(pic).then(() => { el.style.backgroundImage = `url("${pic}")`; el.textContent = ''; }).catch(() => {}); // (one that doesn't load leaves the letter)
 }
 const janCharPic = jc => jc.avatar ? JAN_PICS + 'bot-avatars/' + jc.avatar : '';
 const janPersPic = jp => jp.avatar ? JAN_PICS + 'avatars/' + jp.avatar : '';
@@ -9972,7 +10062,7 @@ async function exportCard(c) {
     const cv = document.createElement('canvas'), x = cv.getContext('2d');
     const src = c.img && await idb.get(c.img).catch(() => null);
     if (src) {
-      const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+      const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('the picture can\'t be read')); i.src = src; });
       cv.width = im.naturalWidth; cv.height = im.naturalHeight; x.drawImage(im, 0, 0);
     } else {
       cv.width = 512; cv.height = 768;
@@ -10134,10 +10224,17 @@ function albDragTo(x, y) {
   grid.addEventListener('touchend', end); grid.addEventListener('touchcancel', end);
   grid.addEventListener('click', e => { if (albNoClick) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
+// The finger that lifts after a long press can count as a tap on whatever is under it by then (the menu's backdrop, a row
+// that was drawn again). That one tap is dropped; if it never comes, the next touch clears this
+function eatTap() {
+  const off = () => { document.removeEventListener('click', eat, true); document.removeEventListener('pointerdown', off, true); };
+  const eat = e => { off(); e.stopPropagation(); e.preventDefault(); };
+  document.addEventListener('click', eat, true); document.addEventListener('pointerdown', off, true);
+}
 // Tap / long press without swiping (album grid)
 function pressable(el, onTap, onLong) {
   let timer = null, x0 = 0, y0 = 0, long = false;
-  el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; long = false; timer = setTimeout(() => { long = true; onLong(); }, 480); });
+  el.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; long = false; timer = setTimeout(() => { long = true; eatTap(); onLong(); }, 480); });
   el.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { clearTimeout(timer); timer = null; } });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { clearTimeout(timer); timer = null; });
   el.addEventListener('contextmenu', e => e.preventDefault());
@@ -10196,12 +10293,13 @@ $('albumFile').onchange = async () => {
   const files = [...$('albumFile').files]; $('albumFile').value = '';
   const a = albums.find(x => x.id === albumId); if (!a || !files.length) return;
   toast(`Adding ${files.length} image${files.length === 1 ? '' : 's'}…`);
-  let added = 0;
+  let added = 0, bad = '';
   for (const f of files) {
-    try { const id = shortId(); await idb.put('alb_' + id, await readImage(f, 1600)); a.images.push(id); added++; } catch (e) { toast(e.message); }
+    try { const id = shortId(); await idb.put('alb_' + id, await readImage(f, 1600)); a.images.push(id); added++; } catch (e) { bad = e.message; }
   }
   saveAlbums(); renderAlbum(); renderAlbums();
-  if (added) toast(`${added} image${added === 1 ? '' : 's'} added`);
+  const lost = files.length - added;
+  toast(!added ? bad : `${added} image${added === 1 ? '' : 's'} added` + (lost ? `, ${lost} could not be read` : ''));
 };
 // Album options: the ⋯ on each album in the Albums list
 function albumOptions(a) {
@@ -10476,7 +10574,7 @@ function moveDone(box, key, rerender) {
 // a long press on a row (not on its buttons); the tap that follows it doesn't open the row
 function longPressRow(el, onLong) {
   let t = null, long = false, x0 = 0, y0 = 0;
-  el.addEventListener('pointerdown', e => { if (e.target.closest('button, input, .mgrip')) return; long = false; x0 = e.clientX; y0 = e.clientY; t = setTimeout(() => { long = true; navigator.vibrate?.(12); onLong(); }, 480); });
+  el.addEventListener('pointerdown', e => { long = false; if (e.target.closest('button, input, .mgrip')) return; x0 = e.clientX; y0 = e.clientY; t = setTimeout(() => { long = true; navigator.vibrate?.(12); eatTap(); onLong(); }, 480); });
   el.addEventListener('pointermove', e => { if (t && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { clearTimeout(t); t = null; } });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => { clearTimeout(t); t = null; });
   el.addEventListener('click', e => { if (long) { e.preventDefault(); e.stopPropagation(); long = false; } }, true);
@@ -11634,7 +11732,7 @@ $('memTextFold').addEventListener('toggle', () => { if ($('memTextFold').open) {
 $('sumFold').addEventListener('toggle', () => { if ($('sumFold').open) { $('memTextFold').open = false; toFoldTop($('sumFold')); } });
 $('memTextFold').addEventListener('toggle', () => { if ($('memTextFold').open) autosize($('memory')); });
 $('memory').addEventListener('input', syncMemSum);
-const onMemPage = () => { autosizeAll($('memFold')); };
+const onMemPage = () => { autosizeAll($('memFold')); syncSummary(); }; // (the context size can have changed on another page)
 $('sumFold').addEventListener('toggle', () => { if ($('sumFold').open) autosizeAll($('sumFold')); });
 
 function renderCsLore() {
@@ -11860,7 +11958,7 @@ $('fontFile').onchange = async () => {
   toast(`Added ${name}. Tap it to use it.`);
 };
 // your fonts are loaded at start
-(async () => { let any = false; for (const f of customFonts()) any = (await registerFont(f)) || any; if (any) { renderFontGrid(); applyLook(); syncControls(); } })();
+(async () => { let any = false; for (const f of customFonts()) any = (await registerFont(f)) || any; if (any) { renderFontGrid(); applyLook(true); syncControls(); } })(); // (the look itself hasn't changed, so it has to be told)
 function buildSettings() {
   renderFontGrid();
   // gradient presets
@@ -11960,7 +12058,7 @@ function applyStyle(st, scope) {
 function styleMenu(st, scope) {
   const list = savedStyles();
   showSheet(st.name, [
-    { label: 'Save the current style into it', onClick: () => { if (confirm(`Replace "${st.name}" with the current style?`)) { st.look = currentLook(scope); saveCfg(); toast('Style updated'); } } },
+    { label: 'Save the current style into it', onClick: () => { if (confirm(`Replace "${st.name}" with the current style?`)) { st.look = currentLook(scope); saveCfg(); renderStyles(); toast('Style updated'); } } },
     { label: 'Rename', onClick: () => { const n = prompt('Name', st.name)?.trim(); if (n) { st.name = n; saveCfg(); renderStyles(); } } },
     { label: 'Delete', danger: true, onClick: () => { if (confirm(`Delete "${st.name}"?`)) { list.splice(list.indexOf(st), 1); saveCfg(); renderStyles(); } } },
   ]);
@@ -12226,7 +12324,7 @@ async function branchFrom(i) {
     if (m.file) m.file.key = await copyKey(m.file.key);
     delete m.pinned;
   }
-  const copy = { ...JSON.parse(JSON.stringify(src)), id: uid(), created: Date.now(), updated: Date.now(), branchOf: src.id, preview: lastText(msgs) };
+  const copy = { ...JSON.parse(JSON.stringify(src)), id: uid(), created: Date.now(), updated: Date.now(), branchOf: src.id, preview: lastText(msgs), count: msgs.length };
   if (copy.bg) copy.bg = await copyKey(copy.bg);
   ownForBranch(copy, src);
   delete copy.saved; // the chat album belongs to the original chat
@@ -12245,10 +12343,11 @@ async function branchFrom(i) {
 function gotoMsg(i) {
   for (const v of ['chatimgs', 'chatset']) $(v).classList.remove('open');
   if (lb.classList.contains('open')) closeLightbox();
+  stickUntil = 0; // a chat that just opened stops going to its end
   if (i < shownFrom) showEarlier(Math.max(0, i - 10));
   requestAnimationFrame(() => {
     const el = $('log').querySelector(`.msg[data-i="${i}"]`); if (!el) return;
-    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    keepAt(i, e => e.scrollIntoView({ block: 'center' }));
     el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
     setTimeout(() => el.classList.remove('flash'), 1900);
   });
@@ -13119,6 +13218,7 @@ $('giGo').onclick = async () => {
         { role: 'system', content: 'You write prompts for an image generator. Output only the prompt: one paragraph in English, no quotes, no preamble.' },
         { role: 'user', content: BP('pictures.picture-you-send.1')`${userName(p)} is chatting with ${cn(c)}.\n\n${bothAbout(c, p)}\n\nThe chat so far (most recent part):\n${recent.slice(-3000)}\n\n${userName(p)} is about to send this message with a picture:\n"${typed}"${extra ? BP('pictures.picture-you-send.1/7')`\n\nExtra direction for the picture: ${named}` : ''}\n\nDescribe the picture ${userName(p)} sends with that message, so it fits the message and the moment. Only include ${userName(p)} if the picture is of them. Cover subject, appearance, pose, expression, clothing, setting, lighting and framing. Do not name an art style or medium: the style is set separately.` },
       ], () => {}, { free: true, signal: giCtl.signal, kind: 'Image prompt' })).replace(TAG, '').trim();
+      if (giCtl.signal.aborted) throw new DOMException('Stopped', 'AbortError'); // stopped: no picture from half a prompt
     }
     const src = await userPicture(s, prompt);
     if (cur?.chat.id !== s.chat.id) return;
@@ -13351,7 +13451,7 @@ function setNarr(on) {
 function fitNarr() { const t = $('narrText'); t.style.height = 'auto'; t.style.height = Math.min(160, Math.max(48, t.scrollHeight)) + 'px'; }
 $('narrText').addEventListener('input', fitNarr);
 $('narrText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); $('narrGo').click(); } });
-$('narrGo').onclick = () => { const t = $('narrText').value.trim(); if (!t) return $('narrText').focus(); if (!busy) sendNarr(t); };
+$('narrGo').onclick = () => { const t = $('narrText').value.trim(); if (!t) return $('narrText').focus(); if (busy) return toast('Wait until the reply is finished.'); sendNarr(t); };
 $('narrX').onclick = () => setNarr(false);
 $('narrReact').onchange = () => { cfg.narrReact = $('narrReact').checked; saveCfg(); };
 // posts the narrator's line; sendNarr then lets the character react (a tapped face in a group reacts on its own)
@@ -13647,7 +13747,7 @@ function syncStorySetup() {
   $('ssChat').firstElementChild.textContent = s?.c ? `${s.c.name} · as ${s.p?.name || s.ch.personaName || 'no persona'}` : 'Choose a chat';
   const n = s ? storyMessages(s).length : 0, size = s ? storyMessages(s).reduce((a, m) => a + m.text.length, 0) : 0;
   const parts = s ? storyParts(storyMessages(s), $('ssChapters').checked).length : 0;
-  $('ssChatInfo').textContent = s ? `${n} messages, ${Math.round(size / 1000)}k characters → ${parts} part${parts === 1 ? '' : 's'}, ${parts} request${parts === 1 ? '' : 's'} to the proxy${parts > 1 && $('ssChapters').checked ? ', one chapter each' : ''}.` : '';
+  $('ssChatInfo').textContent = s ? `${n} message${n === 1 ? '' : 's'}, ${size < 1000 ? size : Math.round(size / 1000) + 'k'} characters → ${parts} part${parts === 1 ? '' : 's'}, ${parts} request${parts === 1 ? '' : 's'} to the proxy${parts > 1 && $('ssChapters').checked ? ', one chapter each' : ''}.` : '';
   for (const b of $('ssPov').children) b.classList.toggle('on', b.dataset.v === setup.pov);
   $('ssWhoRow').hidden = setup.pov === 'omni';
   $('ssWhoChar').textContent = s?.c ? cn(s.c) : 'Character'; $('ssWhoUser').textContent = s ? userName(s.p) : 'Persona';
@@ -13670,7 +13770,7 @@ $('ssChat').onclick = () => {
 };
 function storyChatOf(c, cs) {
   cs.sort((a, b) => b.updated - a.updated);
-  showSheet(`Which chat with ${c.name}?`, cs.map(ch => ({ label: `as ${personaOf(ch)?.name || ch.personaName || 'no persona'} · ${ch.count ?? msgGet(ch.id).length} messages · ${when(ch.updated)}${chatLabel(ch) ? ' · ' + chatLabel(ch) : ''}`, fit: true, onClick: () => { setup.chatId = ch.id; syncStorySetup(); } })));
+  showSheet(`Which chat with ${c.name}?`, cs.map(ch => [ch, ch.count ?? msgGet(ch.id).length]).map(([ch, n]) => ({ label: `${ch.group ? (ch.group.name || 'Group chat') + ' (group) ' : ''}as ${personaOf(ch)?.name || ch.personaName || 'no persona'} · ${n} message${n === 1 ? '' : 's'} · ${when(ch.updated)}${chatLabel(ch) ? ' · ' + chatLabel(ch) : ''}`, fit: true, onClick: () => { setup.chatId = ch.id; syncStorySetup(); } })));
 }
 
 // The chat as plain messages (the versions that show, no picture tags)
@@ -13888,7 +13988,7 @@ function renderStories() {
     }
     pressable(b, () => {
       if (st.status === 'done') return openBook(st.id);
-      stOpen = stOpen === st.id ? null : st.id; renderStories();
+      stOpen = stOpen === st.id ? null : st.id; renderStories(); $('stPanel')?.scrollIntoView({ block: 'nearest' });
     }, () => { navigator.vibrate?.(12); storyMenu(st); });
     b.classList.toggle('open', stOpen === st.id);
     g.append(b);
@@ -13956,7 +14056,7 @@ function renderBook() {
     ['Persona', stPersona(st) || '—'],
     ['Words', st.words ? st.words.toLocaleString() : '—'],
     ['Written by', models.join(', ') || '—'],
-    ['Original chat', msgs != null ? `${msgs.toLocaleString()} message${msgs === 1 ? '' : 's'}${size != null ? ` · ${Math.round(size / 1000).toLocaleString()}k characters` : ''}` : '—'],
+    ['Original chat', msgs != null ? `${msgs.toLocaleString()} message${msgs === 1 ? '' : 's'}${size != null ? ` · ${size < 1000 ? size : Math.round(size / 1000).toLocaleString() + 'k'} characters` : ''}` : '—'],
   ];
   $('sbInfo').replaceChildren(...rows.map(([k, v, go]) => {
     const r = document.createElement(go ? 'button' : 'div'); r.className = 'sb-row' + (go ? ' link' : ''); if (go) { r.type = 'button'; r.onclick = go; }
@@ -13999,7 +14099,7 @@ function liveUpdate(box = $('stPanel'), st = stories.find(x => x.id === stOpen))
     if (avg && storyLive.step === 'write' && left > 0) { const m = Math.max(1, Math.round((avg * left - (Date.now() - storyLive.partStart)) / 60000)); info += ` · about ${m} minute${m === 1 ? '' : 's'} left`; }
     info += ' · the screen stays on';
   } else {
-    head = st.status === 'error' ? `Stopped at ${st.done} of ${n} ${what}s` : st.done ? `Paused at ${st.done} of ${n} ${what}s` : 'Not started';
+    head = st.status === 'error' ? `Stopped at ${st.done} of ${n} ${what}${n === 1 ? '' : 's'}` : st.done ? `Paused at ${st.done} of ${n} ${what}${n === 1 ? '' : 's'}` : 'Not started';
     info = st.error ? st.error : st.autoResume ? 'It continues by itself when the app is open.' : 'Everything written so far is kept.';
   }
   box.querySelector('.st-pt').textContent = head; box.querySelector('.st-pinfo').textContent = info;
@@ -14149,6 +14249,7 @@ $('reDel').onclick = () => { if (!reOrig || !confirm(`Delete "${ruleLabel(reOrig
 $('ruleAdd').onclick = () => openRule();
 // Describe it: the AI writes the rule from plain words; it opens in the editor with the test, to check before saving
 $('ruleDescribe').onclick = async () => {
+  if (busy) return toast('Wait until the reply is finished.');
   const want = prompt('What should be removed or changed? e.g. "remove any question at the end of a reply asking what I do next"');
   if (!want?.trim() || busy || !ready()) return;
   setBusy(true); toast('Writing the rule…');
@@ -14561,7 +14662,7 @@ async function saveStoryEdit() {
 }
 $('seSave').onclick = saveStoryEdit;
 function seShowCover(st) {
-  const cv = $('seCover'); cv.className = 'st-cover plain'; cv.style.backgroundImage = ''; cv.querySelector('.st-ttl').textContent = $('seTitle').value.trim() || st.title || 'Untitled';
+  const cv = $('seCover'); cv.className = 'st-cover plain'; cv.style.backgroundImage = ''; cv.onclick = null; cv.querySelector('.st-ttl').textContent = $('seTitle').value.trim() || st.title || 'Untitled';
   idb.get('cover_' + st.id).then(src => { if (src && seStory === st) { cv.style.backgroundImage = `url("${src}")`; cv.classList.remove('plain'); cv.onclick = () => openLightbox(src); } }).catch(() => {});
 }
 $('seNewCover').onclick = () => seStory && newStoryCover(seStory, $('seStyle').value);
@@ -14676,7 +14777,7 @@ async function storyEpub(st, body, cover) {
   files.push({ name: 'OEBPS/title.xhtml', data: doc(title, `<div class="tp"><h1>${x(title)}</h1><p>A story with ${x(st.charName)}</p></div>`) });
   man.push('<item id="title" href="title.xhtml" media-type="application/xhtml+xml"/>'); spine.push('<itemref idref="title"/>');
   body.chapters.forEach((c, i) => {
-    const f = `c${String(i + 1).padStart(3, '0')}.xhtml`, head = c.title ? `<h2><small>Chapter ${i + 1}</small>${x(c.title)}</h2>` : '';
+    const f = `c${String(i + 1).padStart(3, '0')}.xhtml`, head = c.title ? `<h2><small>Chapter ${i + 1}</small> ${x(c.title)}</h2>` : '';
     const ps = paras(c.text).map(p => `<p>${x(p).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\*(.+?)\*/g, '<em>$1</em>').replace(/\n/g, '<br/>')}</p>`).join('');
     files.push({ name: 'OEBPS/' + f, data: doc(c.title || title, head + ps) });
     man.push(`<item id="c${i + 1}" href="${f}" media-type="application/xhtml+xml"/>`); spine.push(`<itemref idref="c${i + 1}"/>`);
@@ -14692,7 +14793,7 @@ async function storyEpub(st, body, cover) {
 const RD_FONTS = [['Lora', 'Lora'], ['Merriweather', 'Merriweather'], ['Libre Baskerville', 'Baskerville'], ['Inter', 'Sans']];
 const RD_THEMES = [['paper', 'Paper'], ['sepia', 'Sepia'], ['night', 'Night'], ['app', 'Theme']];
 const rdPrefs = Object.assign({ size: 19, font: 'Lora', theme: 'paper', lh: 1.6, mode: 'pages' }, store.get('readerPrefs', {}));
-const rd = { id: null, page: 0, pages: 1, W: 0, chapters: [] };
+const rd = { id: null, page: 0, pages: 1, W: 0, chapters: [], at: null }; // at: your place (0-1), kept exact while only the letters change
 async function openReader(id) {
   const st = stories.find(x => x.id === id); if (!st) return;
   const body = await idb.get('story_' + id).catch(() => null); if (!body?.chapters?.length) return toast('Nothing written yet');
@@ -14714,7 +14815,7 @@ async function openReader(id) {
 }
 function applyReader(at = null) {
   const R = $('reader'), flow = $('rdFlow'), stage = $('rdStage');
-  const frac = at ?? rdFrac();
+  const frac = rd.at = at ?? rd.at ?? rdFrac();
   R.dataset.rt = rdPrefs.theme; R.classList.toggle('scroll', rdPrefs.mode === 'scroll');
   flow.style.setProperty('--rd-size', rdPrefs.size + 'px'); flow.style.setProperty('--rd-lh', rdPrefs.lh);
   flow.style.setProperty('--rd-font', `'${rdPrefs.font}'`);
@@ -14727,7 +14828,7 @@ function applyReader(at = null) {
     requestAnimationFrame(() => {
       rd.pages = Math.max(1, Math.round(flow.scrollWidth / W));
       rd.page = Math.min(rd.pages - 1, Math.round(frac * (rd.pages - 1)));
-      rdGo(rd.page, false);
+      rdGo(rd.page, false); rd.at = frac;
       requestAnimationFrame(() => { flow.style.transition = ''; });
     });
   } else {
@@ -14735,12 +14836,14 @@ function applyReader(at = null) {
     requestAnimationFrame(() => { stage.scrollTop = frac * (stage.scrollHeight - stage.clientHeight); rdWhere(); bkTurn(); });
   }
   if (rd.kind === 'book') bkLangChips();
+  // (your place is measured before pages become scrolling)
   for (const [box, list, key] of [[$('rdFonts'), RD_FONTS, 'font'], [$('rdThemes'), RD_THEMES, 'theme'], [$('rdModes'), [['pages', 'Pages'], ['scroll', 'Scroll']], 'mode']]) {
-    box.replaceChildren(...list.map(([v, l]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.classList.toggle('on', rdPrefs[key] === v); if (key === 'font') b.style.fontFamily = `'${v}'`; b.onclick = () => { rdPrefs[key] = v; store.set('readerPrefs', rdPrefs); applyReader(); }; return b; }));
+    box.replaceChildren(...list.map(([v, l]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.classList.toggle('on', rdPrefs[key] === v); if (key === 'font') b.style.fontFamily = `'${v}'`; b.onclick = () => { const at = rd.at ?? rdFrac(); rdPrefs[key] = v; store.set('readerPrefs', rdPrefs); applyReader(at); }; return b; }));
   }
 }
 const rdFrac = () => rdPrefs.mode === 'pages' ? (rd.pages > 1 ? rd.page / (rd.pages - 1) : 0) : (() => { const s = $('rdStage'); return s.scrollHeight > s.clientHeight ? s.scrollTop / (s.scrollHeight - s.clientHeight) : 0; })();
 function rdGo(n, anim = true) {
+  rd.at = null;
   rd.page = Math.max(0, Math.min(rd.pages - 1, n));
   const flow = $('rdFlow'); if (!anim) flow.style.transition = 'none';
   flow.style.transform = `translateX(${-rd.page * rd.W}px)`;
@@ -14760,7 +14863,7 @@ function rdWhere() {
 // pages: tap the left or right edge, or swipe; tap the middle to hide or show the bars
 (() => {
   const stage = $('rdStage'); let x0 = 0, y0 = 0, t0 = 0;
-  stage.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; t0 = Date.now(); });
+  stage.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; t0 = Date.now(); if (rdPrefs.mode === 'scroll') rd.at = null; });
   stage.addEventListener('pointerup', e => {
     if (!$('rdPanel').hidden) { $('rdPanel').hidden = true; return; }
     const dx = e.clientX - x0, dy = e.clientY - y0;
@@ -14797,7 +14900,7 @@ $('rdPanel').onclick = e => {
 };
 $('rdToc').onclick = () => showSheet('Contents', rd.chapters.map(c => ({ label: c.title, onClick: () => {
   if (rdPrefs.mode === 'pages') rdGo(Math.floor(c.el.offsetLeft / rd.W + .01), false);
-  else { $('rdStage').scrollTop = c.el.offsetTop - 10; rdWhere(); }
+  else { rd.at = null; $('rdStage').scrollTop = c.el.offsetTop - 10; rdWhere(); }
 } })));
 // ---------- Library: your own books (DRM-free EPUB), each line with its translation right under it ----------
 const LIB_LANGS = [['nl', 'Dutch'], ['fr', 'French'], ['de', 'German']];
