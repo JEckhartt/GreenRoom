@@ -562,7 +562,7 @@
   .lb-t { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-soft); }
   .lb-t input { text-align: center; }
   .rule-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
-  :is(.line, .cs-tglrow, .mdrow):has(> input.tgl) { cursor: pointer; -webkit-tap-highlight-color: transparent; } /* the whole row flips the switch */
+  :is(.line, .cs-tglrow, .mdrow, .anrow):has(> input.tgl) { cursor: pointer; -webkit-tap-highlight-color: transparent; } /* the whole row flips the switch */
   .rule-row .rule-t { flex: 1; min-width: 0; font-size: 15px; }
   .rule-row .rule-t small { display: block; color: var(--ink-soft); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .re-ex { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--bg-2); font-size: 13px; line-height: 1.45; color: var(--ink); }
@@ -1794,7 +1794,7 @@
   html[data-theme] #sheet .panel, html[data-theme] :is(#plusMenu,#plusSub,#sendMenu,#msgMenu) { background:var(--menu-bg)!important; border:1px solid var(--menu-edge)!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important; }
   html[data-theme] .opt, html[data-theme] #msgMenu button, html[data-theme] #plusMenu button, html[data-theme] #plusSub button, html[data-theme] #sendMenu button { font-size:17px!important; }
   html[data-theme] #sheet .opt.danger, html[data-theme] #msgMenu button.danger { color:var(--red)!important; }
-  html[data-theme] .swipe-acts .mv { background:var(--edge-2)!important; }
+  html[data-theme] .swipe-acts .mv { background:#55514a!important; }
   html[data-theme] .swipe-acts .rm { background:#8f3527!important; }
   /* home: two columns */
   html[data-theme] #home { position:relative; display:block!important; }
@@ -3550,7 +3550,7 @@ const GRADIENTS = [
 
 // ---------- State ----------
 const $ = id => document.getElementById(id);
-// ---------- Debug log: errors, warnings and the last step before a crash (Settings → Debug) ----------
+// ---------- Debug log: errors, warnings and the last step before a crash (Settings → App → Debug report) ----------
 let dbgLog = (() => { try { return JSON.parse(localStorage.getItem(GR_PREFIX + 'debug') || '[]'); } catch { return []; } })();
 function dbg(type, msg) {
   dbgLog.push({ t: new Date().toISOString(), type, msg: String(msg).slice(0, 700) });
@@ -3576,7 +3576,7 @@ const store = {
   set(k, v) {
     if (restoring) return;
     try { localStorage.setItem(GR_PREFIX + k, JSON.stringify(v)); return true; } // (true = really saved)
-    catch (e) { dbg('error', `Saving "${k}" failed: ${e.message}`); if (!storeWarned) { storeWarned = true; setTimeout(() => toast('Storage is full: some changes could not be saved. See Settings → App → Debug.'), 0); } }
+    catch (e) { dbg('error', `Saving "${k}" failed: ${e.message}`); if (!storeWarned) { storeWarned = true; setTimeout(() => toast('Storage is full: some changes could not be saved. See Settings → App → Debug report.'), 0); } }
   },
   del(k) { try { localStorage.removeItem(GR_PREFIX + k); } catch {} }
 };
@@ -3608,12 +3608,6 @@ const DEFAULTS = {
   ...LOOK_DEFAULTS,
 };
 let cfg = { ...DEFAULTS, ...store.get('cfg', {}) };
-// The new design is the whole app now (once): settings that were still the old app's own start as the new ones, what you chose stays
-if (!cfg.newLook) {
-  const old = { aiFont: 'Fraunces', meFont: 'Inter', fw: 300, bubbleShape: 'tail', u_bubbleShape: 'tail', chatHead: true };
-  if (cfg.theme !== 'plain') for (const k in old) if (cfg[k] === old[k]) cfg[k] = LOOK_DEFAULTS[k];
-  delete cfg.plainSet; cfg.newLook = 1; store.set('cfg', cfg);
-}
 // ---------- Built-in prompts: every instruction the app writes itself, read from the app's own code ----------
 // Each one is wrapped where it's used: BP('id')`…` / BPS('id', '…'). With no edit they give exactly the text in the code;
 // with an edit (Settings → Built-in prompts) the edited text is used, its {{placeholders}} filled with the same values.
@@ -3888,6 +3882,13 @@ for (const k of ['showNames', 'nameMode', 'nameC', 'showAvatars', 'avShape', 'bu
   const raw = store.get('cfg', {});
   if (k in raw && !(('u_' + k) in raw)) cfg['u_' + k] = raw[k];
 }
+// The new design is the whole app now (once): settings that were still the old app's own start as the new ones, what you chose stays.
+// Below the loop above: storing cfg fills in every default, and then that loop can't tell what was missing
+if (!cfg.newLook) {
+  const old = { aiFont: 'Fraunces', meFont: 'Inter', fw: 300, bubbleShape: 'tail', u_bubbleShape: 'tail', chatHead: true };
+  if (cfg.theme !== 'plain') for (const k in old) if (cfg[k] === old[k]) cfg[k] = LOOK_DEFAULTS[k];
+  delete cfg.plainSet; cfg.newLook = 1; store.set('cfg', cfg);
+}
 let chars = store.get('chars', []);
 let personas = store.get('personas', []);
 let chats = store.get('chats', []);  // { id, charId, personaId, personaName, created, updated, preview }
@@ -3960,7 +3961,7 @@ function msgSet(id, arr) {
   if (!msgsReady && !MSG.has(id)) msgsEarly.add(id);
   MSG.set(id, arr);
   if (restoring || msgsEarly.has(id) || msgUnread.has(id)) return;
-  idb.put('m.' + id, arr).catch(e => { dbg('error', `Saving chat ${id} failed: ${e?.message || e}`); if (!msgWarned) { msgWarned = true; toast(e?.name === 'QuotaExceededError' ? 'Your iPhone is out of storage: a chat could not be saved. Free up some space.' : 'A chat could not be saved. See Settings → App → Debug.'); } });
+  idb.put('m.' + id, arr).catch(e => { dbg('error', `Saving chat ${id} failed: ${e?.message || e}`); if (!msgWarned) { msgWarned = true; toast(e?.name === 'QuotaExceededError' ? 'Your iPhone is out of storage: a chat could not be saved. Free up some space.' : 'A chat could not be saved. See Settings → App → Debug report.'); } });
 }
 function msgDel(id) { MSG.delete(id); msgUnread.delete(id); idb.del('m.' + id).catch(() => {}); }
 async function loadMsgs() {
@@ -4271,7 +4272,7 @@ async function importBackup(file) {
   const stop = (what, undo) => {
     restoring = false;
     try { localStorage.removeItem(RESTORE_FLAG); } catch {} idb.del(RESTORE_STATE).catch(() => {});
-    const msg = `The backup was not restored: ${what}\n\n${undo.length ? `Putting your data back also failed for ${undo.length} item${undo.length === 1 ? '' : 's'} (${undo.slice(0, 3).join('; ')}). See Settings → App → Debug.` : 'Your data is as it was before.'}`;
+    const msg = `The backup was not restored: ${what}\n\n${undo.length ? `Putting your data back also failed for ${undo.length} item${undo.length === 1 ? '' : 's'} (${undo.slice(0, 3).join('; ')}). See Settings → App → Debug report.` : 'Your data is as it was before.'}`;
     dbg('error', msg); for (const u of undo) dbg('error', 'Restore: putting back failed for ' + u);
     alert(msg);
   };
@@ -4432,8 +4433,8 @@ function applyLook(force = false) {
   syncAccentInk();
 
   loadFonts([L.aiFont, L.meFont, 'Inter', 'Fraunces']);
-  s.setProperty('--ai-font', (FONTS[L.aiFont] || FONTS.Fraunces).css);
-  s.setProperty('--me-font', (FONTS[L.meFont] || FONTS.Inter).css);
+  s.setProperty('--ai-font', (FONTS[L.aiFont] || FONTS[LOOK_DEFAULTS.aiFont]).css);
+  s.setProperty('--me-font', (FONTS[L.meFont] || FONTS[LOOK_DEFAULTS.meFont]).css);
   s.setProperty('--fs', L.fs + 'px');
   s.setProperty('--fw', L.fw);
   s.setProperty('--lh', L.lh);
@@ -4741,7 +4742,7 @@ let lastProvider = ''; // who served the last chat request (OpenRouter names the
 let lastTier = ''; // which service tier served it (OpenRouter: flex, priority…)
 let lastReq = null; // the model name and prefill the last chat request really went with (What was sent)
 let lastImageCost = null; // cost of the last picture
-// Logs (Settings → App → Logs): the last 500 requests, newest first, kept on this phone
+// Logs (Settings → App → Requests and costs): the last 500 requests, newest first, kept on this phone
 let reqLog = store.get('reqlog', []);
 // Token counts and costs come from the proxy: only numbers are kept or shown (a string from a broken or hostile proxy
 // would otherwise end up as page code in Logs and What was sent)
@@ -6123,7 +6124,7 @@ const FILTER_RE = /content_filter|safety|prohibited|blocklist|spii|recitation/i;
 const filterLabel = r => ({ content_filter: 'content filter', SAFETY: 'safety', PROHIBITED_CONTENT: 'prohibited content', BLOCKLIST: 'blocklist', SPII: 'personal information', RECITATION: 'copyrighted text', IMAGE_SAFETY: 'image safety' })[r] || String(r).toLowerCase().replace(/_/g, ' ');
 let lastFilter = ''; // set when the last reply was cut off by a filter partway
 let lastDropped = ''; // set when the connection failed partway through a reply (opts.keepPartial): the error message
-// Every request goes in the log (Settings → App → Logs): what it was, model, provider, tokens, cost, timing, how it ended
+// Every request goes in the log (Settings → App → Requests and costs): what it was, model, provider, tokens, cost, timing, how it ended
 async function streamChat(messages, onText, opts = {}) {
   const rec = { t: Date.now() }; let err = null;
   try { return await streamChatRaw(messages, onText, { ...opts, _rec: rec }); }
@@ -9595,7 +9596,7 @@ function renderLore() {
       w.append(sp, i); timing.append(w);
     }
     const th = document.createElement('div'); th.className = 'hint'; th.style.marginTop = '4px';
-    th.textContent = 'In messages; 0 = off.';
+    th.textContent = 'In messages; 0 = off. Sticky: stays on after it triggers. Cooldown: then can\'t trigger again. Delay: only from that message on.';
     // More options (closed by default): second keywords, chance, timing
     const more = document.createElement('details'); more.className = 'lb-more';
     const ms = document.createElement('summary'); ms.textContent = 'More options';
@@ -9608,7 +9609,7 @@ function renderLore() {
       bt.onclick = () => { if (v === 'and') delete e.logic2; else e.logic2 = v; saveLore(); for (const x of seg.children) x.classList.toggle('on', x === bt); label(); };
       seg.append(bt);
     }
-    const h2 = document.createElement('div'); h2.className = 'hint'; h2.textContent = 'Empty: the keywords above are enough.';
+    const h2 = document.createElement('div'); h2.className = 'hint'; h2.textContent = 'Checked after the keywords above. And: also needs any or all of these. Not: stays out when any or all are there. Empty: no check.';
     const pr = document.createElement('div'); pr.className = 'line';
     const prl = document.createElement('span'); prl.textContent = 'Chance it fires (%)';
     const pri = document.createElement('input'); pri.type = 'number'; pri.min = 1; pri.max = 100; pri.inputMode = 'numeric'; pri.placeholder = '100'; pri.value = e.prob && e.prob < 100 ? e.prob : ''; pri.style.width = '84px'; pri.style.textAlign = 'center';
@@ -10244,7 +10245,10 @@ function inUse(g) {
   if (g === 'prompt') return promptMode(null) === 'layout' ? [['Layout', layoutFor(null)?.name || 'System']] : [['General prompt', promptNameFor(null)]];
   const p = cfg.presets.find(x => x.id === cfg.presetId); if (!p) return [['Preset', 'model defaults']];
   return [['Preset', p.name || 'Unnamed'], ['Temperature', p.tempDefault || !has(p.temperature) ? 'default' : Number(p.temperature).toFixed(2)],
-    ...PRESET_FIELDS.filter(([k]) => has(p[k])).map(([k, label]) => [label, k === 'maxTokens' ? p[k] + ' tokens' : String(p[k])]), ['Everything else', 'default']];
+    ...PRESET_FIELDS.filter(([k]) => has(p[k])).map(([k, label]) => [label, k === 'maxTokens' ? p[k] + ' tokens' : String(p[k])]),
+    ...(p.reasoning ? [['Reasoning effort', { none: 'None', low: 'Low', medium: 'Medium', high: 'High' }[p.reasoning] || p.reasoning]] : []),
+    ...(p.prefill?.trim() ? [['Assistant prefill', p.prefill.trim()]] : []),
+    ...(p.stop?.trim() ? [['Stop strings', p.stop.split('\n').filter(x => x.trim()).length + ' set']] : []), ['Everything else', 'default']];
 }
 function showInUse(row, list) {
   let box = row.nextElementSibling;
@@ -11545,6 +11549,8 @@ function memDiff(a, b) {
     }
   }
   B.slice(B.length - suf).forEach(t => out.push(['=', t]));
+  // the last word of a text has no space after it; when something still follows here, it needs one
+  out.forEach((x, i) => { if (i < out.length - 1 && !/\s$/.test(x[1])) x[1] += ' '; });
   let added = 0, removed = 0, last = '';
   for (const [k] of out) { if (k !== last) { if (k === '+') added++; if (k === '-') removed++; } last = k; }
   // as lines; "## Heading" lines become small headings
@@ -11817,7 +11823,7 @@ function fontMenu(name) {
       cfg.customFonts = customFonts().filter(f => f !== custom); idb.del(custom.key).catch(() => {}); delete FONTS[name];
     } else (cfg.hiddenFonts ||= []).push(name);
     // where it was used, the default font takes over
-    const swap = L => { if (!L) return; if (L.aiFont === name) L.aiFont = 'Fraunces'; if (L.meFont === name) L.meFont = 'Inter'; };
+    const swap = L => { if (!L) return; if (L.aiFont === name) L.aiFont = LOOK_DEFAULTS.aiFont; if (L.meFont === name) L.meFont = LOOK_DEFAULTS.meFont; };
     swap(cfg); for (const ch of chats) swap(ch.look); for (const st of cfg.savedStyles || []) swap(st.look);
     saveCfg(); store.set('chats', chats); renderFontGrid(); applyLook(); syncControls();
     toast('Font deleted');
@@ -12473,6 +12479,14 @@ function reveal(el) {
   const r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), pad = 16;
   let top = r.top, bottom = r.bottom;
   if (el.tagName === 'TEXTAREA' && r.height > 60) { const c = caretOffset(el); top = r.top + c.y - el.scrollTop; bottom = top + c.h; }
+  else if (el.isContentEditable && r.height > 60) {
+    // a box with formatting: where the cursor is, or leave the page alone when that can't be told (an empty line)
+    const s = getSelection(), n = s.rangeCount && el.contains(s.focusNode) ? s.focusNode : null; if (!n) return;
+    const g = document.createRange(); g.setStart(n, s.focusOffset); let c = g.getClientRects()[0];
+    if (!c && n.nodeType === 1) c = (n.childNodes[s.focusOffset] || n).getBoundingClientRect?.();
+    if (!c?.height || c.height > 60) return;
+    top = c.top; bottom = c.bottom;
+  }
   if (bottom > b.bottom - pad) box.scrollTop += bottom - b.bottom + pad;
   else if (top < b.top + pad) box.scrollTop -= b.top + pad - top;
 }
@@ -15620,7 +15634,7 @@ function renderHome() {
 }
 // A tap anywhere on a row flips its switch. A row that also opens something keeps its tap; there only the switch itself flips
 document.addEventListener('click', e => {
-  const row = e.target.closest?.('.line, .cs-tglrow, .mdrow'); if (!row || e.defaultPrevented) return;
+  const row = e.target.closest?.('.line, .cs-tglrow, .mdrow, .anrow'); if (!row || e.defaultPrevented) return;
   if (e.target.closest('button, a, input, select, textarea, label, summary, [contenteditable]')) return;
   const t = row.querySelectorAll('input.tgl'); if (t.length !== 1 || t[0].disabled) return;
   for (let x = e.target; x; x = x.parentElement) { if (x.onclick) return; if (x === row) break; }
@@ -15676,7 +15690,7 @@ if (localStorage.getItem(RESTORE_FLAG)) undoCutRestore();
 else loadMsgs().then(async () => { await dropPlayData(); deliverReach(); renderChats(); renderHome(); step('started'); });
 if (sessionStorage.getItem('restored')) {
   const r = sessionStorage.getItem('restored'); sessionStorage.removeItem('restored');
-  setTimeout(() => toast(r.startsWith('left:') ? `Backup restored. ${r.slice(5)} old items could not be removed; they only take up space (Settings → App → Debug).` : r === 'undone' ? 'A restore was cut off before it finished, so it was undone: your data is as it was before it.' : 'Backup restored'), 0);
+  setTimeout(() => toast(r.startsWith('left:') ? `Backup restored. ${r.slice(5)} old items could not be removed; they only take up space (Settings → App → Debug report).` : r === 'undone' ? 'A restore was cut off before it finished, so it was undone: your data is as it was before it.' : 'Backup restored'), 0);
 }
 // Clean up the automatic-backup copy an earlier build wrote
 if (FS && store.get('bk.seeded', false)) { FS.rmdir({ path: 'GreenRoom', directory: 'LIBRARY', recursive: true }).catch(() => {}); store.del('bk.seeded'); }
