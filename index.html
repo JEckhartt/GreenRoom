@@ -553,7 +553,7 @@
   .lay-row .lay-n { flex: 1; min-width: 0; font-size: 15px; }
   .lay-row .lay-n small { display: block; color: var(--ink-soft); font-size: 12px; }
   .lay-row.chatb .lay-n { font-weight: 600; color: var(--accent-ink); }
-  .lay-row.off .lay-n { opacity: .7; }
+  .lay-row.off .lay-n { opacity: .85; }
   .lay-row .gm-b { flex: none; }
   .lay-body { padding: 0 0 12px; }
   .lb-timing { display: flex; gap: 8px; margin-top: 4px; }
@@ -2156,7 +2156,7 @@
   /* found on the phone and in a full check of every screen */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profEye { z-index:6!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .prof-name { overflow-wrap:anywhere!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .hero { height:clamp(230px, calc(100vw / var(--r)), 510px)!important; background-size:100% auto!important; background-position:50% 100%!important; background-color:var(--bg)!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .hero { height:clamp(230px, calc(100vw / var(--r)), 510px)!important; background-size:100% auto!important; background-position:50% max(0px, calc(230px - 100vw / var(--r)))!important; background-color:var(--bg)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .hero:not(.pic) { background-color:var(--bar)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-d :is(ul,ol,blockquote,pre) { width:fit-content; max-width:100%; margin-left:auto; margin-right:auto; text-align:left; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #edThumb.pic, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #edThumb { background-size:cover!important; }
@@ -2243,7 +2243,10 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #chats#chats .srow { border:0!important; border-bottom:1px solid var(--line)!important; border-radius:0!important; background:none!important; padding:13px 2px 14px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #chats#chats .srow .who { font-size:15px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #chats#chats .srow .who>:last-child { flex:none; white-space:nowrap; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) figure.gen.folded .imgfold { border-radius:0!important; margin-left:1px; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .imgfold { border-radius:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #log>.msg.editing[data-i="0"] { margin-top:14px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chatset .cs-pane[data-t="5"]>.card:first-child { margin-top:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) figure.gen.folded .imgfold { margin-left:1px; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) figure.gen .wait { border-radius:0!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body[data-sides=right].notime-ai:not(.ai-bubble) #log .msg.ai .alts .ts { position:absolute!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#anPanel,#giPanel,#steerPanel):not([hidden]) { padding-bottom:8px!important; }
@@ -2272,7 +2275,7 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .lb-form .entry>summary .ek { flex:1 1 40%!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .lb-form .entry>summary::after { position:absolute; right:8px; top:calc(50% - 5px); }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #lbEntries .tag { margin-right:8px!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #lorebook .page-head h1 { padding-left:44px!important; padding-right:44px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #lorebook .page-head h1 { padding-left:44px!important; padding-right:44px!important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #lorebook .line:has(> #lbDepth) > span:first-child { margin-right:0!important; max-width:none!important; flex:0 1 auto!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #lorebook #lbDepth { flex:none!important; }
   /* editor */
@@ -2293,6 +2296,10 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chatset .csmore .csrow:first-of-type { border-top:0!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #chatset#chatset .cs-pane[data-t="2"] .group-title { margin-top:0!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) body :is(.group-title,.jan-h,.lb-add,.bp-group > span):not(summary) { padding-left:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) .pbody .hint.ptest:not(:empty) { margin-top:8px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #lightbox #lbCount:empty { display:none; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) :is(#personas,#chars) .items>.list-empty { border-bottom:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #sheet .opt.fit { white-space:normal!important; font-size:15px!important; line-height:1.35!important; height:auto!important; }
   /* stories */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #ssFormats { margin-top:0!important; padding-top:12px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #stPanel { scroll-margin-bottom:calc(var(--sab) + 12px); }
@@ -6643,7 +6650,7 @@ async function send(text, img, forceImage, doc, imgPrompt) {
   hist.push(msg); saveMsgs(s.chat, hist);
   const ids = s.chat.group ? pickSpeakers(s.chat, hist) : null;
   const steer = ids && !ids.length ? '' : takeSteer(s); // a group where nobody replies by itself: it waits for the character you tap
-  for (const b of $('log').querySelectorAll('.alts .cont')) b.remove(); // Continue only under the newest reply
+  onlyNewest(); // Continue only under the newest reply
   const mine = addBubble('me', text); mine.dataset.i = hist.length - 1;
   if (msg.img) showImage(addFigure(mine), img);
   if (msg.file) addFileChip(mine, msg.file);
@@ -6677,6 +6684,11 @@ async function send(text, img, forceImage, doc, imgPrompt) {
 // Yours: Edit / Resend / Copy / Delete. The character's: Copy / Delete, plus "Write another" on the
 // first message and "Regenerate" on the last reply.
 let menuFor = null, menuTop = 0;
+// Continue and "write another reply" only stand under the newest reply
+function onlyNewest() {
+  for (const b of $('log').querySelectorAll('.alts .cont')) b.remove();
+  for (const b of $('log').querySelectorAll('.alts [aria-label="Write another reply"]')) b.hidden = true;
+}
 function hideMsgMenu() { $('msgMenu').hidden = true; menuFor?.classList.remove('held'); menuFor = null; }
 function showMsgMenu(el, anchor = el, onImage = false, at = null) {
   const i = +el.dataset.i, m = history[i]; if (!m) return;
@@ -9233,7 +9245,7 @@ function janOpenChar(r) {
     h.textContent = r.to === 'new' ? '' : r.to === 'skip' ? 'Nothing from this character is imported.' : 'The chats go to this character; it stays as it is (unless you switch on Replace mine at Description).';
     top.append(h);
     const info = document.createElement('div'); info.className = 'card';
-    const pic = document.createElement('div'); pic.className = 'jan-pic'; if (janCharPic(jc)) pic.style.backgroundImage = `url("${janCharPic(jc)}")`;
+    const pic = document.createElement('div'); pic.className = 'jan-pic'; pic.hidden = true; if (janCharPic(jc)) loadImg(janCharPic(jc)).then(() => { pic.style.backgroundImage = `url("${janCharPic(jc)}")`; pic.hidden = false; }).catch(() => {});
     info.append(pic);
     if (janHidden(jc)) { const w = document.createElement('div'); w.className = 'hint'; w.style.textAlign = 'center'; w.textContent = 'The creator hid this character\'s definition on JanitorAI, so its personality, scenario and example dialogue can\'t be imported.'; info.append(w); }
     const hid = janHidden(jc) ? 'Hidden on JanitorAI' : 'Empty';
@@ -9286,7 +9298,7 @@ function janOpenPersona(r) {
     const top = document.createElement('div'); top.className = 'card';
     top.append(janToLine(r, personas, 'persona', jp.name, draw));
     const info = document.createElement('div'); info.className = 'card';
-    const pic = document.createElement('div'); pic.className = 'jan-pic'; if (janPersPic(jp)) pic.style.backgroundImage = `url("${janPersPic(jp)}")`;
+    const pic = document.createElement('div'); pic.className = 'jan-pic'; pic.hidden = true; if (janPersPic(jp)) loadImg(janPersPic(jp)).then(() => { pic.style.backgroundImage = `url("${janPersPic(jp)}")`; pic.hidden = false; }).catch(() => {});
     info.append(pic, janField('Name', jp.name), janField('Personality', jp.appearance));
     body.replaceChildren(top, info);
   };
@@ -12347,6 +12359,7 @@ function gotoMsg(i) {
   if (i < shownFrom) showEarlier(Math.max(0, i - 10));
   requestAnimationFrame(() => {
     const el = $('log').querySelector(`.msg[data-i="${i}"]`); if (!el) return;
+    el.style.contentVisibility = 'visible'; // or it counts as an estimated height for a moment when the light goes out, and the chat jumps
     keepAt(i, e => e.scrollIntoView({ block: 'center' }));
     el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
     setTimeout(() => el.classList.remove('flash'), 1900);
@@ -13303,9 +13316,7 @@ function holdToOpen(el, fn) {
   // a new touch clears a long press whose tap never came (the menu it opened took it), so this tap isn't swallowed
   el.addEventListener('pointerdown', e => { delete el.dataset.long; x0 = e.clientX; y0 = e.clientY; clearTimeout(timer); timer = setTimeout(() => {
     timer = null; el.dataset.long = '1'; navigator.vibrate?.(12);
-    // the tap that comes when the finger lifts belongs to the long press: it would land on the menu's backdrop and close it
-    const until = Date.now() + 1200, eat = e => { document.removeEventListener('click', eat, true); if (Date.now() < until) { e.stopPropagation(); e.preventDefault(); delete el.dataset.long; } };
-    document.addEventListener('click', eat, true);
+    eatTap();
     fn();
   }, 480); });
   el.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { clearTimeout(timer); timer = null; } });
@@ -13414,7 +13425,7 @@ async function replyNow() {
   setBusy(true, true); clearErrs();
   const steer = takeSteer(s);
   lockReplies(hist);
-  for (const b of $('log').querySelectorAll('.alts .cont')) b.remove();
+  onlyNewest();
   let ok = false;
   try {
     if (s.chat.group) {
@@ -13459,7 +13470,7 @@ function postNarr(text) {
   const s = cur, hist = history;
   const msg = { role: 'user', narr: true, content: text, t: Date.now() };
   lockReplies(hist);
-  for (const b of $('log').querySelectorAll('.alts .cont')) b.remove();
+  onlyNewest();
   hist.push(msg); saveMsgs(s.chat, hist);
   $('narrText').value = '';
   setNarr(false);
@@ -13482,9 +13493,9 @@ $('attachRm').onclick = () => setAttached(null);
   const pv = $('attachPv'); let timer = null, x0 = 0, y0 = 0;
   pv.addEventListener('pointerdown', e => {
     if (!attached || e.target.closest('#attachRm')) return;
-    x0 = e.clientX; y0 = e.clientY;
+    delete pv.dataset.long; x0 = e.clientX; y0 = e.clientY;
     timer = setTimeout(() => {
-      timer = null; pv.dataset.long = '1'; navigator.vibrate?.(12); const src = attached;
+      timer = null; pv.dataset.long = '1'; navigator.vibrate?.(12); eatTap(); const src = attached;
       const done = attachedSave?.src === src && cur?.chat.saved?.includes(attachedSave.item);
       showSheet('', [{ label: 'View full screen', onClick: () => openLightbox(src) }, ...(done ? [] : [{ label: 'Save to chat album', onClick: () => saveToChatAlbum(null, src) }])]);
     }, 480);
@@ -13593,7 +13604,20 @@ $('scroller').addEventListener('scroll', syncToBottom, { passive: true });
 }
 new ResizeObserver(syncToBottom).observe($('log'));
 new ResizeObserver(syncToBottom).observe($('scroller'));
-$('toBottom').onclick = () => { const sc = $('scroller'); if (busy) { following = true; holdFollow = false; } sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' }); };
+$('toBottom').onclick = () => { const sc = $('scroller'); if (busy) { following = true; holdFollow = false; } sc.scrollTo({ top: sc.scrollHeight, behavior: 'smooth' }); toEnd(); };
+// Messages off screen have an estimated height, so that scroll can stop short of the end: then the rest is done at once
+let endRun = 0;
+function toEnd() {
+  const sc = $('scroller'), id = cur?.chat.id, run = ++endRun; let last = -1, still = 0, n = 0;
+  sc.addEventListener('touchstart', () => { if (run === endRun) endRun++; }, { once: true, passive: true });
+  const step = () => {
+    if (run !== endRun || cur?.chat.id !== id) return;
+    still = sc.scrollTop === last ? still + 1 : 0; last = sc.scrollTop;
+    if (still > 6) { if (sc.scrollHeight - sc.scrollTop - sc.clientHeight < 2 || ++n > 10) return; scrollDown(); still = 0; }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 
 // Tap the top of the screen: scroll the open screen back to the top
 function scrollTopOfView() {
@@ -13988,7 +14012,7 @@ function renderStories() {
     }
     pressable(b, () => {
       if (st.status === 'done') return openBook(st.id);
-      stOpen = stOpen === st.id ? null : st.id; renderStories(); $('stPanel')?.scrollIntoView({ block: 'nearest' });
+      stOpen = stOpen === st.id ? null : st.id; renderStories(); requestAnimationFrame(() => requestAnimationFrame(() => $('stPanel')?.scrollIntoView({ block: 'nearest' }))); // (once it has its full height)
     }, () => { navigator.vibrate?.(12); storyMenu(st); });
     b.classList.toggle('open', stOpen === st.id);
     g.append(b);
@@ -14835,6 +14859,8 @@ function applyReader(at = null) {
     flow.style.columnWidth = flow.style.columnGap = ''; flow.style.transform = '';
     requestAnimationFrame(() => { stage.scrollTop = frac * (stage.scrollHeight - stage.clientHeight); rdWhere(); bkTurn(); });
   }
+  // a font that still has to load changes every line once it's there: then your place is found again
+  requestAnimationFrame(() => { if (document.fonts?.status === 'loading') document.fonts.ready.then(() => { if (rd.at === frac && R.classList.contains('open')) applyReader(frac); }); });
   if (rd.kind === 'book') bkLangChips();
   // (your place is measured before pages become scrolling)
   for (const [box, list, key] of [[$('rdFonts'), RD_FONTS, 'font'], [$('rdThemes'), RD_THEMES, 'theme'], [$('rdModes'), [['pages', 'Pages'], ['scroll', 'Scroll']], 'mode']]) {
@@ -15284,7 +15310,7 @@ async function groupRun(s, hist, ids) {
     s.c = c;
     if (id !== ids[0] && !following) holdFollow = true;
     renderGroupBar(id);
-    for (const b of $('log').querySelectorAll('.alts .cont')) b.remove(); // Continue only under the newest reply
+    onlyNewest(); // Continue only under the newest reply
     const bubble = addBubble('ai', '', c);
     try {
       const msgs = await buildMessages(c, s.p, hist, s.chat.memory, s.chat);
