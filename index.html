@@ -488,6 +488,7 @@
   .rte-bar select, .rte-bar button, .rte-col { height: 38px; min-width: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--ink); display: inline-grid; place-items: center; padding: 0 8px; cursor: pointer; position: relative; }
   .rte-bar select { padding: 0 10px; font-size: 15px; }
   .rte-bar #rteFont { width: 82px; }
+  .rte-bar #rteSize { width: 78px; }
   /* while you type: one row right above the keyboard, sliding sideways. Above the text the iPhone's own Cut / Copy /
      Paste bar covers the buttons just when something is selected. It's then a part of the screen itself, below the page
      (descDock): inside the scrolling page iOS cuts off anything that's fixed to the screen. */
@@ -2823,8 +2824,9 @@
       <details class="edf" data-for="char" data-f="desc">
         <summary>Description <span>only for your list, the AI never sees it</span></summary>
         <div id="descHost"><div class="rte-bar" id="descBar">
-          <select id="rteBlock" aria-label="Text style"><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option></select>
+          <select id="rteBlock" aria-label="Text style"><option value="" hidden>Style</option><option value="p" selected>Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option></select>
           <select id="rteFont" aria-label="Font"><option value="" hidden>Font</option></select>
+          <select id="rteSize" aria-label="Font size"><option value="" hidden>Size</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>32</option><option>40</option></select>
           <button type="button" data-cmd="bold" aria-label="Bold"><b style="font-size:17px">B</b></button>
           <button type="button" data-cmd="italic" aria-label="Italic"><i style="font-family:Georgia,serif;font-size:18px">I</i></button>
           <button type="button" data-cmd="underline" aria-label="Underline"><u style="font-size:17px">U</u></button>
@@ -7318,7 +7320,7 @@ function showSheet(title, opts, bottom = false, lock = false) {
 // Choice lists (<select>) open this menu instead of the iPhone's own list. A tap on the list or on its label
 function openChoice(sel) {
   const inText = !!sel.closest('.rte-bar'); if (!inText) document.activeElement?.blur(); // (Text style and Font need the place of the cursor)
-  if (sel.id === 'rteFont') rteFonts();
+  if (sel.id === 'rteBlock') rteBlockNow(); if (sel.id === 'rteFont') rteFonts(); if (sel.id === 'rteSize') rteSizeNow();
   showSheet('', [...sel.options].filter(o => !o.hidden && !o.disabled).map(o => ({ label: o.textContent, now: o.selected, font: o.dataset.font, onClick: () => {
     if (sel.value === o.value && !inText) return;
     sel.value = o.value; for (const t of ['input', 'change']) sel.dispatchEvent(new Event(t, { bubbles: true }));
@@ -8707,7 +8709,7 @@ function descSerialize() {
 // Typed text without formatting has no tags, so it would be read back as Markdown and show its &amp; and &nbsp; as
 // written: with a paragraph around it, it's read as the HTML it is
 const asHtml = t => !isHtml(t) && /&(amp|lt|gt|nbsp);/.test(t) ? `<p>${t}</p>` : t;
-descEd.addEventListener('input', () => { descDirty = true; $('edDesc').value = descSerialize(); renderCounts?.(); });
+descEd.addEventListener('input', () => { if (sizeNext) sizeFix(sizeNext); descDirty = true; $('edDesc').value = descSerialize(); renderCounts?.(); });
 // The toolbar goes above the keyboard while the description has it; the text stays where it was on the screen
 function descDock() {
   const a = document.activeElement, bar = $('descBar'), on = document.body.classList.contains('kb-open') && (a === descEd || a === $('edDesc'));
@@ -8751,7 +8753,7 @@ for (const el of [$('descBar'), $('sheet'), $('albPick')]) {
   }, { passive: false });
 }
 // remember where the cursor was, so toolbar actions (colour pickers, album) apply there
-document.addEventListener('selectionchange', () => { const s = getSelection(); if (s.rangeCount && descEd.contains(s.anchorNode)) descRange = s.getRangeAt(0).cloneRange(); });
+document.addEventListener('selectionchange', () => { const s = getSelection(); if (s.rangeCount && descEd.contains(s.anchorNode)) { descRange = s.getRangeAt(0).cloneRange(); rteBlockNow(); } });
 function descRestore() {
   selBack();
   const s = getSelection(); if (document.activeElement === descEd && s.rangeCount && descEd.contains(s.anchorNode)) return; // still there
@@ -8763,6 +8765,8 @@ for (const b of $('descBar').querySelectorAll('button[data-cmd]')) {
   b.addEventListener('pointerdown', e => e.preventDefault()); // keep the selection
   b.onclick = () => descCmd(b.dataset.cmd);
 }
+// Changes the text's elements while what's selected stays selected
+const descKeep = f => { const s = getSelection(), { anchorNode: a, anchorOffset: x, focusNode: b, focusOffset: y } = s; const len = n => n.nodeType === 3 ? n.length : n.childNodes.length, all = a === descEd && b === descEd && Math.abs(x - y) === len(a); f(); if (all) s.selectAllChildren(descEd); else if (a.isConnected && b.isConnected) s.setBaseAndExtent(a, Math.min(x, len(a)), b, Math.min(y, len(b))); };
 // The eraser: the selection (or the paragraph the cursor is in) loses all its formatting and the gaps between paragraphs (a
 // line is a <div>, which has none); the words, pictures and dividers stay.
 // The browser's own commands mix up the order of headings, lists and quotes when several are selected, so those are done here
@@ -8772,9 +8776,8 @@ function descErase() {
   const LEAF = 'p, h1, h2, h3, h4, h5, h6, pre, div', BOX = 'ul, ol, li, blockquote', inline = n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches(`${LEAF}, ${BOX}, hr, table`));
   // loose text gets a line of its own
   const wrap = box => { let p = null; for (const n of [...box.childNodes]) { if (!inline(n)) { p = null; continue; } if (!p) { if (n.nodeType === 3 && !n.data.trim()) continue; p = document.createElement('div'); n.before(p); } p.append(n); } };
-  const keep = f => { const { anchorNode: a, anchorOffset: x, focusNode: b, focusOffset: y } = s, len = n => n.nodeType === 3 ? n.length : n.childNodes.length, all = a === descEd && b === descEd && Math.abs(x - y) === len(a); f(); if (all) s.selectAllChildren(descEd); else if (a.isConnected && b.isConnected) s.setBaseAndExtent(a, Math.min(x, len(a)), b, Math.min(y, len(b))); };
   const at = s.isCollapsed; let off = 0; // off: where the cursor is in its paragraph
-  keep(() => { const r = s.getRangeAt(0).cloneRange(); for (const b of [descEd, ...[...descEd.querySelectorAll(BOX)].filter(b => r.intersectsNode(b))]) wrap(b); });
+  descKeep(() => { const r = s.getRangeAt(0).cloneRange(); for (const b of [descEd, ...[...descEd.querySelectorAll(BOX)].filter(b => r.intersectsNode(b))]) wrap(b); });
   if (at) { const el = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement, one = el.closest(LEAF); if (one && one !== descEd && descEd.contains(one)) { const c = s.getRangeAt(0).cloneRange(); c.setStart(one, 0); off = c.toString().length; s.selectAllChildren(one); } }
   document.execCommand('removeFormat'); document.execCommand('unlink');
   const r = s.getRangeAt(0), touched = n => { // really selected, not just the edge of the next paragraph
@@ -8785,9 +8788,14 @@ function descErase() {
     const f = q.cloneContents(); return !!f.textContent || !!f.querySelector('img') || !n.textContent;
   };
   const leaves = [...descEd.querySelectorAll(LEAF)].filter(n => !n.querySelector(`${LEAF}, ${BOX}`) && touched(n));
+  const bare = [...descEd.querySelectorAll('span, font')].filter(x => { // only what's selected of a paragraph
+    const w = document.createTreeWalker(x, NodeFilter.SHOW_TEXT), a = w.nextNode(); let b = a; for (let n; (n = w.nextNode());) b = n;
+    if (!a) return r.intersectsNode(x);
+    const q = document.createRange(); q.setStart(a, 0); q.setEnd(b, b.length);
+    return r.compareBoundaryPoints(Range.START_TO_START, q) <= 0 && r.compareBoundaryPoints(Range.END_TO_END, q) >= 0;
+  });
   const lines = [];
-  keep(() => { for (const n of leaves) {
-    for (const x of n.querySelectorAll('span, font')) x.replaceWith(...x.childNodes);
+  descKeep(() => { for (const x of bare) x.replaceWith(...x.childNodes); for (const n of leaves) {
     const p = document.createElement('div'); n.replaceWith(p); p.append(...n.childNodes); lines.push(p);
     // out of its list or quote; what comes after it stays in one
     for (let box; (box = p.parentElement) !== descEd && box.matches(BOX);) {
@@ -8807,13 +8815,51 @@ function descErase() {
   descEd.dispatchEvent(new Event('input'));
 }
 $('rteErase').onclick = descErase;
-$('rteBlock').onchange = () => { descCmd('formatBlock', `<${$('rteBlock').value}>`); $('rteBlock').value = 'p'; };
+$('rteBlock').onchange = () => { descCmd('formatBlock', `<${$('rteBlock').value}>`); rteBlockNow(); };
+// The lists mark what the selected text (or the text at the cursor) really has; nothing when that isn't the same everywhere
+function descNow(f) {
+  const s = getSelection(), r = s.rangeCount ? s.getRangeAt(0) : null; if (!r || !descEd.contains(r.startContainer)) return null;
+  if (r.collapsed) { const n = r.startContainer; return f(n === descEd ? n.childNodes[Math.min(r.startOffset, n.childNodes.length - 1)] || n : n); }
+  const top = r.commonAncestorContainer; if (top.nodeType === 3) return f(top);
+  const w = document.createTreeWalker(top, NodeFilter.SHOW_TEXT); let v = null;
+  for (let n; (n = w.nextNode());) {
+    if (!n.data.trim() || !r.intersectsNode(n) || (n === r.endContainer && !r.endOffset) || (n === r.startContainer && r.startOffset === n.length)) continue; // (only touched at its edge)
+    const x = f(n); if (v === null) v = x; else if (v !== x) return '';
+  }
+  return v;
+}
+const elOf = n => n.nodeType === 1 ? n : n.parentElement;
+function rteBlockNow() { // the list's own name follows too
+  const v = descNow(n => { const b = elOf(n).closest('h1, h2, h3, h4, h5, h6, blockquote'); return b && descEd.contains(b) ? b.tagName.toLowerCase() : 'p'; }) ?? 'p';
+  if ($('rteBlock').value !== v) $('rteBlock').value = [...$('rteBlock').options].some(o => o.value === v) ? v : '';
+}
 // Font: the ones in Look, your own included (a font you deleted there isn't in the list)
 function rteFonts() {
-  const now = document.queryCommandValue('fontName').split(',')[0].replace(/['"]/g, '').trim(), first = n => FONTS[n].css.split(',')[0].replace(/'/g, '');
+  const now = descNow(n => getComputedStyle(elOf(n)).fontFamily.split(',')[0].replace(/['"]/g, '').trim()), first = n => FONTS[n].css.split(',')[0].replace(/'/g, '');
   $('rteFont').replaceChildren($('rteFont').options[0], ...Object.keys(FONTS).filter(n => !(cfg.hiddenFonts || []).includes(n)).map(n => { const o = new Option(n, n); o.dataset.font = n; if (now === first(n)) o.selected = true; return o; }));
 }
 $('rteFont').onchange = () => { const f = FONTS[$('rteFont').value]; if (f) descCmd('fontName', f.css); $('rteFont').value = ''; };
+// Size: the browser only knows seven sizes, so the largest marks the text and is replaced by the real one. It's kept
+// relative (em), because the character screen shows the text a little larger than the editor. 16 is the normal size
+let sizeNext = 0; // chosen with only a cursor: for what you type next
+function sizeFix(n) {
+  const L = [...descEd.querySelectorAll('[style*="xxx-large"], font[size="7"]')]; if (!L.length) return;
+  sizeNext = 0;
+  const moves = L.map(e => {
+    const k = n / parseFloat(getComputedStyle(e.parentElement).fontSize); e.removeAttribute('size'); e.style.fontSize = Math.abs(k - 1) < .03 ? '' : +k.toFixed(3) + 'em';
+    if (!e.getAttribute('style')) e.removeAttribute('style');
+    return e.tagName === 'FONT' || (e.tagName === 'SPAN' && !e.hasAttribute('style')) ? e : null;
+  }).filter(Boolean);
+  if (moves.length) descKeep(() => { for (const e of moves) { const css = e.getAttribute('style'); if (!css) { e.replaceWith(...e.childNodes); continue; } const x = document.createElement('span'); x.setAttribute('style', css); e.replaceWith(x); x.append(...e.childNodes); } });
+}
+function rteSizeNow() {
+  const px = descNow(n => Math.round(parseFloat(getComputedStyle(elOf(n)).fontSize) * 10) / 10);
+  $('rteSize').value = ''; if (px) for (const o of $('rteSize').options) if (o.value && Math.abs(o.value - px) < .5) o.selected = true;
+}
+$('rteSize').onchange = () => {
+  const n = +$('rteSize').value; $('rteSize').value = ''; if (!n) return;
+  descRestore(); sizeNext = n; descCmd('fontSize', 7);
+};
 $('rteHilite').addEventListener('input', () => descCmd('hiliteColor', $('rteHilite').value));
 // the A is in the color it puts on the text (a little lighter or darker when it would disappear into the page)
 function rteInk() {
@@ -10091,7 +10137,9 @@ const isHtml = t => /<\/?(p|div|br|b|i|u|s|em|strong|span|font|h[1-6]|ul|ol|li|i
 const RTE_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'DEL', 'SPAN', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'HR', 'A', 'IMG', 'MARK', 'SUB', 'SUP', 'CODE', 'PRE']);
 // fonts: only the app's own and the ones you added, so a card can't bring a font that isn't there
 const rteFontOk = v => { const f = v.split(',')[0].replace(/['"]/g, '').trim(); return !!f && (Object.values(FONTS).some(x => x.css.split(',')[0].replace(/'/g, '') === f) || customFonts().some(x => x.family === f)); };
-const RTE_STYLE = /^(color|background-color|font-family|text-align|font-weight|font-style|text-decoration|text-decoration-line)$/;
+// sizes: only the way the Size list writes them, so what a card brings can't be tiny or fill the screen
+const rteSizeOk = v => { const m = /^([\d.]+)em$/.exec(v.trim()); return !!m && m[1] >= .4 && m[1] <= 3; };
+const RTE_STYLE = /^(color|background-color|font-family|font-size|text-align|font-weight|font-style|text-decoration|text-decoration-line)$/;
 function sanitizeHtml(html) {
   const doc = new DOMParser().parseFromString(`<body>${html || ''}</body>`, 'text/html');
   const walk = node => {
@@ -10116,7 +10164,7 @@ function sanitizeHtml(html) {
       }
       for (const a of [...out.attributes]) out.removeAttribute(a.name);
       for (const [k, v] of Object.entries(keep)) out.setAttribute(k, v);
-      const css = style.split(';').map(d => d.split(':')).filter(([k, v]) => k && v && RTE_STYLE.test(k.trim().toLowerCase()) && (k.trim().toLowerCase() !== 'font-family' || rteFontOk(v)) && !/url\(|expression|javascript/i.test(v)).map(([k, v]) => `${k.trim().toLowerCase()}: ${v.trim()}`);
+      const css = style.split(';').map(d => d.split(':')).filter(([k, v]) => k && v && RTE_STYLE.test(k.trim().toLowerCase()) && (k.trim().toLowerCase() !== 'font-family' || rteFontOk(v)) && (k.trim().toLowerCase() !== 'font-size' || rteSizeOk(v)) && !/url\(|expression|javascript/i.test(v)).map(([k, v]) => `${k.trim().toLowerCase()}: ${v.trim()}`);
       if (align && /^(left|center|right|justify)$/i.test(align)) css.push(`text-align: ${align.toLowerCase()}`);
       if (css.length) out.setAttribute('style', css.join('; '));
       if (tag === 'IMG' && !keep.src) out.remove();
