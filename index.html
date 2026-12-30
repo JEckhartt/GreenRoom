@@ -1866,7 +1866,7 @@
   html[data-theme] #profile .prof-name { position:relative; z-index:2; text-align:center; font-size:70px!important; line-height:.9!important; margin:-72px 0 8px!important; color:var(--ink); }
   html[data-theme] #profile .prof-name.long { font-size:44px!important; margin-top:-48px!important; }
   html[data-theme] #profile .prof-as { text-align:center; }
-  html[data-theme] #profile .pr-d { text-align:center; padding:6px 14px 4px; font-size:17px; line-height:1.45; }
+  html[data-theme] #profile .pr-d { text-align:center; padding:20px 14px 4px; font-size:17px; line-height:1.45; }
   html[data-theme] #profile .pr-b { display:flex; justify-content:center; gap:26px; align-items:center; height:64px; }
   html[data-theme] #profile .pr-b .sb-read { margin:0!important; }
   html[data-theme] #profile .pr-b .pr-edit { font-size:18px; font-weight:500; }
@@ -2077,7 +2077,8 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .page-head :is(button,.head-acts) { pointer-events:auto; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .prof-body.pr-full { padding:0!important; font-size:17px!important; line-height:1.45!important; color:var(--ink); }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-full p { margin:0 0 8px!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-d.long { text-align:left; padding:6px 0 0; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-d.long { text-align:left; padding:20px 0 0; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .prof-as:empty + .pr-d { padding-top:14px; }
   /* editor */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick { margin-left:0!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick .thumb { font-size:90px!important; color:var(--dim-2)!important; }
@@ -7922,7 +7923,7 @@ function renderProfile() {
   if (under) {
     renderDesc(pd, c.description);
     requestAnimationFrame(() => { // (only the text counts: an image may still be loading)
-      if (profileId === c.id && [...pd.querySelectorAll('img')].reduce((h, i) => h - (i.offsetHeight && i.offsetHeight + 16), pd.offsetHeight) > 236) pd.classList.add('long');
+      if (profileId === c.id && [...pd.querySelectorAll('img')].reduce((h, i) => h - (i.offsetHeight && i.offsetHeight + 16), pd.offsetHeight) > 250) pd.classList.add('long');
     });
   }
   $('profSecs').replaceChildren(...secs.filter(([t, v]) => v?.trim() && !(under && t === 'Description')).map(([t, v]) => {
