@@ -487,6 +487,7 @@
   .rte-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
   .rte-bar select, .rte-bar button, .rte-col { height: 38px; min-width: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--ink); display: inline-grid; place-items: center; padding: 0 8px; cursor: pointer; position: relative; }
   .rte-bar select { padding: 0 10px; font-size: 15px; }
+  .rte-bar #rteFont { width: 82px; }
   /* while you type: one row right above the keyboard, sliding sideways. Above the text the iPhone's own Cut / Copy /
      Paste bar covers the buttons just when something is selected. The page ends above the row. */
   .rte-bar.dock { position: fixed; left: 0; right: 0; bottom: var(--kb); z-index: 6; flex-wrap: nowrap; margin: 0; padding: 7px 12px; overflow-x: auto; scrollbar-width: none; background: var(--bg); border-top: 1px solid var(--line); }
@@ -1760,7 +1761,7 @@
   html[data-theme] body[data-bubbleme=sharp] .msg.me, html[data-theme] body.ai-bubble[data-bubbleai=sharp] .msg.ai, html[data-theme] .msg.editing { border-radius: 0; }
   html[data-theme] .msg img { border-radius: 0 !important; }
   html[data-theme] #composer :is(.field, #input, #plusBtn, #jumpBtn) { border-radius: 0 !important; }
-  html[data-theme]:not(#a#b) body :not(pre, code, [data-font], :where(#rdFlow, #rdFlow *, .msg .txt, .msg .txt *, .msg textarea, .empty, .empty *, #input, #narrText, #ciText)) { font-family: 'Sofia Sans', sans-serif !important; }
+  html[data-theme]:not(#a#b) body :not(pre, code, [data-font], :where(:is(.rte, .prof-body) [style*='font-family'], :is(.rte, .prof-body) [style*='font-family'] *, #rdFlow, #rdFlow *, .msg .txt, .msg .txt *, .msg textarea, .empty, .empty *, #input, #narrText, #ciText)) { font-family: 'Sofia Sans', sans-serif !important; }
   html[data-theme]:not(#a#b#c) body :is(.csrow b.nope, .ed-title, .prof-name, .sb-title, .st-ttl, .group-title, .group-title *, :is(.f, .sub).bar, .jan-h, #home .menu button, #edName, #lbName, .st-row h3, .thumb, .av, .hero, .rd-ct, .st-pt, .items.gridview .item h3, .se-t b, .st-mini) { font-family: var(--x) !important; font-weight: 500 !important; }
   html[data-theme] body { background: var(--bg); }
   html[data-theme]:not(#a#b#c) body :is(.csrow b.nope,.ed-title,.prof-name,.sb-title,.st-ttl,.group-title,.group-title *,.jan-h,#home .menu button,#edName,#lbName,.st-row h3,.x,.thumb,.av,.hero,.rd-ct,.st-pt,.items.gridview .item h3,.se-t b,.st-mini) { font-family:var(--x)!important; font-weight:500!important; }
@@ -2316,8 +2317,23 @@
   :focus, :focus-visible { outline:none; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(input:not([type=checkbox], [type=range], [type=color]), textarea, .rte):focus { border-color:var(--accent-ink)!important; }
   /* a list opens the app's own menu (openChoice), never the iPhone's: the tap goes to what's around the list */
-  select { pointer-events:none; }
-  :has(> select:not(:disabled)) { cursor:pointer; }
+  select, input[type=color] { pointer-events:none; }
+  :has(> :is(select, input[type=color]):not(:disabled)) { cursor:pointer; }
+  /* the app's own color picker (openColor); what's above it stays bright, so you see the color at work */
+  html #sheet:has(.cpick) { background:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
+  .cpick { padding:14px 18px 16px; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+  .cpick > :is(.cp-sq, .cp-hue) { position:relative; touch-action:none; cursor:crosshair; }
+  .cp-sq { height:168px; background:linear-gradient(#0000,#000), linear-gradient(90deg,#fff,hsl(var(--h) 100% 50%)); }
+  .cp-hue { height:28px; background:linear-gradient(90deg,#f00,#ff0 16.67%,#0f0 33.33%,#0ff 50%,#00f 66.67%,#f0f 83.33%,#f00); }
+  .cpick i { position:absolute; pointer-events:none; border:2px solid #fff; box-shadow:0 0 0 1px #000, inset 0 0 0 1px #000; }
+  .cp-sq i { width:20px; height:20px; margin:-10px 0 0 -10px; }
+  .cp-hue i { width:12px; top:-4px; bottom:-4px; margin-left:-6px; }
+  .cp-sw { display:grid; grid-template-columns:repeat(8,1fr); gap:8px; }
+  .cp-sw button { height:36px; padding:0; border:1px solid var(--menu-edge); border-radius:0; cursor:pointer; }
+  .cp-end { display:flex; align-items:center; gap:12px; }
+  .cp-now { flex:none; width:44px; height:44px; border:1px solid var(--menu-edge); }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .cp-end input[type=text] { flex:1; min-width:0; width:auto; height:44px; padding:0 12px!important; }
+  .cp-end .btn { flex:none; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #sheet .opt.now { color:var(--accent-ink)!important; }
 </style>
 </head>
@@ -2806,7 +2822,8 @@
       <details class="edf" data-for="char" data-f="desc">
         <summary>Description <span>only for your list, the AI never sees it</span></summary>
         <div id="descHost"><div class="rte-bar" id="descBar">
-          <select id="rteBlock" aria-label="Text style"><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option></select>
+          <select id="rteBlock" aria-label="Text style"><option value="p">Paragraph</option><option value="plain">Plain text</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option></select>
+          <select id="rteFont" aria-label="Font"><option value="" hidden>Font</option></select>
           <button type="button" data-cmd="bold" aria-label="Bold"><b style="font-size:17px">B</b></button>
           <button type="button" data-cmd="italic" aria-label="Italic"><i style="font-family:Georgia,serif;font-size:18px">I</i></button>
           <button type="button" data-cmd="underline" aria-label="Underline"><u style="font-size:17px">U</u></button>
@@ -7263,9 +7280,10 @@ function closeView(id, sure = false) {
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => closeView(b.dataset.close);
 
 // ---------- Bottom sheet ----------
+let onSheetHide = null; // runs once, when the sheet that set it closes
 let sheetLock = false; // a question that has to be answered: a tap next to it doesn't close it
 function showSheet(title, opts, bottom = false, lock = false) {
-  sheetLock = lock;
+  sheetLock = lock; onSheetHide = null;
   $('sheet').classList.toggle('bottom', !!bottom);
   $('sheetTitle').textContent = title; $('sheetTitle').hidden = !title;
   $('sheetOpts').replaceChildren(...opts.map(o => {
@@ -7276,6 +7294,7 @@ function showSheet(title, opts, bottom = false, lock = false) {
     if (o.icon) { const a = document.createElement('span'); a.className = 'ico'; a.innerHTML = o.icon; b.append(a); }
     b.append(o.label);
     if (o.now) { b.classList.add('now'); b.setAttribute('aria-current', 'true'); } // the one that's chosen
+    if (o.font) { b.dataset.font = o.font; b.style.setProperty('font-family', FONTS[o.font].css, 'important'); } // a font's name in that font
     if (o.fit) b.classList.add('fit'); // fit: the label stays on one line, the text shrinks if it has to
     b.onclick = () => { if (!o.keep) hideSheet(); o.onClick(); }; // keep: the sheet stays (e.g. while the photo picker is open)
     if (o.desc == null) return b;
@@ -7296,19 +7315,61 @@ function showSheet(title, opts, bottom = false, lock = false) {
 }
 // Choice lists (<select>) open this menu instead of the iPhone's own list. A tap on the list or on its label
 function openChoice(sel) {
-  if (sel.id !== 'rteBlock') document.activeElement?.blur(); // (Text style needs the place of the cursor)
-  showSheet('', [...sel.options].filter(o => !o.hidden && !o.disabled).map(o => ({ label: o.textContent, now: o.selected, onClick: () => {
-    if (sel.value === o.value && sel.id !== 'rteBlock') return;
+  const inText = !!sel.closest('.rte-bar'); if (!inText) document.activeElement?.blur(); // (Text style and Font need the place of the cursor)
+  if (sel.id === 'rteFont') rteFonts();
+  showSheet('', [...sel.options].filter(o => !o.hidden && !o.disabled).map(o => ({ label: o.textContent, now: o.selected, font: o.dataset.font, onClick: () => {
+    if (sel.value === o.value && !inText) return;
     sel.value = o.value; for (const t of ['input', 'change']) sel.dispatchEvent(new Event(t, { bubbles: true }));
   } })));
   $('sheetOpts').querySelector('.now')?.scrollIntoView({ block: 'nearest' });
 }
 document.addEventListener('click', e => {
   const lab = e.target.closest?.('label'), hit = s => { const r = s.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
-  const sel = lab?.control?.tagName === 'SELECT' ? lab.control : [...(e.target.querySelectorAll?.(':scope > select') || [])].find(hit);
+  const own = 'select, input[type=color]', sel = lab?.control?.matches(own) ? lab.control : e.target.matches?.(own) ? e.target : [...(e.target.querySelectorAll?.(`:scope > :is(${own})`) || [])].find(hit);
   if (!sel) return;
-  e.preventDefault(); e.stopPropagation(); if (!sel.disabled) openChoice(sel);
+  e.preventDefault(); e.stopPropagation(); if (!sel.disabled) (sel.type === 'color' ? openColor : openChoice)(sel);
 }, true);
+// Colors open this instead of the iPhone's own color screen. The color changes while you drag; in a description it's
+// put on the text when the picker closes (each change needs the cursor, which would open the keyboard)
+const CP_START = ['#ffffff', '#c98a2b', '#e5484d', '#f2c14e', '#5fae6b', '#4c9ecf', '#9b7fd1', '#000000'];
+const hsvOf = ([r, g, b]) => { const M = Math.max(r, g, b), d = M - Math.min(r, g, b); const h = !d ? 0 : M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, M ? d / M : 0, M / 255]; };
+const rgbOfHsv = (h, s, v) => [5, 3, 1].map(n => { const k = (n + h / 60) % 6; return 255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))); });
+function openColor(el) {
+  document.activeElement?.blur();
+  const text = !!el.closest('.rte-bar'); let [h, s, v] = hsvOf(rgbOf(el.value) || [0, 0, 0]), color = el.value, used = false, raf = 0;
+  showSheet(el.getAttribute('aria-label') || el.closest('label')?.getAttribute('aria-label') || 'Color', [], true);
+  const box = document.createElement('div'); box.className = 'cpick';
+  box.innerHTML = '<div class="cp-sq" role="img" aria-label="Lighter, darker, softer"><i></i></div><div class="cp-hue" role="img" aria-label="Hue"><i></i></div><div class="cp-sw"></div><div class="cp-end"><span class="cp-now"></span><input type="text" aria-label="Color code" maxlength="7" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="button" class="btn primary">Done</button></div>';
+  const q = c => box.querySelector(c), sq = q('.cp-sq'), hue = q('.cp-hue'), hex = q('input');
+  const draw = () => {
+    box.style.setProperty('--h', h); q('.cp-now').style.background = color; if (document.activeElement !== hex) hex.value = color;
+    Object.assign(sq.firstChild.style, { left: s * 100 + '%', top: (1 - v) * 100 + '%' }); hue.firstChild.style.left = h / 3.6 + '%';
+  };
+  const send = () => { raf = 0; el.value = color; el.dispatchEvent(new Event('input', { bubbles: true })); };
+  const set = c => { color = c; used = true; draw(); if (!text && !raf) raf = requestAnimationFrame(send); };
+  const pick = c => { const n = hsvOf(rgbOf(c)); if (n[1] && n[2]) h = n[0]; [, s, v] = n; set(c); }; // black, white and grey keep the hue
+  const drag = (pad, f) => {
+    const go = e => { const r = pad.getBoundingClientRect(), k = (a, b) => Math.max(0, Math.min(1, a / b)); f(k(e.clientX - r.left, r.width), k(e.clientY - r.top, r.height)); set(hexOf(rgbOfHsv(h, s, v))); };
+    pad.onpointerdown = e => { e.preventDefault(); hex.blur(); pad.setPointerCapture?.(e.pointerId); pad.onpointermove = go; go(e); };
+    pad.onpointerup = pad.onpointercancel = () => { pad.onpointermove = null; };
+  };
+  drag(sq, (x, y) => { s = x; v = 1 - y; }); drag(hue, x => { h = Math.min(359.9, x * 360); });
+  // the colors you used last, filled up with a few to start from
+  q('.cp-sw').append(...[...new Set([...(cfg.recentColors || []), ...CP_START])].slice(0, 8).map(c => {
+    const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('background', c, 'important'); b.setAttribute('aria-label', c); b.onclick = () => { hex.blur(); pick(c); }; return b;
+  }));
+  hex.oninput = () => { const m = hex.value.trim().match(/^#?([\da-f]{6}|[\da-f]{3})$/i); if (m) pick(hexOf(rgbOf('#' + m[1]))); };
+  hex.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); hex.blur(); } };
+  hex.onblur = () => { hex.value = color; };
+  q('.btn').onclick = () => { used = true; hideSheet(); };
+  onSheetHide = () => {
+    if (!used) return;
+    cancelAnimationFrame(raf); if (raf || text) send();
+    if (!text) el.dispatchEvent(new Event('change', { bubbles: true }));
+    cfg.recentColors = [...new Set([color, ...(cfg.recentColors || [])])].slice(0, 8); saveCfg();
+  };
+  $('sheetOpts').append(box); draw();
+}
 // A few fields in a bottom sheet: fill(box) puts them in
 function formSheet(title, fill) {
   showSheet(title, [], true);
@@ -7355,7 +7416,7 @@ function placeSheet(at) {
 }
 // a menu that grows while open (a persona's description unfolds) stays on screen
 new ResizeObserver(() => { if ($('sheet').classList.contains('open') && !$('sheet').classList.contains('bottom')) { const pn = $('sheet').querySelector('.panel'), cs = getComputedStyle(document.documentElement), top = 12 + (parseFloat(cs.getPropertyValue('--sat')) || 0), bot = innerHeight - 12 - menuFoot(cs); const t = parseFloat(pn.style.top) || 0, h = pn.offsetHeight; if (t + h > bot) pn.style.top = Math.max(top, bot - h) + 'px'; } }).observe(document.querySelector('#sheet .panel'));
-function hideSheet() { $('sheet').classList.remove('open'); }
+function hideSheet() { $('sheet').classList.remove('open'); const f = onSheetHide; onSheetHide = null; f?.(); }
 $('sheetCancel').onclick = hideSheet;
 $('sheet').onclick = e => { if (e.target === $('sheet') && !sheetLock) hideSheet(); };
 
@@ -8662,9 +8723,55 @@ for (const b of $('descBar').querySelectorAll('button[data-cmd]')) {
   b.addEventListener('pointerdown', e => e.preventDefault()); // keep the selection
   b.onclick = () => descCmd(b.dataset.cmd);
 }
-$('rteBlock').onchange = () => { descCmd('formatBlock', `<${$('rteBlock').value}>`); $('rteBlock').value = 'p'; };
+// Plain text: the selection (or the paragraph the cursor is in) loses all its formatting; pictures and dividers stay.
+// The browser's own commands mix up the order of headings, lists and quotes when several are selected, so those are done here
+function descPlainText() {
+  descRestore();
+  const s = getSelection(); if (!s.rangeCount || !descEd.contains(s.anchorNode)) return;
+  const LEAF = 'p, h1, h2, h3, h4, h5, h6, pre, div', BOX = 'ul, ol, li, blockquote', inline = n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches(`${LEAF}, ${BOX}, hr, table`));
+  // loose text gets a paragraph of its own
+  const wrap = box => { let p = null; for (const n of [...box.childNodes]) { if (!inline(n)) { p = null; continue; } if (!p) { if (n.nodeType === 3 && !n.data.trim()) continue; p = document.createElement('p'); n.before(p); } p.append(n); } };
+  const keep = f => { const { anchorNode: a, anchorOffset: x, focusNode: b, focusOffset: y } = s, len = n => n.nodeType === 3 ? n.length : n.childNodes.length, all = a === descEd && b === descEd && Math.abs(x - y) === len(a); f(); if (all) s.selectAllChildren(descEd); else if (a.isConnected && b.isConnected) s.setBaseAndExtent(a, Math.min(x, len(a)), b, Math.min(y, len(b))); };
+  const at = s.isCollapsed;
+  keep(() => { const r = s.getRangeAt(0).cloneRange(); for (const b of [descEd, ...[...descEd.querySelectorAll(BOX)].filter(b => r.intersectsNode(b))]) wrap(b); });
+  if (at) { const el = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement, one = el.closest(LEAF); if (one && one !== descEd && descEd.contains(one)) s.selectAllChildren(one); }
+  document.execCommand('removeFormat'); document.execCommand('unlink');
+  const r = s.getRangeAt(0), touched = n => { // really selected, not just the edge of the next paragraph
+    if (!r.intersectsNode(n)) return false;
+    const q = document.createRange(); q.selectNodeContents(n);
+    if (r.compareBoundaryPoints(Range.START_TO_START, q) > 0) q.setStart(r.startContainer, r.startOffset);
+    if (r.compareBoundaryPoints(Range.END_TO_END, q) < 0) q.setEnd(r.endContainer, r.endOffset);
+    const f = q.cloneContents(); return !!f.textContent || !!f.querySelector('img') || !n.textContent;
+  };
+  const leaves = [...descEd.querySelectorAll(LEAF)].filter(n => !n.querySelector(`${LEAF}, ${BOX}`) && touched(n));
+  keep(() => { for (const n of leaves) {
+    for (const x of n.querySelectorAll('span, font')) x.replaceWith(...x.childNodes);
+    const p = document.createElement('p'); n.replaceWith(p); p.append(...n.childNodes);
+    // out of its list or quote; what comes after it stays in one
+    for (let box; (box = p.parentElement) !== descEd && box.matches(BOX);) {
+      const rest = box.cloneNode(false); while (p.nextSibling) rest.append(p.nextSibling);
+      box.after(p); if (rest.textContent.trim() || rest.querySelector('img')) p.after(rest);
+      if (!box.textContent.trim() && !box.querySelector('img')) box.remove();
+    }
+  } });
+  if (at) s.collapseToEnd();
+  descEd.dispatchEvent(new Event('input'));
+}
+$('rteBlock').onchange = () => { if ($('rteBlock').value === 'plain') descPlainText(); else descCmd('formatBlock', `<${$('rteBlock').value}>`); $('rteBlock').value = 'p'; };
+// Font: the ones in Look, your own included (a font you deleted there isn't in the list)
+function rteFonts() {
+  const now = document.queryCommandValue('fontName').split(',')[0].replace(/['"]/g, '').trim(), first = n => FONTS[n].css.split(',')[0].replace(/'/g, '');
+  $('rteFont').replaceChildren($('rteFont').options[0], ...Object.keys(FONTS).filter(n => !(cfg.hiddenFonts || []).includes(n)).map(n => { const o = new Option(n, n); o.dataset.font = n; if (now === first(n)) o.selected = true; return o; }));
+}
+$('rteFont').onchange = () => { const f = FONTS[$('rteFont').value]; if (f) descCmd('fontName', f.css); $('rteFont').value = ''; };
 $('rteHilite').addEventListener('input', () => descCmd('hiliteColor', $('rteHilite').value));
-$('rteColor').addEventListener('input', () => descCmd('foreColor', $('rteColor').value));
+// the A is in the color it puts on the text (a little lighter or darker when it would disappear into the page)
+function rteInk() {
+  const c = getComputedStyle(document.body), bg = rgbOf(c.getPropertyValue('--bg')), to = bg && lum(bg) > .5 ? 0 : 255; let v = rgbOf($('rteColor').value);
+  for (let k = 0; bg && k < 20 && contrast(v, bg) < 1.8; k++) v = v.map(x => x + (to - x) * .12);
+  $('rteColor').closest('label').style.setProperty('color', hexOf(v), 'important');
+}
+$('rteColor').addEventListener('input', () => { descCmd('foreColor', $('rteColor').value); rteInk(); });
 $('rteImg').addEventListener('pointerdown', e => e.preventDefault());
 $('rteImg').onclick = () => openAlbumPick((src, id) => descCmd('insertHTML', `<img src="${escHtml(src)}" data-gr="${escHtml(id)}" alt="">`), 'Add an image from an album');
 $('rteLink').addEventListener('pointerdown', e => e.preventDefault());
@@ -8680,6 +8787,7 @@ $('rteLink').onclick = () => {
 };
 // the same editor (toolbar, formatted text, HTML) serves a character's description and a story's: it moves to the screen that's open
 function descMoveTo(host, placeholder) {
+  rteInk();
   $(host).append($('descBar'), descEd, $('edDesc'));
   descEd.dataset.placeholder = placeholder;
 }
@@ -9930,7 +10038,9 @@ function readCardPng(buf) {
 // stored as <img src="gr://img/id">; web pictures and links are kept
 const isHtml = t => /<\/?(p|div|br|b|i|u|s|em|strong|span|font|h[1-6]|ul|ol|li|img|a|blockquote|hr|strike|del|center|mark|sub|sup)\b[^>]*>/i.test(t || '');
 const RTE_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'DEL', 'SPAN', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'HR', 'A', 'IMG', 'MARK', 'SUB', 'SUP', 'CODE', 'PRE']);
-const RTE_STYLE = /^(color|background-color|text-align|font-weight|font-style|text-decoration|text-decoration-line)$/;
+// fonts: only the app's own and the ones you added, so a card can't bring a font that isn't there
+const rteFontOk = v => { const f = v.split(',')[0].replace(/['"]/g, '').trim(); return !!f && (Object.values(FONTS).some(x => x.css.split(',')[0].replace(/'/g, '') === f) || customFonts().some(x => x.family === f)); };
+const RTE_STYLE = /^(color|background-color|font-family|text-align|font-weight|font-style|text-decoration|text-decoration-line)$/;
 function sanitizeHtml(html) {
   const doc = new DOMParser().parseFromString(`<body>${html || ''}</body>`, 'text/html');
   const walk = node => {
@@ -9955,7 +10065,7 @@ function sanitizeHtml(html) {
       }
       for (const a of [...out.attributes]) out.removeAttribute(a.name);
       for (const [k, v] of Object.entries(keep)) out.setAttribute(k, v);
-      const css = style.split(';').map(d => d.split(':')).filter(([k, v]) => k && v && RTE_STYLE.test(k.trim().toLowerCase()) && !/url\(|expression|javascript/i.test(v)).map(([k, v]) => `${k.trim().toLowerCase()}: ${v.trim()}`);
+      const css = style.split(';').map(d => d.split(':')).filter(([k, v]) => k && v && RTE_STYLE.test(k.trim().toLowerCase()) && (k.trim().toLowerCase() !== 'font-family' || rteFontOk(v)) && !/url\(|expression|javascript/i.test(v)).map(([k, v]) => `${k.trim().toLowerCase()}: ${v.trim()}`);
       if (align && /^(left|center|right|justify)$/i.test(align)) css.push(`text-align: ${align.toLowerCase()}`);
       if (css.length) out.setAttribute('style', css.join('; '));
       if (tag === 'IMG' && !keep.src) out.remove();
