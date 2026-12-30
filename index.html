@@ -183,7 +183,7 @@
   /* resting (empty, not tapped): a slimmer box, lower down; tapping it brings back the full size */
   form#composer { transition: padding-bottom .2s ease; }
   #input, #plusBtn, #send { transition: min-height .2s ease, width .2s ease, height .2s ease, margin .2s ease, padding .2s ease; }
-  body:not(.kb-open) form#composer.rest { padding-bottom: max(10px, calc(env(safe-area-inset-bottom) - 14px)); }
+  body:not(.kb-open) form#composer.rest { padding-bottom: max(22px, calc(env(safe-area-inset-bottom) - 2px)); }
   form#composer.rest #input { min-height: 38px; padding-top: 8px; padding-bottom: 8px; }
   form#composer.rest #plusBtn { width: 28px; height: 28px; margin: 0 0 5px 5px; }
   form#composer.rest #plusBtn svg { transform: scale(.9); }
