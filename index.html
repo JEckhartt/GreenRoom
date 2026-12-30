@@ -488,9 +488,16 @@
   .rte-bar select, .rte-bar button, .rte-col { height: 38px; min-width: 38px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--ink); display: inline-grid; place-items: center; padding: 0 8px; cursor: pointer; position: relative; }
   .rte-bar select { padding: 0 10px; font-size: 15px; }
   .rte-bar #rteFont { width: 82px; }
+  /* while you type: one row right above the keyboard, sliding sideways. Above the text the iPhone's own Cut / Copy /
+     Paste bar covers the buttons just when something is selected. It's then a part of the screen itself, below the page
+     (descDock): inside the scrolling page iOS cuts off anything that's fixed to the screen. */
+  .rte-bar.dock { flex: none; flex-wrap: nowrap; margin: 0; padding: 7px 12px; overflow-x: auto; scrollbar-width: none; background: var(--bg); border-top: 1px solid var(--line); }
+  .rte-bar.dock::-webkit-scrollbar { display: none; }
+  .rte-bar.dock > * { flex: none; }
   .rte-bar button.on { border-color: var(--accent); color: var(--accent-ink); }
   .rte-col input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
   .rte { min-height: 130px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); outline: none; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  ::highlight(kept) { background-color: rgba(70, 130, 255, .32); } /* like the iPhone's own selection */
   .rte:empty::before { content: attr(data-placeholder); color: var(--ink-soft); }
   .rte img, .prof-body img { max-width: 100%; border-radius: 10px; display: block; margin: 6px 0; }
   .rte h1, .prof-body h1 { font-size: 24px; margin: 8px 0; } .rte h2, .prof-body h2 { font-size: 20px; margin: 8px 0; } .rte h3, .prof-body h3 { font-size: 17px; margin: 6px 0; }
@@ -7329,7 +7336,8 @@ const CP_START = ['#ffffff', '#c98a2b', '#e5484d', '#f2c14e', '#5fae6b', '#4c9ec
 const hsvOf = ([r, g, b]) => { const M = Math.max(r, g, b), d = M - Math.min(r, g, b); const h = !d ? 0 : M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, M ? d / M : 0, M / 255]; };
 const rgbOfHsv = (h, s, v) => [5, 3, 1].map(n => { const k = (n + h / 60) % 6; return 255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))); });
 function openColor(el) {
-  document.activeElement?.blur();
+  const a = document.activeElement, sel = !!el.closest('.rte-bar') && a === descEd && hasSel(a), away = sel && !kbOff; // selected text stays in sight
+  if (away) kbAway(a); else if (!sel) a?.blur();
   const text = !!el.closest('.rte-bar'); let [h, s, v] = hsvOf(rgbOf(el.value) || [0, 0, 0]), color = el.value, used = false, raf = 0;
   showSheet(el.getAttribute('aria-label') || el.closest('label')?.getAttribute('aria-label') || 'Color', [], true);
   const box = document.createElement('div'); box.className = 'cpick';
@@ -7357,6 +7365,7 @@ function openColor(el) {
   hex.onblur = () => { hex.value = color; };
   q('.btn').onclick = () => { used = true; hideSheet(); };
   onSheetHide = () => {
+    if (away) kbBack();
     if (!used) return;
     cancelAnimationFrame(raf); if (raf || text) send();
     if (!text) el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -8699,28 +8708,45 @@ function descSerialize() {
 // written: with a paragraph around it, it's read as the HTML it is
 const asHtml = t => !isHtml(t) && /&(amp|lt|gt|nbsp);/.test(t) ? `<p>${t}</p>` : t;
 descEd.addEventListener('input', () => { descDirty = true; $('edDesc').value = descSerialize(); renderCounts?.(); });
+// The toolbar goes above the keyboard while the description has it; the text stays where it was on the screen
+function descDock() {
+  const a = document.activeElement, bar = $('descBar'), on = document.body.classList.contains('kb-open') && (a === descEd || a === $('edDesc'));
+  if (bar.classList.contains('dock') === on) return;
+  const t = descEd.hidden ? $('edDesc') : descEd, box = t.closest('.page-body'), y = t.getBoundingClientRect().top;
+  bar.classList.toggle('dock', on); on && box ? box.after(bar) : descEd.before(bar); bar.scrollLeft = 0;
+  if (box) box.scrollTop += t.getBoundingClientRect().top - y;
+}
+for (const t of [descEd, $('edDesc')]) for (const ev of ['focus', 'blur']) t.addEventListener(ev, () => setTimeout(descDock));
 // Tapping the toolbar, or a list it opened, never takes the focus or the selection away from the text: the touch is
 // swallowed and the tap is done here (like the + menu in a chat). On the toolbar that's from touchstart on, which is when
-// iOS takes the focus; a swipe there scrolls the page by hand. A list keeps its own scrolling
+// iOS takes the focus, so swiping is done by hand: sideways above the keyboard, else the page. A list keeps its own scrolling
 for (const el of [$('descBar'), $('sheet')]) {
-  const bar = el.id === 'descBar'; let t0 = null;
+  const bar = el.id === 'descBar'; let t0 = null, glide = 0;
   const writing = () => [descEd, $('edDesc')].includes(document.activeElement);
   el.addEventListener('mousedown', e => { if (e.target.tagName !== 'INPUT' && (bar || writing())) e.preventDefault(); });
   el.addEventListener('touchstart', e => {
-    t0 = null; if (!writing()) return; if (bar) e.preventDefault();
-    const t = e.touches[0], box = bar && el.closest('.page-body');
-    if (e.touches.length === 1) t0 = { x: t.clientX, y: t.clientY, box, top: box?.scrollTop, moved: false };
+    t0 = null; cancelAnimationFrame(glide); if (!writing()) return; if (bar) e.preventDefault();
+    const t = e.touches[0], side = el.classList.contains('dock'), box = !bar ? null : side ? el : el.closest('.page-body');
+    if (e.touches.length === 1) t0 = { x: t.clientX, y: t.clientY, box, side, at: side ? el.scrollLeft : box?.scrollTop, moved: false, v: 0, x1: t.clientX, t1: e.timeStamp };
   }, { passive: false });
   el.addEventListener('touchmove', e => {
     if (!t0) return; const t = e.touches[0];
     if (Math.hypot(t.clientX - t0.x, t.clientY - t0.y) > 8) t0.moved = true;
-    if (t0.moved && t0.box) t0.box.scrollTop = t0.top + t0.y - t.clientY;
+    if (!t0.moved || !t0.box) return;
+    if (!t0.side) { t0.box.scrollTop = t0.at + t0.y - t.clientY; return; }
+    el.scrollLeft = t0.at + t0.x - t.clientX;
+    t0.v = (t0.x1 - t.clientX) / Math.max(1, e.timeStamp - t0.t1); t0.x1 = t.clientX; t0.t1 = e.timeStamp;
   }, { passive: true });
   el.addEventListener('touchcancel', () => { t0 = null; });
   el.addEventListener('touchend', e => {
-    const t = t0; t0 = null; if (!t || t.moved || !writing()) return;
-    e.preventDefault();
-    const on = document.elementFromPoint(t.x, t.y); if (!on || !el.contains(on) || on.closest(':disabled')) return;
+    const t = t0; t0 = null; if (!t || !writing()) return;
+    if (t.moved) { // the row slides on a little
+      let v = t.side && e.timeStamp - t.t1 < 60 ? t.v * 16 : 0;
+      const go = () => { el.scrollLeft += v; v *= .95; if (Math.abs(v) > .5) glide = requestAnimationFrame(go); }; if (v) go();
+      return;
+    }
+    const on = document.elementFromPoint(t.x, t.y); if (!bar && on?.closest('input:not([type=color]), textarea')) return; // a field in the sheet: iOS does it
+    e.preventDefault(); if (!on || !el.contains(on) || on.closest(':disabled')) return;
     on.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: t.x, clientY: t.y })); // (a list or color is found by its place)
   }, { passive: false });
 }
@@ -8801,6 +8827,7 @@ $('rteLink').onclick = () => {
 // the same editor (toolbar, formatted text, HTML) serves a character's description and a story's: it moves to the screen that's open
 function descMoveTo(host, placeholder) {
   rteInk();
+  $('descBar').classList.remove('dock');
   $(host).append($('descBar'), descEd, $('edDesc'));
   descEd.dataset.placeholder = placeholder;
 }
@@ -12428,32 +12455,56 @@ document.addEventListener('keydown', e => {
 // Only a real tap counts: the finger comes up where it went down. When you scroll, iOS takes the touch over
 // (pointercancel) or the finger moves, and the keyboard stays.
 let fieldTap = null;
+const isField = a => !!a?.matches?.('input, textarea, [contenteditable]');
+const hasSel = a => a.isContentEditable ? !getSelection().isCollapsed && a.contains(getSelection().anchorNode) : a.selectionStart < a.selectionEnd;
 // The handles of a selection stick out of the text box: a touch on one isn't a tap outside it
 function onHandle(a, e) {
-  if (a.isContentEditable ? getSelection().isCollapsed : !(a.selectionStart < a.selectionEnd)) return false;
+  if (!hasSel(a)) return false;
   const r = a.getBoundingClientRect(); return e.clientX > r.left - 16 && e.clientX < r.right + 16 && e.clientY > r.top - 16 && e.clientY < r.bottom + 16;
 }
+// With text selected only the keyboard goes away (inputmode none): the text box keeps the focus, because iOS shows a selection
+// and its handles only there. With a cursor again (a tap in the text) the keyboard is back; a second tap outside ends it
+let kbOff = null; // { f: the text box, was: its own inputmode }
+function kbAway(f) {
+  kbBack(); kbOff = { f, was: f.getAttribute('inputmode') }; f.setAttribute('inputmode', 'none');
+  setTimeout(() => { if (kbOff?.f === f && document.body.classList.contains('kb-open')) setKb(0); }, 450); // in case iOS doesn't say it closed
+}
+function kbBack() {
+  const k = kbOff; if (!k) return; kbOff = null;
+  k.was == null ? k.f.removeAttribute('inputmode') : k.f.setAttribute('inputmode', k.was);
+}
+document.addEventListener('selectionchange', () => { if (kbOff && document.activeElement === kbOff.f && !hasSel(kbOff.f)) kbBack(); });
+for (const ev of ['focusin', 'focusout']) document.addEventListener(ev, e => { if (kbOff?.f === e.target) kbBack(); });
+let kbTap = 0; // that same tap doesn't move the focus either (it still does what it's for: a fold opens, the top bar scrolls up)
+document.addEventListener('mousedown', e => { if (kbOff && e.timeStamp - kbTap < 700 && !kbOff.f.contains(e.target)) e.preventDefault(); }, true);
+// Something else did take the focus (a button, a color's own field): iOS then keeps a selection without showing it, and a tap in
+// the text only brings up Cut / Copy / Paste. So it's let go, and in formatted text it's drawn here until you're back in it
+// (the toolbar still works on it: descRange)
+document.addEventListener('focusout', e => {
+  const f = e.target; if (!isField(f)) return;
+  setTimeout(() => {
+    const s = getSelection(), n = s.rangeCount && s.anchorNode; if (!n || document.activeElement === f || typing(document.activeElement)) return;
+    if (!f.contains(n) && (f.isContentEditable || n !== f.parentNode)) return;
+    const r = s.getRangeAt(0).cloneRange(); s.removeAllRanges();
+    if (f.isContentEditable && !r.collapsed && window.Highlight) CSS.highlights.set('kept', new Highlight(r));
+  });
+});
+document.addEventListener('focusin', e => { if (e.target.isContentEditable && window.Highlight) CSS.highlights.delete('kept'); });
 document.addEventListener('pointerdown', e => {
-  const a = document.activeElement;
-  fieldTap = a?.matches?.('input, textarea, [contenteditable]') && !e.target.closest('input, textarea, select, label, button, [contenteditable], .rte-bar') && !onHandle(a, e)
-    ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null;
+  if (kbOff && document.activeElement !== kbOff.f) kbBack(); // (it was hidden or removed meanwhile)
+  const a = document.activeElement, inside = isField(a) && a.contains(e.target);
+  fieldTap = isField(a) && (inside ? kbOff?.f === a : !e.target.closest('input, textarea, select, label, button, [contenteditable], .rte-bar') && !(e.target.closest('#sheet') && !a.closest('#sheet')) && !onHandle(a, e))
+    ? { x: e.clientX, y: e.clientY, id: e.pointerId, t: e.timeStamp, inside } : null;
 }, true);
 document.addEventListener('pointercancel', () => { fieldTap = null; }, true);
 document.addEventListener('pointerup', e => {
   const t = fieldTap; fieldTap = null;
   if (!t || e.pointerId !== t.id || Math.hypot(e.clientX - t.x, e.clientY - t.y) > 8) return;
-  const a = document.activeElement;
-  if (a?.matches?.('input, textarea, [contenteditable]')) a.blur();
+  const a = document.activeElement; if (!isField(a)) return;
+  // back into the text: iOS puts no cursor in text that's selected (it shows Cut / Copy / Paste), so that's done here
+  if (t.inside) { if (kbOff?.f === a && e.timeStamp - t.t < 450) { caretTo(a, e.clientX, e.clientY); kbBack(); } return; }
+  if (kbOff?.f === a) { if (a.isContentEditable) getSelection().collapseToEnd(); a.blur(); } else if (hasSel(a)) { kbTap = e.timeStamp; kbAway(a); } else a.blur();
 }, true);
-// The keyboard closed while text was selected: iOS keeps that selection without showing it, and then a tap in the text only
-// brings up Cut / Copy / Paste instead of the cursor. So it's really let go (the description remembers its own: descRange)
-document.addEventListener('focusout', e => {
-  const f = e.target; if (!f.matches?.('input, textarea, [contenteditable]')) return;
-  setTimeout(() => {
-    const s = getSelection(), n = s.rangeCount && s.anchorNode; if (!n || document.activeElement === f || typing(document.activeElement)) return;
-    if (f.contains(n) || (!f.isContentEditable && n === f.parentNode)) s.removeAllRanges();
-  });
-});
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
 
 // ---------- Character messages you first ----------
@@ -12820,16 +12871,35 @@ document.addEventListener('input', e => {
 });
 
 // ---------- Keyboard: views end above it, the focused field is scrolled into sight ----------
-// Where the cursor is inside a text box (px from its top), measured with an invisible copy of the box
-function caretOffset(el, pos = el.selectionEnd ?? el.value.length) {
+// An invisible copy of a text box, to measure in
+function boxCopy(el, text) {
   const cs = getComputedStyle(el), d = document.createElement('div');
   for (const k of ['boxSizing', 'width', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
-    'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textTransform', 'wordSpacing', 'textIndent', 'tabSize']) d.style[k] = cs[k];
+    'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'textTransform', 'textAlign', 'wordSpacing', 'textIndent', 'tabSize']) d.style[k] = cs[k];
   Object.assign(d.style, { position: 'absolute', visibility: 'hidden', top: '0', left: '-9999px', whiteSpace: 'pre-wrap', overflowWrap: 'break-word' });
-  d.textContent = el.value.slice(0, pos);
+  d.textContent = text; return d;
+}
+// Where the cursor is inside a text box (px from its top)
+function caretOffset(el, pos = el.selectionEnd ?? el.value.length) {
+  const d = boxCopy(el, el.value.slice(0, pos));
   const mark = document.createElement('span'); mark.textContent = '\u200b'; d.append(mark); document.body.append(d);
-  const y = mark.offsetTop, h = mark.offsetHeight || parseFloat(cs.lineHeight) || 20; d.remove();
+  const y = mark.offsetTop, h = mark.offsetHeight || parseFloat(getComputedStyle(el).lineHeight) || 20; d.remove();
   return { y, h };
+}
+// Puts the cursor at a point on the screen
+function caretTo(el, x, y) {
+  const s = getSelection();
+  if (el.isContentEditable) {
+    const r = document.caretRangeFromPoint?.(x, y);
+    return r && el.contains(r.startContainer) ? s.collapse(r.startContainer, r.startOffset) : s.collapseToEnd();
+  }
+  const b = el.getBoundingClientRect(), d = boxCopy(el, el.value), one = el.tagName === 'INPUT';
+  Object.assign(d.style, { position: 'fixed', visibility: 'visible', opacity: '0', zIndex: '9999', left: b.left - el.scrollLeft + 'px', top: b.top - el.scrollTop + 'px', borderStyle: 'solid', borderColor: 'transparent', userSelect: 'text', webkitUserSelect: 'text' });
+  if (one) Object.assign(d.style, { whiteSpace: 'pre', width: 'max-content' });
+  document.body.append(d);
+  const r = document.caretRangeFromPoint?.(x, one ? d.getBoundingClientRect().top + d.offsetHeight / 2 : y);
+  const at = r && r.startContainer.parentNode === d ? r.startOffset : el.selectionEnd; d.remove();
+  el.setSelectionRange(at, at);
 }
 // Scrolls the page so the cursor (not the top of a long text box) is in sight
 function reveal(el) {
@@ -12863,6 +12933,7 @@ function setKb(h) {
   }
   document.documentElement.style.setProperty('--kb', h + 'px');
   document.body.classList.toggle('kb-open', h > 0);
+  descDock();
   if (h) { lastKb = h; if (selListening) { const e = document.querySelector('.msg.editing'); if (e) e.style.marginBottom = ''; } } // editFocus()'s room
   if (h > 0) setTimeout(() => {
     const a = document.activeElement;
@@ -12923,7 +12994,7 @@ document.addEventListener('focusout', () => setTimeout(() => {
 }, 450));
 const KB = window.Capacitor?.isNativePlatform?.() && window.Capacitor.Plugins?.Keyboard;
 if (KB?.addListener) {
-  KB.addListener('keyboardWillShow', i => setKb(i.keyboardHeight));
+  KB.addListener('keyboardWillShow', i => setKb(kbOff ? 0 : i.keyboardHeight));
   KB.addListener('keyboardWillHide', () => setKb(0));
 } else if (window.visualViewport) {
   const vv = visualViewport;
