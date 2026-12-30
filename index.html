@@ -1953,7 +1953,7 @@
   /* character: the picture starts under the Dynamic Island */
   html[data-theme]:not(#a#b#c#d) #profile .hero-wrap { margin-top:var(--sat)!important; }
   html[data-theme]:not(#a#b#c#d) #profile .hero { height:510px!important; }
-  html[data-theme]:not(#a#b#c#d) #profile .hero-wrap::after { --t:color-mix(in srgb,var(--bg) 0%,transparent); background:linear-gradient(var(--t) 64%,color-mix(in srgb,var(--bg) 73%,transparent) 86%,var(--bg))!important; }
+  html[data-theme]:not(#a#b#c#d) #profile .hero-wrap::after { --t:color-mix(in srgb,var(--bg) 0%,transparent); inset:auto 0 -1px; height:141px; background:linear-gradient(var(--t),color-mix(in srgb,var(--bg) 73%,transparent) 52%,var(--bg) 99%)!important; } /* as high on every picture, with the name on it */
   html[data-theme]:not(#a#b#c#d) #profEye { top:6px!important; }
   /* editor: everything about the picture stands to its right */
   html[data-theme]:not(#a#b#c#d) #editor .pick { display:flex!important; flex-direction:row!important; align-items:stretch!important; justify-content:flex-start!important; gap:24px!important; margin:10px 2px 0!important; }
@@ -2171,8 +2171,9 @@
   /* found on the phone and in a full check of every screen */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profEye { z-index:6!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .prof-name { overflow-wrap:anywhere!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .hero { height:clamp(230px, calc(100vw / var(--r)), 510px)!important; background-size:100% auto!important; background-position:50% max(0px, calc(230px - 100vw / var(--r)))!important; background-color:var(--bg)!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .hero { height:max(230px, calc(100vw / var(--r)))!important; background-size:100% auto!important; background-position:50% max(0px, calc(230px - 100vw / var(--r)))!important; background-color:var(--bg)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .hero:not(.pic) { background-color:var(--bar)!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .hero-wrap:has(#profEye[hidden]) .hero { height:min(calc(100vw / .75), 510px)!important; } /* no picture: just the letter */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-d :is(ul,ol,blockquote,pre) { width:fit-content; max-width:100%; margin-left:auto; margin-right:auto; text-align:left; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #edThumb.pic, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #edThumb { background-size:cover!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#personas,#lorebooks) .folder-head .info p { font-size:15px!important; }
@@ -8003,6 +8004,8 @@ async function loadAvatar(key) {
 // Picture framing: { x, y } = centre of the circle as a fraction of the picture, z = zoom (1 = the circle
 // just fits the shorter side). Small pictures get a cropped copy, made once and kept in memory
 const framedCache = new Map();
+// Width / height of the pictures seen so far: the character screen is then the right height at once, and doesn't jump
+const picRatio = new Map(), ratioOf = (key, img) => picRatio.set(key, (img.naturalWidth / img.naturalHeight).toFixed(4));
 const loadImg = src => new Promise((ok, fail) => { const i = new Image(); i.onload = () => ok(i); i.onerror = fail; i.src = src; });
 // A small copy of a picture (longest side max), made once and kept: lists and grids that decode every
 // full-size picture are what make iOS close the app for using too much memory
@@ -8053,7 +8056,7 @@ const mainFrame = fr => !fr || (fr.x === .5 && fr.y === .5 && fr.z === 1) ? AUTO
 function framedSrc(key, src, f, aspect = 1, main = f) {
   const ck = [key, f.x, f.y, f.z, aspect, main.x, main.y, main.z].join('|');
   if (!framedCache.has(ck)) framedCache.set(ck, loadImg(src).then(img => {
-    const b = frameBox(img, f, aspect), spare = b.h - b.w;
+    ratioOf(key, img); const b = frameBox(img, f, aspect), spare = b.h - b.w;
     const y = spare < 1 ? 0 : Math.min(100, Math.max(0, (main.y * img.naturalHeight - b.w / 2 - b.y) / spare * 100));
     return { url: cropFrame(img, f, aspect, 360), y };
   }));
@@ -8167,14 +8170,14 @@ function frDraw() {
   };
 }
 async function setThumb(el, it) {
-  if (el.id === 'profHero') el.parentElement.style.removeProperty('--r');
+  if (el.id === 'profHero') { const r = picRatio.get(it.img); r ? el.parentElement.style.setProperty('--r', r) : el.parentElement.style.removeProperty('--r'); }
   el.style.background = ''; el.classList.remove('pic', 'blurred'); el.textContent = (it.name || '?').trim().charAt(0).toUpperCase();
   if (!it.img) return;
   const key = it.img;
   if (!avatarCache.has(key)) avatarCache.set(key, loadAvatar(key));
   const src = await avatarCache.get(key);
   if (!src || it.img !== key) return;
-  if (el.id === 'profHero') loadImg(src).then(i => { if (it.img === key) el.parentElement.style.setProperty('--r', (i.naturalWidth / i.naturalHeight).toFixed(4)); }).catch(() => {});
+  if (el.id === 'profHero') loadImg(src).then(i => { ratioOf(key, i); if (it.img === key) el.parentElement.style.setProperty('--r', picRatio.get(key)); }).catch(() => {});
   // every picture fills its box. Small ones get a small copy of the part chosen in Frame picture (or the usual part);
   // only the profile and the editor use the picture itself
   const { url, y } = el.matches('#profHero, #edThumb') ? { url: src, y: 0 }
