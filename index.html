@@ -12078,14 +12078,36 @@ function buildSettings() {
     store.set('chats', chats); applyLook(); syncControls();
   };
   $('resetLook').onclick = () => {
-    if (lookCtx === 'chat' && cur) { if (confirm('Drop this chat\'s own style and use the one from Settings?')) { delete cur.chat.look; store.set('chats', chats); applyLook(); syncControls(); } return; }
-    if (confirm('Reset every style setting (theme, layout, fonts, colors) to the defaults? Saved styles are kept.')) { Object.assign(cfg, LOOK_DEFAULTS); delete cfg.accentPlain; delete cfg.accentOther; update('theme', cfg.theme); }
+    if (lookCtx === 'chat' && cur) { if (confirm('Drop this chat\'s own style and use the one from Settings?')) { delete cur.chat.look; delete cur.chat.lookStyle; store.set('chats', chats); applyLook(); syncControls(); } return; }
+    if (confirm('Reset every style setting (theme, layout, fonts, colors) to the defaults? Saved styles are kept.')) { Object.assign(cfg, LOOK_DEFAULTS); delete cfg.lookStyle; delete cfg.accentPlain; delete cfg.accentOther; update('theme', cfg.theme); }
   };
 }
 
 // Saved styles: a snapshot of every look setting (fonts, colors, layout…), applied in one tap. The theme and its
 // accent color are not part of it; older saved styles still hold them, so they are left out when used too
 const savedStyles = () => cfg.savedStyles || (cfg.savedStyles = []);
+// Settings and every chat with its own style remember which saved style they use (lookStyle). They hold a copy of its
+// settings; saving the style brings those copies up to date, except for what was changed there afterwards
+const sameLook = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const matchesStyle = (look, st) => Object.entries(styleOf(st.look)).every(([k, v]) => sameLook(look[k], v));
+const styleHolder = scope => scope === 'chat' && cur && !followsGlobal(cur.chat) ? cur.chat : cfg;
+function saveIntoStyle(st, scope) {
+  const old = styleOf(st.look), look = currentLook(scope), me = styleHolder(scope);
+  // without a value of its own a chat shows the one from Settings, so chats go first
+  const follow = (own, base) => { for (const k in look) if (!(k in old) || sameLook(own[k] ?? base[k], old[k])) own[k] = look[k]; };
+  for (const ch of chats) if (ch !== me && ch.lookStyle === st.id) {
+    if (ch.lookStash) follow(ch.lookStash, cfg);
+    if (!followsGlobal(ch)) follow(ch.look, cfg);
+  }
+  if (me !== cfg && cfg.lookStyle === st.id) follow(cfg, cfg);
+  st.look = look; useStyle(st, me);
+}
+function useStyle(st, holder) {
+  if (holder === cfg) Object.assign(cfg, styleOf(st.look));
+  else { holder.look = styleOf(st.look); holder.lookGlobal = false; delete holder.lookStash; }
+  holder.lookStyle = st.id;
+  saveCfg(); store.set('chats', chats); applyLook(); syncControls();
+}
 function renderStyles() {
   for (const [box, scope] of [[$('gStylesBox'), 'global'], [$('cStylesBox'), 'chat']]) {
     if (!box || (scope === 'chat' && !cur)) continue;
@@ -12094,11 +12116,11 @@ function renderStyles() {
     const now = currentLook(scope);
     for (const st of list) {
       const row = document.createElement('div'); row.className = 'srow2';
-      // the dot: filled when this style is the one in use (every setting matches)
-      const inUse = Object.entries(styleOf(st.look)).every(([k, v]) => JSON.stringify(now[k]) === JSON.stringify(v));
+      // the dot: filled when this style is the one in use, also after changing something without saving it into the style
+      const inUse = styleHolder(scope).lookStyle === st.id;
       const dot = document.createElement('button'); dot.type = 'button'; dot.className = 'pdot' + (inUse ? ' on' : ''); dot.setAttribute('aria-label', 'Use this style');
       dot.onclick = () => applyStyle(st, scope);
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'sname'; b.textContent = st.name + (inUse ? ' · in use' : '');
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'sname'; b.textContent = st.name + (!inUse ? '' : matchesStyle(now, st) ? ' · in use' : ' · in use, changed');
       b.onclick = () => applyStyle(st, scope); // the name uses the style, like the dot; options are behind ⋯
       const more = document.createElement('button'); more.type = 'button'; more.className = 'smore'; more.textContent = '⋯'; more.setAttribute('aria-label', 'Style options');
       more.onclick = () => styleMenu(st, scope);
@@ -12109,7 +12131,8 @@ function renderStyles() {
     const add = document.createElement('button'); add.type = 'button'; add.className = 'btn'; add.textContent = '+ Save current style';
     add.onclick = () => {
       const name = prompt('Name for this style', `Style ${list.length + 1}`)?.trim(); if (!name) return;
-      list.push({ id: uid(), name, look: currentLook(scope) }); saveCfg(); renderStyles(); toast('Style saved');
+      const st = { id: uid(), name, look: currentLook(scope) };
+      list.push(st); useStyle(st, styleHolder(scope)); toast('Style saved');
     };
     const acts = document.createElement('div'); acts.className = 'actions'; acts.append(add);
     box.append(hint, acts);
@@ -12117,14 +12140,13 @@ function renderStyles() {
 }
 const currentLook = scope => { const L = scope === 'chat' ? chatLook() : cfg; return styleOf(Object.fromEntries(LOOK_KEYS.map(k => [k, L[k]]))); };
 function applyStyle(st, scope) {
-  if (scope === 'chat' && cur) { const ch = cur.chat; ch.look = styleOf(st.look); ch.lookGlobal = false; delete ch.lookStash; store.set('chats', chats); }
-  else { Object.assign(cfg, styleOf(st.look)); saveCfg(); }
-  applyLook(); syncControls(); toast(`"${st.name}" applied`);
+  useStyle(st, scope === 'chat' && cur ? cur.chat : cfg);
+  toast(`"${st.name}" applied`);
 }
 function styleMenu(st, scope) {
   const list = savedStyles();
   showSheet(st.name, [
-    { label: 'Save the current style into it', onClick: () => { if (confirm(`Replace "${st.name}" with the current style?`)) { st.look = currentLook(scope); saveCfg(); renderStyles(); toast('Style updated'); } } },
+    { label: 'Save the current style into it', onClick: () => { if (confirm(`Replace "${st.name}" with the current style? Every chat that uses it changes too.`)) { saveIntoStyle(st, scope); toast('Style updated'); } } },
     { label: 'Rename', onClick: () => { const n = prompt('Name', st.name)?.trim(); if (n) { st.name = n; saveCfg(); renderStyles(); } } },
     { label: 'Delete', danger: true, onClick: () => { if (confirm(`Delete "${st.name}"?`)) { list.splice(list.indexOf(st), 1); saveCfg(); renderStyles(); } } },
   ]);
@@ -13768,6 +13790,14 @@ document.addEventListener('click', e => { const h = e.target.closest('.page-head
   store.del('mig_follow'); store.del('mig_charMain');
   if (cc) saveCfg();
   if (hc) store.set('chats', chats);
+}
+// Chats and Settings now remember their saved style. Before, one was in use when every setting matched: note those once
+if (!cfg.stylesLinked) {
+  const find = look => savedStyles().find(st => matchesStyle(look, st))?.id;
+  const link = (o, look) => { const id = !o.lookStyle && find(look); if (id) o.lookStyle = id; };
+  link(cfg, cfg);
+  for (const ch of chats) if (ch.lookStash || !followsGlobal(ch)) link(ch, { ...cfg, ...(followsGlobal(ch) ? ch.lookStash : ch.look) });
+  cfg.stylesLinked = true; saveCfg(); store.set('chats', chats);
 }
 buildSettings();
 initFolds();
