@@ -1886,7 +1886,9 @@
   html[data-theme]:not(#a#b#c) #plusBtn.open { transform:none!important; }
   html[data-theme] #plusBtn.open svg { transform:rotate(45deg); }
   html[data-theme]:not(#a#b#c) body #bgFold>summary { clip-path:inset(0 -100vw); }
-  html[data-theme]:not(#a#b#c) :is(#edName,#lbName) { font-size:40px!important; line-height:1.05!important; background:none!important; border:0!important; height:auto!important; padding:14px 0 6px!important; }
+  html[data-theme]:not(#a#b#c) :is(#edName,#lbName) { font-size:40px!important; line-height:1.05!important; background:none!important; border:0!important; padding:14px 0 6px!important; }
+  html[data-theme]:not(#a#b#c) #lbName { height:auto!important; }
+  html[data-theme]:not(#a#b#c) #edName { display:block; min-height:0!important; resize:none; overflow:hidden; padding:17px 0 7px!important; } /* grows with a long name (autosize) */
   html[data-theme]:not(#a#b#c) body .chips button.on, html[data-theme]:not(#a#b#c) .rd-chips button.on { background:none!important; color:var(--ink)!important; border:1.5px solid var(--accent)!important; }
   html[data-theme]:not(#a#b#c) body .rd-chips button.on { color:inherit!important; }
   html[data-theme]:not(#a#b#c) body .chips button { font-size:16px!important; }
@@ -2140,7 +2142,7 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body :is(select.pick-sel, .ss-select, .line select, label.f + select) { field-sizing: content; padding-right: 18px !important; -webkit-appearance: none !important; appearance: none !important; background: linear-gradient(45deg, #0000 50%, var(--dim) 50%) right 5px center / 5px 5px no-repeat, linear-gradient(-45deg, #0000 50%, var(--dim) 50%) right 0 center / 5px 5px no-repeat, transparent !important; border: 0 !important; color: var(--val) !important; text-align: right; text-align-last: right; height: 44px; text-overflow: ellipsis; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .line select { width: auto !important; max-width: 62%; }
   /* a box means: write here. The words start 12px in, everywhere */
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body :is(.view, .anbox) textarea:not(#input, .rf-field textarea, .msg textarea) { padding: 11px 12px !important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body :is(.view, .anbox) textarea:not(#input, #edName, .rf-field textarea, .msg textarea) { padding: 11px 12px !important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body .view :is(input[type=text], input[type=search], input[type=number], input[type=url], input[type=password], input:not([type])):not(.line input, #edName, #lbName, .lb-t input, .lfc-h input, label.f:not(.tall, .bar) + input) { padding: 11px 12px !important; }
   /* small text: nothing under 15px */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#albums div.info>p, #builtins div.bp-group>small, #builtins div.bp-text>div.bp-cap, #builtins div.bp-text>pre, #builtins pre>span.bp-ph, #builtins span>small.bp-when, #chars button.item>span.check, #chars div.info>p, #chars div.swipe-acts>button.mv, #chars div.swipe-acts>button.rm, #chat #chipsRow>#steerChip, #chat button.memline>span, #chat div.alts>button.cont, #chat div.alts>span, #chat div.alts>span.ts, #chat div.gb-heads>button.auto, #chat div.msg.me>span.ts, #chat span.who-txt>#chatAs, #chatimgs div.who>span, #chats div.info>div.lastline, #chats div.info>p, #chats div.who>time, #chats div>div.snip, #chats h3>time.rtime, #chatset #tokBar>span, #chatset div.alts>span.ts, #chatset div.msg.me>span.ts, #chatset div.page-head>span.saved-tag, #chatset span.gm-name>small, #chatset summary>span.mp-who, #editor div.crow2>b, #editor div.crow2>span, #editor span>small, #editor summary>#edPersNote, #editor summary>span, #groupNew div.gn-desc>div, #groupNew span.gn-pick>span.gn-n, #janChat div.jmsg.me>small, #janChat div.jmsg>small, #janImp span.jtxt>small, #janItem div.jto-line>button.jto, #janItem div.jtxt>p, #janItem div.jtxt>small, #library button.st-card>small, #library small.st-wd>em, #library small.st-wd>span, #lorebook span>small, #lorebook summary.sub>span.tag, #lorebooks div.info>p, #lorebooks div.swipe-acts>button.mv, #lorebooks div.swipe-acts>button.rm, #profile #profTok>b, #profile #profTok>div, #profile div.page-inner>#profAs, #reader #rdBottom>#rdWhere, #reader #rdFonts>button, #reader #rdModes>button, #reader #rdThemes>button, #reader div.rd-row>span, #reader span>button, #sentView details.card.sent-msg>pre, #sentView details.vec-hit>pre, #sentView div.card.sent-info>div, #sentView div>b, #sentView div>span, #sentView summary>small, #sentView summary>span, #settings button.two>span.psub, #settings button.two.prov-never>span.psub, #settings div.alts>span.ts, #settings div.doc-it>span, #settings div.lay-n>small, #settings div.logs-r2>span, #settings div.msg.me>span.ts, #settings div.page-head>span.saved-tag, #settings div.rule-t>small, #settings summary>#sumContext, #settings summary>#sumThinking, #settings summary>em, #sheet div.ms-box>div, #sheet div.ms.trk>div.ms-s.ms-n, #sheet div.ms>div.ms-s, #sheet div.trk-hd>div.ms-s, #sheet div.trk-row>b, #sheet div>ins, #stories button.st-card>small, #stories button.st-rhead>span.st-cap, #stories small.st-wd>span, #stories span.st-rt>span.st-cap, #storyBook button.sb-row.link>span.st-cap, #storyBook div.page-inner>#sbBy, #storyBook div.sb-row>span.st-cap, #storyEdit span.se-t>span.st-cap, #plusMenu button>small, div.anbox #nvChips>button, div.anbox div.anrow>#giClose, div.anbox div.anrow>#narrX, div.anbox div.anrow>#nvClose, div.anbox div.anrow>b, div.anbox span.an-acts>#anClear, div.anbox span.an-acts>#anClose, div.anbox span.an-acts>#steerDone, div.anbox span.an-acts>#steerRm, div.bar.top>#lbCount) { font-size: 15px !important; }
@@ -2825,7 +2827,7 @@
       <input type="file" id="edFile" accept="image/*" hidden>
       <input type="file" id="edCardFile" accept="application/json,application/octet-stream" hidden>
 
-      <input id="edName" type="text" autocomplete="off" aria-label="Name">
+      <textarea id="edName" rows="1" autocomplete="off" aria-label="Name"></textarea>
 
       <div data-for="char">
         <input id="edChatName" type="text" autocomplete="off" placeholder="Name in chats (optional)" aria-label="Name in chats: used in chats instead of the name above, and for {{char}}">
@@ -13096,6 +13098,12 @@ function toFoldTop(d) {
     box.scrollTop += d.getBoundingClientRect().top - box.getBoundingClientRect().top - 8;
   }));
 }
+// A character's name can take several lines on the screen, but it's still one line of text
+$('edName').addEventListener('beforeinput', e => { if (/^insert(LineBreak|Paragraph)$/.test(e.inputType)) e.preventDefault(); });
+$('edName').addEventListener('input', () => {
+  const t = $('edName'); if (!/[\r\n]/.test(t.value)) return;
+  const at = t.selectionStart, one = x => x.replace(/\s*[\r\n]+\s*/g, ' '), n = one(t.value.slice(0, at) + '\0').length - 1; t.value = one(t.value); t.setSelectionRange(n, n);
+});
 function autosizeAll(root) { for (const t of root.querySelectorAll('.card textarea')) autosize(t); }
 document.addEventListener('input', e => {
   const t = e.target;
