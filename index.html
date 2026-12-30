@@ -2142,7 +2142,6 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #home .h-sub i { display: none; } html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #home .h-sub span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* character */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-edit { display: block; border: 0; background: none; color: var(--ink); font: 500 18px/44px 'Sofia Sans' !important; padding: 0 4px; height: 44px; cursor: pointer; }
-  /* text that scrolls under the clock and the two buttons fades into the page */
   /* no fade over the picture: only the strip behind the clock is filled. The buttons are light with a dark edge, readable on any
      picture; once the text scrolls up to them (.past) the bar is filled and they get the text color */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .page-head { background: linear-gradient(var(--bg) var(--sat), transparent 0) !important; }
@@ -6572,6 +6571,7 @@ async function continueReply(i) {
   if (busy || !ready()) return;
   const s = cur, hist = history, m = hist[i];
   if (!m || m.role !== 'assistant') return;
+  if (s.chat.group && m.char && !chars.some(x => x.id === m.char)) return toast('This character was deleted, so they can’t write any more.');
   if (s.chat.group) s.c = speakerChar(m, s.c);
   const bubble = [...$('log').querySelectorAll('.msg.ai')].find(b => +b.dataset.i === i); if (!bubble) return;
   const before = m.content || '';
@@ -6983,6 +6983,7 @@ const openingAsk = (c, p, chat = cur?.chat) => BP('openings.opening')`[Write ${c
 async function anotherReply(i, bubble, direction = '', override = null, note = '') {
   if (busy || !ready()) return;
   const s = cur, hist = history, m = hist[i]; if (!m) return;
+  if (s.chat.group && m.char && !chars.some(x => x.id === m.char)) return toast('This character was deleted, so they can’t write any more.');
   if (s.chat.group) s.c = speakerChar(m, s.c);
   turnOverride = override ? { chat: s.chat, ...override } : null;
   turnSteer = note.trim() ? { chat: s.chat, text: note.trim(), label: true } : null;
@@ -7944,7 +7945,8 @@ function cropFrame(img, f, aspect, outW) {
   const outH = Math.round(outW / aspect);
   const c = document.createElement('canvas'); c.width = outW; c.height = outH;
   c.getContext('2d').drawImage(img, b.x, b.y, b.w, b.h, 0, 0, outW, outH);
-  return c.toDataURL('image/jpeg', .9);
+  const out = c.toDataURL('image/jpeg', .9); c.width = c.height = 0; // gives the memory back right away: iOS counts it
+  return out;
 }
 // Frame picture: drag / pinch / slider, with live previews of every spot the picture appears
 // Spots: where a small picture appears. Each can have its own framing; without one it follows the main framing
@@ -8032,6 +8034,8 @@ function frDraw() {
   $('frCancel').onclick = close;
   $('frDone').onclick = () => {
     const { main, spots, done } = frState, r = n => Math.round(n * 1000) / 1000, pack = f => ({ x: r(f.x), y: r(f.y), z: r(f.z) });
+    // a spot you only looked at stands where the main framing already puts it: it keeps following that
+    for (const k in spots) { const m = { ...main }, f = spots[k]; frClamp(m, FR_SPOTS[k].aspect); if (f.x === m.x && f.y === m.y && f.z === m.z) delete spots[k]; }
     const out = pack(main), own = Object.entries(spots).filter(([, f]) => f.x !== main.x || f.y !== main.y || f.z !== main.z);
     if (own.length) out.spots = Object.fromEntries(own.map(([k, f]) => [k, pack(f)]));
     done(out); close();
