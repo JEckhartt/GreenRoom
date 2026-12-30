@@ -489,11 +489,11 @@
   .rte-bar select { padding: 0 10px; font-size: 15px; }
   .rte-bar #rteFont { width: 82px; }
   /* while you type: one row right above the keyboard, sliding sideways. Above the text the iPhone's own Cut / Copy /
-     Paste bar covers the buttons just when something is selected. The page ends above the row. */
-  .rte-bar.dock { position: fixed; left: 0; right: 0; bottom: var(--kb); z-index: 6; flex-wrap: nowrap; margin: 0; padding: 7px 12px; overflow-x: auto; scrollbar-width: none; background: var(--bg); border-top: 1px solid var(--line); }
+     Paste bar covers the buttons just when something is selected. It's then a part of the screen itself, below the page
+     (descDock): inside the scrolling page iOS cuts off anything that's fixed to the screen. */
+  .rte-bar.dock { flex: none; flex-wrap: nowrap; margin: 0; padding: 7px 12px; overflow-x: auto; scrollbar-width: none; background: var(--bg); border-top: 1px solid var(--line); }
   .rte-bar.dock::-webkit-scrollbar { display: none; }
   .rte-bar.dock > * { flex: none; }
-  .page-body:has(.rte-bar.dock) { margin-bottom: 53px; }
   .rte-bar button.on { border-color: var(--accent); color: var(--accent-ink); }
   .rte-col input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
   .rte { min-height: 130px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); outline: none; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
@@ -8709,8 +8709,8 @@ descEd.addEventListener('input', () => { descDirty = true; $('edDesc').value = d
 function descDock() {
   const a = document.activeElement, bar = $('descBar'), on = document.body.classList.contains('kb-open') && (a === descEd || a === $('edDesc'));
   if (bar.classList.contains('dock') === on) return;
-  const t = descEd.hidden ? $('edDesc') : descEd, box = bar.closest('.page-body'), y = t.getBoundingClientRect().top;
-  bar.classList.toggle('dock', on); bar.scrollLeft = 0;
+  const t = descEd.hidden ? $('edDesc') : descEd, box = t.closest('.page-body'), y = t.getBoundingClientRect().top;
+  bar.classList.toggle('dock', on); on && box ? box.after(bar) : descEd.before(bar); bar.scrollLeft = 0;
   if (box) box.scrollTop += t.getBoundingClientRect().top - y;
 }
 for (const t of [descEd, $('edDesc')]) for (const ev of ['focus', 'blur']) t.addEventListener(ev, () => setTimeout(descDock));
@@ -8788,6 +8788,7 @@ $('rteLink').onclick = () => {
 // the same editor (toolbar, formatted text, HTML) serves a character's description and a story's: it moves to the screen that's open
 function descMoveTo(host, placeholder) {
   rteInk();
+  $('descBar').classList.remove('dock');
   $(host).append($('descBar'), descEd, $('edDesc'));
   descEd.dataset.placeholder = placeholder;
 }
