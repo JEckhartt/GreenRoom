@@ -2823,7 +2823,7 @@
       <details class="edf" data-for="char" data-f="desc">
         <summary>Description <span>only for your list, the AI never sees it</span></summary>
         <div id="descHost"><div class="rte-bar" id="descBar">
-          <select id="rteBlock" aria-label="Text style"><option value="p">Paragraph</option><option value="plain">Plain text</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option></select>
+          <select id="rteBlock" aria-label="Text style"><option value="p">Paragraph</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option><option value="blockquote">Quote</option></select>
           <select id="rteFont" aria-label="Font"><option value="" hidden>Font</option></select>
           <button type="button" data-cmd="bold" aria-label="Bold"><b style="font-size:17px">B</b></button>
           <button type="button" data-cmd="italic" aria-label="Italic"><i style="font-family:Georgia,serif;font-size:18px">I</i></button>
@@ -2831,6 +2831,7 @@
           <button type="button" data-cmd="strikeThrough" aria-label="Strikethrough"><s style="font-size:17px">S</s></button>
           <label class="rte-col" aria-label="Highlight"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h7M14.5 4.5l5 5L10 19H5v-5z"/></svg><input type="color" id="rteHilite" value="#fff59d"></label>
           <label class="rte-col" aria-label="Text color"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20L12 4l7 16M8 14h8"/></svg><input type="color" id="rteColor" value="#d9553b"></label>
+          <button type="button" id="rteErase" aria-label="Remove all formatting"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20l-4.6-4.6a2 2 0 0 1 0-2.8l8.8-8.8a2 2 0 0 1 2.8 0l5.4 5.4a2 2 0 0 1 0 2.8L12.6 20M20 20H8M8 8l8.4 8.4"/></svg></button>
           <button type="button" data-cmd="justifyLeft" aria-label="Align left"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 10h10M4 14h16M4 18h10"/></svg></button>
           <button type="button" data-cmd="justifyCenter" aria-label="Center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button>
           <button type="button" data-cmd="justifyRight" aria-label="Align right"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M10 10h10M4 14h16M10 18h10"/></svg></button>
@@ -8752,8 +8753,8 @@ for (const el of [$('descBar'), $('sheet'), $('albPick')]) {
 // remember where the cursor was, so toolbar actions (colour pickers, album) apply there
 document.addEventListener('selectionchange', () => { const s = getSelection(); if (s.rangeCount && descEd.contains(s.anchorNode)) descRange = s.getRangeAt(0).cloneRange(); });
 function descRestore() {
-  const s = getSelection(); if (document.activeElement === descEd && s.rangeCount && descEd.contains(s.anchorNode)) return; // still there
   selBack();
+  const s = getSelection(); if (document.activeElement === descEd && s.rangeCount && descEd.contains(s.anchorNode)) return; // still there
   descEd.focus({ preventScroll: true }); if (descRange) { s.removeAllRanges(); s.addRange(descRange); }
 }
 // (a divider or picture comes after selected text, it doesn't replace it)
@@ -8762,18 +8763,19 @@ for (const b of $('descBar').querySelectorAll('button[data-cmd]')) {
   b.addEventListener('pointerdown', e => e.preventDefault()); // keep the selection
   b.onclick = () => descCmd(b.dataset.cmd);
 }
-// Plain text: the selection (or the paragraph the cursor is in) loses all its formatting; pictures and dividers stay.
+// The eraser: the selection (or the paragraph the cursor is in) loses all its formatting and the gaps between paragraphs (a
+// line is a <div>, which has none); the words, pictures and dividers stay.
 // The browser's own commands mix up the order of headings, lists and quotes when several are selected, so those are done here
-function descPlainText() {
+function descErase() {
   descRestore();
   const s = getSelection(); if (!s.rangeCount || !descEd.contains(s.anchorNode)) return;
   const LEAF = 'p, h1, h2, h3, h4, h5, h6, pre, div', BOX = 'ul, ol, li, blockquote', inline = n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches(`${LEAF}, ${BOX}, hr, table`));
-  // loose text gets a paragraph of its own
-  const wrap = box => { let p = null; for (const n of [...box.childNodes]) { if (!inline(n)) { p = null; continue; } if (!p) { if (n.nodeType === 3 && !n.data.trim()) continue; p = document.createElement('p'); n.before(p); } p.append(n); } };
+  // loose text gets a line of its own
+  const wrap = box => { let p = null; for (const n of [...box.childNodes]) { if (!inline(n)) { p = null; continue; } if (!p) { if (n.nodeType === 3 && !n.data.trim()) continue; p = document.createElement('div'); n.before(p); } p.append(n); } };
   const keep = f => { const { anchorNode: a, anchorOffset: x, focusNode: b, focusOffset: y } = s, len = n => n.nodeType === 3 ? n.length : n.childNodes.length, all = a === descEd && b === descEd && Math.abs(x - y) === len(a); f(); if (all) s.selectAllChildren(descEd); else if (a.isConnected && b.isConnected) s.setBaseAndExtent(a, Math.min(x, len(a)), b, Math.min(y, len(b))); };
-  const at = s.isCollapsed;
+  const at = s.isCollapsed; let off = 0; // off: where the cursor is in its paragraph
   keep(() => { const r = s.getRangeAt(0).cloneRange(); for (const b of [descEd, ...[...descEd.querySelectorAll(BOX)].filter(b => r.intersectsNode(b))]) wrap(b); });
-  if (at) { const el = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement, one = el.closest(LEAF); if (one && one !== descEd && descEd.contains(one)) s.selectAllChildren(one); }
+  if (at) { const el = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement, one = el.closest(LEAF); if (one && one !== descEd && descEd.contains(one)) { const c = s.getRangeAt(0).cloneRange(); c.setStart(one, 0); off = c.toString().length; s.selectAllChildren(one); } }
   document.execCommand('removeFormat'); document.execCommand('unlink');
   const r = s.getRangeAt(0), touched = n => { // really selected, not just the edge of the next paragraph
     if (!r.intersectsNode(n)) return false;
@@ -8783,20 +8785,29 @@ function descPlainText() {
     const f = q.cloneContents(); return !!f.textContent || !!f.querySelector('img') || !n.textContent;
   };
   const leaves = [...descEd.querySelectorAll(LEAF)].filter(n => !n.querySelector(`${LEAF}, ${BOX}`) && touched(n));
+  const lines = [];
   keep(() => { for (const n of leaves) {
     for (const x of n.querySelectorAll('span, font')) x.replaceWith(...x.childNodes);
-    const p = document.createElement('p'); n.replaceWith(p); p.append(...n.childNodes);
+    const p = document.createElement('div'); n.replaceWith(p); p.append(...n.childNodes); lines.push(p);
     // out of its list or quote; what comes after it stays in one
     for (let box; (box = p.parentElement) !== descEd && box.matches(BOX);) {
       const rest = box.cloneNode(false); while (p.nextSibling) rest.append(p.nextSibling);
       box.after(p); if (rest.textContent.trim() || rest.querySelector('img')) p.after(rest);
       if (!box.textContent.trim() && !box.querySelector('img')) box.remove();
     }
-  } });
-  if (at) s.collapseToEnd();
+  }
+  // the gap above comes from the paragraph before it: that one becomes a line too, and keeps its own formatting
+  const b = lines[0]?.previousElementSibling;
+  if (b?.tagName === 'P') { const d = document.createElement('div'); if (b.getAttribute('style')) d.setAttribute('style', b.getAttribute('style')); b.replaceWith(d); d.append(...b.childNodes); }
+  });
+  if (at) {
+    s.collapseToEnd(); const w = lines[0] && document.createTreeWalker(lines[0], NodeFilter.SHOW_TEXT);
+    for (let n; w && (n = w.nextNode()); off -= n.length) if (off <= n.length) { s.collapse(n, off); break; }
+  }
   descEd.dispatchEvent(new Event('input'));
 }
-$('rteBlock').onchange = () => { if ($('rteBlock').value === 'plain') descPlainText(); else descCmd('formatBlock', `<${$('rteBlock').value}>`); $('rteBlock').value = 'p'; };
+$('rteErase').onclick = descErase;
+$('rteBlock').onchange = () => { descCmd('formatBlock', `<${$('rteBlock').value}>`); $('rteBlock').value = 'p'; };
 // Font: the ones in Look, your own included (a font you deleted there isn't in the list)
 function rteFonts() {
   const now = document.queryCommandValue('fontName').split(',')[0].replace(/['"]/g, '').trim(), first = n => FONTS[n].css.split(',')[0].replace(/'/g, '');
