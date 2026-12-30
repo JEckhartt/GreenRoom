@@ -1388,6 +1388,14 @@
   .grid button { aspect-ratio: 1; border: 0; padding: 0; border-radius: 10px; background: var(--accent-soft) top / cover no-repeat; cursor: pointer; }
   .prof-body img { display: block; max-width: 100%; border-radius: 12px; margin: 8px 0; cursor: zoom-in; }
   :is(.rte, .prof-body, .html) img[data-remote]:not(.in) { width: 100%; height: 56px; object-fit: contain; border: 1px dashed var(--line); border-radius: 10px; cursor: pointer; background: no-repeat center / 22px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.6'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.8'/%3E%3Cpath d='m4 18 5-5 4 4 3-3 4 4'/%3E%3C/svg%3E"); }
+  /* a picture lines up like the text it's in, or where its own align button put it (the last three) */
+  .pr-d:not(.long) img, :is(.rte, .prof-body, .html) [style*="text-align: center" i] img { margin-inline: auto; }
+  :is(.rte, .prof-body, .html) [style*="text-align: right" i] img { margin-inline: auto 0; }
+  :is(.rte, .prof-body, .html) :is([style*="text-align: left" i], [style*="text-align: justify" i]) img { margin-inline: 0 auto; }
+  :is(.rte, .prof-body, .html) img[style*="text-align: center" i] { margin-inline: auto; }
+  :is(.rte, .prof-body, .html) img[style*="text-align: right" i] { margin-inline: auto 0; }
+  :is(.rte, .prof-body, .html) img[style*="text-align: left" i] { margin-inline: 0 auto; }
+  .rte img.picked { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* ---------- Chat settings ---------- */
   button.chat-who { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: inherit; }
@@ -8791,7 +8799,27 @@ const descCmd = (cmd, val = null) => descStay(() => descDo(cmd, val));
 function descDo(cmd, val) { descRestore(); if (cmd === 'insertHorizontalRule' || /^<img /.test(val)) getSelection().rangeCount && getSelection().collapseToEnd(); document.execCommand('styleWithCSS', false, true); document.execCommand(cmd, false, val); descEd.dispatchEvent(new Event('input')); }
 for (const b of $('descBar').querySelectorAll('button[data-cmd]')) {
   b.addEventListener('pointerdown', e => e.preventDefault()); // keep the selection
-  b.onclick = () => b.dataset.cmd === 'insertUnorderedList' ? descStay(descList) : descCmd(b.dataset.cmd);
+  b.onclick = () => b.dataset.cmd === 'insertUnorderedList' ? descStay(descList) : /^justify/.test(b.dataset.cmd) ? descStay(() => descAlign(b.dataset.cmd)) : descCmd(b.dataset.cmd);
+}
+// A tap on a picture picks it (it gets a line around it): the align buttons then move that picture instead of the text
+let descPic = null;
+const picOff = () => { descPic?.classList.remove('picked'); descPic = null; };
+{
+  let at = null;
+  descEd.addEventListener('pointerdown', e => { at = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
+  descEd.addEventListener('pointercancel', () => { at = null; }); // (it was a scroll)
+  descEd.addEventListener('pointerup', e => {
+    const a = at; at = null; if (!a || Math.hypot(e.clientX - a.x, e.clientY - a.y) > 10 || e.timeStamp - a.t > 500) return;
+    picOff(); if (e.target.tagName === 'IMG') { descPic = e.target; descPic.classList.add('picked'); }
+  });
+  descEd.addEventListener('blur', picOff);
+  descEd.addEventListener('beforeinput', e => { if (/^(insert|delete)/.test(e.inputType)) picOff(); });
+}
+function descAlign(cmd) {
+  if (descPic?.isConnected) { descPic.style.textAlign = { justifyLeft: 'left', justifyCenter: 'center', justifyRight: 'right' }[cmd] || ''; return descEd.dispatchEvent(new Event('input')); }
+  descRestore(); const s = getSelection(), r = s.rangeCount && !s.isCollapsed ? s.getRangeAt(0) : null;
+  if (r) for (const img of descEd.querySelectorAll('img')) if (r.intersectsNode(img)) img.style.textAlign = ''; // selected along with the text: it goes where the text goes
+  descDo(cmd, null);
 }
 // Changes the text's elements while what's selected stays selected (f tells which element took the place of which)
 function descKeep(f) {
@@ -8913,7 +8941,7 @@ function descErase() {
     return r.compareBoundaryPoints(Range.START_TO_START, q) <= 0 && r.compareBoundaryPoints(Range.END_TO_END, q) >= 0;
   });
   const lines = [];
-  descKeep(moved => { for (const x of bare) x.replaceWith(...x.childNodes); for (const n of leaves) {
+  descKeep(moved => { for (const n of leaves) for (const img of n.querySelectorAll('img')) img.removeAttribute('style'); for (const x of bare) x.replaceWith(...x.childNodes); for (const n of leaves) {
     const p = descAs(n, 'div', moved); p.setAttribute('style', 'margin-block: 0px'); lines.push(p); descLift(p, D_BOX);
   }
   // the gap above comes from the paragraph before it: that one becomes a line too, and keeps its own formatting
@@ -8926,7 +8954,7 @@ function descErase() {
   }
   descEd.dispatchEvent(new Event('input'));
 }
-$('rteErase').onclick = () => descStay(descErase);
+$('rteErase').onclick = () => descStay(() => { if (!descPic?.isConnected) return descErase(); descPic.removeAttribute('style'); descEd.dispatchEvent(new Event('input')); });
 $('rteBlock').onchange = () => { const tag = $('rteBlock').value; if (tag) descStay(() => descBlock(tag)); };
 // The lists mark what the selected text (or the text at the cursor) really has; nothing when that isn't the same everywhere
 function descNow(f) {
