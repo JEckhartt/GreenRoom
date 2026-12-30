@@ -11,7 +11,7 @@
   } catch (e) { return 'real'; } })();
   var GR_PREFIX = GR_ACC === 'dummy' ? 'grdummy.' : 'greenroom.';
   // Theme first, before anything is drawn, so the app never flashes the light colors on start
-  try { var c = JSON.parse(localStorage.getItem(GR_PREFIX + 'cfg') || '{}'); if (c.theme) document.documentElement.dataset.theme = c.theme; if (c.accent) document.documentElement.style.setProperty('--accent', c.accent); } catch (e) {}
+  try { var c = JSON.parse(localStorage.getItem(GR_PREFIX + 'cfg') || '{}'); if (c.theme) document.documentElement.dataset.theme = c.theme === 'dark' ? 'plain' : c.theme; if (c.accent) document.documentElement.style.setProperty('--accent', c.accent); } catch (e) {}
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
@@ -45,12 +45,6 @@
     --bg: #0b2017; --bg-2: #0e2a1e; --ink: #e8f0e9; --ink-soft: #8fb0a0;
     --accent: #f0c66a; --accent-soft: #24503d;
     --bubble-me: #143a2b; --line: #1c4434; --field: #0a1b13; --card: #0f2a1f;
-  }
-  [data-theme="dark"] {
-    color-scheme: dark;
-    --bg: #000000; --bg-2: #000000; --ink: #f2f2f2; --ink-soft: #8a8a90;
-    --accent: #ff6a4d; --accent-soft: #2a1510;
-    --bubble-me: #161616; --line: #222222; --field: #0c0c0c; --card: #0c0c0c;
   }
   /* Dim: dark grey instead of black, softer than Dark */
   [data-theme="dim"] {
@@ -1097,7 +1091,7 @@
   .logs-tot div { flex: 1; text-align: center; } .logs-tot b { display: block; font-size: 20px; font-weight: 600; } .logs-tot span { font-size: 12px; color: var(--ink-soft); }
   .logs-row { padding: 11px 0; border-top: 1px solid var(--line); cursor: pointer; } .logs-row:first-child { border-top: 0; }
   .logs-r1, .logs-r2 { display: flex; justify-content: space-between; gap: 10px; } .logs-r1 { font-size: 15px; } .logs-r2 { font-size: 13px; color: var(--ink-soft); margin-top: 2px; }
-  .logs-r2 > span:first-child { min-width: 0; overflow-wrap: anywhere; } .logs-r1 > span:last-child, .logs-r2 > span:last-child { flex: none; }
+  .logs-row span:first-child { min-width: 0; overflow-wrap: anywhere; } .logs-row span + span { flex: none; } /* (+: without a status the first is also the last, and must still wrap) */
   .logs-tot .logs-bal b { color: var(--accent-ink); }
   .logs-bad { color: var(--accent-ink); } .logs-err { color: #e5534b; }
   .logs-det { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
@@ -1249,7 +1243,7 @@
   /* ---------- Menus that stand out: the screen behind dims and blurs; the menu is a lighter layer in your theme ---------- */
   :root { --menu-bg: color-mix(in srgb, #fff 88%, var(--bg)); --menu-edge: rgba(0,0,0,.09); --menu-press: rgba(0,0,0,.06); }
   @media (prefers-color-scheme: dark) { [data-theme="original"] { --menu-bg: color-mix(in srgb, var(--ink) 16%, var(--bg)); --menu-edge: rgba(255,255,255,.26); --menu-press: rgba(255,255,255,.1); } }
-  [data-theme="dark"], [data-theme="dim"], [data-theme="green"], [data-theme="plain"] { --menu-bg: color-mix(in srgb, var(--ink) 16%, var(--bg)); --menu-edge: rgba(255,255,255,.26); --menu-press: rgba(255,255,255,.1); }
+  [data-theme="dim"], [data-theme="green"], [data-theme="plain"] { --menu-bg: color-mix(in srgb, var(--ink) 16%, var(--bg)); --menu-edge: rgba(255,255,255,.26); --menu-press: rgba(255,255,255,.1); }
   html #sheet { background: rgba(0,0,0,.42); -webkit-backdrop-filter: blur(2.5px); backdrop-filter: blur(2.5px); }
   /* in a chat the screen behind isn't dimmed or blurred… */
   html #sheet.in-chat { background: rgba(0,0,0,.22); -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -1744,7 +1738,7 @@
   }
   [data-theme="light"] { --red: #c23b26; --sep: rgba(0,0,0,.08); }
   @media (prefers-color-scheme: light) { [data-theme="original"] { --red: #b93a22; --sep: rgba(0,0,0,.08); } }
-  /* Ochre: true black, the app's own colours */
+  /* Dark (stored as 'plain'): true black with ochre, the app's own colours */
   [data-theme="plain"] {
     color-scheme: dark;
     --bg: #000; --bg-2: #000; --ink: #d9d5ce; --ink-soft: #9b968e; --accent: #c98a2b; --accent-soft: #241d12;
@@ -2302,6 +2296,20 @@
   /* stories */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #ssFormats { margin-top:0!important; padding-top:12px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #stPanel { scroll-margin-bottom:calc(var(--sab) + 12px); }
+  /* ---- long names without spaces (a model, a character): they wrap, and never make a page wider than the screen ---- */
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body { overflow-wrap:break-word; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .page-body { overflow-x:hidden; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(.pitem>summary .pname, .pitem>summary em, .prow>summary em, .vec-hit>summary>span, #sentBox summary>span, .anrow>label, #sheetOpts .opt, .gn-item>span:nth-child(2), .srow .who>span:first-child, .trk-hd .ms-s, .lb-use>:first-child, #sheetOpts .opt span:not(.fchev)) { min-width:0; overflow-wrap:anywhere; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .srow .who>span+span { flex:none; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .page-head h1 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+  /* ---- focus and choice lists ---- */
+  /* no browser ring: it's blue, thick and lies over the text next to it. A field you type in shows it in its own line */
+  :focus, :focus-visible { outline:none; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(input:not([type=checkbox], [type=range], [type=color]), textarea, .rte):focus { border-color:var(--accent-ink)!important; }
+  /* a list opens the app's own menu (openChoice), never the iPhone's: the tap goes to what's around the list */
+  select { pointer-events:none; }
+  :has(> select:not(:disabled)) { cursor:pointer; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #sheet .opt.now { color:var(--accent-ink)!important; }
 </style>
 </head>
 <body data-color="theme">
@@ -3033,10 +3041,9 @@
 <div class="card" id="themeBlock">
       <label class="f tall" style="margin-top:4px">Mode</label>
       <div class="seg" data-k="theme">
-        <button type="button" data-v="plain">Ochre</button>
+        <button type="button" data-v="plain">Dark</button>
         <button type="button" data-v="original">Auto</button>
         <button type="button" data-v="light">Light</button>
-        <button type="button" data-v="dark">Dark</button>
         <button type="button" data-v="dim">Dim</button>
         <button type="button" data-v="green">Green</button>
       </div>
@@ -3965,6 +3972,12 @@ if (!cfg.newLook) {
   if (cfg.theme !== 'plain') for (const k in old) if (cfg[k] === old[k]) cfg[k] = LOOK_DEFAULTS[k];
   delete cfg.plainSet; cfg.newLook = 1; store.set('cfg', cfg);
 }
+// The old Dark theme is gone (once): Dark is now what was called Ochre. An accent colour you picked stays
+if (cfg.theme === 'dark' || cfg.savedStyles?.some(st => st.look?.theme === 'dark')) {
+  if (cfg.theme === 'dark') { cfg.theme = 'plain'; cfg.accentOther = cfg.accent; cfg.accent ||= cfg.accentPlain || ''; }
+  for (const st of cfg.savedStyles || []) if (st.look?.theme === 'dark') st.look.theme = 'plain';
+  store.set('cfg', cfg);
+}
 let chars = store.get('chars', []);
 let personas = store.get('personas', []);
 let chats = store.get('chats', []);  // { id, charId, personaId, personaName, created, updated, preview }
@@ -4446,7 +4459,7 @@ const chatLook = () => {
 };
 const lookToChat = () => lookCtx === 'chat' && !!cur && !followsGlobal(cur.chat);
 const activeLook = () => lookCtx === 'global' && $('settings').classList.contains('open') ? cfg : chatLook();
-function isDark() { const t = activeLook().theme; return t === 'dark' || t === 'dim' || t === 'green' || t === 'plain' || (t === 'original' && darkMQ.matches); }
+function isDark() { const t = activeLook().theme; return t === 'dim' || t === 'green' || t === 'plain' || (t === 'original' && darkMQ.matches); }
 
 // Markdown elements that can get their own color (chat messages + settings preview only)
 const MD_ELS = [
@@ -7245,6 +7258,7 @@ function showSheet(title, opts, bottom = false, lock = false) {
     if (o.av !== undefined) { const a = document.createElement('span'); a.className = 'av'; setThumb(a, o.av || { name: '–' }); b.append(a); }
     if (o.icon) { const a = document.createElement('span'); a.className = 'ico'; a.innerHTML = o.icon; b.append(a); }
     b.append(o.label);
+    if (o.now) { b.classList.add('now'); b.setAttribute('aria-current', 'true'); } // the one that's chosen
     if (o.fit) b.classList.add('fit'); // fit: the label stays on one line, the text shrinks if it has to
     b.onclick = () => { if (!o.keep) hideSheet(); o.onClick(); }; // keep: the sheet stays (e.g. while the photo picker is open)
     if (o.desc == null) return b;
@@ -7263,6 +7277,21 @@ function showSheet(title, opts, bottom = false, lock = false) {
     for (let fs = parseFloat(getComputedStyle(b).fontSize); b.scrollWidth > b.clientWidth && fs > 11.5; ) b.style.setProperty('--fit', (fs -= .5) + 'px');
   }
 }
+// Choice lists (<select>) open this menu instead of the iPhone's own list. A tap on the list or on its label
+function openChoice(sel) {
+  if (sel.id !== 'rteBlock') document.activeElement?.blur(); // (Text style needs the place of the cursor)
+  showSheet('', [...sel.options].filter(o => !o.hidden && !o.disabled).map(o => ({ label: o.textContent, now: o.selected, onClick: () => {
+    if (sel.value === o.value && sel.id !== 'rteBlock') return;
+    sel.value = o.value; for (const t of ['input', 'change']) sel.dispatchEvent(new Event(t, { bubbles: true }));
+  } })));
+  $('sheetOpts').querySelector('.now')?.scrollIntoView({ block: 'nearest' });
+}
+document.addEventListener('click', e => {
+  const lab = e.target.closest?.('label'), hit = s => { const r = s.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; };
+  const sel = lab?.control?.tagName === 'SELECT' ? lab.control : [...(e.target.querySelectorAll?.(':scope > select') || [])].find(hit);
+  if (!sel) return;
+  e.preventDefault(); e.stopPropagation(); if (!sel.disabled) openChoice(sel);
+}, true);
 // A few fields in a bottom sheet: fill(box) puts them in
 function formSheet(title, fill) {
   showSheet(title, [], true);
@@ -11905,7 +11934,7 @@ function writeLook(k, v) {
   if (keyToChat(k)) (cur.chat.look ||= {})[k] = v;
   else cfg[k] = v;
 }
-// Ochre and the other themes each remember their own accent colour
+// Dark and the other themes each remember their own accent colour
 function switchTheme(to) {
   if ((cfg.theme === 'plain') === (to === 'plain')) return;
   if (to === 'plain') { cfg.accentOther = cfg.accent; cfg.accent = cfg.accentPlain || ''; }
@@ -12188,7 +12217,7 @@ function syncStRows() {
   const w = String(cfg.forbidden || '').split(/[\n,]+/).filter(x => x.trim()).length, r = ruleList().length;
   set('srFilters', w || r ? [w && `${w} word${w === 1 ? '' : 's'}`, r && `${r} rule${r === 1 ? '' : 's'}`].filter(Boolean).join(' · ') : 'none');
   const ip = proxyFor('img', null); set('srImages', cfg.genImages === false ? 'off' : ip.name || 'no image proxy');
-  set('srLook', { original: 'Auto', light: 'Light', dark: 'Dark', dim: 'Dim', green: 'Green', plain: 'Ochre' }[cfg.theme || 'original'] || '');
+  set('srLook', { original: 'Auto', light: 'Light', dim: 'Dim', green: 'Green', plain: 'Dark' }[cfg.theme || 'original'] || '');
   set('srBackup', ''); set('srApp', '');
 }
 function openSettings(page = 'main') {
