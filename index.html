@@ -1904,6 +1904,8 @@
   html[data-theme]:not(#a#b#c) .seg button.on { border-bottom:2px solid var(--accent)!important; }
   html[data-theme] input[type=color]::-webkit-color-swatch { border-radius:0!important; border:0; }
   html[data-theme] input[type=color]::-webkit-color-swatch-wrapper { padding:0; }
+  /* Both, and the AI and you have different colours: left half the AI's, right half yours */
+  input[type=color].mixed::-webkit-color-swatch { background-image: linear-gradient(90deg, var(--mix-ai) 50%, var(--mix-me) 50%); }
   html[data-theme]:not(#a#b#c#d) :is(.av:not(.h-av):not(.fr-sq):not(.fr-list),#grpBar .gb-heads button:not(.auto),#trkPin,#trkPin::after,#send,.rf-go) { border-radius:50%!important; }
   html[data-theme]:not(#a#b#c#d) .av:not(.h-av) { background-size:cover!important; }
   html[data-theme]:not(#a#b#c#d) .gstack .av { border:2px solid var(--bg)!important; }
@@ -11886,6 +11888,15 @@ function syncControls() {
     else if (el.type === 'checkbox') { el.indeterminate = mixed; el.checked = !mixed && !!v; }
     else if (el.type === 'color') el.value = k === 'accent' ? (v || hexOf(rgbOf(getComputedStyle(document.documentElement).getPropertyValue('--accent')) || [217, 85, 59])) : v;
     else if (document.activeElement !== el) el.value = v ?? '';
+    // two different colours: the swatch shows both halves. Its value is a hair off, because the picker says
+    // nothing when you choose the colour it already has, and your side would keep its own
+    if (el.type === 'color') {
+      el.classList.toggle('mixed', mixed);
+      if (mixed) {
+        el.style.setProperty('--mix-ai', L[k]); el.style.setProperty('--mix-me', L['u_' + k]);
+        const n = parseInt(el.value.slice(1), 16); el.value = '#' + (n ^ 1).toString(16).padStart(6, '0');
+      }
+    }
   }
   const g = k => L[sk(k)];
   const outs = { fs: g('fs') + 'px', fw: g('fw'), lh: (+g('lh')).toFixed(2), ls: (+g('ls')).toFixed(2) + 'em', angle: g('angle') + '°', sideMargin: (g('sideMargin') ?? 12) + 'px', bubbleSee: (g('bubbleSee') || 0) + '%' };
