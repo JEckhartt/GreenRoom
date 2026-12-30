@@ -2797,24 +2797,6 @@
         <input id="edChatName" type="text" autocomplete="off" placeholder="Name in chats (optional)" aria-label="Name in chats: used in chats instead of the name above, and for {{char}}">
       </div>
 
-      <details class="edf" data-f="pers" open>
-        <summary>Personality <span id="edPersNote"></span></summary>
-        <textarea id="edPers"></textarea>
-      </details>
-
-      <details class="edf" data-for="char" data-f="scen" open>
-        <summary>Scenario <span>optional</span></summary>
-        <textarea id="edScen" placeholder="Where and how does the story start?"></textarea>
-      </details>
-
-      <details class="edf" data-for="char" data-f="first" open>
-        <summary>First message <span>optional</span></summary>
-        <div class="line tight" style="padding-top:0"><span>Let the AI write the first message</span><input type="checkbox" class="tgl" id="edAiFirst"></div>
-        <div class="tabs" id="edTabs"></div>
-        <textarea id="edFirst" style="margin-top:10px" placeholder="The character's opening line."></textarea>
-        <div class="hint" id="edFirstHint">{{char}} and {{user}} become the names.</div>
-      </details>
-
       <details class="edf" data-for="char" data-f="desc">
         <summary>Description <span>only for your list, the AI never sees it</span></summary>
         <div id="descHost"><div class="rte-bar" id="descBar">
@@ -2838,6 +2820,24 @@
         <div class="rte md" id="descEd" contenteditable="true" data-placeholder="Shown on the character list. Not sent to the AI."></div>
         <textarea id="edDesc" hidden spellcheck="false" placeholder="HTML"></textarea></div>
         <div class="actions" style="margin-top:8px"><button class="btn" type="button" id="edGenDesc">Generate description</button></div>
+      </details>
+
+      <details class="edf" data-f="pers" open>
+        <summary>Personality <span id="edPersNote"></span></summary>
+        <textarea id="edPers"></textarea>
+      </details>
+
+      <details class="edf" data-for="char" data-f="scen" open>
+        <summary>Scenario <span>optional</span></summary>
+        <textarea id="edScen" placeholder="Where and how does the story start?"></textarea>
+      </details>
+
+      <details class="edf" data-for="char" data-f="first" open>
+        <summary>First message <span>optional</span></summary>
+        <div class="line tight" style="padding-top:0"><span>Let the AI write the first message</span><input type="checkbox" class="tgl" id="edAiFirst"></div>
+        <div class="tabs" id="edTabs"></div>
+        <textarea id="edFirst" style="margin-top:10px" placeholder="The character's opening line."></textarea>
+        <div class="hint" id="edFirstHint">{{char}} and {{user}} become the names.</div>
       </details>
 
       <details class="edf" data-for="char persona" data-f="lore" open>
