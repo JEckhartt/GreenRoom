@@ -1387,7 +1387,7 @@
   .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 4px; }
   .grid button { aspect-ratio: 1; border: 0; padding: 0; border-radius: 10px; background: var(--accent-soft) top / cover no-repeat; cursor: pointer; }
   .prof-body img { display: block; max-width: 100%; border-radius: 12px; margin: 8px 0; cursor: zoom-in; }
-  :is(.rte, .prof-body, .html) img[data-remote]:not([src]) { width: 100%; height: 56px; border: 1px dashed var(--line); border-radius: 10px; cursor: pointer; background: no-repeat center / 22px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.6'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.8'/%3E%3Cpath d='m4 18 5-5 4 4 3-3 4 4'/%3E%3C/svg%3E"); }
+  :is(.rte, .prof-body, .html) img[data-remote]:not(.in) { width: 100%; height: 56px; object-fit: contain; border: 1px dashed var(--line); border-radius: 10px; cursor: pointer; background: no-repeat center / 22px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='1.6'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.8'/%3E%3Cpath d='m4 18 5-5 4 4 3-3 4 4'/%3E%3C/svg%3E"); }
 
   /* ---------- Chat settings ---------- */
   button.chat-who { background: none; border: 0; padding: 0; cursor: pointer; text-align: left; color: inherit; }
@@ -7913,7 +7913,9 @@ function renderProfile() {
   $('profName').classList.toggle('long', c.name.length > 9);
   if (under) {
     renderDesc(pd, c.description);
-    requestAnimationFrame(() => { if (profileId === c.id && pd.offsetHeight > 236) pd.classList.add('long'); });
+    requestAnimationFrame(() => { // (only the text counts: an image may still be loading)
+      if (profileId === c.id && [...pd.querySelectorAll('img')].reduce((h, i) => h - (i.offsetHeight && i.offsetHeight + 16), pd.offsetHeight) > 236) pd.classList.add('long');
+    });
   }
   $('profSecs').replaceChildren(...secs.filter(([t, v]) => v?.trim() && !(under && t === 'Description')).map(([t, v]) => {
     const d = document.createElement('details'); d.className = 'card fold';
@@ -8696,12 +8698,13 @@ function descLoad() {
   for (const img of descEd.querySelectorAll('img')) {
     const gm = /^gr:\/\/img\/([A-Za-z0-9_-]+)/.exec(img.getAttribute('src'));
     if (gm) { img.dataset.gr = gm[1]; img.removeAttribute('src'); idb.get('alb_' + gm[1]).then(src => { if (src) img.src = src; }).catch(() => {}); }
-    else if (img.dataset.remote) img.onclick = () => { if (!img.getAttribute('src')) loadRemote(img); };
+    else if (img.dataset.remote) { img.onclick = () => { if (!img.getAttribute('src')) loadRemote(img); }; loadRemote(img); }
   }
   descDirty = false;
 }
+const INERT = document.implementation.createHTMLDocument(''); // a copy in here doesn't load its images again (this runs on every key)
 function descSerialize() {
-  const c = descEd.cloneNode(true);
+  const c = INERT.importNode(descEd, true);
   for (const img of c.querySelectorAll('img[data-gr]')) { img.setAttribute('src', 'gr://img/' + img.dataset.gr); img.removeAttribute('data-gr'); }
   const html = sanitizeHtml(releaseRemote(c.innerHTML));
   return c.textContent.trim() || c.querySelector('img, hr') ? asHtml(html) : '';
@@ -10319,8 +10322,8 @@ function mixMarkdown(html) {
   return mdToHtml(src, true).replace(/\u0001(\d+)\u0002/g, (_, k) => keep[+k]);
 }
 const descHtml = t => holdRemote(sanitizeHtml(mixMarkdown(t)).replace(/<p>\s*<\/p>/g, '')); // a description as clean HTML, Markdown in it applied
-// Images that link to websites don't load until tapped (the site would otherwise see the card being opened).
-// Parsed inertly, so nothing is fetched here; data-remote keeps the address
+// Images that link to websites: data-remote keeps the address and loadRemote loads them, by itself. (The site can see that the
+// card is opened; that's a choice.) Parsed inertly, so nothing is fetched here
 function holdRemote(html) {
   if (!/<img/i.test(html)) return html;
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
@@ -10328,7 +10331,7 @@ function holdRemote(html) {
     const u = img.getAttribute('src'); if (!/^https?:\/\//i.test(u)) continue;
     img.dataset.remote = u; img.removeAttribute('src');
     let host = ''; try { host = new URL(u).hostname.replace(/^www\./, ''); } catch {}
-    img.setAttribute('alt', `Image from ${host || 'a website'}, tap to load`);
+    img.setAttribute('alt', `Image from ${host || 'a website'}`);
   }
   return doc.body.innerHTML;
 }
@@ -10338,16 +10341,22 @@ function releaseRemote(html) {
   for (const img of doc.querySelectorAll('img[data-remote]')) { img.setAttribute('src', img.dataset.remote); img.removeAttribute('data-remote'); img.setAttribute('alt', ''); }
   return doc.body.innerHTML;
 }
-const loadRemote = img => { img.referrerPolicy = 'no-referrer'; img.src = img.dataset.remote; };
+// Until it's in, or when it can't be loaded, there's a dashed box; a tap on that tries again. iOS refuses http, so that's asked for as https
+function loadRemote(img) {
+  img.referrerPolicy = 'no-referrer'; img.decoding = 'async'; img.alt = img.alt.replace(/ could not be loaded.*/, '');
+  img.onload = () => img.classList.add('in');
+  img.onerror = () => { img.removeAttribute('src'); img.alt += ' could not be loaded, tap to try again'; };
+  img.src = location.protocol === 'http:' ? img.dataset.remote : img.dataset.remote.replace(/^http:/i, 'https:');
+}
 const descPlain = t => isHtml(t) ? htmlToText(t.replace(/<img[^>]*>/gi, '')) : stripMd(t);
 // Shows a description: formatted HTML, or Markdown for older ones. Album pictures load from storage
 function renderDesc(el, t) {
-  if (!isHtml(t)) return rich(el, t);
-  el.classList.add('html'); el.innerHTML = descHtml(t);
+  const md = !isHtml(t); if (md && !/!\[[^\]]*\]\(https?:/i.test(t)) return rich(el, t);
+  el.classList.add('html'); el.innerHTML = md ? holdRemote(sanitizeHtml(mdToHtml(t))) : descHtml(t);
   for (const img of el.querySelectorAll('img')) {
     const gm = /^gr:\/\/img\/([A-Za-z0-9_-]+)/.exec(img.getAttribute('src'));
     if (gm) { img.removeAttribute('src'); idb.get('alb_' + gm[1]).then(src => { if (src) { img.src = src; img.onclick = () => openLightbox(src); } else img.replaceWith('[missing image]'); }).catch(() => {}); }
-    else if (img.dataset.remote) img.onclick = e => { e.stopPropagation(); if (img.getAttribute('src')) openLightbox(img.src); else loadRemote(img); };
+    else if (img.dataset.remote) { img.onclick = e => { e.stopPropagation(); if (img.classList.contains('in')) openLightbox(img.src); else if (!img.getAttribute('src')) loadRemote(img); }; loadRemote(img); }
     else img.onclick = () => openLightbox(img.src);
   }
 }
