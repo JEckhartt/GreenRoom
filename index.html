@@ -1746,6 +1746,8 @@
     --bar: #1a1917; --box: #0e0d0c; --press: #26231e; --off: #24211d; --edge: #6b665e; --edge-2: #55514a; --val: #b9b3a9; --dim: #8d877d; --dim-2: #5c564d;
     --toast: #2b2823; --on-pic: #d9d5ce; --menu-bg: #1d1b18; --menu-edge: #3a3732; --menu-press: #2b2823;
   }
+  /* the text of a chat is a clear white: the softer one of the other screens looked washed out next to colours you picked */
+  [data-theme="plain"] :is(#chat, #preview) { --ink: #f2f2f2; color: var(--ink); }
   html[data-theme]:not(#a) *:not(:where(.msg, .msg *, #framer, #framer *, #composer *, #rdFlow *)), html[data-theme]:not(#a) *:not(:where(.msg, .msg *, #framer, #framer *, #composer *, #rdFlow *))::before, html[data-theme]:not(#a) *:not(:where(.msg, .msg *, #framer, #framer *, #composer *, #rdFlow *))::after { border-radius: 0 !important; }
   html[data-theme] *:not(:where(.msg, .msg *, #rdFlow *)) { text-transform: none !important; letter-spacing: .005em !important; box-shadow: none !important; }
   html[data-theme] .msg :is(img, .ts, .alts, .alts *, .think, .think *, .mname) { text-transform: none !important; letter-spacing: .005em !important; }
