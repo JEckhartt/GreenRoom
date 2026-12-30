@@ -7336,8 +7336,8 @@ const CP_START = ['#ffffff', '#c98a2b', '#e5484d', '#f2c14e', '#5fae6b', '#4c9ec
 const hsvOf = ([r, g, b]) => { const M = Math.max(r, g, b), d = M - Math.min(r, g, b); const h = !d ? 0 : M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, M ? d / M : 0, M / 255]; };
 const rgbOfHsv = (h, s, v) => [5, 3, 1].map(n => { const k = (n + h / 60) % 6; return 255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1))); });
 function openColor(el) {
-  const a = document.activeElement, sel = !!el.closest('.rte-bar') && a === descEd && hasSel(a), away = sel && !kbOff; // selected text stays in sight
-  if (away) kbAway(a); else if (!sel) a?.blur();
+  const a = document.activeElement, sel = !!el.closest('.rte-bar') && a === descEd && hasSel(a); // selected text stays in sight
+  if (!sel) a?.blur(); else if (!kbOff) { kbAway(a); menuAway = true; }
   const text = !!el.closest('.rte-bar'); let [h, s, v] = hsvOf(rgbOf(el.value) || [0, 0, 0]), color = el.value, used = false, raf = 0;
   showSheet(el.getAttribute('aria-label') || el.closest('label')?.getAttribute('aria-label') || 'Color', [], true);
   const box = document.createElement('div'); box.className = 'cpick';
@@ -7365,7 +7365,6 @@ function openColor(el) {
   hex.onblur = () => { hex.value = color; };
   q('.btn').onclick = () => { used = true; hideSheet(); };
   onSheetHide = () => {
-    if (away) kbBack();
     if (!used) return;
     cancelAnimationFrame(raf); if (raf || text) send();
     if (!text) el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -8717,10 +8716,10 @@ function descDock() {
   if (box) box.scrollTop += t.getBoundingClientRect().top - y;
 }
 for (const t of [descEd, $('edDesc')]) for (const ev of ['focus', 'blur']) t.addEventListener(ev, () => setTimeout(descDock));
-// Tapping the toolbar, or a list it opened, never takes the focus or the selection away from the text: the touch is
+// Tapping the toolbar, or a list or album it opened, never takes the focus or the selection away from the text: the touch is
 // swallowed and the tap is done here (like the + menu in a chat). On the toolbar that's from touchstart on, which is when
 // iOS takes the focus, so swiping is done by hand: sideways above the keyboard, else the page. A list keeps its own scrolling
-for (const el of [$('descBar'), $('sheet')]) {
+for (const el of [$('descBar'), $('sheet'), $('albPick')]) {
   const bar = el.id === 'descBar'; let t0 = null, glide = 0;
   const writing = () => [descEd, $('edDesc')].includes(document.activeElement);
   el.addEventListener('mousedown', e => { if (e.target.tagName !== 'INPUT' && (bar || writing())) e.preventDefault(); });
@@ -8754,6 +8753,7 @@ for (const el of [$('descBar'), $('sheet')]) {
 document.addEventListener('selectionchange', () => { const s = getSelection(); if (s.rangeCount && descEd.contains(s.anchorNode)) descRange = s.getRangeAt(0).cloneRange(); });
 function descRestore() {
   const s = getSelection(); if (document.activeElement === descEd && s.rangeCount && descEd.contains(s.anchorNode)) return; // still there
+  selBack();
   descEd.focus({ preventScroll: true }); if (descRange) { s.removeAllRanges(); s.addRange(descRange); }
 }
 // (a divider or picture comes after selected text, it doesn't replace it)
@@ -8812,7 +8812,7 @@ function rteInk() {
 }
 $('rteColor').addEventListener('input', () => { descCmd('foreColor', $('rteColor').value); rteInk(); });
 $('rteImg').addEventListener('pointerdown', e => e.preventDefault());
-$('rteImg').onclick = () => openAlbumPick((src, id) => descCmd('insertHTML', `<img src="${escHtml(src)}" data-gr="${escHtml(id)}" alt="">`), 'Add an image from an album');
+$('rteImg').onclick = () => { if (document.activeElement === descEd && !kbOff && albums.some(a => a.images.length)) { menuAway = true; kbAway(descEd); } openAlbumPick((src, id) => descCmd('insertHTML', `<img src="${escHtml(src)}" data-gr="${escHtml(id)}" alt="">`), 'Add an image from an album'); }; // (the album is where the keyboard was)
 $('rteLink').addEventListener('pointerdown', e => e.preventDefault());
 $('rteLink').onclick = () => {
   const saved = descRange;
@@ -12473,7 +12473,30 @@ function kbBack() {
   const k = kbOff; if (!k) return; kbOff = null;
   k.was == null ? k.f.removeAttribute('inputmode') : k.f.setAttribute('inputmode', k.was);
 }
-document.addEventListener('selectionchange', () => { if (kbOff && document.activeElement === kbOff.f && !hasSel(kbOff.f)) kbBack(); });
+document.addEventListener('selectionchange', () => { if (kbOff && !menuOpen() && document.activeElement === kbOff.f && !hasSel(kbOff.f)) kbBack(); });
+// The iPhone's Cut / Copy / Paste bar lies on top of everything, so also on the app's own menus. It goes with the selection:
+// while a menu is open the selected text is let go (in formatted text it stays drawn) and it's selected again when the menu closes
+let selHeld = null, menuAway = false; // menuAway: the keyboard was put away for this menu
+const menuOpen = () => $('sheet').classList.contains('open') || ['albPick', 'msgMenu', 'plusMenu', 'sendMenu'].some(id => !$(id).hidden);
+function selHold() {
+  const a = document.activeElement; if (selHeld || !isField(a) || a.closest('#sheet') || !hasSel(a)) return;
+  const s = getSelection();
+  if (a.isContentEditable) { selHeld = { a, r: s.getRangeAt(0).cloneRange() }; if (window.Highlight) CSS.highlights.set('kept', new Highlight(selHeld.r)); }
+  else selHeld = { a, at: [a.selectionStart, a.selectionEnd, a.selectionDirection] };
+  s.removeAllRanges();
+}
+function selBack() {
+  const h = selHeld; if (!h) return; selHeld = null;
+  if (document.activeElement !== h.a) { // (a color's own field had it: back to the text. Anywhere else: it stays drawn)
+    if (!menuAway) return; h.a.focus({ preventScroll: true });
+  }
+  if (!h.r) return h.a.setSelectionRange(...h.at);
+  const s = getSelection(); s.removeAllRanges(); s.addRange(h.r); if (window.Highlight) CSS.highlights.delete('kept');
+}
+{
+  const seen = new MutationObserver(() => { if (menuOpen()) return selHold(); selBack(); if (menuAway) { menuAway = false; kbBack(); } });
+  for (const id of ['sheet', 'albPick', 'msgMenu', 'plusMenu', 'sendMenu']) seen.observe($(id), { attributes: true, attributeFilter: ['class', 'hidden'] });
+}
 for (const ev of ['focusin', 'focusout']) document.addEventListener(ev, e => { if (kbOff?.f === e.target) kbBack(); });
 let kbTap = 0; // that same tap doesn't move the focus either (it still does what it's for: a fold opens, the top bar scrolls up)
 document.addEventListener('mousedown', e => { if (kbOff && e.timeStamp - kbTap < 700 && !kbOff.f.contains(e.target)) e.preventDefault(); }, true);
@@ -12493,7 +12516,7 @@ document.addEventListener('focusin', e => { if (e.target.isContentEditable && wi
 document.addEventListener('pointerdown', e => {
   if (kbOff && document.activeElement !== kbOff.f) kbBack(); // (it was hidden or removed meanwhile)
   const a = document.activeElement, inside = isField(a) && a.contains(e.target);
-  fieldTap = isField(a) && (inside ? kbOff?.f === a : !e.target.closest('input, textarea, select, label, button, [contenteditable], .rte-bar') && !(e.target.closest('#sheet') && !a.closest('#sheet')) && !onHandle(a, e))
+  fieldTap = isField(a) && (inside ? kbOff?.f === a : !e.target.closest('input, textarea, select, label, button, [contenteditable], .rte-bar') && !(e.target.closest('#sheet, #albPick') && !a.closest('#sheet')) && !onHandle(a, e))
     ? { x: e.clientX, y: e.clientY, id: e.pointerId, t: e.timeStamp, inside } : null;
 }, true);
 document.addEventListener('pointercancel', () => { fieldTap = null; }, true);
