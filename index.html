@@ -503,7 +503,7 @@
   .rte img, .prof-body img { max-width: 100%; border-radius: 10px; display: block; margin: 6px 0; }
   .rte h1, .prof-body h1 { font-size: 24px; margin: 8px 0; } .rte h2, .prof-body h2 { font-size: 20px; margin: 8px 0; } .rte h3, .prof-body h3 { font-size: 17px; margin: 6px 0; }
   .rte blockquote, .prof-body blockquote { margin: 6px 0; padding-left: 12px; border-left: 3px solid var(--line); color: var(--ink-soft); }
-  .rte p, .prof-body.html p { margin: 0 0 8px; }
+  .rte p, .prof-body.html p { margin: 0 0 8px; } .rte blockquote > p:last-child, .prof-body.html blockquote > p:last-child { margin-bottom: 0; }
   #edDesc.src { font-family: ui-monospace, Menlo, monospace; font-size: 13px; min-height: 160px; }
   /* ---------- Stories ---------- */
   #chat.grp #chipsRow { flex: 0 1 auto; }
@@ -8759,35 +8759,125 @@ function descRestore() {
   const s = getSelection(); if (document.activeElement === descEd && s.rangeCount && descEd.contains(s.anchorNode)) return; // still there
   descEd.focus({ preventScroll: true }); if (descRange) { s.removeAllRanges(); s.addRange(descRange); }
 }
+// Whatever a button does, the text on top of what you see stays there: the browser itself scrolls to the end of the selection
+let descFree = null;
+function descStay(f) {
+  const box = descEd.closest('.page-body'), head = descEd.closest('details')?.querySelector('summary'); if (!box || descEd.hidden) return f();
+  descFree?.();
+  const top = Math.max(box.getBoundingClientRect().top, head?.getBoundingClientRect().bottom || 0), R = document.createRange();
+  const texts = () => { const w = document.createTreeWalker(descEd, NodeFilter.SHOW_TEXT), L = []; for (let n; (n = w.nextNode());) if (n.data.trim()) L.push(n); return L; };
+  const at = (n, i) => { R.setStart(n, i); R.setEnd(n, i + 1); return R.getBoundingClientRect(); }, count = t => t.replace(/\s/g, '').length;
+  let k = -1, y = descEd.getBoundingClientRect().top; // k: the how manieth letter it is (-1: the start of the text is in view)
+  if (y < top) { let c = 0; for (const n of texts()) {
+    R.selectNodeContents(n); if (R.getBoundingClientRect().bottom <= top + 4) { c += count(n.data); continue; }
+    let a = 0, b = n.length - 1; while (a < b) { const m = (a + b) >> 1; at(n, m).bottom > top + 4 ? b = m : a = m + 1; }
+    while (a < n.length - 1 && /\s/.test(n.data[a])) a++;
+    k = c + count(n.data.slice(0, a)); y = at(n, a).top; break;
+  } }
+  const now = () => { if (k < 0) return descEd.getBoundingClientRect().top; let c = k; for (const n of texts()) { const l = count(n.data); if (c >= l) { c -= l; continue; } for (let i = 0; i < n.length; i++) if (/\S/.test(n.data[i]) && !c--) return at(n, i).top; } return y; };
+  const back = () => { const d = now() - y; if (Math.abs(d) >= 1) box.scrollTop += d; };
+  const r = f(); back();
+  // iOS scrolls a moment later too, so it's held until then, or until you touch the screen
+  const stop = () => { clearTimeout(t); box.removeEventListener('scroll', back); document.removeEventListener('touchstart', stop, true); document.removeEventListener('keydown', stop, true); if (descFree === stop) descFree = null; };
+  const t = setTimeout(stop, 700); descFree = stop;
+  box.addEventListener('scroll', back); document.addEventListener('touchstart', stop, true); document.addEventListener('keydown', stop, true);
+  return r;
+}
 // (a divider or picture comes after selected text, it doesn't replace it)
-function descCmd(cmd, val = null) { descRestore(); if (cmd === 'insertHorizontalRule' || /^<img /.test(val)) getSelection().rangeCount && getSelection().collapseToEnd(); document.execCommand('styleWithCSS', false, true); document.execCommand(cmd, false, val); descEd.dispatchEvent(new Event('input')); }
+const descCmd = (cmd, val = null) => descStay(() => descDo(cmd, val));
+function descDo(cmd, val) { descRestore(); if (cmd === 'insertHorizontalRule' || /^<img /.test(val)) getSelection().rangeCount && getSelection().collapseToEnd(); document.execCommand('styleWithCSS', false, true); document.execCommand(cmd, false, val); descEd.dispatchEvent(new Event('input')); }
 for (const b of $('descBar').querySelectorAll('button[data-cmd]')) {
   b.addEventListener('pointerdown', e => e.preventDefault()); // keep the selection
-  b.onclick = () => descCmd(b.dataset.cmd);
+  b.onclick = () => b.dataset.cmd === 'insertUnorderedList' ? descStay(descList) : descCmd(b.dataset.cmd);
 }
-// Changes the text's elements while what's selected stays selected
-const descKeep = f => { const s = getSelection(), { anchorNode: a, anchorOffset: x, focusNode: b, focusOffset: y } = s; const len = n => n.nodeType === 3 ? n.length : n.childNodes.length, all = a === descEd && b === descEd && Math.abs(x - y) === len(a); f(); if (all) s.selectAllChildren(descEd); else if (a.isConnected && b.isConnected) s.setBaseAndExtent(a, Math.min(x, len(a)), b, Math.min(y, len(b))); };
-// The eraser: the selection (or the paragraph the cursor is in) loses all its formatting and the gaps between paragraphs (a
-// line is a <div>, which has none); the words, pictures and dividers stay.
-// The browser's own commands mix up the order of headings, lists and quotes when several are selected, so those are done here
-function descErase() {
-  descRestore();
-  const s = getSelection(); if (!s.rangeCount || !descEd.contains(s.anchorNode)) return;
-  const LEAF = 'p, h1, h2, h3, h4, h5, h6, pre, div', BOX = 'ul, ol, li, blockquote', inline = n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches(`${LEAF}, ${BOX}, hr, table`));
-  // loose text gets a line of its own
-  const wrap = box => { let p = null; for (const n of [...box.childNodes]) { if (!inline(n)) { p = null; continue; } if (!p) { if (n.nodeType === 3 && !n.data.trim()) continue; p = document.createElement('div'); n.before(p); } p.append(n); } };
-  const at = s.isCollapsed; let off = 0; // off: where the cursor is in its paragraph
-  descKeep(() => { const r = s.getRangeAt(0).cloneRange(); for (const b of [descEd, ...[...descEd.querySelectorAll(BOX)].filter(b => r.intersectsNode(b))]) wrap(b); });
-  if (at) { const el = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement, one = el.closest(LEAF); if (one && one !== descEd && descEd.contains(one)) { const c = s.getRangeAt(0).cloneRange(); c.setStart(one, 0); off = c.toString().length; s.selectAllChildren(one); } }
-  document.execCommand('removeFormat'); document.execCommand('unlink');
-  const r = s.getRangeAt(0), touched = n => { // really selected, not just the edge of the next paragraph
-    if (!r.intersectsNode(n)) return false;
+// Changes the text's elements while what's selected stays selected (f tells which element took the place of which)
+function descKeep(f) {
+  const s = getSelection(), { anchorNode: a, anchorOffset: x, focusNode: b, focusOffset: y } = s, len = n => n.nodeType === 3 ? n.length : n.childNodes.length;
+  const all = a === descEd && b === descEd && Math.abs(x - y) === len(a), moved = new Map(), to = n => { while (moved.has(n) && !n.isConnected) n = moved.get(n); return n; };
+  f(moved); if (all) return s.selectAllChildren(descEd);
+  const A = to(a), B = to(b); if (A.isConnected && B.isConnected) s.setBaseAndExtent(A, Math.min(x, len(A)), B, Math.min(y, len(B)));
+}
+// The browser's own commands for headings, quotes and lists put all selected paragraphs in one, without the gaps between
+// them, and mix up their order. So those and the eraser are done here, paragraph by paragraph.
+// A line without a gap is a <div>, a paragraph with one a <p>. margin-block says that something was a line before it
+// became a heading or part of a list (0: also without the heading's own space, after the eraser)
+const D_LEAF = 'p, h1, h2, h3, h4, h5, h6, pre, div', D_BOX = 'ul, ol, li, blockquote';
+const descFlat = n => /margin-block/.test(n.getAttribute('style') || '');
+// Loose text gets an element of its own. Gives those back
+function descWrap() {
+  const inline = n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches(`${D_LEAF}, ${D_BOX}, hr, table`)), made = [];
+  descKeep(() => { const r = getSelection().getRangeAt(0).cloneRange(); for (const box of [descEd, ...[...descEd.querySelectorAll(D_BOX)].filter(b => !b.matches('ul, ol') && r.intersectsNode(b))]) {
+    let p = null; for (const n of [...box.childNodes]) { if (!inline(n)) { p = null; continue; } if (!p) { if (n.nodeType === 3 && !n.data.trim()) continue; p = document.createElement(box === descEd || descFlat(box) ? 'div' : 'p'); n.before(p); made.push(p); } p.append(n); }
+  } });
+  return made;
+}
+function descTouched() { // the paragraphs that are really selected, not just at the edge of the next one
+  const r = getSelection().getRangeAt(0);
+  if (r.collapsed) { let n = r.startContainer; if (n === descEd) n = n.childNodes[Math.min(r.startOffset, n.childNodes.length - 1)]; const one = n && elOf(n).closest(D_LEAF); if (one && one !== descEd && descEd.contains(one)) return [one]; }
+  return [...descEd.querySelectorAll(D_LEAF)].filter(n => {
+    if (n.querySelector(`${D_LEAF}, ${D_BOX}`) || !r.intersectsNode(n)) return false;
     const q = document.createRange(); q.selectNodeContents(n);
     if (r.compareBoundaryPoints(Range.START_TO_START, q) > 0) q.setStart(r.startContainer, r.startOffset);
     if (r.compareBoundaryPoints(Range.END_TO_END, q) < 0) q.setEnd(r.endContainer, r.endOffset);
     const f = q.cloneContents(); return !!f.textContent || !!f.querySelector('img') || !n.textContent;
-  };
-  const leaves = [...descEd.querySelectorAll(LEAF)].filter(n => !n.querySelector(`${LEAF}, ${BOX}`) && touched(n));
+  });
+}
+function descLift(p, sel) { // out of its list or quote; what comes after it stays in one
+  for (let box; (box = p.parentElement) !== descEd && box.closest(sel) && descEd.contains(box.closest(sel));) {
+    const rest = box.cloneNode(false); while (p.nextSibling) rest.append(p.nextSibling);
+    box.after(p); if (rest.textContent.trim() || rest.querySelector('img')) p.after(rest);
+    if (!box.textContent.trim() && !box.querySelector('img')) box.remove();
+  }
+}
+function descAs(n, tag, moved) { // the same paragraph as another kind of element
+  const css = (n.getAttribute('style') || '').split(';').map(x => x.trim()).filter(x => x && !/^margin-block/.test(x)), bare = /margin-block(-start)?:\s*0/.test(n.getAttribute('style') || ''), line = descFlat(n) || n.tagName === 'DIV';
+  const e = document.createElement(tag === 'p' && line ? 'div' : tag);
+  if (bare) css.push('margin-block: 0px'); else if (line && /^h/.test(tag)) css.push('margin-block: 8px'); else if (line && tag === 'li') css.push('margin-block: 0px');
+  if (css.length) e.setAttribute('style', css.join('; ')); n.replaceWith(e); e.append(...n.childNodes); moved.set(n, e); return e;
+}
+function descChange(f) { // f(paragraphs, moved)
+  descRestore(); if (!getSelection().rangeCount || !descEd.contains(getSelection().anchorNode)) getSelection().selectAllChildren(descEd);
+  if (!descEd.textContent.trim() && !descEd.firstElementChild) { const d = document.createElement('div'); d.append(document.createElement('br')); descEd.replaceChildren(d); getSelection().collapse(d, 0); }
+  const made = descWrap(), L = descTouched();
+  descKeep(moved => {
+    f(L, moved); // and text that had no element of its own in a list or quote is loose again
+    for (const n of new Set([...made, ...descEd.querySelectorAll('li > p, li > div')])) if (n.isConnected && n.parentElement !== descEd && !n.matches('h1, h2, h3') && ![...n.parentElement.children].some(x => x !== n && x.matches(D_LEAF))) { moved.set(n, n.parentElement); n.replaceWith(...n.childNodes); }
+  });
+  descEd.dispatchEvent(new Event('input')); rteBlockNow();
+}
+function descBlock(tag) {
+  descChange((L, moved) => {
+    let quote = null;
+    for (const n of L) {
+      if (tag !== 'blockquote') { descLift(n, 'blockquote'); descAs(n, tag, moved); continue; }
+      const p = descAs(n, 'p', moved); if (p.parentElement.closest('blockquote') && descEd.contains(p.parentElement.closest('blockquote'))) continue;
+      if (!quote || p.previousElementSibling !== quote) { quote = document.createElement('blockquote'); p.before(quote); } quote.append(p);
+    }
+  });
+}
+function descList() { // on, or off when everything selected is in one
+  descChange((L, moved) => {
+    const inList = n => { const l = n.parentElement.closest('li'); return !!l && descEd.contains(l); };
+    if (L.length && L.every(inList)) { for (const n of L) { const li = n.parentElement.closest('li'), was = descFlat(li) && n.tagName === 'P'; descLift(n, 'ul, ol, li'); if (was) descAs(n, 'div', moved); } return; }
+    for (const n of L) {
+      if (inList(n)) continue;
+      const li = n.matches('p, div, pre') ? descAs(n, 'li', moved) : document.createElement('li'); let ul = (li.isConnected ? li : n).previousElementSibling;
+      if (ul?.tagName !== 'UL') { ul = document.createElement('ul'); (li.isConnected ? li : n).before(ul); }
+      if (!li.isConnected) li.append(n); ul.append(li);
+      if (ul.nextElementSibling?.tagName === 'UL') { const u = ul.nextElementSibling; ul.append(...u.childNodes); u.remove(); }
+    }
+  });
+}
+// The eraser: the selection (or the paragraph the cursor is in) loses all its formatting and the gaps between paragraphs (a
+// line is a <div>, which has none); the words, pictures and dividers stay.
+function descErase() {
+  descRestore();
+  const s = getSelection(); if (!s.rangeCount || !descEd.contains(s.anchorNode)) return;
+  const at = s.isCollapsed; let off = 0; // off: where the cursor is in its paragraph
+  descWrap();
+  if (at) { const el = s.anchorNode.nodeType === 1 ? s.anchorNode : s.anchorNode.parentElement, one = el.closest(D_LEAF); if (one && one !== descEd && descEd.contains(one)) { const c = s.getRangeAt(0).cloneRange(); c.setStart(one, 0); off = c.toString().length; s.selectAllChildren(one); } }
+  document.execCommand('removeFormat'); document.execCommand('unlink');
+  const r = s.getRangeAt(0), leaves = descTouched();
   const bare = [...descEd.querySelectorAll('span, font')].filter(x => { // only what's selected of a paragraph
     const w = document.createTreeWalker(x, NodeFilter.SHOW_TEXT), a = w.nextNode(); let b = a; for (let n; (n = w.nextNode());) b = n;
     if (!a) return r.intersectsNode(x);
@@ -8795,18 +8885,12 @@ function descErase() {
     return r.compareBoundaryPoints(Range.START_TO_START, q) <= 0 && r.compareBoundaryPoints(Range.END_TO_END, q) >= 0;
   });
   const lines = [];
-  descKeep(() => { for (const x of bare) x.replaceWith(...x.childNodes); for (const n of leaves) {
-    const p = document.createElement('div'); n.replaceWith(p); p.append(...n.childNodes); lines.push(p);
-    // out of its list or quote; what comes after it stays in one
-    for (let box; (box = p.parentElement) !== descEd && box.matches(BOX);) {
-      const rest = box.cloneNode(false); while (p.nextSibling) rest.append(p.nextSibling);
-      box.after(p); if (rest.textContent.trim() || rest.querySelector('img')) p.after(rest);
-      if (!box.textContent.trim() && !box.querySelector('img')) box.remove();
-    }
+  descKeep(moved => { for (const x of bare) x.replaceWith(...x.childNodes); for (const n of leaves) {
+    const p = descAs(n, 'div', moved); p.setAttribute('style', 'margin-block: 0px'); lines.push(p); descLift(p, D_BOX);
   }
   // the gap above comes from the paragraph before it: that one becomes a line too, and keeps its own formatting
   const b = lines[0]?.previousElementSibling;
-  if (b?.tagName === 'P') { const d = document.createElement('div'); if (b.getAttribute('style')) d.setAttribute('style', b.getAttribute('style')); b.replaceWith(d); d.append(...b.childNodes); }
+  if (b?.tagName === 'P') { const d = descAs(b, 'div', moved); d.style.marginBlock = '0px'; }
   });
   if (at) {
     s.collapseToEnd(); const w = lines[0] && document.createTreeWalker(lines[0], NodeFilter.SHOW_TEXT);
@@ -8814,8 +8898,8 @@ function descErase() {
   }
   descEd.dispatchEvent(new Event('input'));
 }
-$('rteErase').onclick = descErase;
-$('rteBlock').onchange = () => { descCmd('formatBlock', `<${$('rteBlock').value}>`); rteBlockNow(); };
+$('rteErase').onclick = () => descStay(descErase);
+$('rteBlock').onchange = () => { const tag = $('rteBlock').value; if (tag) descStay(() => descBlock(tag)); };
 // The lists mark what the selected text (or the text at the cursor) really has; nothing when that isn't the same everywhere
 function descNow(f) {
   const s = getSelection(), r = s.rangeCount ? s.getRangeAt(0) : null; if (!r || !descEd.contains(r.startContainer)) return null;
@@ -8858,7 +8942,7 @@ function rteSizeNow() {
 }
 $('rteSize').onchange = () => {
   const n = +$('rteSize').value; $('rteSize').value = ''; if (!n) return;
-  descRestore(); sizeNext = n; descCmd('fontSize', 7);
+  sizeNext = n; descCmd('fontSize', 7);
 };
 $('rteHilite').addEventListener('input', () => descCmd('hiliteColor', $('rteHilite').value));
 // the A is in the color it puts on the text (a little lighter or darker when it would disappear into the page)
@@ -10139,7 +10223,7 @@ const RTE_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 
 const rteFontOk = v => { const f = v.split(',')[0].replace(/['"]/g, '').trim(); return !!f && (Object.values(FONTS).some(x => x.css.split(',')[0].replace(/'/g, '') === f) || customFonts().some(x => x.family === f)); };
 // sizes: only the way the Size list writes them, so what a card brings can't be tiny or fill the screen
 const rteSizeOk = v => { const m = /^([\d.]+)em$/.exec(v.trim()); return !!m && m[1] >= .4 && m[1] <= 3; };
-const RTE_STYLE = /^(color|background-color|font-family|font-size|text-align|font-weight|font-style|text-decoration|text-decoration-line)$/;
+const RTE_STYLE = /^(color|background-color|font-family|font-size|margin-block(-start|-end)?|text-align|font-weight|font-style|text-decoration|text-decoration-line)$/;
 function sanitizeHtml(html) {
   const doc = new DOMParser().parseFromString(`<body>${html || ''}</body>`, 'text/html');
   const walk = node => {
@@ -10164,7 +10248,7 @@ function sanitizeHtml(html) {
       }
       for (const a of [...out.attributes]) out.removeAttribute(a.name);
       for (const [k, v] of Object.entries(keep)) out.setAttribute(k, v);
-      const css = style.split(';').map(d => d.split(':')).filter(([k, v]) => k && v && RTE_STYLE.test(k.trim().toLowerCase()) && (k.trim().toLowerCase() !== 'font-family' || rteFontOk(v)) && (k.trim().toLowerCase() !== 'font-size' || rteSizeOk(v)) && !/url\(|expression|javascript/i.test(v)).map(([k, v]) => `${k.trim().toLowerCase()}: ${v.trim()}`);
+      const css = style.split(';').map(d => d.split(':')).filter(([k, v]) => k && v && RTE_STYLE.test(k.trim().toLowerCase()) && (k.trim().toLowerCase() !== 'font-family' || rteFontOk(v)) && (k.trim().toLowerCase() !== 'font-size' || rteSizeOk(v)) && (!/^margin/i.test(k.trim()) || /^[08](px)?$/.test(v.trim())) && !/url\(|expression|javascript/i.test(v)).map(([k, v]) => `${k.trim().toLowerCase()}: ${v.trim()}`);
       if (align && /^(left|center|right|justify)$/i.test(align)) css.push(`text-align: ${align.toLowerCase()}`);
       if (css.length) out.setAttribute('style', css.join('; '));
       if (tag === 'IMG' && !keep.src) out.remove();
