@@ -6830,10 +6830,15 @@ function editFocus(t) {
   }
   t.focus({ preventScroll: true });
 }
+// Empties a message for its edit box; the profile picture and name stay
+function startEditing(el) {
+  el.classList.add('editing');
+  el.replaceChildren(...[...el.children].filter(n => n.matches('.mav, .mname')));
+}
 // Starts editing message el: the box keeps the message's width
 function editStart(el, text) {
   el.style.setProperty('--ew', el.offsetWidth + 4 + 'px'); // + room for the cursor
-  el.classList.add('editing'); el.textContent = '';
+  startEditing(el);
   const t = document.createElement('textarea'); t.rows = 1; t.value = text;
   t.style.setProperty('background-color', 'transparent', 'important'); // not the tint other text boxes get
   t.addEventListener('input', () => { editFit(t); reveal(t); });
@@ -6882,7 +6887,7 @@ async function regenUserImage(i) {
 }
 // First message: tell the AI what to change, it writes a new version (kept next to the old one)
 function directOpening(el) {
-  el.classList.add('editing'); el.textContent = '';
+  startEditing(el);
   const t = document.createElement('textarea');
   t.placeholder = 'What should change? For example: start in the rain outside the bar, make it shorter, more teasing.';
   const acts = document.createElement('div'); acts.className = 'edit-acts';
