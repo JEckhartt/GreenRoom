@@ -8709,7 +8709,7 @@ function descSerialize() {
 // Typed text without formatting has no tags, so it would be read back as Markdown and show its &amp; and &nbsp; as
 // written: with a paragraph around it, it's read as the HTML it is
 const asHtml = t => !isHtml(t) && /&(amp|lt|gt|nbsp);/.test(t) ? `<p>${t}</p>` : t;
-descEd.addEventListener('input', () => { if (sizeNext) sizeFix(sizeNext); descDirty = true; $('edDesc').value = descSerialize(); renderCounts?.(); });
+descEd.addEventListener('input', e => { if (sizeNext) sizeFix(sizeNext); if (e.inputType === 'insertParagraph') descEnter(); else if (descJoin) descJoined(); descDirty = true; $('edDesc').value = descSerialize(); renderCounts?.(); });
 // The toolbar goes above the keyboard while the description has it; the text stays where it was on the screen
 function descDock() {
   const a = document.activeElement, bar = $('descBar'), on = document.body.classList.contains('kb-open') && (a === descEd || a === $('edDesc'));
@@ -8800,7 +8800,7 @@ function descKeep(f) {
 // The browser's own commands for headings, quotes and lists put all selected paragraphs in one, without the gaps between
 // them, and mix up their order. So those and the eraser are done here, paragraph by paragraph.
 // A line without a gap is a <div>, a paragraph with one a <p>. margin-block says that something was a line before it
-// became a heading or part of a list (0: also without the heading's own space, after the eraser)
+// became a heading or part of a list (0: also without the heading's own space, after the eraser; 0 8: with only the gap below)
 const D_LEAF = 'p, h1, h2, h3, h4, h5, h6, pre, div', D_BOX = 'ul, ol, li, blockquote';
 const descFlat = n => /margin-block/.test(n.getAttribute('style') || '');
 // Loose text gets an element of its own. Gives those back
@@ -8830,9 +8830,9 @@ function descLift(p, sel) { // out of its list or quote; what comes after it sta
   }
 }
 function descAs(n, tag, moved) { // the same paragraph as another kind of element
-  const css = (n.getAttribute('style') || '').split(';').map(x => x.trim()).filter(x => x && !/^margin-block/.test(x)), bare = /margin-block(-start)?:\s*0/.test(n.getAttribute('style') || ''), line = descFlat(n) || n.tagName === 'DIV';
+  const css = (n.getAttribute('style') || '').split(';').map(x => x.trim()).filter(x => x && !/^margin-block/.test(x)), m = n.style.marginBlock, gap = m === '0px 8px', bare = !gap && descFlat(n) && parseFloat(m) === 0, line = !gap && (descFlat(n) || n.tagName === 'DIV');
   const e = document.createElement(tag === 'p' && line ? 'div' : tag);
-  if (bare) css.push('margin-block: 0px'); else if (line && /^h/.test(tag)) css.push('margin-block: 8px'); else if (line && tag === 'li') css.push('margin-block: 0px');
+  if (bare) css.push('margin-block: 0px'); else if (gap && /^h/.test(tag)) css.push('margin-block: 0px 8px'); else if (line && /^h/.test(tag)) css.push('margin-block: 8px'); else if (line && tag === 'li') css.push('margin-block: 0px');
   if (css.length) e.setAttribute('style', css.join('; ')); n.replaceWith(e); e.append(...n.childNodes); moved.set(n, e); return e;
 }
 function descChange(f) { // f(paragraphs, moved)
@@ -8844,6 +8844,31 @@ function descChange(f) { // f(paragraphs, moved)
     for (const n of new Set([...made, ...descEd.querySelectorAll('li > p, li > div')])) if (n.isConnected && n.parentElement !== descEd && !n.matches('h1, h2, h3') && ![...n.parentElement.children].some(x => x !== n && x.matches(D_LEAF))) { moved.set(n, n.parentElement); n.replaceWith(...n.childNodes); }
   });
   descEd.dispatchEvent(new Event('input')); rteBlockNow();
+}
+// Enter always starts a new paragraph with a gap above it, also after the eraser: the line before it becomes a paragraph.
+// Backspace takes that away again: joined with the one before it, the text keeps the gap (or not) that was under it
+document.execCommand('defaultParagraphSeparator', false, 'p');
+function descLine() {
+  const s = getSelection(), n = s.anchorNode; if (!n || !descEd.contains(n) || elOf(n).closest('li')) return null;
+  const p = elOf(n === descEd ? n.childNodes[Math.min(s.anchorOffset, n.childNodes.length - 1)] || n : n).closest(D_LEAF); return p && p !== descEd && descEd.contains(p) ? p : null;
+}
+function descKind(n, tag, block) { // with or without a gap under it; the rest of its formatting stays
+  descKeep(moved => { const e = document.createElement(tag); if (n.getAttribute('style')) e.setAttribute('style', n.getAttribute('style')); e.style.marginBlock = block; if (!e.getAttribute('style')) e.removeAttribute('style'); n.replaceWith(e); e.append(...n.childNodes); moved.set(n, e); });
+}
+function descEnter() {
+  if (elOf(getSelection().anchorNode || descEd).closest('li')) return;
+  descWrap(); const up = descLine()?.previousElementSibling; if (!up || up.querySelector(`${D_LEAF}, ${D_BOX}`)) return;
+  if (up.tagName === 'DIV') descKind(up, 'p', ''); else if (/^H\d$/.test(up.tagName) && up.style.marginBlock === '0px') up.style.marginBlock = '0px 8px';
+  reveal(descEd); // the gap moved the cursor down a little
+}
+let descJoin = null;
+descEd.addEventListener('beforeinput', e => {
+  descJoin = null; if (e.inputType !== 'deleteContentBackward' || !getSelection().isCollapsed) return;
+  const p = descLine(), up = p?.previousElementSibling; if (p?.matches('p, div') && up?.matches('p, div')) descJoin = { p, up };
+});
+function descJoined() {
+  const { p, up } = descJoin; descJoin = null;
+  if (!p.isConnected && up.isConnected && p.tagName !== up.tagName) descKind(up, p.tagName, p.style.marginBlock);
 }
 function descBlock(tag) {
   descChange((L, moved) => {
@@ -10248,7 +10273,7 @@ function sanitizeHtml(html) {
       }
       for (const a of [...out.attributes]) out.removeAttribute(a.name);
       for (const [k, v] of Object.entries(keep)) out.setAttribute(k, v);
-      const css = style.split(';').map(d => d.split(':')).filter(([k, v]) => k && v && RTE_STYLE.test(k.trim().toLowerCase()) && (k.trim().toLowerCase() !== 'font-family' || rteFontOk(v)) && (k.trim().toLowerCase() !== 'font-size' || rteSizeOk(v)) && (!/^margin/i.test(k.trim()) || /^[08](px)?$/.test(v.trim())) && !/url\(|expression|javascript/i.test(v)).map(([k, v]) => `${k.trim().toLowerCase()}: ${v.trim()}`);
+      const css = style.split(';').map(d => d.split(':')).filter(([k, v]) => k && v && RTE_STYLE.test(k.trim().toLowerCase()) && (k.trim().toLowerCase() !== 'font-family' || rteFontOk(v)) && (k.trim().toLowerCase() !== 'font-size' || rteSizeOk(v)) && (!/^margin/i.test(k.trim()) || /^(0px |0 )?[08](px)?$/.test(v.trim())) && !/url\(|expression|javascript/i.test(v)).map(([k, v]) => `${k.trim().toLowerCase()}: ${v.trim()}`);
       if (align && /^(left|center|right|justify)$/i.test(align)) css.push(`text-align: ${align.toLowerCase()}`);
       if (css.length) out.setAttribute('style', css.join('; '));
       if (tag === 'IMG' && !keep.src) out.remove();
