@@ -1260,8 +1260,8 @@
   #msgMenu .sep { height: 7px; flex: none; background: rgba(0,0,0,.35); }
   /* editing: the text stays where it was, the same width, font and size, without colors, in a thin frame.
      The box grows with its text (the chat scrolls, not the box). */
-  .msg.ai.editing, .msg.me.editing { width: var(--ew, 85%); min-width: 50%; }
-  .msg.ai.editing { padding: 0; outline: 1px solid var(--line); outline-offset: 8px; border-radius: 8px; }
+  .msg.ai.editing, .msg.me.editing { width: var(--ew, 85%); min-width: 50%; max-width: none; box-sizing: border-box; }
+  body:not(.ai-bubble) .msg.ai.editing .edit-box, body.me-nobubble .msg.me.editing .edit-box { border: 1px solid var(--line); padding: 8px 10px 10px; }
   .msg.narr.editing { text-align: left; border: 1px solid var(--line); border-radius: 8px; }
   .msg.editing textarea { display: block; width: 100%; min-height: 1.5em; margin: 0; padding: 0; border: 0; border-radius: 0; outline: none; background: none; color: inherit;
     resize: none; overflow: hidden; -webkit-user-select: text; user-select: text; }
@@ -2241,7 +2241,6 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #chats#chats .srow .who { font-size:15px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #chats#chats .srow .who>:last-child { flex:none; white-space:nowrap; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .imgfold { border-radius:0!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #log>.msg.editing[data-i="0"] { margin-top:14px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chatset .cs-pane[data-t="5"]>.card:first-child { margin-top:0!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) figure.gen.folded .imgfold { margin-left:1px; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) figure.gen .wait { border-radius:0!important; }
@@ -6835,9 +6834,13 @@ function startEditing(el) {
   el.classList.add('editing');
   el.replaceChildren(...[...el.children].filter(n => n.matches('.mav, .mname')));
 }
-// Starts editing message el: the box keeps the message's width
+// The text and its buttons, in one thin frame (a bubble is a frame already)
+function editBox(el, t, acts) { const b = document.createElement('div'); b.className = 'edit-box'; b.append(t, acts); el.append(b); }
+// Starts editing message el: the lines keep their width where there's room, and the box never leaves the screen
 function editStart(el, text) {
-  el.style.setProperty('--ew', el.offsetWidth + 4 + 'px'); // + room for the cursor
+  const cs = getComputedStyle(el), ls = getComputedStyle($('log')), frame = el.classList.contains('me') ? document.body.classList.contains('me-nobubble') : !document.body.classList.contains('ai-bubble');
+  const room = $('log').clientWidth - parseFloat(ls.paddingLeft) - parseFloat(ls.paddingRight) - parseFloat(cs.marginLeft) - parseFloat(cs.marginRight);
+  el.style.setProperty('--ew', Math.min(room, el.offsetWidth + 4 + (frame ? 22 : 0)) + 'px'); // + room for the cursor and the frame
   startEditing(el);
   const t = document.createElement('textarea'); t.rows = 1; t.value = text;
   t.style.setProperty('background-color', 'transparent', 'important'); // not the tint other text boxes get
@@ -6852,7 +6855,7 @@ function editReply(el, i) {
   const acts = document.createElement('div'); acts.className = 'edit-acts';
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = 'Cancel';
   const save = document.createElement('button'); save.type = 'button'; save.className = 'btn primary'; save.textContent = 'Save';
-  acts.append(cancel, save); el.append(t, acts);
+  acts.append(cancel, save); editBox(el, t, acts);
   editFit(t); editFocus(t);
   cancel.onclick = () => render();
   save.onclick = () => {
@@ -6893,7 +6896,7 @@ function directOpening(el) {
   const acts = document.createElement('div'); acts.className = 'edit-acts';
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = 'Cancel';
   const send = document.createElement('button'); send.type = 'button'; send.className = 'btn primary'; send.textContent = 'Rewrite';
-  acts.append(cancel, send); el.append(t, acts);
+  acts.append(cancel, send); editBox(el, t, acts);
   const fit = () => { t.style.height = 'auto'; t.style.height = Math.max(t.scrollHeight, 70) + 'px'; };
   t.addEventListener('input', fit); fit(); t.focus();
   cancel.onclick = () => render();
@@ -6923,7 +6926,7 @@ function editMessage(el, i) {
   const acts = document.createElement('div'); acts.className = 'edit-acts';
   const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn'; cancel.textContent = 'Cancel';
   const send = document.createElement('button'); send.type = 'button'; send.className = 'btn primary'; send.textContent = 'Send';
-  acts.append(cancel, send); el.append(t, acts);
+  acts.append(cancel, send); editBox(el, t, acts);
   t.setSelectionRange(t.value.length, t.value.length); editFit(t); editFocus(t);
   cancel.onclick = () => render();
   send.onclick = () => { const v = t.value.trim(); if (v) resendFrom(i, v); };
