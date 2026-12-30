@@ -3021,24 +3021,6 @@
     </div>
   </div>
   <div class="page-inner st-pane" data-p="look" data-title="Look" hidden>
-    <details class="card fold" data-sec="style-saved">
-      <summary class="sub">Saved styles</summary>
-      <div id="gStylesBox"></div>
-    </details>
-    <div id="globalLookHost"><div id="lookBlock">
-    <div class="preview-wrap">
-      <div class="seg" id="styleTarget">
-        <button type="button" data-v="ai" class="on">AI</button>
-        <button type="button" data-v="me">You</button>
-        <button type="button" data-v="both">Both</button>
-      </div>
-    <div class="preview" id="preview">
-      <div class="msg me"><span class="txt" data-rich>*yawns* **Can't** sleep ~~again~~. "Talk to me?" It's `3am`.</span></div>
-      <div class="msg ai"><span class="txt" data-rich>"Of course." *She pulls the blanket closer.* The rain **always** sounds ~~boring~~ different at night.&#10;&#10;> Old memory: the `porch` light.</span></div>
-    </div>
-    </div>
-
-
     <details class="card fold" data-sec="look-theme" id="lookThemeFold">
       <summary class="sub">Theme</summary>
       <div id="globalThemeHost">
@@ -3057,6 +3039,23 @@
     </div>
       </div>
     </details>
+    <details class="card fold" data-sec="style-saved">
+      <summary class="sub">Saved styles</summary>
+      <div id="gStylesBox"></div>
+    </details>
+    <div id="globalLookHost"><div id="lookBlock">
+    <div class="preview-wrap">
+      <div class="seg" id="styleTarget">
+        <button type="button" data-v="ai" class="on">AI</button>
+        <button type="button" data-v="me">You</button>
+        <button type="button" data-v="both">Both</button>
+      </div>
+    <div class="preview" id="preview">
+      <div class="msg me"><span class="txt" data-rich>*yawns* **Can't** sleep ~~again~~. "Talk to me?" It's `3am`.</span></div>
+      <div class="msg ai"><span class="txt" data-rich>"Of course." *She pulls the blanket closer.* The rain **always** sounds ~~boring~~ different at night.&#10;&#10;> Old memory: the `porch` light.</span></div>
+    </div>
+    </div>
+
 
     <details class="card fold" data-sec="look-layout">
       <summary class="sub">Layout</summary>
@@ -11862,7 +11861,7 @@ function syncCsRows() {
 function setLookCtx(ctx) {
   lookCtx = ctx;
   $(ctx === 'chat' ? 'chatLookHost' : 'globalLookHost').append($('lookBlock'));
-  $('lookThemeFold').hidden = ctx === 'chat'; $('resetRow').hidden = ctx === 'chat';
+  $('resetRow').hidden = ctx === 'chat';
   applyLook(); syncControls();
   if (ctx === 'chat' && cur) applyChatBg(); else $('preview').classList.remove('has-bg', 'black-bg');
 }
@@ -12084,7 +12083,8 @@ function buildSettings() {
   };
 }
 
-// Saved styles: a snapshot of every look setting (fonts, colors, layout, theme…), applied in one tap
+// Saved styles: a snapshot of every look setting (fonts, colors, layout…), applied in one tap. The theme and its
+// accent color are not part of it; older saved styles still hold them, so they are left out when used too
 const savedStyles = () => cfg.savedStyles || (cfg.savedStyles = []);
 function renderStyles() {
   for (const [box, scope] of [[$('gStylesBox'), 'global'], [$('cStylesBox'), 'chat']]) {
@@ -12095,7 +12095,7 @@ function renderStyles() {
     for (const st of list) {
       const row = document.createElement('div'); row.className = 'srow2';
       // the dot: filled when this style is the one in use (every setting matches)
-      const inUse = Object.entries(st.look).every(([k, v]) => JSON.stringify(now[k]) === JSON.stringify(v));
+      const inUse = Object.entries(styleOf(st.look)).every(([k, v]) => JSON.stringify(now[k]) === JSON.stringify(v));
       const dot = document.createElement('button'); dot.type = 'button'; dot.className = 'pdot' + (inUse ? ' on' : ''); dot.setAttribute('aria-label', 'Use this style');
       dot.onclick = () => applyStyle(st, scope);
       const b = document.createElement('button'); b.type = 'button'; b.className = 'sname'; b.textContent = st.name + (inUse ? ' · in use' : '');
@@ -12115,10 +12115,10 @@ function renderStyles() {
     box.append(hint, acts);
   }
 }
-const currentLook = scope => { const L = scope === 'chat' ? chatLook() : cfg; return Object.fromEntries(LOOK_KEYS.map(k => [k, L[k]])); };
+const currentLook = scope => { const L = scope === 'chat' ? chatLook() : cfg; return styleOf(Object.fromEntries(LOOK_KEYS.map(k => [k, L[k]]))); };
 function applyStyle(st, scope) {
   if (scope === 'chat' && cur) { const ch = cur.chat; ch.look = styleOf(st.look); ch.lookGlobal = false; delete ch.lookStash; store.set('chats', chats); }
-  else { switchTheme(st.look.theme || cfg.theme); Object.assign(cfg, st.look); saveCfg(); } // a saved style has a value for everything
+  else { Object.assign(cfg, styleOf(st.look)); saveCfg(); }
   applyLook(); syncControls(); toast(`"${st.name}" applied`);
 }
 function styleMenu(st, scope) {
