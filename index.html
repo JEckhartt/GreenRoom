@@ -983,6 +983,7 @@
   .pdot.on { border-color: var(--accent-ink); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
   .pbody { padding: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
   .pbody input { width: 100%; }
+  #csNpcs .pitem.off .pname { opacity: .55; }
   .ptest:empty { display: none; }
   .ptest-img { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 10px; margin-top: 8px; }
   .srow2 { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
@@ -2626,6 +2627,7 @@
     <button type="button" class="csrow" data-go="10"><span class="cr-n">Memory</span><span class="cr-v" id="crMem"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button type="button" class="csrow" data-go="14"><span class="cr-n">Tracker</span><span class="cr-v" id="crTrk"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <button type="button" class="csrow" data-go="11"><span class="cr-n">Lorebooks</span><span class="cr-v" id="crLore"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button type="button" class="csrow" data-go="15"><span class="cr-n">NPCs</span><span class="cr-v" id="crNpc"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="csrow cs-tglrow"><span class="cr-n">Real time</span><input type="checkbox" class="tgl" id="csRealTime" aria-label="Send the real date and time"></div>
     <button type="button" class="csrow" data-go="12"><span class="cr-n">Messages you first</span><span class="cr-v" id="crReach"></span><i class="cr-dot" hidden></i><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
     <details class="csmore"><summary>More <span class="mo" id="crMore"></span></summary>
@@ -2686,6 +2688,12 @@
       <div class="chips" id="csLore"></div>
       <div class="hint" id="csLoreHint"></div>
       <div class="actions"><button class="btn" type="button" id="lfcOpen">Make a lorebook from this chat</button></div>
+    </div>
+  </div>
+  <div class="page-inner cs-pane" data-t="15" data-up="0" data-title="NPCs" hidden>
+    <div class="card" style="margin-top:12px">
+      <div id="csNpcs"></div>
+      <button type="button" class="trk-add" id="csNpcAdd">+ Add NPC</button>
     </div>
   </div>
   <div class="page-inner cs-pane" data-t="12" data-up="0" data-title="Messages you first" hidden>
@@ -3767,7 +3775,7 @@ function BP(id) {
 }
 const BUILTIN_PROMPTS = [
   ["Chat replies", "Sent with every reply, around your character, persona and chat", [
-    ["Character", "The character block in the system prompt", [["chat-replies.character.1", "`--- Character: ${cn(c)}"], ["chat-replies.character.2", "`\\n\\nPersonality:\\n${f(c.personality)}"], ["chat-replies.character.3", "`\\n\\nScenario:\\n${f(c.scenario)}"]]],
+    ["Character", "The character block in the system prompt", [["chat-replies.character.1", "`--- Character: ${cn(c)}"], ["chat-replies.character.2", "`\\n\\nPersonality:\\n${pers}"], ["chat-replies.npcs", "`NPC(s):"], ["chat-replies.character.3", "`\\n\\nScenario:\\n${f(c.scenario)}"]]],
     ["Persona", "Your persona in the system prompt", [["chat-replies.persona", "`--- User: ${p.name} ---\\nYou are talking"]]],
     ["Lorebook", "The entries that triggered", [["chat-replies.world-info", "`--- World info"]]],
     ["Memory", "The chat's Memory", [["chat-replies.memory", "`--- Memory (a summary"]]],
@@ -3851,7 +3859,7 @@ const BUILTIN_PROMPTS = [
 ];
 // What the filled-in parts are called on the page
 const BP_NAMES = { 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'other character', 'userName(p)': 'user', 'userName(s.p)': 'user', 'userName(job.p)': 'user', uu: 'user', u: 'user', 'p.name': 'user',
-  'f(c.personality)': 'personality', 'f(c.scenario)': 'scenario', 'f(p.personality)': "persona's description", lore: 'lorebook entries', 'f(memory)': 'memory', 'f(c.examples)': 'example dialogue',
+  'f(c.personality)': 'personality', 'f(c.scenario)': 'scenario', 'f(p.personality)': "persona's description", lore: 'lorebook entries', npcs: 'the NPCs', 'f(memory)': 'memory', 'f(c.examples)': 'example dialogue',
   'clockText()': 'date and time', 'clockText(m.t)': 'date and time', 'gapText(ms)': 'time passed', was: 'previous message time', gap: 'how much time passed: one of the lines below', days: 'number', "pers || '(none)'": 'personality', note: "author's note", recalled: 'recalled moments',
   "banned.join('; ')": 'forbidden words', 'Math.max(15, Math.round(maxT * 0.6))': 'word limit', 'fill(c.note.trim(), c, p)': "character's note", 'fill(c.personality, c, p).trim()': 'personality',
   'g.name': 'group name', "[cn(c), ...others.map(cn)].join(', ')": 'characters', "[...others, userName(p)].join(', ')": 'the others', 'ff(o.personality)': "other character's personality", 'ff(o.examples)': "other character's example dialogue",
@@ -4733,8 +4741,8 @@ function fillNow(s, c, p, depth = 0, sc = macroScratch || { l: {}, g: {} }) {
       case 'charifnotgroup': return g ? names.join(', ') : c ? cn(c) : '';
       case 'model': return api(chat).model || '';
       // the card and persona as text (SillyTavern's "description" is GreenRoom's personality field, which holds both)
-      case 'description': return sub(c?.personality);
-      case 'personality': return /\{\{\s*description\s*\}\}/i.test(whole) ? '' : sub(c?.personality);
+      case 'description': return sub(persWithNpcs(c, chat));
+      case 'personality': return /\{\{\s*description\s*\}\}/i.test(whole) ? '' : sub(persWithNpcs(c, chat));
       case 'scenario': return sub(g?.scenario?.trim() ? g.scenario : c?.scenario);
       case 'persona': return sub(p?.personality);
       case 'mesexamples': case 'mesexamplesraw': return sub(c?.examples);
@@ -5107,6 +5115,14 @@ function blockIsOn(b, chat, L) {
   const o = chat && L ? chat.blockOn?.[L.id] : null;
   return o && b.id in o ? o[b.id] : b.on !== false;
 }
+// NPCs (Chat settings → Story → NPCs): chat.npcs = [{ id, name, desc, on }], side characters the AI plays in this chat.
+// They're put after the character's personality when a request is made, so the AI reads them as part of the card; the
+// character itself never changes. In a group whoever is talking gets them.
+function npcText(chat) {
+  const npcs = (chat?.npcs || []).filter(n => n.on !== false).map(n => [(n.name || '').trim(), (n.desc || '').trim()].filter(Boolean).join(': ')).filter(Boolean).join('\n');
+  return npcs ? BP('chat-replies.npcs')`NPC(s):\n\n${npcs}` : '';
+}
+const persWithNpcs = (c, chat) => [(c?.personality || '').trim(), npcText(chat)].filter(Boolean).join('\n\n');
 // the text of every built-in block (empty when it has nothing to say)
 function blockTexts(c, p, memory, lore, chat = cur?.chat) {
   const f = t => fill((t || '').trim(), c, p), T = {};
@@ -5116,7 +5132,8 @@ function blockTexts(c, p, memory, lore, chat = cur?.chat) {
   T.main = f((c.sysPrompt || '').replace(/\{\{\s*original\s*\}\}/gi, ''));
   const g = chat?.group;
   let ch = BP('chat-replies.character.1')`--- Character: ${cn(c)} ---\nYou are ${cn(c)}. Stay in character.`;
-  if (f(c.personality)) ch += BP('chat-replies.character.2')`\n\nPersonality:\n${f(c.personality)}`;
+  const pers = f(persWithNpcs(c, chat));
+  if (pers) ch += BP('chat-replies.character.2')`\n\nPersonality:\n${pers}`;
   if (g) {
     const sc = [f(g.scenario), ...g.members.filter(id => g.scenIncl?.includes(id)).map(id => chars.find(x => x.id === id)).filter(Boolean)
       .map(o => { const t = fill((o.scenario || '').trim(), o, p); return t && `${cn(o)}'s scenario:\n${t}`; })].filter(Boolean);
@@ -5448,8 +5465,9 @@ async function buildMessagesInner(c, p, hist, memory, chat = cur?.chat, opts = {
   const lastUser = hist.at(-1)?.role === 'user' ? base.at(-1) : null;
   const maxT = gen(chat).maxTokens;
   // Close to the newest message (where models look most): stay true to the character card, or the whole card again
-  const cardNote = lastUser && remindFor(chat) !== 'off' ? (remindFor(chat) === 'card' && fill(c.personality || '', c, p).trim()
-    ? BP('chat-replies.character-card-reminder.2')`\n\n[Character card reminder: stay true to ${cn(c)} as described here: personality, way of speaking, habits and reactions.\n${fill(c.personality, c, p).trim()}]`
+  const pers = lastUser && remindFor(chat) === 'card' ? fill(persWithNpcs(c, chat), c, p).trim() : '';
+  const cardNote = lastUser && remindFor(chat) !== 'off' ? (pers
+    ? BP('chat-replies.character-card-reminder.2')`\n\n[Character card reminder: stay true to ${cn(c)} as described here: personality, way of speaking, habits and reactions.\n${pers}]`
     : BP('chat-replies.character-card-reminder.1')`\n\n[Stay true to ${cn(c)} as described in the character card: personality, way of speaking, habits and reactions. Don't drift into a generic voice.]`) : '';
   const note0 = cardNote + (lastUser && wantsImage(hist.at(-1)) ? (imageEnabled(chat) ? BPS('chat-replies.pictures.2', IMG_NOTE) : '') : '')
     + (lastUser && maxT && cfg.lengthNote !== false ? BP('chat-replies.reply-length.2')`\n\n[Length: keep your reply under ${Math.max(15, Math.round(maxT * 0.6))} words.]` : '');
@@ -12131,6 +12149,38 @@ holdToOpen($('trkPin'), () => {
   if (cur && trkCtl?.scan) { const c = trkCtl; return showSheet('', [{ label: 'Stop scan', onClick: () => c.abort() }]); }
   if (!cur || busy || trkCtl) return; showSheet('', [{ label: 'Scan', onClick: () => trkScan(cur.chat) }]);
 });
+// Chat settings → Story → NPCs: a name, a description and a switch each; they save while you type
+const npcFilled = n => !!(n.name?.trim() || n.desc?.trim()), npcLabel = n => n.name?.trim() || 'No name';
+function renderNpcs(open) {
+  const ch = cur?.chat, box = $('csNpcs'); if (!ch) return;
+  if (ch.npcs?.some(n => n !== open && !npcFilled(n))) { ch.npcs = ch.npcs.filter(n => n === open || npcFilled(n)); store.set('chats', chats); } // added, but nothing filled in
+  box.innerHTML = '';
+  for (const n of ch.npcs || []) {
+    const d = document.createElement('details'); d.className = 'pitem' + (n.on === false ? ' off' : ''); d.open = n === open;
+    d.addEventListener('toggle', () => { if (d.open) requestAnimationFrame(() => d.querySelectorAll('textarea').forEach(autosize)); });
+    const sm = document.createElement('summary'), nm = document.createElement('span'); nm.className = 'pname';
+    const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'tgl'; on.checked = n.on !== false;
+    const label = () => { nm.textContent = npcLabel(n); on.setAttribute('aria-label', 'Use ' + npcLabel(n)); }; label();
+    on.onclick = e => e.stopPropagation();
+    on.onchange = () => { n.on = on.checked; d.classList.toggle('off', !n.on); store.set('chats', chats); };
+    sm.append(nm, on);
+    const body = document.createElement('div'); body.className = 'pbody';
+    const lab = (t, el) => { const l = document.createElement('label'); l.className = 'f'; l.textContent = t; l.htmlFor = el.id; body.append(l, el); };
+    const ni = document.createElement('input'); ni.type = 'text'; ni.id = 'npcN_' + n.id; ni.value = n.name || ''; ni.placeholder = 'Name';
+    ni.oninput = () => { n.name = ni.value; label(); saveChatsSoon(); };
+    const ta = document.createElement('textarea'); ta.id = 'npcD_' + n.id; ta.value = n.desc || ''; ta.placeholder = 'Personality, looks, how they know the others';
+    ta.oninput = () => { n.desc = ta.value; saveChatsSoon(); };
+    lab('Name', ni); lab('Description', ta);
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Delete this NPC';
+    del.onclick = () => { if (npcFilled(n) && !confirm(`Delete "${npcLabel(n)}"?`)) return; ch.npcs = ch.npcs.filter(x => x !== n); store.set('chats', chats); renderNpcs(); };
+    const a = document.createElement('div'); a.className = 'actions'; a.append(del); body.append(a);
+    d.append(sm, body); box.append(d);
+  }
+}
+$('csNpcAdd').onclick = () => {
+  if (!cur) return; const n = { id: uid(), name: '', desc: '', on: true };
+  (cur.chat.npcs ||= []).push(n); store.set('chats', chats); renderNpcs(n); $('npcN_' + n.id).focus();
+};
 // Chat settings → Story → Tracker
 function syncTrkPage() {
   const ch = cur?.chat; if (!ch) return;
@@ -12353,6 +12403,7 @@ function setCsTab(t) {
   if (!sub) syncCsRows();
   if (t === 10) onMemPage();
   if (t === 14) syncTrkPage();
+  if (t === 15) renderNpcs();
   $('csBody').scrollTop = 0;
   requestAnimationFrame(() => autosizeAll(document.querySelector(`#csBody .cs-pane[data-t="${csTab}"]`)));
 }
@@ -12370,6 +12421,8 @@ function syncCsRows() {
   set('crTrk', trkOn(ch) ? 'on' : 'off', 'trk' in ch && ch.trk !== !!cfg.trkOn);
   const books = (ch.lorebooks || []).map(id => lorebooks.find(b => b.id === id)?.name).filter(Boolean);
   set('crLore', books.length ? books.join(', ') : 'none', false);
+  const npcs = (ch.npcs || []).filter(npcFilled), npcOn = npcs.filter(n => n.on !== false);
+  set('crNpc', npcOn.length ? npcOn.map(npcLabel).join(', ') : npcs.length ? 'off' : 'none', false);
   const after = $('csReachAfter').querySelector(`option[value="${ch.reachAfter || 180}"]`)?.textContent || '';
   set('crReach', ch.reachOut ? (ch.reachRandom ? 'within ' : 'after ') + after : 'off', false);
   set('crVec', vecOnFor(ch) ? 'on' : 'off', 'vec' in ch && ch.vec !== !!cfg.vecOn);
