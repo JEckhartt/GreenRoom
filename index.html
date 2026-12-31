@@ -657,7 +657,6 @@
   .st-panel .actions { margin-top: 14px; }
   .st-panel .btn.primary { background: var(--accent); color: var(--on-accent); border: 0; font-weight: 600; }
   .st-empty { grid-column: 1 / -1; text-align: center; color: var(--ink-soft); padding: 40px 0; font-size: 15px; }
-  .lib-empty { max-width: 310px; margin: 0 auto; line-height: 1.5; } .lib-empty b { display: block; font-weight: 500; font-size: 19px; line-height: 1.3; color: var(--ink); } .lib-empty p { margin: 8px 0 20px; }
   /* Edit story and New story: forms in the same style — no boxes, hairlines, small-capital labels */
   .ed-form .card { background: none; border: 0; border-radius: 0; padding: 0; }
   .ed-form .jan-h { margin: 30px 2px 0; padding-bottom: 9px; border-bottom: 1px solid var(--line); font-size: 10.5px; font-weight: 600; letter-spacing: .18em; color: var(--ink); }
@@ -809,18 +808,6 @@
   .rd-row button { background: none; border: 1px solid color-mix(in srgb, var(--rd-soft) 45%, transparent); color: var(--rd-ink); border-radius: 999px; padding: 5px 11px; margin-left: 6px; font: inherit; font-size: 13px; cursor: pointer; }
   .rd-row button.on { border-color: var(--rd-ink); font-weight: 600; }
   .rd-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 0; }
-  .rd-row[hidden] + .rd-row { border-top: 0; }
-  /* Library: a book with each line's translation right under it */
-  .lib-proxy { margin: 0 0 22px; border-top: 1px solid var(--line); }
-  #reader.book .rd-flow { text-align: left; -webkit-hyphens: none; hyphens: none; }
-  .bk-ch + .bk-ch { break-before: column; -webkit-column-break-before: always; }
-  #reader.scroll .bk-ch + .bk-ch { margin-top: 2.4em; }
-  .bk-p { margin: 0 0 1.15em; }
-  .bk-p.h { font-size: 1.25em; font-weight: 600; margin-bottom: .9em; }
-  .bk-ln { margin: 0 0 .12em; break-inside: avoid; -webkit-column-break-inside: avoid; cursor: pointer; }
-  .bk-o { line-height: calc(var(--rd-lh, 1.6) * .76); white-space: nowrap; }
-  .bk-t { font-style: italic; font-weight: 400; font-size: .74em; line-height: 1.2; height: 1.2em; white-space: nowrap; }
-  .bk-ln.off .bk-t { visibility: hidden; }
   /* grid view (Characters, Personas, Albums): picture on top, then the name and the bio */
   .head-acts { justify-self: end; display: flex; justify-content: flex-end; align-items: center; gap: 6px; }
   .act.vbtn { display: grid; place-items: center; color: var(--accent-ink); }
@@ -1552,10 +1539,10 @@
   details.sec > summary.group-title { font-size: 13px; }
   details.sec > summary > .gt { flex: 1; }
   /* Chat settings: one row per setting with what it's set to now; a tap opens its page */
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow .cr-n { flex: none; font-size: 15px; font-weight: 400; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow .cr-v { flex: 1; min-width: 0; text-align: right; color: var(--ink-soft); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow .cr-chev { flex: none; color: var(--ink-soft); opacity: .7; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 2px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-n { flex: none; font-size: 15px; font-weight: 400; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-v { flex: 1; min-width: 0; text-align: right; color: var(--ink-soft); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-chev { flex: none; color: var(--ink-soft); opacity: .7; }
   #chatset .csrow.cs-tglrow { justify-content: space-between; cursor: default; border-bottom: 0; padding-bottom: 2px; }
   #chatset .cs-rowhint { margin: 0 2px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
   #chatset .cr-dot { flex: none; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-ink); }
@@ -1745,7 +1732,7 @@
   details > summary::after { width: 7px !important; height: 7px !important; border-style: solid !important; border-color: var(--ink-soft) !important; border-width: 0 1.5px 1.5px 0 !important;
     transform: rotate(-45deg) !important; margin: 0 5px 0 auto !important; opacity: 1 !important; flex: none; order: 9; }
   details[open] > summary::after { transform: rotate(45deg) translate(-2px, -2px) !important; }
-  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc, #library) .csrow .cr-chev { width: 15px; height: 15px; margin-right: 1px; opacity: 1; }
+  :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-chev { width: 15px; height: 15px; margin-right: 1px; opacity: 1; }
   /* a fold that opens a group of settings reads like a row you tap (Background, Saved styles, Theme, Font…), as on the Settings list */
   :is(#settings, #chatset) details.fold > summary.sub, #chatset #bgFold > summary.group-title {
     font-size: 15px !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--ink) !important; }
@@ -1901,7 +1888,7 @@
   html[data-theme]:not(#a#b#c) body .rd-chips button.on { color:inherit!important; }
   html[data-theme]:not(#a#b#c) body .chips button { font-size:16px!important; }
   html[data-theme]:not(#a#b#c) .card+.card { border-top:0!important; }
-  html[data-theme]:not(#a#b#c) :is(#sentView,#janImp,#janItem,#janChat,#libPx) .card { border:0!important; border-bottom:1px solid var(--line)!important; padding:12px 2px!important; margin-top:0!important; }
+  html[data-theme]:not(#a#b#c) :is(#sentView,#janImp,#janItem,#janChat) .card { border:0!important; border-bottom:1px solid var(--line)!important; padding:12px 2px!important; margin-top:0!important; }
   html[data-theme]:not(#a#b#c) .jto { background:none!important; border:0!important; color:var(--accent-ink)!important; padding-right:0!important; }
   html[data-theme]:not(#a#b#c) .jan-pic { background-color:var(--bar)!important; }
   html[data-theme]:not(#a#b#c) .pdot { border-width:1.5px!important; }
@@ -2069,7 +2056,7 @@
   /* lorebooks that are always on cannot be taken off, so they are not ochre */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body .chips button.on.global { border-color:var(--menu-edge)!important; color:var(--ink-soft)!important; opacity:1!important; }
   /* titles once */
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#library,#libPx,#storyBook) .page-head h1 { visibility:hidden; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #storyBook .page-head h1 { visibility:hidden; }
   /* lists */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #personas .items .swipe .info>p { font-size:15px!important; line-height:1.4!important; } /* the same as on Characters */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .items.gridview .folder-head .info p { display:block!important; margin:2px 0 0!important; font-size:14px!important; }
@@ -2167,11 +2154,11 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body :is(.view, .anbox) textarea:not(#input, #edName, .rf-field textarea, .msg textarea) { padding: 11px 12px !important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body .view :is(input[type=text], input[type=search], input[type=number], input[type=url], input[type=password], input:not([type])):not(.line input, #edName, #lbName, .lb-t input, .lfc-h input, label.f:not(.tall, .bar) + input) { padding: 11px 12px !important; }
   /* small text: nothing under 15px */
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#albums div.info>p, #builtins div.bp-group>small, #builtins div.bp-text>div.bp-cap, #builtins div.bp-text>pre, #builtins pre>span.bp-ph, #builtins span>small.bp-when, #chars button.item>span.check, #chars div.info>p, #chars div.swipe-acts>button.mv, #chars div.swipe-acts>button.rm, #chat #chipsRow>#steerChip, #chat button.memline>span, #chat div.alts>button.cont, #chat div.alts>span, #chat div.alts>span.ts, #chat div.gb-heads>button.auto, #chat div.msg.me>span.ts, #chat span.who-txt>#chatAs, #chatimgs div.who>span, #chats div.info>div.lastline, #chats div.info>p, #chats div.who>time, #chats div>div.snip, #chats h3>time.rtime, #chatset #tokBar>span, #chatset div.alts>span.ts, #chatset div.msg.me>span.ts, #chatset div.page-head>span.saved-tag, #chatset span.gm-name>small, #chatset summary>span.mp-who, #editor div.crow2>b, #editor div.crow2>span, #editor span>small, #editor summary>#edPersNote, #editor summary>span, #groupNew div.gn-desc>div, #groupNew span.gn-pick>span.gn-n, #janChat div.jmsg.me>small, #janChat div.jmsg>small, #janImp span.jtxt>small, #janItem div.jto-line>button.jto, #janItem div.jtxt>p, #janItem div.jtxt>small, #library button.st-card>small, #library small.st-wd>em, #library small.st-wd>span, #lorebook span>small, #lorebook summary.sub>span.tag, #lorebooks div.info>p, #lorebooks div.swipe-acts>button.mv, #lorebooks div.swipe-acts>button.rm, #profile #profTok>b, #profile #profTok>div, #profile div.page-inner>#profAs, #reader #rdBottom>#rdWhere, #reader #rdFonts>button, #reader #rdModes>button, #reader #rdThemes>button, #reader div.rd-row>span, #reader span>button, #sentView details.card.sent-msg>pre, #sentView details.vec-hit>pre, #sentView div.card.sent-info>div, #sentView div>b, #sentView div>span, #sentView summary>small, #sentView summary>span, #settings button.two>span.psub, #settings button.two.prov-never>span.psub, #settings div.alts>span.ts, #settings div.doc-it>span, #settings div.lay-n>small, #settings div.logs-r2>span, #settings div.msg.me>span.ts, #settings div.page-head>span.saved-tag, #settings div.rule-t>small, #settings summary>#sumContext, #settings summary>#sumThinking, #settings summary>em, #sheet div.ms-box>div, #sheet div.ms.trk>div.ms-s.ms-n, #sheet div.ms>div.ms-s, #sheet div.trk-hd>div.ms-s, #sheet div.trk-row>b, #sheet div>ins, #stories button.st-card>small, #stories button.st-rhead>span.st-cap, #stories small.st-wd>span, #stories span.st-rt>span.st-cap, #storyBook button.sb-row.link>span.st-cap, #storyBook div.page-inner>#sbBy, #storyBook div.sb-row>span.st-cap, #storyEdit span.se-t>span.st-cap, #plusMenu button>small, div.anbox #nvChips>button, div.anbox div.anrow>#giClose, div.anbox div.anrow>#narrX, div.anbox div.anrow>#nvClose, div.anbox div.anrow>b, div.anbox span.an-acts>#anClear, div.anbox span.an-acts>#anClose, div.anbox span.an-acts>#steerDone, div.anbox span.an-acts>#steerRm, div.bar.top>#lbCount) { font-size: 15px !important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#albums div.info>p, #builtins div.bp-group>small, #builtins div.bp-text>div.bp-cap, #builtins div.bp-text>pre, #builtins pre>span.bp-ph, #builtins span>small.bp-when, #chars button.item>span.check, #chars div.info>p, #chars div.swipe-acts>button.mv, #chars div.swipe-acts>button.rm, #chat #chipsRow>#steerChip, #chat button.memline>span, #chat div.alts>button.cont, #chat div.alts>span, #chat div.alts>span.ts, #chat div.gb-heads>button.auto, #chat div.msg.me>span.ts, #chat span.who-txt>#chatAs, #chatimgs div.who>span, #chats div.info>div.lastline, #chats div.info>p, #chats div.who>time, #chats div>div.snip, #chats h3>time.rtime, #chatset #tokBar>span, #chatset div.alts>span.ts, #chatset div.msg.me>span.ts, #chatset div.page-head>span.saved-tag, #chatset span.gm-name>small, #chatset summary>span.mp-who, #editor div.crow2>b, #editor div.crow2>span, #editor span>small, #editor summary>#edPersNote, #editor summary>span, #groupNew div.gn-desc>div, #groupNew span.gn-pick>span.gn-n, #janChat div.jmsg.me>small, #janChat div.jmsg>small, #janImp span.jtxt>small, #janItem div.jto-line>button.jto, #janItem div.jtxt>p, #janItem div.jtxt>small, #lorebook span>small, #lorebook summary.sub>span.tag, #lorebooks div.info>p, #lorebooks div.swipe-acts>button.mv, #lorebooks div.swipe-acts>button.rm, #profile #profTok>b, #profile #profTok>div, #profile div.page-inner>#profAs, #reader #rdBottom>#rdWhere, #reader #rdFonts>button, #reader #rdModes>button, #reader #rdThemes>button, #reader div.rd-row>span, #reader span>button, #sentView details.card.sent-msg>pre, #sentView details.vec-hit>pre, #sentView div.card.sent-info>div, #sentView div>b, #sentView div>span, #sentView summary>small, #sentView summary>span, #settings button.two>span.psub, #settings button.two.prov-never>span.psub, #settings div.alts>span.ts, #settings div.doc-it>span, #settings div.lay-n>small, #settings div.logs-r2>span, #settings div.msg.me>span.ts, #settings div.page-head>span.saved-tag, #settings div.rule-t>small, #settings summary>#sumContext, #settings summary>#sumThinking, #settings summary>em, #sheet div.ms-box>div, #sheet div.ms.trk>div.ms-s.ms-n, #sheet div.ms>div.ms-s, #sheet div.trk-hd>div.ms-s, #sheet div.trk-row>b, #sheet div>ins, #stories button.st-card>small, #stories button.st-rhead>span.st-cap, #stories small.st-wd>span, #stories span.st-rt>span.st-cap, #storyBook button.sb-row.link>span.st-cap, #storyBook div.page-inner>#sbBy, #storyBook div.sb-row>span.st-cap, #storyEdit span.se-t>span.st-cap, #plusMenu button>small, div.anbox #nvChips>button, div.anbox div.anrow>#giClose, div.anbox div.anrow>#narrX, div.anbox div.anrow>#nvClose, div.anbox div.anrow>b, div.anbox span.an-acts>#anClear, div.anbox span.an-acts>#anClose, div.anbox span.an-acts>#steerDone, div.anbox span.an-acts>#steerRm, div.bar.top>#lbCount) { font-size: 15px !important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#album div.create.alb-add>#albumAdd, #sheet div.ms>div.ms-s.ms-n, div.anbox #nvChips>button.nv-add) { font-size: 17px !important; }
   /* a line only separates two things: never doubled, never against a title bar, never last on the page */
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#chars #charList>div.group:has(+ div.swipe), #chars #charList>div.swipe:last-child, #chatimgs #ciPins>button.srow:last-child, #chats #chatList>div.group:last-child, #chats #chatList>div.group.open:last-child, #chats div.flat>div.crow:last-child, #chatset div.card>#csReachHint:last-child, #chatset div.card>div.line:has(+ #csMemProxyRow), #chatset div.card>div.line:has(+ #csTrkProxyRow), #chatset div.card>div.line:has(+ #csVecHint), #chatset div.card>div.line:has(+ div.hint), #chatset div.page-inner.cs-pane>button.csrow:has(+ #csDotNote), #chatset div.page-inner.cs-pane>button.csrow:has(+ details.csmore), #editor #edCounts>div.crow2:has(+ div.hint), #janItem #janItBody>div.card:has(+ div.jan-h), #janItem div.card>div.jan-f.row:last-child, #libPx div.page-inner>#libPxBox:last-child, #lorebook #lbEntries>details.card.fold.entry:last-child, #lorebook div.card>div.line:last-child, #lorebooks #loreList>div.swipe:last-child, #lorebooks div.page-inner>div.card.lb-budget:has(+ #loreList), #sentView #sentBox>details.card.sent-msg:last-child, #settings details.card.fold>div.line:has(+ p.group-title), #settings div.card>div.line:has(+ #gMemProxyRow), #settings div.card>div.line:last-child, #settings div.page-inner.st-pane.doc>button.csrow:last-child, #settings div.page-inner.st-pane.doc>div.doc-it:has(+ p.group-title), #settings div.page-inner.st-pane.doc>div.doc-it:last-child, #settings div.page-inner.st-pane>button.csrow:has(+ p.group-title), #settings div.page-inner.st-pane>button.csrow:last-child, #storyBook #sbInfo>div.sb-row:last-child, #storySetup div.card.ss-chat>#ssChat:has(+ #ssChatInfo), #storySetup div.card>div.line:has(+ div.hint), #storySetup div.card:has(+ .jan-h)>div.line:last-child, #bpSwitches>.line:last-child, #bgFold .line:last-child, #lookBlock .line:has(+ .bar), #chatset .card:has(+ #csTrkMore:not([hidden])):has(> #csTrkIntro[hidden])>.line) { border-bottom-color: transparent !important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#chats div.sublist>div.crow:first-child, #chatset #csImgOn>div.gsec.cs-gap, #library div.page-inner.ed-form>div.lib-proxy, #lorebook details.card.fold.entry>details.lb-more, #lorebooks div.page-inner>div.card.lb-budget, #settings div.card>#gSumFold, #storySetup div.card.ss-chat>#ssChat) { border-top-color: transparent !important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#chars #charList>div.group:has(+ div.swipe), #chars #charList>div.swipe:last-child, #chatimgs #ciPins>button.srow:last-child, #chats #chatList>div.group:last-child, #chats #chatList>div.group.open:last-child, #chats div.flat>div.crow:last-child, #chatset div.card>#csReachHint:last-child, #chatset div.card>div.line:has(+ #csMemProxyRow), #chatset div.card>div.line:has(+ #csTrkProxyRow), #chatset div.card>div.line:has(+ #csVecHint), #chatset div.card>div.line:has(+ div.hint), #chatset div.page-inner.cs-pane>button.csrow:has(+ #csDotNote), #chatset div.page-inner.cs-pane>button.csrow:has(+ details.csmore), #editor #edCounts>div.crow2:has(+ div.hint), #janItem #janItBody>div.card:has(+ div.jan-h), #janItem div.card>div.jan-f.row:last-child, #lorebook #lbEntries>details.card.fold.entry:last-child, #lorebook div.card>div.line:last-child, #lorebooks #loreList>div.swipe:last-child, #lorebooks div.page-inner>div.card.lb-budget:has(+ #loreList), #sentView #sentBox>details.card.sent-msg:last-child, #settings details.card.fold>div.line:has(+ p.group-title), #settings div.card>div.line:has(+ #gMemProxyRow), #settings div.card>div.line:last-child, #settings div.page-inner.st-pane.doc>button.csrow:last-child, #settings div.page-inner.st-pane.doc>div.doc-it:has(+ p.group-title), #settings div.page-inner.st-pane.doc>div.doc-it:last-child, #settings div.page-inner.st-pane>button.csrow:has(+ p.group-title), #settings div.page-inner.st-pane>button.csrow:last-child, #storyBook #sbInfo>div.sb-row:last-child, #storySetup div.card.ss-chat>#ssChat:has(+ #ssChatInfo), #storySetup div.card>div.line:has(+ div.hint), #storySetup div.card:has(+ .jan-h)>div.line:last-child, #bpSwitches>.line:last-child, #bgFold .line:last-child, #lookBlock .line:has(+ .bar), #chatset .card:has(+ #csTrkMore:not([hidden])):has(> #csTrkIntro[hidden])>.line) { border-bottom-color: transparent !important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#chats div.sublist>div.crow:first-child, #chatset #csImgOn>div.gsec.cs-gap, #lorebook details.card.fold.entry>details.lb-more, #lorebooks div.page-inner>div.card.lb-budget, #settings div.card>#gSumFold, #storySetup div.card.ss-chat>#ssChat) { border-top-color: transparent !important; }
   /* rows */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(.line, .cs-tglrow, .mdrow):has(> input.tgl):active { background: var(--press) !important; box-shadow: -12px 0 0 var(--press), 12px 0 0 var(--press) !important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .iu { min-height: 44px; font-size: 17px; color: var(--dim); }
@@ -2295,7 +2282,7 @@
   /* pictures */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #lightbox #lbCount { background:rgba(40,40,40,.75); padding:0 10px; height:44px; line-height:44px; opacity:1; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #lightbox .bar.bottom { bottom:0!important; padding-bottom:max(16px,var(--sab))!important; padding-top:28px!important; background:linear-gradient(transparent,rgba(0,0,0,.75) 45%); }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) :is(#stories,#library,#storyBook,#storyEdit) .st-cover, html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) .st-mini { background-position:50% 0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) :is(#stories,#storyBook,#storyEdit) .st-cover, html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) .st-mini { background-position:50% 0!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #profile #profEye { transform:translateZ(0); }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #home .h-av.pic.blurred { clip-path:inset(0)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(.jan-pic,.jrow .av,.jlink .av) { background-position:50% 0!important; }
@@ -2385,7 +2372,6 @@
   <nav class="menu">
     <button type="button" id="goChats" data-sec="chats">Chats<sup></sup></button>
     <button type="button" id="goStories" data-sec="stories">Stories<sup></sup></button>
-    <button type="button" id="goLibrary" data-sec="library">Library<sup></sup></button>
     <button type="button" id="goChars" data-sec="chars">Characters<sup></sup></button>
     <button type="button" id="goPersonas" data-sec="personas">Personas<sup></sup></button>
     <button type="button" id="goLore" data-sec="lorebooks">Lorebooks<sup></sup></button>
@@ -3468,24 +3454,6 @@
   </div></div>
 </section>
 
-<section id="library" class="view" aria-label="Library">
-  <div class="page-head"><button class="back" data-close="library" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Library</h1><span class="head-acts"><button class="act plus" id="libNew" type="button" aria-label="Import a book"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4.5v15M4.5 12h15"/></svg></button></span></div>
-  <div class="page-body"><div class="page-inner ed-form" style="padding-top:12px">
-    <h2 class="ed-title">Library</h2>
-    <div class="lib-proxy"><button type="button" class="csrow" id="libPxRow"><span class="cr-n">Proxy</span><span class="cr-v" id="libPxName"></span><svg class="cr-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
-    <div class="st-grid" id="libGrid"></div>
-    <input type="file" id="libFile" accept=".epub,application/epub+zip" hidden>
-  </div></div>
-</section>
-
-<section id="libPx" class="view" aria-label="Library proxy">
-  <div class="page-head"><button class="back" data-close="libPx" type="button" aria-label="Back"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Proxy</h1><span></span></div>
-  <div class="page-body"><div class="page-inner" style="padding-top:12px">
-    <h2 class="ed-title">Proxy</h2>
-    <div class="card" id="libPxBox"></div>
-  </div></div>
-</section>
-
 <section id="ruleEd" class="view" aria-label="Replace rule">
   <div class="page-head"><button class="back" data-close="ruleEd" type="button" aria-label="Cancel"><svg class="back-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Replace rule</h1><button class="act" id="reSave" type="button">Save</button></div>
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
@@ -3646,7 +3614,6 @@
   <div class="rd-stage" id="rdStage"><div class="rd-flow" id="rdFlow"></div></div>
   <div class="rd-bottom" id="rdBottom"><span id="rdWhere"></span><div class="rd-bar"><i id="rdFill"></i></div></div>
   <div class="rd-panel" id="rdPanel" hidden>
-    <div class="rd-row" id="rdLangRow" hidden><span>Translation</span><span class="rd-chips" id="rdLangs"></span></div>
     <div class="rd-row"><span>Size</span><span><button type="button" data-rd="size-">A−</button><button type="button" data-rd="size+">A+</button></span></div>
     <div class="rd-row"><span>Font</span><span class="rd-chips" id="rdFonts"></span></div>
     <div class="rd-row"><span>Page</span><span class="rd-chips" id="rdThemes"></span></div>
@@ -3838,10 +3805,6 @@ const BUILTIN_PROMPTS = [
     ["Point of view", "Filled in above", [["stories.point-of-view.1", "'Third person omniscient"], ["stories.point-of-view.2", "`First person, as ${who}"], ["stories.point-of-view.3", "`Third person limited, following"]]],
     ["Title", "When the story has no title", [["stories.title", "`Give this novel a title."]]],
     ["Description", "Generate description", [["stories.description.1", "'You write the text on the back of novels."], ["stories.description.2", "`Write the back-cover description"]]],
-  ]],
-  ["Library", "Translating books in the Library", [
-    ["Translator", "The system prompt", [["library.translator", "'You are a literary translator."]]],
-    ["Translate a page", "One request per page", [["library.translate", "`Translate this page of the book"]]],
   ]],
   ["Characters", "Character tools", [
     ["Create a character", "From an idea", [["characters.create-a-character.1", "'You design characters for a roleplay chat app."], ["characters.create-a-character.2", "`Create a character for a roleplay chat from this idea"], ["characters.create-a-character.3", "`Reply with only a JSON object (no markdown"]]],
@@ -6313,7 +6276,7 @@ async function streamChat(messages, onText, opts = {}) {
   catch (e) { err = e; throw e; }
   finally { try { logRequest(rec, opts, err); } catch {} }
 }
-// opts: { onThink(text, done), onAlive() = something came in (thinking or a keep-alive too), onFilter(label) = a filter cut it off, free: true = no max length (summaries, generators), kind: what it is, for the log }
+// opts: { onThink(text, done), free: true = no max length (summaries, generators), kind: what it is, for the log }
 async function streamChatRaw(messages, onText, opts = {}) {
   // the chat it's for: opts.turn (a reply: { chat, c, p }) or opts.chat (background work), else the open one. A reply keeps
   // its own chat's proxy and settings when you switch chats while it's on its way (a group's next speaker, Different proxy…)
@@ -6344,8 +6307,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
   if (g.topA !== undefined) body.top_a = g.topA;
   if (g.seed !== undefined) body.seed = Math.round(g.seed);
   // reasoning effort: OpenRouter's form, or the OpenAI one for other services
-  // opts.reasoning: this request's own setting instead of the preset's (Library: 'none', thinking off)
-  const rsn = opts.reasoning ?? g.reasoning;
+  const rsn = g.reasoning;
   if (rsn) { if (/openrouter/i.test(a.url)) body.reasoning = rsn === 'none' ? { effort: 'none', exclude: true } : { effort: rsn }; else body.reasoning_effort = rsn === 'none' ? 'minimal' : rsn; }
   // thinking counts toward the limit, so unless it's off no limit is sent and the thinking takes what it needs;
   // the reply itself is still held to replyCap below (stopped once past it)
@@ -6364,14 +6326,6 @@ async function streamChatRaw(messages, onText, opts = {}) {
     const err = await httpError(res);
     if (!/max_tokens|max_completion_tokens/i.test(err.message)) throw err;
     body.max_completion_tokens = body.max_tokens; delete body.max_tokens;
-    res = await send();
-  }
-  // A model that can't switch its thinking off (or doesn't know the setting): send it without
-  if (!res.ok && opts.reasoning && res.status === 400 && (body.reasoning || body.reasoning_effort)) {
-    const err = await httpError(res);
-    if (!/reason|think|effort/i.test(err.message)) throw err;
-    delete body.reasoning; delete body.reasoning_effort;
-    dbg('warn', `Thinking can't be switched off for ${a.model}: sent without the setting`);
     res = await send();
   }
   if (!res.ok) throw await httpError(res);
@@ -6396,7 +6350,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
     const m = reply.match(/^[\s\S]*[.!?…*"”)](?=\s|$)/);
     if (m && m[0].length > reply.length * 0.5) { reply = m[0]; onText(reply); }
   }
-  if (filtered) { if (fg) lastFilter = filterLabel(filtered); opts.onFilter?.(filterLabel(filtered)); }
+  if (filtered && fg) lastFilter = filterLabel(filtered);
   if (prefill && reply) { reply = prefill + reply; }
   if (reply) rec.status = filtered ? 'filtered' : cutOff ? 'cut off' : '';
   // opts.whole: the reply replaces or finishes something (the memory, a story part), so half of it is no use
@@ -6416,7 +6370,6 @@ async function streamChatRaw(messages, onText, opts = {}) {
   while (true) {
     const { done, value } = await reader.read();
     if (done) break;
-    opts.onAlive?.();
     buf += dec.decode(value, { stream: true });
     const lines = buf.split('\n'); buf = lines.pop();
     for (const line of lines) {
@@ -11184,8 +11137,6 @@ function longPressRow(el, onLong) {
 function renderProxyBoxes() {
   renderProxyBox($('gProxyBox'), 'chat', 'global'); renderProxyBox($('gImgBox'), 'img', 'global');
   if (cur) { renderProxyBox($('cProxyBox'), 'chat', 'chat'); renderProxyBox($('cImgBox'), 'img', 'chat'); }
-  if ($('libPx').classList.contains('open')) renderProxyBox($('libPxBox'), 'chat', 'library');
-  libPxName();
   renderPresetBox($('gPresetBox'), 'global'); if (cur) renderPresetBox($('cPresetBox'), 'chat');
 }
 // Presets: tap one to make it active; every field empty = the model's own default
@@ -11465,12 +11416,11 @@ function providerPicker(body, pr) {
   }
 }
 function renderProxyBox(box, kind, scope) {
-  const list = proxyList(kind), k = proxyKey(kind), chat = scope === 'chat' ? cur?.chat : null, lib = scope === 'library';
-  // Library: its own proxy (cfg.libProxyId), Settings' one until one is picked here
-  const selId = chat ? (list.some(x => x.id === chat[k]) ? chat[k] : '') : lib ? (list.some(x => x.id === cfg.libProxyId) ? cfg.libProxyId : cfg[k]) : cfg[k];
+  const list = proxyList(kind), k = proxyKey(kind), chat = scope === 'chat' ? cur?.chat : null;
+  const selId = chat ? (list.some(x => x.id === chat[k]) ? chat[k] : '') : cfg[k];
   const save = () => { saveCfg(); if (chat) store.set('chats', chats); };
   const okey = id => scope + kind + id;
-  const select = id => { const f = list.find(x => x.id === id); if (f) delete f.fresh; if (chat) chat[k] = id; else if (lib) cfg.libProxyId = id; else cfg[k] = id; for (const x of list) openProx.delete(okey(x.id)); openProx.add(okey(id)); save(); clearErrs(); renderProxyBoxes(); };
+  const select = id => { const f = list.find(x => x.id === id); if (f) delete f.fresh; if (chat) chat[k] = id; else cfg[k] = id; for (const x of list) openProx.delete(okey(x.id)); openProx.add(okey(id)); save(); clearErrs(); renderProxyBoxes(); };
   const mkey = 'proxy-' + kind, moving = moveMode.has(mkey);
   const dup = src => showSheet(src.name || 'Unnamed', [{ label: `Duplicate "${src.name || 'Unnamed'}"`, onClick: () => { const pr = { ...JSON.parse(JSON.stringify(src)), id: uid(), name: `${src.name || 'Unnamed'} copy` }; list.push(pr); select(pr.id); toast('Duplicated'); } }, // a full copy: its provider choices are its own
     { label: 'Move', onClick: () => { moveMode.add(mkey); renderProxyBoxes(); } }]);
@@ -11504,7 +11454,7 @@ function renderProxyBox(box, kind, scope) {
     openProx.clear(); openProx.add(okey(pr.id)); saveCfg(); renderProxyBoxes();
   };
   const a = document.createElement('div'); a.className = 'actions'; a.append(add);
-  if (!chat && !lib && kind === 'chat') {
+  if (!chat && kind === 'chat') {
     const imp = document.createElement('button'); imp.type = 'button'; imp.className = 'btn'; imp.textContent = 'Import';
     imp.onclick = () => showSheet('Import JanitorAI proxies', [
       { label: 'Paste from clipboard', onClick: pasteJanitorProxies },
@@ -11613,7 +11563,6 @@ function renderProxyBox(box, kind, scope) {
     if (!confirm(`Delete "${pr.name || 'this proxy'}"? Chats that use it switch to the default one.`)) return;
     list.splice(list.indexOf(pr), 1);
     if (cfg[k] === pr.id) cfg[k] = list[0]?.id || '';
-    if (kind === 'chat' && cfg.libProxyId === pr.id) delete cfg.libProxyId;
     for (const ch of chats) if (ch[k] === pr.id) delete ch[k];
     saveCfg(); store.set('chats', chats); renderProxyBoxes();
   };
@@ -15574,7 +15523,6 @@ async function openReader(id) {
   const st = stories.find(x => x.id === id); if (!st) return;
   const body = await idb.get('story_' + id).catch(() => null); if (!body?.chapters?.length) return toast('Nothing written yet');
   const cover = await idb.get('cover_' + id).catch(() => null);
-  bkStop(); rd.kind = 'story'; $('reader').classList.remove('book'); $('rdLangRow').hidden = true;
   rd.id = id; $('rdTitle').textContent = st.title || 'Story';
   const flow = $('rdFlow'); flow.innerHTML = '';
   if (cover) { const d = document.createElement('div'); d.className = 'rd-cover'; const im = document.createElement('img'); im.src = cover; im.alt = ''; d.append(im); flow.append(d); }
@@ -15595,8 +15543,6 @@ function applyReader(at = null) {
   R.dataset.rt = rdPrefs.theme; R.classList.toggle('scroll', rdPrefs.mode === 'scroll');
   flow.style.setProperty('--rd-size', rdPrefs.size + 'px'); flow.style.setProperty('--rd-lh', rdPrefs.lh);
   flow.style.setProperty('--rd-font', `'${rdPrefs.font}'`);
-  // a book from the Library: its lines are made for this font, size and width; when one changes they're made again
-  if (rd.kind === 'book' && bkKey() !== rd.bkKey) { const k = rd.bkBuild = (rd.bkBuild || 0) + 1; bkLayout().then(() => { if (rd.bkBuild === k) applyReader(frac); }); return; }
   if (rdPrefs.mode === 'pages') {
     const W = stage.clientWidth, M = 24; rd.W = W;
     flow.style.padding = `14px ${M}px`; flow.style.columnWidth = `${W - 2 * M}px`; flow.style.columnGap = `${2 * M}px`; flow.style.columnFill = 'auto';
@@ -15609,11 +15555,10 @@ function applyReader(at = null) {
     });
   } else {
     flow.style.columnWidth = flow.style.columnGap = ''; flow.style.transform = '';
-    requestAnimationFrame(() => { stage.scrollTop = frac * (stage.scrollHeight - stage.clientHeight); rdWhere(); bkTurn(); });
+    requestAnimationFrame(() => { stage.scrollTop = frac * (stage.scrollHeight - stage.clientHeight); rdWhere(); });
   }
   // a font that still has to load changes every line once it's there: then your place is found again
   requestAnimationFrame(() => { if (document.fonts?.status === 'loading') document.fonts.ready.then(() => { if (rd.at === frac && R.classList.contains('open')) applyReader(frac); }); });
-  if (rd.kind === 'book') bkLangChips();
   // (your place is measured before pages become scrolling)
   for (const [box, list, key] of [[$('rdFonts'), RD_FONTS, 'font'], [$('rdThemes'), RD_THEMES, 'theme'], [$('rdModes'), [['pages', 'Pages'], ['scroll', 'Scroll']], 'mode']]) {
     box.replaceChildren(...list.map(([v, l]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.classList.toggle('on', rdPrefs[key] === v); if (key === 'font') b.style.fontFamily = `'${v}'`; b.onclick = () => { const at = rd.at ?? rdFrac(); rdPrefs[key] = v; store.set('readerPrefs', rdPrefs); applyReader(at); }; return b; }));
@@ -15626,7 +15571,7 @@ function rdGo(n, anim = true) {
   const flow = $('rdFlow'); if (!anim) flow.style.transition = 'none';
   flow.style.transform = `translateX(${-rd.page * rd.W}px)`;
   if (!anim) requestAnimationFrame(() => { flow.style.transition = ''; });
-  rdWhere(); bkTurn();
+  rdWhere();
 }
 function rdWhere() {
   const frac = rdFrac(); $('rdFill').style.width = (frac * 100).toFixed(1) + '%';
@@ -15634,9 +15579,8 @@ function rdWhere() {
   if (rdPrefs.mode === 'pages') { for (const c of rd.chapters) if (Math.floor(c.el.offsetLeft / rd.W + .01) <= rd.page) ch = c; }
   else { const top = $('rdStage').scrollTop + 40; for (const c of rd.chapters) if (c.el.offsetTop <= top) ch = c; }
   $('rdWhere').textContent = ((ch?.title || $('rdTitle').textContent) + ' · ') + (rdPrefs.mode === 'pages' ? `${rd.page + 1} / ${rd.pages}` : `${Math.round(frac * 100)}%`);
-  const bk = rd.kind === 'book';
-  const pos = store.get(bk ? 'bookPos' : 'storyPos', {}); pos[rd.id] = frac; store.set(bk ? 'bookPos' : 'storyPos', pos);
-  const at = store.get(bk ? 'bookReadAt' : 'storyReadAt', {}); at[rd.id] = Date.now(); store.set(bk ? 'bookReadAt' : 'storyReadAt', at);
+  const pos = store.get('storyPos', {}); pos[rd.id] = frac; store.set('storyPos', pos);
+  const at = store.get('storyReadAt', {}); at[rd.id] = Date.now(); store.set('storyReadAt', at);
 }
 // pages: tap the left or right edge, or swipe; tap the middle to hide or show the bars
 (() => {
@@ -15652,11 +15596,9 @@ function rdWhere() {
     const w = stage.clientWidth, x = e.clientX - stage.getBoundingClientRect().left;
     if (rdPrefs.mode === 'pages' && x < w * .28) return rdGo(rd.page - 1);
     if (rdPrefs.mode === 'pages' && x > w * .72) return rdGo(rd.page + 1);
-    const ln = rd.kind === 'book' && e.target.closest?.('.bk-ln'); if (ln) return ln.classList.toggle('off'); // a line in a book: hide or show its translation
     $('reader').classList.toggle('chromeless');
   });
-  let scT = 0;
-  stage.addEventListener('scroll', () => { if (rdPrefs.mode !== 'scroll') return; rdWhere(); clearTimeout(scT); scT = setTimeout(bkTurn, 400); }, { passive: true });
+  stage.addEventListener('scroll', () => { if (rdPrefs.mode !== 'scroll') return; rdWhere(); }, { passive: true });
   addEventListener('resize', () => { if ($('reader').classList.contains('open')) applyReader(); });
 })();
 $('sbMore').onclick = () => {
@@ -15666,7 +15608,6 @@ $('sbMore').onclick = () => {
 $('rdBack').onclick = () => closeView('reader');
 // however the reader was closed (its back button or swipe back)
 function readerClosed() {
-  if (rd.kind === 'book') { bkStop(); return renderLibrary(); }
   renderStories(); if (topView()?.id === 'storyBook') renderBook();
 }
 $('rdAa').onclick = () => { $('rdPanel').hidden = !$('rdPanel').hidden; };
@@ -15680,306 +15621,6 @@ $('rdToc').onclick = () => showSheet('Contents', rd.chapters.map(c => ({ label: 
   if (rdPrefs.mode === 'pages') rdGo(Math.floor(c.el.offsetLeft / rd.W + .01), false);
   else { rd.at = null; $('rdStage').scrollTop = c.el.offsetTop - 10; rdWhere(); }
 } })));
-// ---------- Library: your own books (DRM-free EPUB), each line with its translation right under it ----------
-const LIB_LANGS = [['nl', 'Dutch'], ['fr', 'French'], ['de', 'German']];
-let books = store.get('books', []);
-const saveBooks = () => store.set('books', books);
-const langName = l => (LIB_LANGS.find(x => x[0] === l) || LIB_LANGS[0])[1];
-// An EPUB is a zip: its file names, and a way to read each one
-function unzipList(buf) {
-  const v = new DataView(buf), u8 = new Uint8Array(buf), dec = new TextDecoder();
-  let e = -1; for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 66000); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
-  if (e < 0) throw new Error('not a zip');
-  const n = v.getUint16(e + 10, true), files = new Map(); let o = v.getUint32(e + 16, true);
-  for (let k = 0; k < n && v.getUint32(o, true) === 0x02014b50; k++) {
-    const nl = v.getUint16(o + 28, true);
-    files.set(dec.decode(u8.subarray(o + 46, o + 46 + nl)), { method: v.getUint16(o + 10, true), size: v.getUint32(o + 20, true), at: v.getUint32(o + 42, true) });
-    o += 46 + nl + v.getUint16(o + 30, true) + v.getUint16(o + 32, true);
-  }
-  const read = async name => {
-    const f = files.get(name); if (!f) return null;
-    const s = f.at + 30 + v.getUint16(f.at + 26, true) + v.getUint16(f.at + 28, true), data = u8.subarray(s, s + f.size);
-    if (f.method === 0) return data;
-    if (f.method !== 8) throw new Error('unsupported compression');
-    return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
-  };
-  return { files, read, text: async name => { const b = await read(name); return b && dec.decode(b); } };
-}
-const zipPath = (base, href) => {
-  let h = String(href || '').split('#')[0]; try { h = decodeURIComponent(h); } catch {}
-  const out = []; for (const p of ((base.includes('/') ? base.slice(0, base.lastIndexOf('/') + 1) : '') + h).split('/')) { if (p === '..') out.pop(); else if (p && p !== '.') out.push(p); }
-  return out.join('/');
-};
-const xmlOf = (t, type = 'application/xhtml+xml') => { let d = new DOMParser().parseFromString(t, type); if (d.getElementsByTagName('parsererror').length) d = new DOMParser().parseFromString(t, 'text/html'); return d; };
-const tagsOf = (d, n) => [...d.getElementsByTagNameNS('*', n)];
-const EPUB_BLOCKS = new Set(['p', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'blockquote', 'pre', 'dd', 'dt', 'div', 'td', 'th', 'figcaption', 'caption', 'section', 'article', 'aside', 'header', 'footer']);
-// the title, author, cover and the text of every chapter, as paragraphs
-async function parseEpub(buf) {
-  const z = unzipList(buf);
-  if (z.files.has('META-INF/encryption.xml')) { // fonts may be scrambled in DRM-free books; anything else is DRM
-    const algs = [...((await z.text('META-INF/encryption.xml')) || '').matchAll(/Algorithm="([^"]+)"/g)].map(m => m[1]).filter(a => !/xmlenc#|xmldsig/.test(a) || /aes|des/i.test(a));
-    if (algs.some(a => !/idpf\.org\/2008\/embedding|ns\.adobe\.com\/pdf\/enc#RC/.test(a))) throw new Error('drm');
-  }
-  const opfPath = tagsOf(xmlOf(await z.text('META-INF/container.xml') || '', 'application/xml'), 'rootfile')[0]?.getAttribute('full-path');
-  if (!opfPath) throw new Error('no package');
-  const opf = xmlOf(await z.text(opfPath) || '', 'application/xml');
-  const items = new Map(tagsOf(opf, 'item').map(it => [it.getAttribute('id'), { href: zipPath(opfPath, it.getAttribute('href')), type: it.getAttribute('media-type') || '', props: it.getAttribute('properties') || '' }]));
-  const title = tagsOf(opf, 'title')[0]?.textContent.trim() || '', author = tagsOf(opf, 'creator').map(x => x.textContent.trim()).filter(Boolean).join(', ');
-  // the cover picture
-  let cover = null;
-  const cv = items.get(tagsOf(opf, 'meta').find(m => m.getAttribute('name') === 'cover')?.getAttribute('content')) || [...items.values()].find(x => /\bcover-image\b/.test(x.props));
-  // only a known picture type: the type is the book's own text and ends up inside the picture's address
-  const cvType = (cv?.type || '').trim().toLowerCase().replace('image/jpg', 'image/jpeg');
-  if (cv && /^image\/(png|jpeg|gif|webp)$/.test(cvType)) { const b = await z.read(cv.href).catch(() => null); if (b) cover = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(null); fr.readAsDataURL(new Blob([b], { type: cvType })); }); }
-  // chapter names from the table of contents: file → (anchor → name)
-  const toc = new Map(), mark = (base, href, label) => { label = (label || '').replace(/\s+/g, ' ').trim(); if (!label || !href) return; const f = zipPath(base, href), a = String(href).split('#')[1] || ''; if (!toc.has(f)) toc.set(f, new Map()); if (!toc.get(f).has(a)) toc.get(f).set(a, label); };
-  const nav = [...items.values()].find(x => /\bnav\b/.test(x.props));
-  if (nav) {
-    const d = xmlOf(await z.text(nav.href) || ''), navs = tagsOf(d, 'nav');
-    const t = navs.find(n => /toc/.test(n.getAttribute('epub:type') || n.getAttributeNS('http://www.idpf.org/2007/ops', 'type') || '')) || navs[0];
-    if (t) for (const a of tagsOf(t, 'a')) mark(nav.href, a.getAttribute('href'), a.textContent);
-  }
-  if (!toc.size) {
-    const ncx = items.get(tagsOf(opf, 'spine')[0]?.getAttribute('toc')) || [...items.values()].find(x => /ncx/.test(x.type));
-    if (ncx) { const d = xmlOf(await z.text(ncx.href) || '', 'application/xml'); for (const np of tagsOf(d, 'navPoint')) mark(ncx.href, tagsOf(np, 'content')[0]?.getAttribute('src'), tagsOf(np, 'text')[0]?.textContent); }
-  }
-  // the text, in reading order: every innermost block is a paragraph (a line break starts a new one)
-  const chapters = []; let ch = null, words = 0;
-  const start = name => { if (ch && !ch.paras.length) { ch.title ||= name; return; } ch = { title: name || '', paras: [] }; chapters.push(ch); };
-  const textOf = el => { let t = ''; for (const n of el.childNodes) { if (n.nodeType === 3) t += n.data; else if (n.nodeType === 1) { const nm = n.localName.toLowerCase(); if (nm === 'br') t += '\n'; else if (nm !== 'script' && nm !== 'style') t += textOf(n); } } return t; };
-  const inner = el => { for (const c of el.getElementsByTagName('*')) if (EPUB_BLOCKS.has(c.localName.toLowerCase())) return false; return true; };
-  for (const ref of tagsOf(opf, 'itemref')) {
-    const it = items.get(ref.getAttribute('idref')); if (!it || !/html|xml/.test(it.type)) continue;
-    const src = await z.text(it.href).catch(() => null); if (!src) continue;
-    const body = tagsOf(xmlOf(src), 'body')[0]; if (!body) continue;
-    const marks = toc.get(it.href) || new Map();
-    if (marks.has('')) start(marks.get('')); else if (!ch) start('');
-    for (const el of body.getElementsByTagName('*')) {
-      const id = el.getAttribute('id'); if (id && marks.has(id)) start(marks.get(id));
-      const tag = el.localName.toLowerCase(); if (!EPUB_BLOCKS.has(tag) || !inner(el)) continue;
-      for (const part of textOf(el).split('\n')) {
-        const t = part.replace(/\s+/g, ' ').trim(); if (!t) continue;
-        ch.paras.push(/^h[1-6]$/.test(tag) ? { t, h: 1 } : { t }); words += t.split(' ').length;
-      }
-    }
-  }
-  const kept = chapters.filter(c => c.paras.length);
-  if (!kept.length) throw new Error('empty');
-  return { title, author, cover, chapters: kept, words };
-}
-// The Library page: a proxy for translating, and every book as a cover
-const libCovers = new Map();
-function renderLibrary() {
-  libPxName();
-  const g = $('libGrid'); g.innerHTML = '';
-  if (!books.length) { const e = document.createElement('div'); e.className = 'st-empty lib-empty';
-    const h = document.createElement('b'), t = document.createElement('p'), b = document.createElement('button');
-    h.textContent = 'Read a real book in another language'; t.textContent = `Add an EPUB you own and every line gets its translation right under it, in ${LIB_LANGS.map(l => l[1]).join(', ').replace(/, ([^,]*)$/, ' or $1')}. Your proxy does the translating.`;
-    b.type = 'button'; b.className = 'btn go'; b.textContent = 'Add a book'; b.onclick = () => $('libNew').click();
-    e.append(h, t, b); g.append(e); return; }
-  const pos = store.get('bookPos', {});
-  for (const b of books) {
-    const card = document.createElement('button'); card.type = 'button'; card.className = 'st-card';
-    const cv = document.createElement('div'); cv.className = 'st-cover plain';
-    const t = document.createElement('div'); t.className = 'st-ttl'; t.textContent = b.title || 'Untitled'; cv.append(t);
-    const show = src => { if (!src) return; cv.style.backgroundImage = `url("${src}")`; cv.classList.remove('plain'); };
-    if (libCovers.has(b.id)) show(libCovers.get(b.id));
-    else idb.get('bookcover_' + b.id).then(src => src && shrinkSrc('bookcover_' + b.id, src, 520).then(sm => { libCovers.set(b.id, sm); show(sm); })).catch(() => {});
-    const au = document.createElement('small'); au.textContent = b.author || '';
-    const at = pos[b.id], wd = document.createElement('small'); wd.className = 'st-wd';
-    wd.innerHTML = `<span></span><em>${at == null ? 'New' : at >= .995 ? 'Read' : Math.round(at * 100) + '%'}</em>`; wd.firstChild.textContent = langName(b.lang);
-    card.append(cv, au, wd);
-    pressable(card, () => openLibBook(b.id), () => { navigator.vibrate?.(12); showSheet(b.title || 'Book', [{ label: 'Delete book', danger: true, onClick: () => deleteLibBook(b) }]); });
-    g.append(card);
-  }
-}
-// the Library's proxy: its own, or Settings' one until one is picked
-function libProxy() { return cfg.proxies.find(x => x.id === cfg.libProxyId) || cfg.proxies.find(x => x.id === cfg.proxyId); }
-function libPxName() { const pr = libProxy(); $('libPxName').textContent = pr ? pr.name || 'Unnamed' : 'None'; }
-$('libPxRow').onclick = () => { renderProxyBox($('libPxBox'), 'chat', 'library'); openView('libPx'); };
-$('goLibrary').onclick = () => { renderLibrary(); openView('library'); };
-$('libNew').onclick = () => { $('libFile').value = ''; $('libFile').click(); };
-$('libFile').onchange = async () => {
-  const f = $('libFile').files[0]; if (!f) return;
-  let ep;
-  try { ep = await parseEpub(await f.arrayBuffer()); }
-  catch (e) { dbg('error', 'EPUB import: ' + (e?.message || e)); return toast(e?.message === 'drm' ? 'This book is protected (DRM) and can\'t be opened' : 'This file could not be read as an EPUB'); }
-  const bt = ep.title || f.name.replace(/\.epub$/i, '');
-  showSheet(`Translate “${bt}” into`, LIB_LANGS.map(([l, n]) => ({ label: n, onClick: async () => {
-    const id = uid();
-    try { await idb.put('book_' + id, { chapters: ep.chapters }); if (ep.cover) await idb.put('bookcover_' + id, ep.cover); }
-    catch (e) { idb.del('book_' + id).catch(() => {}); return toast('The book could not be saved: ' + errText(e)); }
-    books.unshift({ id, title: ep.title || f.name.replace(/\.epub$/i, ''), author: ep.author, lang: l, added: Date.now(), words: ep.words });
-    saveBooks(); renderLibrary(); renderHome();
-  } })).concat({ label: 'Don\'t add the book', onClick: () => {} }), true, true);
-};
-function deleteLibBook(b) {
-  if (!confirm(`Delete "${b.title || 'this book'}"?`)) return;
-  if (rd.kind === 'book' && rd.id === b.id && $('reader').classList.contains('open')) { bkStop(); closeView('reader'); }
-  books = books.filter(x => x.id !== b.id); saveBooks();
-  for (const k of ['bookPos', 'bookReadAt']) { const o = store.get(k, {}); delete o[b.id]; store.set(k, o); }
-  for (const k of ['book_' + b.id, 'bookcover_' + b.id, ...LIB_LANGS.map(([l]) => `btr_${b.id}_${l}`)]) idb.del(k).catch(() => {});
-  libCovers.delete(b.id); renderLibrary(); renderHome();
-}
-// Reading a book: the Stories reader, with the text made into lines that fit the page and a translation under each
-const bk = { busy: false, ctl: null, tried: new Set(), warned: false, asked: new Set() };
-function bkStop() { bk.ctl?.abort(); bk.ctl = null; bk.busy = false; bk.asked = new Set(); }
-// The page you're on (opening the book, a tap, a swipe, Contents): its missing lines are asked for now; lines that
-// failed or came back empty are asked again, and a request for a page you've left is cancelled so it can't hold this one up
-function bkTurn() {
-  if (rd.kind !== 'book' || rd.bkKey !== bkKey() || !$('reader').classList.contains('open')) return;
-  bkShow(0); bkShow(1);
-  const here = bkPageLines(0).map(i => rd.lines[i].t).filter(t => !Object.hasOwn(rd.tr, t) || !rd.tr[t]);
-  for (const t of here) bk.tried.delete(t);
-  if (bk.busy && here.some(t => !bk.asked.has(t))) { dbg('info', 'Library: page changed, the running translation is cancelled'); bkStop(); }
-  bkPump();
-}
-async function openLibBook(id) {
-  const b = books.find(x => x.id === id); if (!b) return;
-  const body = await idb.get('book_' + id).catch(() => null); if (!body?.chapters?.length) return toast('This book could not be opened');
-  bkStop();
-  Object.assign(rd, { kind: 'book', id, book: b, body, bkKey: null, lines: [], chapters: [] });
-  rd.cover = await idb.get('bookcover_' + id).catch(() => null);
-  rd.tr = (await idb.get(`btr_${id}_${b.lang}`).catch(() => null)) || {};
-  bk.tried = new Set(); bk.warned = false;
-  $('rdTitle').textContent = b.title || 'Book'; $('reader').classList.add('book'); $('rdLangRow').hidden = false;
-  $('reader').classList.remove('chromeless'); $('rdPanel').hidden = true; $('rdFlow').innerHTML = '';
-  openView('reader'); applyReader(store.get('bookPos', {})[id] || 0);
-}
-const bkWidth = () => $('rdStage').clientWidth - (rdPrefs.mode === 'pages' ? 48 : 44);
-const bkKey = () => `${rd.id}|${rd.book?.lang}|${rdPrefs.font}|${rdPrefs.size}|${bkWidth()}`;
-const bkCtx = document.createElement('canvas').getContext('2d');
-// a translation that's wider than the line is made a little smaller
-function bkFit(text, css, W) {
-  bkCtx.font = css; const w = bkCtx.measureText(text).width;
-  return w <= W ? escHtml(text) : `<span style="font-size:${Math.max(.6, Math.floor(W / w * 100) / 100)}em">${escHtml(text)}</span>`;
-}
-async function bkLayout() {
-  const b = rd.book, body = rd.body, font = rdPrefs.font, size = rdPrefs.size, W = bkWidth() - 2, key = bkKey(), fam = `'${font}', Georgia, serif`;
-  try { await Promise.all([`${size}px`, `600 ${size}px`, `italic ${size}px`].map(s => document.fonts.load(`${s} '${font}'`))); } catch {}
-  const wrap = (text, css) => {
-    bkCtx.font = css; const out = []; let line = '';
-    for (const w of text.split(' ')) { const t = line ? line + ' ' + w : w; if (line && bkCtx.measureText(t).width > W) { out.push(line); line = w; } else line = t; }
-    if (line) out.push(line); return out;
-  };
-  let html = rd.cover ? `<div class="rd-cover"><img src="${escHtml(rd.cover)}" alt=""></div>` : ''; // (escaped: books imported before the type check)
-  html += `<div class="rd-tp"><h1>${escHtml(b.title || 'Book')}</h1>${b.author ? `<div>${escHtml(b.author)}</div>` : ''}</div>`;
-  const lines = [];
-  body.chapters.forEach((c, ci) => {
-    html += `<div class="bk-ch" data-ch="${ci}">`;
-    c.paras.forEach((p, pi) => {
-      const sz = p.h ? size * 1.25 : size, tCss = `italic ${sz * .74}px ${fam}`;
-      html += `<div class="bk-p${p.h ? ' h' : ''}">`;
-      for (const t of wrap(p.t, `${p.h ? '600 ' : ''}${sz}px ${fam}`)) {
-        const tr = Object.hasOwn(rd.tr, t) ? rd.tr[t] : '';
-        html += `<div class="bk-ln"><div class="bk-o">${escHtml(t)}</div><div class="bk-t">${tr ? bkFit(tr, tCss, W) : ''}</div></div>`;
-        lines.push({ t, ci, pi, tCss });
-      }
-      html += '</div>';
-    });
-    html += '</div>';
-  });
-  if (key !== bkKey()) return; // something changed while the fonts loaded: the newer layout takes over
-  const flow = $('rdFlow'); flow.innerHTML = html;
-  const els = flow.getElementsByClassName('bk-ln'); lines.forEach((l, i) => { l.el = els[i]; });
-  rd.lines = lines; rd.chapters = [];
-  for (const el of flow.getElementsByClassName('bk-ch')) { const c = body.chapters[+el.dataset.ch]; if (c.title) rd.chapters.push({ el: el.firstElementChild || el, title: c.title }); }
-  rd.bkKey = key;
-}
-// the lines on the page you're on (0) or the next one (1)
-function bkPageLines(off) {
-  const L = rd.lines; if (!L?.length) return [];
-  const out = []; let lo = 0, hi = L.length;
-  if (rdPrefs.mode === 'pages') {
-    const p = rd.page + off, pg = i => Math.floor(L[i].el.offsetLeft / rd.W + .01); if (p >= rd.pages) return out;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (pg(m) < p) lo = m + 1; else hi = m; }
-    for (let i = lo; i < L.length && pg(i) === p; i++) out.push(i);
-  } else {
-    const st = $('rdStage'), top = st.scrollTop + off * st.clientHeight, bot = top + st.clientHeight;
-    while (lo < hi) { const m = (lo + hi) >> 1; if (L[m].el.offsetTop + L[m].el.offsetHeight <= top) lo = m + 1; else hi = m; }
-    for (let i = lo; i < L.length && L[i].el.offsetTop < bot; i++) out.push(i);
-  }
-  return out;
-}
-// Translates the page you're on, then the next one; each line pops in as it arrives
-async function bkPump() {
-  if (rd.kind !== 'book' || bk.busy || !$('reader').classList.contains('open') || rd.bkKey !== bkKey()) return;
-  const L = rd.lines, tr = rd.tr, b = rd.book, key = rd.bkKey, code = b.lang; // the language asked for, even if you switch meanwhile
-  const need = off => bkPageLines(off).filter(i => !Object.hasOwn(tr, L[i].t) && !bk.tried.has(L[i].t));
-  let idx = need(0); if (!idx.length) idx = need(1); if (!idx.length) return;
-  idx = idx.slice(0, 80);
-  const pr = libProxy();
-  if (!pr?.url || !pr?.model) { if (!bk.warned) { bk.warned = true; toast('Choose a proxy in the Library to translate'); } return; }
-  const lang = langName(b.lang);
-  let txt = '', prev = null;
-  idx.forEach((i, n) => { const l = L[i]; if (prev && (l.ci !== prev.ci || l.pi !== prev.pi)) txt += '\n'; txt += `${n + 1}. ${l.t}\n`; prev = l; });
-  const ctx = L.slice(Math.max(0, idx[0] - 4), idx[0]).map(l => l.t).join('\n');
-  const ctl = new AbortController(); bk.ctl = ctl; bk.busy = true; bk.asked = new Set(idx.map(i => L[i].t));
-  const got = new Set(), W = bkWidth() - 2, t0 = Date.now(), where = rdPrefs.mode === 'pages' ? `page ${rd.page + 1}` : `${Math.round(rdFrac() * 100)}%`;
-  // nothing arriving for 30 seconds (the app was paused, the connection dropped): stop waiting
-  let last = Date.now(), stalled = false;
-  const dog = setInterval(() => { if (Date.now() - last > 30000) { stalled = true; ctl.abort(); } }, 5000);
-  const put = (n, text) => {
-    const i = idx[n - 1]; if (i == null || got.has(n) || !text) return; got.add(n);
-    const l = L[i]; tr[l.t] = text;
-    if (rd.bkKey === key && l.el.isConnected) l.el.lastElementChild.innerHTML = bkFit(text, l.tCss, W);
-  };
-  const take = (out, all) => { const rows = out.split('\n'); if (!all) rows.pop(); for (const r of rows) { const m = r.match(/^\s*\**(\d+)\**[.):]\**\s*(.*)$/); if (m) put(+m[1], m[2].replace(/\*\*/g, '').trim()); } };
-  let ok = false, said = '', filter = '';
-  // the AI said no (or its provider's filter stopped it): say so, with the filter's reason when known
-  const refused = why => toast(`The model wouldn't translate this page${why ? ` (${why})` : ''}`);
-  const gaveUp = () => { dbg('warn', `Library: ${where}, nothing came for 30 s, stopped after ${got.size} of ${idx.length} lines`); toast('Translating stopped: nothing came for 30 seconds'); };
-  try {
-    const out = await streamChat([
-      { role: 'system', content: BPS('library.translator', 'You are a literary translator. You translate books line by line for people learning a language: faithful, natural and easy to follow.') },
-      { role: 'user', content: BP('library.translate')`Translate this page of the book "${b.title}"${b.author ? BP('library.translate/1')` by ${b.author}` : ''} into ${lang}.
-
-The page is split into numbered lines, exactly as they appear on the reader's screen; a sentence often runs over several lines, and a blank line separates paragraphs. Write one line for every numbered line, starting with the same number: the ${lang} for what that line says. Your lines are shown right under the original ones, so keep each one to its own line's words and keep the order of the ideas close to the original, while your lines read in order still give a natural, correct ${lang} translation. Keep names as they are. Output only the numbered lines.${ctx ? BP('library.translate/2')`\n\nThe text just before this page (for context only; don't translate it):\n${ctx}` : ''}
-
-${txt}` },
-    ], o => { said = o; take(o, false); }, { chat: { proxyId: pr.id }, free: true, signal: ctl.signal, reasoning: 'none', onAlive: () => { last = Date.now(); }, onFilter: f => { filter = f; } }); // a model still thinking isn't stalled
-    said = out;
-    // cut off (page turned, Back, nothing for 30 s): a stopped request returns what it had, and its last line may be
-    // half there, so only the complete lines (already taken while it came in) are kept
-    if (ctl.signal.aborted) { if (stalled) gaveUp(); }
-    else {
-      take(out, true); ok = true;
-      dbg('info', `Library: ${where}, ${idx.length} lines asked, ${got.size} translated, ${((Date.now() - t0) / 1000).toFixed(1)} s (${pr.model})`);
-      // lines missing: what came back instead, and why it stopped
-      if (got.size < idx.length) dbg('warn', `Library: ${where}, ${idx.length - got.size} lines missing${filter ? `, stopped by the filter (${filter})` : ''}. The reply began: ${JSON.stringify(said.slice(0, 300))}`);
-      if (!got.size) refused(filter);
-    }
-  } catch (e) {
-    if (stalled) gaveUp();
-    else if (e?.name !== 'AbortError') {
-      dbg('error', `Library: ${where}, translating failed after ${got.size} of ${idx.length} lines: ${e?.message || e}${said ? `. The reply began: ${JSON.stringify(said.slice(0, 300))}` : ''}`);
-      const f = /^Blocked by the provider's filter \(([^)]*)\)/.exec(e?.message || '');
-      if (f) refused(f[1]); else toast('Translating failed: ' + errText(e));
-    }
-  } finally {
-    clearInterval(dog);
-    if (ok) for (const i of idx) bk.tried.add(L[i].t); // a line the AI skipped is asked again when you come back to its page
-    if (got.size) idb.put(`btr_${b.id}_${code}`, tr).catch(e => dbg('error', 'Saving translations: ' + errText(e)));
-    if (bk.ctl === ctl) { bk.ctl = null; bk.busy = false; bk.asked = new Set(); if (ok) { if (rd.bkKey === key) { bkShow(0); bkShow(1); } setTimeout(bkPump, 0); } }
-  }
-}
-// lines on a page that are the same as a line translated elsewhere ("Yes.") get that translation
-function bkShow(off) {
-  const W = bkWidth() - 2;
-  for (const i of bkPageLines(off)) { const l = rd.lines[i], t = rd.tr[l.t], el = l.el.lastElementChild; if (t && Object.hasOwn(rd.tr, l.t) && !el.textContent) el.innerHTML = bkFit(t, l.tCss, W); }
-}
-function bkLangChips() {
-  $('rdLangs').replaceChildren(...LIB_LANGS.map(([l, n]) => {
-    const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.classList.toggle('on', rd.book?.lang === l);
-    b.onclick = async () => {
-      if (rd.book.lang === l) return;
-      bkStop(); rd.book.lang = l; saveBooks();
-      rd.tr = (await idb.get(`btr_${rd.id}_${l}`).catch(() => null)) || {}; bk.tried = new Set();
-      applyReader();
-    };
-    return b;
-  }));
-}
 // a story that was being written when the app closed can be continued
 for (const st of stories) if (['writing', 'naming', 'describing', 'cover'].includes(st.status)) { st.status = 'stopped'; st.autoResume = true; }
 saveStories();
@@ -16489,7 +16130,7 @@ function renderStart() {
   });
 }
 function renderHome() {
-  const n = { chats: chats.length, stories: stories.length, library: books.length };
+  const n = { chats: chats.length, stories: stories.length };
   const all = { ...n, chars: chars.length, personas: personas.length, lorebooks: lorebooks.length, albums: albums.length }; // the Plain theme counts every section
   const last = store.get('home.last', 'chats');
   for (const b of document.querySelectorAll('#home .menu button')) {

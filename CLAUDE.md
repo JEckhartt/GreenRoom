@@ -29,7 +29,7 @@ Order in the file: a small script in `<head>` (account + theme, before anything 
 | Memory, tracker | `runSummary`, `maybeAutoMem`, `trkRun` |
 | Look and themes | `LOOK_DEFAULTS`, `applyLook`, `activeLook` |
 | Settings; Chat settings | `buildSettings`, `setStPage`; `openChatSettings`, `setCsTab` |
-| Stories, Library | `writeStory`, `openBook`; `openLibBook` |
+| Stories | `writeStory`, `openBook`, `openReader` |
 | Backup | `writeBackup`, `readBackup`, `importBackup` |
 
 Other files: `fonts/` and `lib/` (bundled, so nothing loads from the internet), `ios/App/App/*.swift` (native parts), `proxy.js` (optional local proxy, not in the app).
@@ -45,8 +45,8 @@ Other files: `fonts/` and `lib/` (bundled, so nothing loads from the internet), 
 
 ## Stored data: people's chats depend on this
 
-- `localStorage`, through `store.get/set/del` (adds the account's prefix): `cfg`, `chars`, `personas`, `chats`, `folders`, `albums`, `lorebooks`, `stories`, `books` and small view state. It only holds a few MB.
-- IndexedDB, through `idb`: messages (`m.<chatId>`, use `msgGet`/`msgSet`), pictures (`av_`, `img_`, `alb_`), files, story and book text, vector indexes. Anything large goes here.
+- `localStorage`, through `store.get/set/del` (adds the account's prefix): `cfg`, `chars`, `personas`, `chats`, `folders`, `albums`, `lorebooks`, `stories` and small view state. It only holds a few MB.
+- IndexedDB, through `idb`: messages (`m.<chatId>`, use `msgGet`/`msgSet`), pictures (`av_`, `img_`, `alb_`), files, story text, vector indexes. Anything large goes here.
 - Renaming or restructuring a stored field needs a one-time migration at start-up that keeps old data working; see the `Boot` section for examples. Never drop data you don't recognise.
 - The backup copies all of `localStorage` under the prefix and all of `idb`, so new data is included by itself. Its file format has never changed: old backups must keep importing.
 - New records in `idb` that belong to a chat or character are also removed in `deleteChat` / `deleteItems`.
@@ -120,4 +120,4 @@ BUILTIN_PROMPTS.flatMap(g => g[2].flatMap(i => i[2].map(x => x[0]))).filter(id =
 - Every push builds an IPA. **A push to the default branch also replaces the `latest-build` release, which is the version that gets installed.** Use another branch unless asked to release; its IPA is under the run's artifacts (`GreenRoom-ipa`).
 - One change per commit, with a short title that says what changed for the user. Update `README.md` in the same commit when behaviour changes.
 - This repository is public: never commit API keys, backups or personal chats.
-- Discover, Play and Storyline were removed on purpose. The code that still mentions them cleans up old data; don't build on it.
+- Discover, Play and Storyline were removed on purpose. The code that still mentions them cleans up old data; don't build on it. The Library (EPUB books with translations) was removed too: books people had added are still stored (`books`, `book_…`, `bookcover_…`, `btr_…`) and still go into backups.
