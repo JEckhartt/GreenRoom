@@ -1389,7 +1389,11 @@
   .pr-d:not(.long) > .fx { margin-inline: -26px; padding-inline: 26px; } /* (a short one stands further from the sides) */
   .rte[data-fx] { overflow: hidden; overflow: clip; isolation: isolate; }
   [data-fx] :not(img) { max-width: 100%; box-sizing: border-box; }
-  [data-fx] img { border-radius: 0; }
+  [data-fx] img { border-radius: 0; box-sizing: border-box; }
+  [data-fx] img[style*="object-"] { margin-block: 0; } /* (a picture the card fits into a place of its own) */
+  /* a fold in a description looks the way it was written, with the browser's own small triangle */
+  :is(.html, .rte) summary { cursor: pointer; list-style-position: inside; }
+  .rte summary { cursor: text; }
   .rte img.picked { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* ---------- Chat settings ---------- */
@@ -1530,10 +1534,10 @@
   .page-body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
   .page-inner { max-width: 640px; margin: 0 auto; padding: 6px 10px calc(32px + env(safe-area-inset-bottom)); }
   .group-title { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); margin: 0; padding: 14px 2px 7px; font-weight: 600; }
-  details > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; -webkit-user-select: none; user-select: none; }
-  details > summary::-webkit-details-marker { display: none; }
-  details > summary::after { content: ''; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s; margin-right: 4px; opacity: .6; }
-  details[open] > summary::after { transform: rotate(45deg); }
+  details > summary:not(:where(.html *, .rte *)) { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; -webkit-user-select: none; user-select: none; }
+  details > summary:not(:where(.html *, .rte *))::-webkit-details-marker { display: none; }
+  details > summary:not(:where(.html *, .rte *))::after { content: ''; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s; margin-right: 4px; opacity: .6; }
+  details[open] > summary:not(:where(.html *, .rte *))::after { transform: rotate(45deg); }
   details.sec { border-bottom: 1px solid var(--line); padding-bottom: 6px; }
   details.sec[open] { padding-bottom: 12px; }
   details.sec > summary.group-title { font-size: 13px; }
@@ -1729,9 +1733,9 @@
   #edTabs button.rm { color: var(--accent-ink) !important; }
   #edTabs button[aria-label^="Add"] { color: var(--accent-ink) !important; }
   /* one chevron everywhere a fold opens: thin, grey, on the right; it points right when closed and down when open */
-  details > summary::after { width: 7px !important; height: 7px !important; border-style: solid !important; border-color: var(--ink-soft) !important; border-width: 0 1.5px 1.5px 0 !important;
+  details > summary:not(:where(.html *, .rte *))::after { width: 7px !important; height: 7px !important; border-style: solid !important; border-color: var(--ink-soft) !important; border-width: 0 1.5px 1.5px 0 !important;
     transform: rotate(-45deg) !important; margin: 0 5px 0 auto !important; opacity: 1 !important; flex: none; order: 9; }
-  details[open] > summary::after { transform: rotate(45deg) translate(-2px, -2px) !important; }
+  details[open] > summary:not(:where(.html *, .rte *))::after { transform: rotate(45deg) translate(-2px, -2px) !important; }
   :is(#chatset, #settings, #builtins, #helpers, #janHub, #ruleEd, #groupNew, #lfc) .csrow .cr-chev { width: 15px; height: 15px; margin-right: 1px; opacity: 1; }
   /* a fold that opens a group of settings reads like a row you tap (Background, Saved styles, Theme, Font…), as on the Settings list */
   :is(#settings, #chatset) details.fold > summary.sub, #chatset #bgFold > summary.group-title {
@@ -1996,7 +2000,7 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .page-inner { padding-left:12px!important; padding-right:12px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .page-inner .card:not(.fold):not(.lfc-e) { padding-left:0!important; padding-right:0!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .page-inner :is(.hint,.line,label.f:not(.bar),.seg,.actions,.save-bar,.chips,.csrow,summary,.lb-add,.group-title,:is(.f,.sub).bar,.jan-h,.gsame>span,.gn-list) { margin-left:0!important; margin-right:0!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .page-inner :is(.hint,.line,.csrow,.gsame>span,.line>span,.line>label,summary,summary>span:first-child) { padding-left:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .page-inner :is(.hint,.line,.csrow,.gsame>span,.line>span,.line>label,summary,summary>span:first-child):not(:where(.html *, .rte *)) { padding-left:0!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .page-inner :is(.line,.hint) { padding-right:0!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#chars,#personas,#albums) .items.gridview { margin:0 -12px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .hero-wrap { margin-left:-12px!important; margin-right:-12px!important; }
@@ -8702,6 +8706,7 @@ function descLoad() {
   const v = $('edDesc').value;
   descCss = fxFill(descEd, isHtml(v) ? descHtml(v) : holdRemote(sanitizeHtml(mdToHtml(v))), 'ed') || ''; // always cleaned: a card's text must never run code in the editor
   descFx.textContent = cssScope(descCss, 'ed');
+  descUnfold();
   for (const img of descEd.querySelectorAll('img')) {
     const gm = /^gr:\/\/img\/([A-Za-z0-9_-]+)/.exec(img.getAttribute('src'));
     if (gm) { img.dataset.gr = gm[1]; img.removeAttribute('src'); idb.get('alb_' + gm[1]).then(src => { if (src) img.src = src; }).catch(() => {}); }
@@ -8709,12 +8714,18 @@ function descLoad() {
   }
   descDirty = false;
 }
+// Folds are always open in the editor, or you couldn't reach what's in them: data-shut says which ones are closed on the
+// character's page. A tap (or a space) in a title only puts the cursor there
+function descUnfold() { for (const d of descEd.querySelectorAll('details:not([open])')) { d.dataset.shut = ''; d.open = true; } }
+descEd.addEventListener('click', e => { if (e.target.closest('summary')) e.preventDefault(); });
+descEd.addEventListener('beforeinput', e => { if (e.inputType === 'insertParagraph' && elOf(getSelection().anchorNode || descEd).closest('#descEd summary')) { e.preventDefault(); document.execCommand('insertLineBreak'); } }); // (a second title would be just text)
 const INERT = document.implementation.createHTMLDocument(''); // a copy in here doesn't load its images again (this runs on every key)
 function descSerialize() {
   const c = INERT.importNode(descEd, true);
   for (const img of c.querySelectorAll('img[data-gr]')) { img.setAttribute('src', 'gr://img/' + img.dataset.gr); img.removeAttribute('data-gr'); }
   for (const e of c.querySelectorAll('[class], [data-cls]')) e.dataset.cls ? e.className = e.dataset.cls : e.removeAttribute('class');
   for (const e of c.querySelectorAll('[style*="fxed-"]')) e.setAttribute('style', e.getAttribute('style').replaceAll('fxed-', ''));
+  for (const d of c.querySelectorAll('details[data-shut]')) d.removeAttribute('open');
   const html = sanitizeHtml((descCss && `<style>\n${descCss}\n</style>`) + releaseRemote(c.innerHTML), !descEd.dataset.fx);
   return c.textContent.trim() || c.querySelector('img, hr') ? asHtml(html) : '';
 }
@@ -8724,13 +8735,13 @@ let descCut = '', descOld = null;
 for (const ev of ['copy', 'cut']) descEd.addEventListener(ev, () => { descCut = getSelection().toString().replace(/\s+/g, ''); });
 descEd.addEventListener('paste', e => { descOld = e.clipboardData?.getData('text/plain').replace(/\s+/g, '') === descCut ? null : new Set(descEd.querySelectorAll('*')); });
 function descPasted() {
-  for (const e of descEd.querySelectorAll('*')) if (!descOld.has(e)) { delete e.dataset.cls; e.removeAttribute('class'); if (e.hasAttribute('style')) e.setAttribute('style', cssKeep(e.getAttribute('style')).filter(d => RTE_STYLE.test(d.split(':')[0])).join('; ')); }
+  for (const e of descEd.querySelectorAll('*')) if (!descOld.has(e)) { delete e.dataset.cls; e.removeAttribute('class'); if (e.hasAttribute('style')) e.setAttribute('style', cssKeep(e.getAttribute('style')).filter(fxPlain).join('; ')); }
   descOld = null;
 }
 // Typed text without formatting has no tags, so it would be read back as Markdown and show its &amp; and &nbsp; as
 // written: with a paragraph around it, it's read as the HTML it is
 const asHtml = t => !isHtml(t) && /&(amp|lt|gt|nbsp);/.test(t) ? `<p>${t}</p>` : t;
-descEd.addEventListener('input', e => { if (descOld && e.inputType === 'insertFromPaste') descPasted(); if (sizeNext) sizeFix(sizeNext); if (e.inputType === 'insertParagraph') descEnter(); else if (descJoin) descJoined(); descDirty = true; $('edDesc').value = descSerialize(); renderCounts?.(); });
+descEd.addEventListener('input', e => { if (e.inputType === 'insertFromPaste') { if (descOld) descPasted(); descUnfold(); } if (sizeNext) sizeFix(sizeNext); if (e.inputType === 'insertParagraph') descEnter(); else if (descJoin) descJoined(); descDirty = true; $('edDesc').value = descSerialize(); renderCounts?.(); });
 // The toolbar goes above the keyboard while the description has it; the text stays where it was on the screen
 function descDock() {
   const a = document.activeElement, bar = $('descBar'), on = document.body.classList.contains('kb-open') && (a === descEd || a === $('edDesc'));
@@ -8842,13 +8853,13 @@ function descKeep(f) {
 // them, and mix up their order. So those and the eraser are done here, paragraph by paragraph.
 // A line without a gap is a <div>, a paragraph with one a <p>. margin-block says that something was a line before it
 // became a heading or part of a list (0: also without the heading's own space, after the eraser; 0 8: with only the gap below)
-const D_LEAF = 'p, h1, h2, h3, h4, h5, h6, pre, div', D_BOX = 'ul, ol, li, blockquote';
+const D_LEAF = 'p, h1, h2, h3, h4, h5, h6, pre, div', D_BOX = 'ul, ol, li, blockquote, details, summary';
 const descFlat = n => /margin-block/.test(n.getAttribute('style') || '');
 // Loose text gets an element of its own. Gives those back
 function descWrap() {
   const inline = n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches(`${D_LEAF}, ${D_BOX}, hr, table`)), made = [];
   descKeep(() => { const r = getSelection().getRangeAt(0).cloneRange(); for (const box of [descEd, ...[...descEd.querySelectorAll(D_BOX)].filter(b => !b.matches('ul, ol') && r.intersectsNode(b))]) {
-    let p = null; for (const n of [...box.childNodes]) { if (!inline(n)) { p = null; continue; } if (!p) { if (n.nodeType === 3 && !n.data.trim()) continue; p = document.createElement(box === descEd || descFlat(box) ? 'div' : 'p'); n.before(p); made.push(p); } p.append(n); }
+    let p = null; for (const n of [...box.childNodes]) { if (!inline(n)) { p = null; continue; } if (!p) { if (n.nodeType === 3 && !n.data.trim()) continue; p = document.createElement(box === descEd || descFlat(box) || box.matches('details, summary') ? 'div' : 'p'); n.before(p); made.push(p); } p.append(n); }
   } });
   return made;
 }
@@ -8864,7 +8875,7 @@ function descTouched() { // the paragraphs that are really selected, not just at
   });
 }
 function descLift(p, sel) { // out of its list or quote; what comes after it stays in one
-  for (let box; (box = p.parentElement) !== descEd && box.closest(sel) && descEd.contains(box.closest(sel));) {
+  for (let box; (box = p.parentElement) !== descEd && !box.matches('details, summary') && box.closest(sel) && descEd.contains(box.closest(sel));) { // (never out of a fold)
     const rest = box.cloneNode(false); while (p.nextSibling) rest.append(p.nextSibling);
     box.after(p); if (rest.textContent.trim() || rest.querySelector('img')) p.after(rest);
     if (!box.textContent.trim() && !box.querySelector('img')) box.remove();
@@ -8882,7 +8893,7 @@ function descChange(f) { // f(paragraphs, moved)
   const made = descWrap(), L = descTouched();
   descKeep(moved => {
     f(L, moved); // and text that had no element of its own in a list or quote is loose again
-    for (const n of new Set([...made, ...descEd.querySelectorAll('li > p, li > div')])) if (n.isConnected && n.parentElement !== descEd && !n.matches('h1, h2, h3') && ![...n.parentElement.children].some(x => x !== n && x.matches(D_LEAF))) { moved.set(n, n.parentElement); n.replaceWith(...n.childNodes); }
+    for (const n of new Set([...made, ...descEd.querySelectorAll('li > p, li > div, summary > p, summary > div')])) if (n.isConnected && n.parentElement !== descEd && !n.matches('h1, h2, h3') && ![...n.parentElement.children].some(x => x !== n && x.matches(D_LEAF))) { moved.set(n, n.parentElement); n.replaceWith(...n.childNodes); }
   });
   descEd.dispatchEvent(new Event('input')); rteBlockNow();
 }
@@ -10298,8 +10309,8 @@ function readCardPng(buf) {
 // ---------- Description: formatted text (HTML) ----------
 // Only a safe set of tags and styles is kept; everything else is unwrapped or dropped. Album pictures are
 // stored as <img src="gr://img/id">; web pictures and links are kept
-const isHtml = t => /<\/?(style|p|div|br|b|i|u|s|em|strong|span|font|h[1-6]|ul|ol|li|img|a|blockquote|hr|strike|del|center|mark|sub|sup)\b[^>]*>/i.test(t || '');
-const RTE_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'DEL', 'SPAN', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'HR', 'A', 'IMG', 'MARK', 'SUB', 'SUP', 'CODE', 'PRE']);
+const isHtml = t => /<\/?(style|details|summary|p|div|br|b|i|u|s|em|strong|span|font|h[1-6]|ul|ol|li|img|a|blockquote|hr|strike|del|center|mark|sub|sup)\b[^>]*>/i.test(t || '');
+const RTE_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'DEL', 'SPAN', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'HR', 'A', 'IMG', 'MARK', 'SUB', 'SUP', 'CODE', 'PRE', 'DETAILS', 'SUMMARY']);
 // fonts: only the app's own and the ones you added, so a card can't bring a font that isn't there
 const rteFontOk = v => { const f = v.split(',')[0].replace(/['"]/g, '').trim(); return !!f && (Object.values(FONTS).some(x => x.css.split(',')[0].replace(/'/g, '') === f) || customFonts().some(x => x.family === f)); };
 // sizes: only the way the Size list writes them, so what a card brings can't be tiny or fill the screen
@@ -10311,19 +10322,24 @@ const RTE_STYLE = /^(color|background-color|font-family|font-size|margin-block(-
 const FX_PROP = new RegExp('^(' + [RTE_STYLE.source.slice(2, -2), 'background(-image|-size|-position(-[xy])?|-repeat|-clip|-origin)?', '-webkit-(background-clip|text-fill-color|text-stroke(-width|-color)?)', '(text|box)-shadow',
   'border(-(top|right|bottom|left|inline|block)(-(start|end))?)?(-(width|style|color))?', 'border-((top|bottom)-(left|right)-)?radius', 'border-image(-source|-slice|-width|-repeat)?', '(-webkit-)?box-decoration-break',
   'padding(-(top|right|bottom|left|inline|block)(-(start|end))?)?', 'margin(-(top|right|bottom|left|inline(-(start|end))?))?', '(letter|word)-spacing', 'line-height', 'text-(transform|decoration-(color|style|thickness)|underline-offset)', 'font-variant(-caps)?',
-  'opacity', 'visibility', 'display', '(max-)?width', 'height', 'white-space', 'overflow(-[xy])?', 'vertical-align', 'transform(-origin)?', 'translate', 'rotate', 'scale', 'filter', 'animation(-(name|duration|timing-function|delay|iteration-count|direction|fill-mode|play-state))?'].join('|') + ')$');
+  'opacity', 'visibility', 'display', '(min-|max-)?(width|height)', 'flex(-(direction|wrap|flow|grow|shrink|basis))?', 'justify-content', 'align-(items|content|self)', '(row-|column-)?gap', 'object-(fit|position)', 'white-space', 'overflow(-[xy])?', 'vertical-align', 'transform(-origin)?', 'translate', 'rotate', 'scale', 'filter', 'animation(-(name|duration|timing-function|delay|iteration-count|direction|fill-mode|play-state))?'].join('|') + ')$');
 const FX_FN = /^(rgba?|hsla?|hwb|(ok)?l(ab|ch)|color(-mix)?|var|(-webkit-)?(repeating-)?(linear|radial|conic)-gradient|cubic-bezier|steps|linear|(translate|scale|rotate)([xyz]|3d)?|skew[xy]?|perspective|blur|brightness|contrast|drop-shadow|grayscale|hue-rotate|invert|opacity|saturate|sepia)$/i;
 const FX_PX = { px: 1, pt: 1.34, em: 16, rem: 16, ch: 9, ex: 8, lh: 24, vw: 4.3, vh: 9.3 }, FX_UNIT = /^(%|deg|turn|rad|grad|m?s)?$/;
+// A card's own text sizes: in px, or a clamp() of them. Too small or too large ones become the smallest or largest allowed. They
+// and Georgia (which every iPhone has) count as effects, so text you paste from a website still doesn't bring them along
+const FX_FONT = /^["']?georgia["']?\s*(,|$)/i, FX_SIZE = /^([\d.]+px|clamp\(\s*[\d.]+px\s*,\s*[\d.]+(px|em|rem|vw)\s*,\s*[\d.]+px\s*\))$/i;
+const fxSize = v => FX_SIZE.test(v) ? v.replace(/([\d.]+)px/gi, (m, n) => Math.min(48, Math.max(10, parseFloat(n) || 0)) + 'px') : v;
+const fxPlain = d => { const i = d.indexOf(':'), k = d.slice(0, i).trim(), v = d.slice(i + 1).trim(); return RTE_STYLE.test(k) && !(k === 'font-size' && FX_SIZE.test(v)) && !(k === 'font-family' && FX_FONT.test(v)); };
 function fxOk(k, v) {
   if (!v || v.length > 800 || /[\\<{}@]/.test(v) || /^(initial|unset|revert(-layer)?)$/i.test(v)) return false;
   if (k === 'content') return /^(none|"[^"]{0,60}")$/.test(v); // (only asked for ::before and ::after)
-  if (k === 'font-family') return rteFontOk(v) && !/\(/.test(v);
-  if (k === 'font-size') return rteSizeOk(v);
+  if (k === 'font-family') return (rteFontOk(v) || FX_FONT.test(v)) && !/\(/.test(v);
+  if (k === 'font-size') return rteSizeOk(v) || FX_SIZE.test(v);
   if (/^margin-block/.test(k)) return /^(0px |0 )?[08](px)?$/.test(v);
-  if (k === 'display') return /^(block|inline|inline-block)$/i.test(v);
-  if (/^overflow/.test(k)) return /^(visible|hidden|clip)$/i.test(v);
+  if (k === 'display') return /^(block|inline|inline-block|(inline-)?flex)$/i.test(v);
+  if (/^overflow/.test(k)) return /^(visible|hidden|clip|auto|scroll)$/i.test(v);
   if (/["']/.test(v)) return false;
-  const most = /radius/.test(k) ? 1e5 : /^(width|max-width|height|background|transform|translate|text-align)/.test(k) ? 500 : 100;
+  const most = /radius/.test(k) ? 1e5 : k === 'min-width' ? 300 : /^(width|max-width|(min-|max-)?height|flex|background|transform|translate|text-align)/.test(k) ? 500 : 100;
   let ok = true, fns = 0;
   v.replace(/#[\w-]*|(-*[a-z_][\w-]*)(\()?|([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(%|[a-z]+)?/gi, (m, word, fn, num, unit = '') => { // colors, words and functions, numbers
     if (fn) { fns++; if (!FX_FN.test(word)) ok = false; }
@@ -10344,8 +10360,9 @@ const cssSplit = (t, at) => { // at every ; or , that isn't inside quotes or bra
 };
 const cssKeep = (t, extra) => // (extra: only for a <style>, where the browser wrote out an animation in full)
    cssSplit(t.replace(/\/\*[\s\S]*?(\*\/|$)/g, ''), ';').map(d => {
-  const i = d.indexOf(':'); let k = d.slice(0, Math.max(0, i)).trim().toLowerCase(); const v = d.slice(i + 1).replace(/!\s*important\s*$/i, '').trim();
+  const i = d.indexOf(':'); let k = d.slice(0, Math.max(0, i)).trim().toLowerCase(); let v = d.slice(i + 1).replace(/!\s*important\s*$/i, '').trim();
   if (!FX_PROP.test(k)) k = k.replace(/^-(webkit|moz|ms|o)-/, '');
+  if (k === 'font-size') v = fxSize(v);
   return (FX_PROP.test(k) || k === extra) && fxOk(k, v) ? `${k}: ${extra !== undefined && k === 'animation' ? v.replace(/(?<!,) (0s|1|normal|none|running)(?=[ ,]|$)/g, '') : v}` : '';
 }).filter(Boolean);
 // (copied text brings along how it looked, also where that's nothing special)
@@ -10380,7 +10397,7 @@ function fxFill(el, html, n) {
   const css = /^<style>([^<]*)<\/style>/.exec(html); el.innerHTML = css ? html.slice(css[0].length) : html;
   for (const e of el.querySelectorAll('[class]')) { e.dataset.cls = e.className; e.removeAttribute('class'); }
   for (const e of el.querySelectorAll('[style*="animation"]')) fxNames(e.style, n);
-  const on = !!css || [...el.querySelectorAll('[style]')].some(e => cssSplit(e.getAttribute('style'), ';').some(d => d.trim() && !RTE_STYLE.test(d.split(':')[0].trim())));
+  const on = !!css || [...el.querySelectorAll('[style]')].some(e => cssSplit(e.getAttribute('style'), ';').some(d => d.trim() && !fxPlain(d)));
   if (on) el.dataset.fx = n; else delete el.dataset.fx;
   return on && (css?.[1] || '');
 }
@@ -10407,11 +10424,12 @@ function sanitizeHtml(html, plain = false) { // plain: without the effects
         if (tag === 'A' && n === 'href' && /^(https?:|mailto:)/i.test(v)) keep.href = v;
         else if (tag === 'IMG' && n === 'src' && /^(https?:\/\/|gr:\/\/img\/|data:image\/)/i.test(v)) keep.src = v;
         else if (tag === 'IMG' && n === 'alt') keep.alt = v;
+        else if (tag === 'DETAILS' && n === 'open') keep.open = '';
         else if (n === 'class' && v.length < 200 && /^[\w\s\u00a0-\uffff-]+$/.test(v)) keep.class = v;
       }
       for (const a of [...out.attributes]) out.removeAttribute(a.name);
       for (const [k, v] of Object.entries(keep)) out.setAttribute(k, v);
-      const css = cssKeep(style).filter(d => plain ? RTE_STYLE.test(d.split(':')[0]) : !FX_NONE.test(d));
+      const css = cssKeep(style).filter(d => plain ? fxPlain(d) : !FX_NONE.test(d));
       if (align && /^(left|center|right|justify)$/i.test(align)) css.push(`text-align: ${align.toLowerCase()}`);
       if (css.length) out.setAttribute('style', css.join('; '));
       if (tag === 'IMG' && !keep.src) out.remove();
@@ -10435,7 +10453,10 @@ function mdToHtml(t, mixed = false) {
     .replace(/`([^`\n]+)`/g, '<code>$1</code>')
     .replace(/\*\*\*(\S[\s\S]*?\S|\S)\*\*\*/g, '<b><i>$1</i></b>').replace(/\*\*(\S[\s\S]*?\S|\S)\*\*/g, '<b>$1</b>')
     .replace(/(^|[^*])\*(\S[^*]*?\S|\S)\*/g, '$1<i>$2</i>').replace(/~~(\S[\s\S]*?\S|\S)~~/g, '<s>$1</s>');
+  // (mixed: \u0003 is a <br>, at the end of a line. It is that line's end, so it gets no second one)
   const out = [], lines = (t || '').replace(/\r/g, '').split('\n');
+  // next to a list, heading or quote, the gap between the two is enough
+  const brs = (x, i) => { if (/<\/(ul|h\d|blockquote)>$/.test(out[out.length - 1] || '')) x = x.replace(/^(\u0003(<br>)?)+/, ''); return lines[i]?.trim() && !tagOnly(lines[i]) ? x.replace(/(\u0003(<br>)?)+$/, '') : x; };
   const tagOnly = x => mixed && /^\s*(\u0001\d+\u0002\s*)+$/.test(x);
   for (let i = 0; i < lines.length;) {
     const l = lines[i]; let m;
@@ -10445,9 +10466,10 @@ function mdToHtml(t, mixed = false) {
     else if (/^\s*(-{3,}|\*{3,}|_{3,}|———)\s*$/.test(l)) { out.push('<hr>'); i++; }
     else if (/^\s*>/.test(l)) { const b = []; while (i < lines.length && /^\s*>/.test(lines[i])) b.push(inl(lines[i++].replace(/^\s*>\s?/, ''))); out.push(`<blockquote>${b.join('<br>')}</blockquote>`); }
     else if (/^\s*([-*+•]|\d+[.)])\s+\S/.test(l)) { const b = []; while (i < lines.length && (m = /^\s*(?:[-*+•]|\d+[.)])\s+(.*)$/.exec(lines[i]))) { b.push(`<li>${inl(m[1])}</li>`); i++; } out.push(`<ul>${b.join('')}</ul>`); }
-    else { const b = [l]; i++; while (i < lines.length && lines[i].trim() && !tagOnly(lines[i]) && !/^\s*(#{1,6}\s|>|[-*+•]\s|\d+[.)]\s|-{3,}\s*$)/.test(lines[i])) b.push(lines[i++]); out.push(mixed && b.length === 1 && /^\s*\u0001/.test(l) ? inl(l) : `<p>${b.map(inl).join('<br>')}</p>`); }
+    else if (/^[\s\u0003]+$/.test(l) && (m = lines.findIndex((x, k) => k > i && !/^[ \u0003]+$/.test(x)), m < 0 || !lines[m].trim() || tagOnly(lines[m]))) { for (const to = m < 0 ? lines.length : m; i < to; i++) out.push(lines[i].trim()); } // only empty lines between two boxes
+    else { const b = [l]; i++; while (i < lines.length && lines[i].trim() && !tagOnly(lines[i]) && !/^\s*(#{1,6}\s|>|[-*+•]\s|\d+[.)]\s|-{3,}\s*$)/.test(lines[i])) b.push(lines[i++]); out.push(mixed && b.length === 1 && /^\s*\u0001/.test(l) ? inl(l) : `<p>${brs(b.map(inl).join('<br>'), i)}</p>`); }
   }
-  return out.join('');
+  return out.join('').replace(/\u0003(?=<\/(li|h\d|blockquote)>)/g, '').replace(/\u0003(<br>)?/g, '<br>');
 }
 // HTML with Markdown in it (common in shared cards): the Markdown is applied too. HTML tags and entities
 // are set aside while the Markdown is converted, then put back
@@ -10458,9 +10480,9 @@ function mixMarkdown(html) {
   const text = (html || '').replace(/<[^>]+>/g, '\n');
   if (!MD_HINT.test(text)) return html;
   const keep = [];
-  let src = html.replace(/<\/?(p|div|h[1-6]|li|ul|ol|blockquote|hr|table|tr|section|center|pre)\b[^>]*>/gi, m => '\n' + m + '\n').replace(/<br\s*\/?>/gi, m => m + '\n');
+  let src = html.replace(/<\/?(p|div|h[1-6]|li|ul|ol|blockquote|hr|table|tr|section|center|pre|details|summary)\b[^>]*>/gi, m => '\n' + m + '\n').replace(/<br\b[^>]*>[ \t]*\n?/gi, '\u0003\n');
   src = src.replace(/<[^>]+>|&#?\w+;/g, m => { keep.push(m); return '\u0001' + (keep.length - 1) + '\u0002'; });
-  const inP = (a, b) => /^<(p|h[1-6]|center)\b/i.test(keep[+a]) && /^<\/(p|h[1-6]|center)\b/i.test(keep[+b]); // text in a <p> or heading gets no second <p>: the browser would end the first one, and its class or style with it
+  const inP = (a, b) => /^<(p|h[1-6]|center|summary|div\b[^>]*\sstyle=)/i.test(keep[+a]) && /^<\/(p|h[1-6]|center|summary|div)\b/i.test(keep[+b]); // text in a <p> or heading gets no second <p>: the browser would end the first one, and its class or style with it. Nor in a box with a style of its own, which has the space it wants
   return mdToHtml(src, true).replace(/\u0001(\d+)\u0002<p>((?:(?!<\/?p>)[\s\S])*)<\/p>\u0001(\d+)\u0002/g, (m, a, x, b) => inP(a, b) ? `\u0001${a}\u0002${x}\u0001${b}\u0002` : m).replace(/\u0001(\d+)\u0002/g, (_, k) => keep[+k]);
 }
 const descHtml = t => holdRemote(sanitizeHtml(mixMarkdown(t)).replace(/<p>\s*<\/p>/g, '')); // a description as clean HTML, Markdown in it applied
@@ -10525,7 +10547,7 @@ function htmlToText(h) {
   h = legacyToMacro(h);
   if (!h || !/<\/?[a-z][^>]*>/i.test(h)) return h.trim();
   h = h.replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|h[1-6]|li|blockquote|tr|section)>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li|blockquote|tr|section|details|summary)>/gi, '\n')
     .replace(/<li[^>]*>/gi, '• ')
     .replace(/<hr[^>]*>/gi, '\n———\n');
   const text = new DOMParser().parseFromString(h, 'text/html').body.textContent || '';
