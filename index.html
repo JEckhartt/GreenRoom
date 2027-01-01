@@ -2853,7 +2853,7 @@
           <button type="button" id="edGenImg">Generate</button>
           <button type="button" id="edFrame">Frame</button>
           <button type="button" class="danger" id="edNoImg">Remove picture</button>
-          <button type="button" id="edImport">Import card</button>
+          <button type="button" id="edImport">Reimport card</button>
         </div>
       </div>
       <input type="file" id="edFile" accept="image/*" hidden>
@@ -8697,7 +8697,7 @@ $('edSave').onclick = oneAtATime(saveEditor);
 
 $('edDelete').onclick = () => { if (edit.kind === 'persona' && deleteItems('persona', [edit.id])) closeView('editor', true); };
 
-$('edImport').onclick = () => showSheet('Import card', [
+$('edImport').onclick = () => showSheet('Reimport card', [
   { label: 'Character card (file)', onClick: () => $('edCardFile').click() },
   { label: 'From a link', onClick: () => importLinkPrompt() },
 ]);
