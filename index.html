@@ -1394,6 +1394,9 @@
   /* a fold in a description looks the way it was written, with the browser's own small triangle */
   :is(.html, .rte) summary { cursor: pointer; list-style-position: inside; }
   .rte summary { cursor: text; }
+  :is(.html, .rte) figure { margin: 0 0 8px; }
+  :is(.html, .rte) :is(td, th) { padding: 2px 6px; vertical-align: top; }
+  :is(.html, .rte) th:not([style*="text-align"] *) { text-align: center; }
   .rte img.picked { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* ---------- Chat settings ---------- */
@@ -1880,7 +1883,7 @@
   html[data-theme]:not(#a#b#c) body .item h3 { font-weight:500!important; }
   html[data-theme]:not(#a#b#c) body .items.gridview .av, html[data-theme]:not(#a#b#c) .thumb { overflow:hidden; }
   html[data-theme] #home sup:empty { display:block!important; }
-  html[data-theme]:not(#a#b#c) body .st-cap, html[data-theme]:not(#a#b#c) body small { font-weight:400!important; }
+  html[data-theme]:not(#a#b#c) body .st-cap, html[data-theme]:not(#a#b#c) body small:not(:where(.html *, .rte *)) { font-weight:400!important; }
   html[data-theme]:not(#a#b#c) #profile .hero-wrap { width:auto!important; max-width:none!important; }
   html[data-theme]:not(#a#b#c) #plusBtn.open { transform:none!important; }
   html[data-theme] #plusBtn.open svg { transform:rotate(45deg); }
@@ -8759,7 +8762,7 @@ let descCut = '', descOld = null;
 for (const ev of ['copy', 'cut']) descEd.addEventListener(ev, () => { descCut = getSelection().toString().replace(/\s+/g, ''); });
 descEd.addEventListener('paste', e => { descOld = e.clipboardData?.getData('text/plain').replace(/\s+/g, '') === descCut ? null : new Set(descEd.querySelectorAll('*')); });
 function descPasted() {
-  for (const e of descEd.querySelectorAll('*')) if (!descOld.has(e)) { delete e.dataset.cls; e.removeAttribute('class'); if (e.hasAttribute('style')) e.setAttribute('style', cssKeep(e.getAttribute('style')).filter(fxPlain).join('; ')); }
+  for (const e of descEd.querySelectorAll('*')) if (!descOld.has(e)) { delete e.dataset.cls; for (const a of ['class', 'size', 'face', 'border', 'cellpadding', 'cellspacing']) e.removeAttribute(a); if (e.hasAttribute('style')) e.setAttribute('style', cssKeep(e.getAttribute('style')).filter(fxPlain).join('; ')); }
   descOld = null;
 }
 // Typed text without formatting has no tags, so it would be read back as Markdown and show its &amp; and &nbsp; as
@@ -8877,13 +8880,13 @@ function descKeep(f) {
 // them, and mix up their order. So those and the eraser are done here, paragraph by paragraph.
 // A line without a gap is a <div>, a paragraph with one a <p>. margin-block says that something was a line before it
 // became a heading or part of a list (0: also without the heading's own space, after the eraser; 0 8: with only the gap below)
-const D_LEAF = 'p, h1, h2, h3, h4, h5, h6, pre, div', D_BOX = 'ul, ol, li, blockquote, details, summary';
+const D_LEAF = 'p, h1, h2, h3, h4, h5, h6, pre, div', D_CELL = 'summary, td, th, caption, figcaption, dt, dd', D_KEEP = `details, table, thead, tbody, tfoot, tr, dl, figure, ${D_CELL}`, D_BOX = `ul, ol, li, blockquote, section, article, header, footer, main, aside, nav, ${D_KEEP}`;
 const descFlat = n => /margin-block/.test(n.getAttribute('style') || '');
 // Loose text gets an element of its own. Gives those back
 function descWrap() {
   const inline = n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches(`${D_LEAF}, ${D_BOX}, hr, table`)), made = [];
-  descKeep(() => { const r = getSelection().getRangeAt(0).cloneRange(); for (const box of [descEd, ...[...descEd.querySelectorAll(D_BOX)].filter(b => !b.matches('ul, ol') && r.intersectsNode(b))]) {
-    let p = null; for (const n of [...box.childNodes]) { if (!inline(n)) { p = null; continue; } if (!p) { if (n.nodeType === 3 && !n.data.trim()) continue; p = document.createElement(box === descEd || descFlat(box) || box.matches('details, summary') ? 'div' : 'p'); n.before(p); made.push(p); } p.append(n); }
+  descKeep(() => { const r = getSelection().getRangeAt(0).cloneRange(); for (const box of [descEd, ...[...descEd.querySelectorAll(D_BOX)].filter(b => !b.matches('ul, ol, table, thead, tbody, tfoot, tr, dl') && r.intersectsNode(b))]) {
+    let p = null; for (const n of [...box.childNodes]) { if (!inline(n)) { p = null; continue; } if (!p) { if (n.nodeType === 3 && !n.data.trim()) continue; p = document.createElement(box === descEd || descFlat(box) || !box.matches('li, blockquote') ? 'div' : 'p'); n.before(p); made.push(p); } p.append(n); }
   } });
   return made;
 }
@@ -8899,7 +8902,7 @@ function descTouched() { // the paragraphs that are really selected, not just at
   });
 }
 function descLift(p, sel) { // out of its list or quote; what comes after it stays in one
-  for (let box; (box = p.parentElement) !== descEd && !box.matches('details, summary') && box.closest(sel) && descEd.contains(box.closest(sel));) { // (never out of a fold)
+  for (let box; (box = p.parentElement) !== descEd && !box.matches(D_KEEP) && box.closest(sel) && descEd.contains(box.closest(sel));) { // (never out of a fold or a table)
     const rest = box.cloneNode(false); while (p.nextSibling) rest.append(p.nextSibling);
     box.after(p); if (rest.textContent.trim() || rest.querySelector('img')) p.after(rest);
     if (!box.textContent.trim() && !box.querySelector('img')) box.remove();
@@ -8917,7 +8920,7 @@ function descChange(f) { // f(paragraphs, moved)
   const made = descWrap(), L = descTouched();
   descKeep(moved => {
     f(L, moved); // and text that had no element of its own in a list or quote is loose again
-    for (const n of new Set([...made, ...descEd.querySelectorAll('li > p, li > div, summary > p, summary > div')])) if (n.isConnected && n.parentElement !== descEd && !n.matches('h1, h2, h3') && ![...n.parentElement.children].some(x => x !== n && x.matches(D_LEAF))) { moved.set(n, n.parentElement); n.replaceWith(...n.childNodes); }
+    for (const n of new Set([...made, ...descEd.querySelectorAll(`li > p, li > div, :is(${D_CELL}) > :is(p, div):not([style])`)])) if (n.isConnected && n.parentElement !== descEd && !n.matches('h1, h2, h3') && ![...n.parentElement.children].some(x => x !== n && x.matches(D_LEAF))) { moved.set(n, n.parentElement); n.replaceWith(...n.childNodes); }
   });
   descEd.dispatchEvent(new Event('input')); rteBlockNow();
 }
@@ -10333,8 +10336,9 @@ function readCardPng(buf) {
 // ---------- Description: formatted text (HTML) ----------
 // Only a safe set of tags and styles is kept; everything else is unwrapped or dropped. Album pictures are
 // stored as <img src="gr://img/id">; web pictures and links are kept
-const isHtml = t => /<\/?(style|details|summary|p|div|br|b|i|u|s|em|strong|span|font|h[1-6]|ul|ol|li|img|a|blockquote|hr|strike|del|center|mark|sub|sup)\b[^>]*>/i.test(t || '');
-const RTE_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'DEL', 'SPAN', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'HR', 'A', 'IMG', 'MARK', 'SUB', 'SUP', 'CODE', 'PRE', 'DETAILS', 'SUMMARY']);
+const isHtml = t => /<\/?(style|details|summary|section|article|header|footer|main|aside|nav|figure|figcaption|dl|dt|dd|table|thead|tbody|tfoot|tr|th|td|caption|small|big|p|div|br|b|i|u|s|em|strong|span|font|h[1-6]|ul|ol|li|img|a|blockquote|hr|strike|del|center|mark|sub|sup)\b[^>]*>/i.test(t || '');
+const RTE_TAGS = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'DEL', 'SPAN', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'UL', 'OL', 'LI', 'BLOCKQUOTE', 'HR', 'A', 'IMG', 'MARK', 'SUB', 'SUP', 'CODE', 'PRE', 'DETAILS', 'SUMMARY', 'SMALL', 'BIG', 'CITE', 'INS', 'KBD',
+  'SECTION', 'ARTICLE', 'HEADER', 'FOOTER', 'MAIN', 'ASIDE', 'NAV', 'FIGURE', 'FIGCAPTION', 'DL', 'DT', 'DD', 'TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'CAPTION']);
 // fonts: only the app's own and the ones you added, so a card can't bring a font that isn't there
 const rteFontOk = v => { const f = v.split(',')[0].replace(/['"]/g, '').trim(); return !!f && (Object.values(FONTS).some(x => x.css.split(',')[0].replace(/'/g, '') === f) || customFonts().some(x => x.family === f)); };
 // sizes: only the way the Size list writes them, so what a card brings can't be tiny or fill the screen
@@ -10346,24 +10350,40 @@ const RTE_STYLE = /^(color|background-color|font-family|font-size|margin-block(-
 const FX_PROP = new RegExp('^(' + [RTE_STYLE.source.slice(2, -2), 'background(-image|-size|-position(-[xy])?|-repeat|-clip|-origin)?', '-webkit-(background-clip|text-fill-color|text-stroke(-width|-color)?)', '(text|box)-shadow',
   'border(-(top|right|bottom|left|inline|block)(-(start|end))?)?(-(width|style|color))?', 'border-((top|bottom)-(left|right)-)?radius', 'border-image(-source|-slice|-width|-repeat)?', '(-webkit-)?box-decoration-break',
   'padding(-(top|right|bottom|left|inline|block)(-(start|end))?)?', 'margin(-(top|right|bottom|left|inline(-(start|end))?))?', '(letter|word)-spacing', 'line-height', 'text-(transform|decoration-(color|style|thickness)|underline-offset)', 'font-variant(-caps)?',
-  'opacity', 'visibility', 'display', '(min-|max-)?(width|height)', 'flex(-(direction|wrap|flow|grow|shrink|basis))?', 'justify-content', 'align-(items|content|self)', '(row-|column-)?gap', 'object-(fit|position)', 'white-space', 'overflow(-[xy])?', 'vertical-align', 'transform(-origin)?', 'translate', 'rotate', 'scale', 'filter', 'animation(-(name|duration|timing-function|delay|iteration-count|direction|fill-mode|play-state))?'].join('|') + ')$');
-const FX_FN = /^(rgba?|hsla?|hwb|(ok)?l(ab|ch)|color(-mix)?|var|(-webkit-)?(repeating-)?(linear|radial|conic)-gradient|cubic-bezier|steps|linear|(translate|scale|rotate)([xyz]|3d)?|skew[xy]?|perspective|blur|brightness|contrast|drop-shadow|grayscale|hue-rotate|invert|opacity|saturate|sepia)$/i;
-const FX_PX = { px: 1, pt: 1.34, em: 16, rem: 16, ch: 9, ex: 8, lh: 24, vw: 4.3, vh: 9.3 }, FX_UNIT = /^(%|deg|turn|rad|grad|m?s)?$/;
-// A card's own text sizes: in px, or a clamp() of them. Too small or too large ones become the smallest or largest allowed. They
-// and Georgia (which every iPhone has) count as effects, so text you paste from a website still doesn't bring them along
-const FX_FONT = /^["']?georgia["']?\s*(,|$)/i, FX_SIZE = /^([\d.]+px|clamp\(\s*[\d.]+px\s*,\s*[\d.]+(px|em|rem|vw)\s*,\s*[\d.]+px\s*\))$/i;
-const fxSize = v => FX_SIZE.test(v) ? v.replace(/([\d.]+)px/gi, (m, n) => Math.min(48, Math.max(10, parseFloat(n) || 0)) + 'px') : v;
-const fxPlain = d => { const i = d.indexOf(':'), k = d.slice(0, i).trim(), v = d.slice(i + 1).trim(); return RTE_STYLE.test(k) && !(k === 'font-size' && FX_SIZE.test(v)) && !(k === 'font-family' && FX_FONT.test(v)); };
+  'opacity', 'visibility', 'display', '(min-|max-)?(width|height)', 'flex(-(direction|wrap|flow|grow|shrink|basis))?', 'justify-content', 'align-(items|content|self)', '(row-|column-)?gap', 'object-(fit|position)',
+  'grid-(template-(columns|rows|areas)|auto-(flow|columns|rows)|area|(column|row)(-(start|end|gap))?|gap)', 'place-(items|content|self)', 'justify-(items|self)', 'order', 'border-(collapse|spacing)', 'table-layout', 'caption-side', 'white-space', 'overflow(-[xy])?', 'vertical-align', 'transform(-origin)?', 'translate', 'rotate', 'scale', 'filter', 'animation(-(name|duration|timing-function|delay|iteration-count|direction|fill-mode|play-state))?'].join('|') + ')$');
+const FX_FN = /^(rgba?|hsla?|hwb|(ok)?l(ab|ch)|color(-mix)?|var|(-webkit-)?(repeating-)?(linear|radial|conic)-gradient|cubic-bezier|steps|linear|(translate|scale|rotate)([xyz]|3d)?|skew[xy]?|perspective|blur|brightness|contrast|drop-shadow|grayscale|hue-rotate|invert|opacity|saturate|sepia|repeat|minmax|fit-content)$/i;
+const FX_PX = { px: 1, pt: 1.34, em: 16, rem: 16, ch: 9, ex: 8, lh: 24, vw: 4.3, vh: 9.3 }, FX_UNIT = /^(%|fr|deg|turn|rad|grad|m?s)?$/;
+// A card's own text sizes: everything becomes px, a % or a clamp(). Too small or too large ones become the smallest or largest
+// allowed. They and the iPhone's own fonts count as effects, so text you paste from a website still doesn't bring them along
+const FX_FONT = /^(georgia|times( new roman)?|palatino|baskerville|garamond|arial|helvetica( neue)?|verdana|trebuchet ms|courier( new)?|menlo|(ui-)?(serif|sans-serif|monospace)|system-ui|cursive|fantasy)$/i, fxFont = v => v.split(',').some(f => FX_FONT.test(f.replace(/['"]/g, '').trim()));
+const FX_SIZE = /^([\d.]+(px|%)|clamp\(\s*[\d.]+px\s*,\s*[\d.]+(px|em|vw|%)(\s*\+\s*[\d.]+(px|em|vw|%))?\s*,\s*[\d.]+px\s*\))$/i;
+const FX_WORDS = { 'xx-small': '10px', 'x-small': '10px', small: '13px', medium: '16px', large: '18px', 'x-large': '24px', 'xx-large': '32px', 'xxx-large': '48px', smaller: '83%', larger: '120%' };
+const FONT_SIZES = [10, 13, 16, 18, 24, 32, 48]; // <font size="1"> to 7
+const fxSize = v => {
+  v = (FX_WORDS[v.toLowerCase()] || v).replace(/([\d.]+)(rem|pt)\b/gi, (m, n, u) => +(n * (u.toLowerCase() === 'pt' ? 4 / 3 : 16)).toFixed(2) + 'px').replace(/^([\d.]+)vw$/i, 'clamp(10px, $1vw, 48px)');
+  if (!FX_SIZE.test(v)) return v;
+  return /^[\d.]+%$/.test(v) ? Math.min(300, Math.max(40, parseFloat(v) || 0)) + '%' : /^clamp/i.test(v) ? v.replace(/(\(\s*|,\s*)([\d.]+)px(?=\s*[,)])/g, (m, a, n) => a + fxPx(n)) : fxPx(v);
+};
+const fxPx = n => Math.min(48, Math.max(10, parseFloat(n) || 0)) + 'px';
+// A variable can end up in any property, so it only holds what's harmless in all of them: colors, gradients, words, small sizes
+const FX_VAR = /^--[\w-]{1,60}$/;
+// Background pictures from the web: like the pictures in the text, they load by themselves (`loadRemote`)
+const FX_URL = /url\(\s*(["']?)https?:\/\/[^\s"'()\\<>{};]{1,600}\1\s*\)/gi;
+const fxPlain = d => { const i = d.indexOf(':'), k = d.slice(0, i).trim(), v = d.slice(i + 1).trim(); return RTE_STYLE.test(k) && !(k === 'font-size' && FX_SIZE.test(v)) && !(k === 'font-family' && !rteFontOk(v)); };
 function fxOk(k, v) {
+  if (/^background(-image)?$/.test(k)) v = v.replace(FX_URL, 'none');
   if (!v || v.length > 800 || /[\\<{}@]/.test(v) || /^(initial|unset|revert(-layer)?)$/i.test(v)) return false;
   if (k === 'content') return /^(none|"[^"]{0,60}")$/.test(v); // (only asked for ::before and ::after)
-  if (k === 'font-family') return (rteFontOk(v) || FX_FONT.test(v)) && !/\(/.test(v);
+  if (k === 'font-family') return (rteFontOk(v) || fxFont(v)) && !/\(/.test(v);
   if (k === 'font-size') return rteSizeOk(v) || FX_SIZE.test(v);
   if (/^margin-block/.test(k)) return /^(0px |0 )?[08](px)?$/.test(v);
-  if (k === 'display') return /^(block|inline|inline-block|(inline-)?flex)$/i.test(v);
+  if (k === 'display') return /^(block|inline|inline-block|(inline-)?(flex|grid|table)|table-(row|cell|caption|row-group|header-group|footer-group))$/i.test(v);
+  if (k === 'grid-template-areas') return /^(none|("[\w\s.-]{1,80}"\s*|'[\w\s.-]{1,80}'\s*){1,20})$/.test(v);
   if (/^overflow/.test(k)) return /^(visible|hidden|clip|auto|scroll)$/i.test(v);
   if (/["']/.test(v)) return false;
-  const most = /radius/.test(k) ? 1e5 : k === 'min-width' ? 300 : /^(width|max-width|(min-|max-)?height|flex|background|transform|translate|text-align)/.test(k) ? 500 : 100;
+  const grid = /^(grid|order)/.test(k), own = k.startsWith('--');
+  const most = own ? 100 : /radius/.test(k) ? 1e5 : k === 'min-width' ? 300 : /^(width|max-width|(min-|max-)?height|flex|grid-template|background|transform|translate|text-align)/.test(k) ? 500 : 100;
   let ok = true, fns = 0;
   v.replace(/#[\w-]*|(-*[a-z_][\w-]*)(\()?|([+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?)(%|[a-z]+)?/gi, (m, word, fn, num, unit = '') => { // colors, words and functions, numbers
     if (fn) { fns++; if (!FX_FN.test(word)) ok = false; }
@@ -10372,7 +10392,8 @@ function fxOk(k, v) {
     if (px ? n * px > most : !FX_UNIT.test(unit.toLowerCase())) ok = false;
     if (unit === '%' && n > (/width/.test(k) ? 100 : 1000)) ok = false;
     if (!unit && n > 5 && /^(line-height|transform|scale|filter)$/.test(k)) ok = false;
-    if (num[0] === '-' && /^margin/.test(k)) ok = false;
+    if (!unit && ((grid && n > 24) || (own && n > 360))) ok = false; // (repeat(100000, …) would hang the app)
+    if (num[0] === '-' && (own || /^margin/.test(k))) ok = false;
     return m;
   });
   return ok && fns === v.split('(').length - 1;
@@ -10384,10 +10405,11 @@ const cssSplit = (t, at) => { // at every ; or , that isn't inside quotes or bra
 };
 const cssKeep = (t, extra) => // (extra: only for a <style>, where the browser wrote out an animation in full)
    cssSplit(t.replace(/\/\*[\s\S]*?(\*\/|$)/g, ''), ';').map(d => {
-  const i = d.indexOf(':'); let k = d.slice(0, Math.max(0, i)).trim().toLowerCase(); let v = d.slice(i + 1).replace(/!\s*important\s*$/i, '').trim();
+  const i = d.indexOf(':'); let k = d.slice(0, Math.max(0, i)).trim(); if (!k.startsWith('--')) k = k.toLowerCase(); let v = d.slice(i + 1).replace(/!\s*important\s*$/i, '').trim();
   if (!FX_PROP.test(k)) k = k.replace(/^-(webkit|moz|ms|o)-/, '');
   if (k === 'font-size') v = fxSize(v);
-  return (FX_PROP.test(k) || k === extra) && fxOk(k, v) ? `${k}: ${extra !== undefined && k === 'animation' ? v.replace(/(?<!,) (0s|1|normal|none|running)(?=[ ,]|$)/g, '') : v}` : '';
+  if (/^background(-image)?$/.test(k)) v = v.replace(/(url\(\s*["']?)http:/gi, '$1https:'); // (iOS refuses http)
+  return (FX_PROP.test(k) || FX_VAR.test(k) || k === extra) && fxOk(k, v) ? `${k}: ${extra !== undefined && k === 'animation' ? v.replace(/(?<!,) (0s|1|normal|none|running)(?=[ ,]|$)/g, '') : v}` : '';
 }).filter(Boolean);
 // (copied text brings along how it looked, also where that's nothing special)
 const FX_NONE = /^(letter-spacing|word-spacing|text-transform|white-space|font-variant.*|-webkit-text-stroke.*|text-decoration-.*|display): (normal|none|0(\.0\d*)?(px|em)?|solid|auto|currentcolor|inline)$/i;
@@ -10408,11 +10430,15 @@ function cssClean(t) {
 // On the screen: every rule only reaches inside [data-fx="n"], a class is in data-cls (so nothing of the app has it, and the
 // app's own classes mean nothing here), and an animation has a name of its own
 const fxNames = (style, n) => { const a = style.animationName; if (a && a !== 'none') style.animationName = a.split(',').map(x => (x = x.trim().replace(/["']/g, '')) === 'none' ? x : `fx${n}-${x}`).join(', '); return style.cssText; };
+const fxRoot = (r, n) => { // variables set on the whole page are for the whole description, and nothing else set there is
+  const d = cssSplit(r.selectorText, ',').some(s => /^(:root|html|body|\*)$/i.test(s.trim())) ? [...r.style].filter(k => FX_VAR.test(k)).map(k => `${k}: ${r.style.getPropertyValue(k)}`) : [];
+  return d.length ? `[data-fx="${n}"] {${d.join('; ')}}\n` : '';
+};
 function cssScope(t, n) {
   if (!t) return '';
   const walk = rules => [...rules].map(r => r.type === 4 ? `@media ${r.media.mediaText} {${walk(r.cssRules)}}`
     : r.type === 7 ? `@keyframes fx${n}-${r.name} {${[...r.cssRules].map(f => `${f.keyText} {${f.style.cssText}}`).join(' ')}}`
-    : `${cssSplit(r.selectorText, ',').map(s => `[data-fx="${n}"]:not(#a#b#c#d#e#f#g#h#i#j#k#l) ${s.trim().replace(/\.([^\s.,:()>+~*]+)/g, '[data-cls~="$1"]')}`).join(', ')} {${fxNames(r.style, n)}}`).join('\n');
+    : fxRoot(r, n) + `${cssSplit(r.selectorText, ',').map(s => `[data-fx="${n}"]:not(#a#b#c#d#e#f#g#h#i#j#k#l) ${s.trim().replace(/\.([^\s.,:()>+~*]+)/g, '[data-cls~="$1"]')}`).join(', ')} {${fxNames(r.style, n)}}`).join('\n');
   const s = new CSSStyleSheet(); s.replaceSync(t); return walk(s.cssRules);
 }
 // Puts cleaned HTML in el, as description n. Gives back its rules; false when it has no effects at all
@@ -10439,6 +10465,9 @@ function sanitizeHtml(html, plain = false) { // plain: without the effects
         out = doc.createElement(tag === 'CENTER' ? 'p' : 'span');
         if (tag === 'CENTER') out.style.textAlign = 'center';
         if (el.getAttribute('color')) out.style.color = el.getAttribute('color');
+        const z = /^([+-]?)([1-7])$/.exec((el.getAttribute('size') || '').trim());
+        if (tag === 'FONT' && z) out.style.fontSize = FONT_SIZES[Math.min(6, Math.max(0, (z[1] ? 3 + +(z[1] + z[2]) : +z[2]) - 1))] + 'px';
+        if (tag === 'FONT' && el.getAttribute('face')) out.style.fontFamily = el.getAttribute('face');
         out.append(...el.childNodes); el.replaceWith(out);
       } else if (!RTE_TAGS.has(tag)) { el.replaceWith(...el.childNodes); continue; }
       const style = out.getAttribute('style') || '', align = out.getAttribute('align');
@@ -10449,6 +10478,8 @@ function sanitizeHtml(html, plain = false) { // plain: without the effects
         else if (tag === 'IMG' && n === 'src' && /^(https?:\/\/|gr:\/\/img\/|data:image\/)/i.test(v)) keep.src = v;
         else if (tag === 'IMG' && n === 'alt') keep.alt = v;
         else if (tag === 'DETAILS' && n === 'open') keep.open = '';
+        else if (/^T[DH]$/.test(tag) && /^(col|row)span$/.test(n) && +v > 1 && +v <= 20) keep[n] = String(+v | 0);
+        else if (tag === 'TABLE' && /^(border|cellpadding|cellspacing)$/.test(n) && /^\d{1,2}$/.test(v) && !plain) keep[n] = v;
         else if (n === 'class' && v.length < 200 && /^[\w\s\u00a0-\uffff-]+$/.test(v)) keep.class = v;
       }
       for (const a of [...out.attributes]) out.removeAttribute(a.name);
@@ -10498,15 +10529,15 @@ function mdToHtml(t, mixed = false) {
 // HTML with Markdown in it (common in shared cards): the Markdown is applied too. HTML tags and entities
 // are set aside while the Markdown is converted, then put back
 const MD_HINT = /\*\*|__|~~|`|(^|\n)\s*(#{1,6}\s|[-*+]\s|>\s?|\d+[.)]\s)|\[[^\]]+\]\(https?:|(^|[\s(>])\*[^*\s][^*\n]*\*|gr:\/\/img\//;
-function mixMarkdown(html) {
+function mixMarkdown(html, styled = false) { // styled: it comes with a <style>, so that one says where the space goes
   const css = noCss(html || '') === html ? '' : (html.match(/<style\b[\s\S]*?(<\/style\s*>|$)/gi) || []).join(''); // (rules aren't Markdown)
-  if (css) return css + mixMarkdown(noCss(html));
+  if (css) return css + mixMarkdown(noCss(html), true);
   const text = (html || '').replace(/<[^>]+>/g, '\n');
   if (!MD_HINT.test(text)) return html;
   const keep = [];
-  let src = html.replace(/<\/?(p|div|h[1-6]|li|ul|ol|blockquote|hr|table|tr|section|center|pre|details|summary)\b[^>]*>/gi, m => '\n' + m + '\n').replace(/<br\b[^>]*>[ \t]*\n?/gi, '\u0003\n');
+  let src = html.replace(/<\/?(p|div|h[1-6]|li|ul|ol|blockquote|hr|center|pre|details|summary|section|article|header|footer|main|aside|nav|figure|figcaption|dl|dt|dd|table|thead|tbody|tfoot|tr|th|td|caption)\b[^>]*>/gi, m => '\n' + m + '\n').replace(/<br\b[^>]*>[ \t]*\n?/gi, '\u0003\n');
   src = src.replace(/<[^>]+>|&#?\w+;/g, m => { keep.push(m); return '\u0001' + (keep.length - 1) + '\u0002'; });
-  const inP = (a, b) => /^<(p|h[1-6]|center|summary|div\b[^>]*\sstyle=)/i.test(keep[+a]) && /^<\/(p|h[1-6]|center|summary|div)\b/i.test(keep[+b]); // text in a <p> or heading gets no second <p>: the browser would end the first one, and its class or style with it. Nor in a box with a style of its own, which has the space it wants
+  const inP = (a, b) => (styled && /^<(div|section|article|header|footer|main|aside|nav|figure|li)\b/i.test(keep[+a]) || /^<((p|h[1-6]|center|summary|t[dh]|d[dt]|caption|figcaption)\b|(div|section|article|header|footer|main|aside|nav|figure)\b[^>]*\sstyle=)/i.test(keep[+a])) && /^<\/(p|h[1-6]|center|summary|t[dh]|d[dt]|caption|figcaption|div|section|article|header|footer|main|aside|nav|figure|li)\b/i.test(keep[+b]); // text in a <p> or heading gets no second <p>: the browser would end the first one, and its class or style with it. Nor in a box with a style of its own, which has the space it wants
   return mdToHtml(src, true).replace(/\u0001(\d+)\u0002<p>((?:(?!<\/?p>)[\s\S])*)<\/p>\u0001(\d+)\u0002/g, (m, a, x, b) => inP(a, b) ? `\u0001${a}\u0002${x}\u0001${b}\u0002` : m).replace(/\u0001(\d+)\u0002/g, (_, k) => keep[+k]);
 }
 const descHtml = t => holdRemote(sanitizeHtml(mixMarkdown(t)).replace(/<p>\s*<\/p>/g, '')); // a description as clean HTML, Markdown in it applied
@@ -10571,7 +10602,8 @@ function htmlToText(h) {
   h = legacyToMacro(h);
   if (!h || !/<\/?[a-z][^>]*>/i.test(h)) return h.trim();
   h = h.replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/(p|div|h[1-6]|li|blockquote|tr|section|details|summary)>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li|blockquote|tr|section|details|summary|article|header|footer|figcaption|caption|dt|dd)>/gi, '\n')
+    .replace(/<\/t[dh]>/gi, ' ')
     .replace(/<li[^>]*>/gi, '• ')
     .replace(/<hr[^>]*>/gi, '\n———\n');
   const text = new DOMParser().parseFromString(h, 'text/html').body.textContent || '';
