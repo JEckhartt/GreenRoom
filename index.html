@@ -289,6 +289,10 @@
   .ms-url { overflow-wrap: anywhere; max-height: 30vh; cursor: default; }
   .ms-b a.btn { text-decoration: none; }
   .ms:has(> .ms-url) { padding-bottom: 14px; } /* the sheet itself already keeps clear of the home bar */
+  .lk { padding-bottom: 14px; }
+  .lk label { display: block; margin-top: 12px; font-size: 13px; color: var(--ink-soft); }
+  .lk input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
+  .lk .ms-b { margin-top: 16px; }
   .ms-box h4 { margin: 8px 0 2px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
   .ms-box ins { text-decoration: none; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-ink); }
   .ms-box s { color: #c0675c; }
@@ -2317,6 +2321,7 @@
   /* editor */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #editor#editor [aria-label^="Add first"] { min-width:44px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body #sheet .rf-field textarea { border:0!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body #sheet .lk input { min-height:48px; padding:11px 14px!important; font-size:17px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body:not(.kb-open) .rf-log { max-height:calc(70vh - 185px); }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rf-f { font-size:15px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar :disabled, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar .rte-col:has(:disabled) { opacity:.35!important; }
@@ -8793,7 +8798,7 @@ const asHtml = t => !isHtml(t) && /&(amp|lt|gt|nbsp);/.test(t) ? `<p>${t}</p>` :
 descEd.addEventListener('input', e => { if (e.inputType === 'insertFromPaste') { if (descOld) descPasted(); descUnfold(); } if (sizeNext) sizeFix(sizeNext); if (e.inputType === 'insertParagraph') descEnter(); else if (descJoin) descJoined(); descDirty = true; $('edDesc').value = descSerialize(); renderCounts?.(); });
 // The toolbar goes above the keyboard while the description has it; the text stays where it was on the screen
 function descDock() {
-  const a = document.activeElement, bar = $('descBar'), on = document.body.classList.contains('kb-open') && (a === descEd || a === $('edDesc'));
+  const a = document.activeElement, bar = $('descBar'), on = document.body.classList.contains('kb-open') && (a === descEd || a === $('edDesc') || !!a?.closest('.lk'));
   if (bar.classList.contains('dock') === on) return;
   const t = descEd.hidden ? $('edDesc') : descEd, box = t.closest('.page-body'), y = t.getBoundingClientRect().top;
   bar.classList.toggle('dock', on); on && box ? box.after(bar) : descEd.before(bar); bar.scrollLeft = 0;
@@ -9096,15 +9101,41 @@ $('rteColor').addEventListener('input', () => { descCmd('foreColor', $('rteColor
 $('rteImg').addEventListener('pointerdown', e => e.preventDefault());
 $('rteImg').onclick = () => { if (document.activeElement === descEd && !kbOff && albums.some(a => a.images.length)) { menuAway = true; kbAway(descEd); } openAlbumPick((src, id) => descCmd('insertHTML', `<img src="${escHtml(src)}" data-gr="${escHtml(id)}" alt="">`), 'Add an image from an album'); }; // (the album is where the keyboard was)
 $('rteLink').addEventListener('pointerdown', e => e.preventDefault());
+// Link: a sheet with the words that become the link (the selected ones, or yours when nothing is selected) and the address.
+// It's above the keyboard, which stays: the focus goes straight from the text to the sheet and back
 $('rteLink').onclick = () => {
-  const saved = descRange;
-  const url = (prompt('Web address (a link to an image shows the image)', 'https://') || '').trim();
-  if (!/^https?:\/\/\S+\.\S+/.test(url)) return;
-  descRange = saved;
-  const esc = url.replace(/"/g, '%22');
-  if (/\.(png|jpe?g|gif|webp|avif|bmp)(\?\S*)?$/i.test(url)) return descCmd('insertHTML', `<img src="${esc}" alt="">`);
-  const sel = descRange && !descRange.collapsed;
-  sel ? descCmd('createLink', url) : descCmd('insertHTML', `<a href="${esc}">${esc.replace(/</g, '&lt;')}</a>`);
+  const writing = document.activeElement === descEd, r = descRange && descEd.contains(descRange.startContainer) ? descRange.cloneRange() : null;
+  const part = document.createElement('div'); if (r) part.append(r.cloneContents());
+  for (const e of part.querySelectorAll('p, div, li, h1, h2, h3, h4, blockquote, br')) e.before(' ');
+  const was = part.textContent.replace(/\s+/g, ' ').trim(), sel = !!(was || part.querySelector('img')), [lead, trail] = was ? [/^\s*/, /\s*$/].map(x => x.exec(r.toString())[0]) : ['', ''];
+  showSheet('', [], true);
+  const wrap = document.createElement('div'); wrap.className = 'ms lk';
+  wrap.innerHTML = '<div class="ms-h">Add link</div><label>Text<input type="text" class="lk-t" placeholder="Optional" enterkeyhint="next" autocomplete="off"></label><label>Web address<input type="url" class="lk-u" placeholder="https://" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off"></label><div class="ms-b"><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Add link</button></div>';
+  const [text, addr] = wrap.querySelectorAll('input'), [cancel, go] = wrap.querySelectorAll('.ms-b button');
+  const url = () => { const u = addr.value.trim(), x = /^https?:\/\//i.test(u) ? u : 'https://' + u; return /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(x) ? x.replace(/"/g, '%22') : ''; };
+  const sync = () => { go.disabled = !url(); };
+  const back = () => { descRange = r; if (window.Highlight) CSS.highlights.delete('kept'); };
+  text.value = was; addr.oninput = sync; sync();
+  text.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); addr.focus(); } };
+  addr.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go.click(); } };
+  cancel.onclick = hideSheet;
+  go.onclick = () => {
+    const u = url(), t = text.value.trim(); if (!u) return;
+    onSheetHide = null; hideSheet(); back();
+    if (sel && t === was) return descCmd('createLink', u); // the words keep their formatting
+    descStay(() => {
+      if (!t && /\.(png|jpe?g|gif|webp|avif|bmp)(\?\S*)?$/i.test(u)) { if (sel) descDo('delete'); return descDo('insertHTML', `<img src="${escHtml(u)}" alt="">`); }
+      // other words: typed over the selected ones, so they look the same, and then made a link
+      const words = t || u; descDo('insertText', lead + words + trail);
+      const s = getSelection(), n = s.anchorNode, end = s.anchorOffset - trail.length;
+      if (n?.nodeType !== 3 || end < words.length) return;
+      s.setBaseAndExtent(n, end - words.length, n, end); descDo('createLink', u); getSelection().collapseToEnd();
+    });
+  };
+  $('sheetOpts').replaceChildren(wrap);
+  if (writing) onSheetHide = () => { back(); descStay(descRestore); };
+  (was ? addr : text).focus({ preventScroll: true });
+  if (sel && window.Highlight) CSS.highlights.set('kept', new Highlight(r)); // still drawn behind the sheet
 };
 // the same editor (toolbar, formatted text, HTML) serves a character's description and a story's: it moves to the screen that's open
 function descMoveTo(host, placeholder) {
