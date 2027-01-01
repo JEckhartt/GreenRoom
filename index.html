@@ -2106,7 +2106,7 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .prof-body.pr-full { padding:0!important; font-size:17px!important; line-height:1.45!important; color:var(--ink); }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-full p { margin:0 0 8px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-d.long { text-align:left; padding:20px 0 0; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .prof-as:empty + .pr-d { padding-top:14px; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .prof-as:empty + .alts[hidden] + .pr-d { padding-top:14px; }
   /* editor */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick { margin-left:0!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick .thumb { font-size:90px!important; color:var(--dim-2)!important; }
@@ -2200,6 +2200,16 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #home .menu sup::after { content: attr(data-n); font: 400 15px 'Sofia Sans'; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #home .h-sub i { display: none; } html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #home .h-sub span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* character */
+  /* alts: the versions of a character as tabs, under the chat name */
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .alts { display:flex; flex-wrap:wrap; justify-content:center; gap:0 24px; margin:14px 0 0; border-bottom:1px solid var(--line); }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .alts button { max-width:100%; min-height:44px; margin:0 0 -1px; padding:0; border:0; border-bottom:2px solid transparent; background:none; color:var(--dim); -webkit-text-fill-color:currentColor; font:500 17px/1.2 'Sofia Sans'!important; overflow-wrap:anywhere; cursor:pointer; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .alts button.on { color:var(--ink); font-weight:600!important; border-bottom-color:var(--accent); }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .alts:not([hidden]) + .pr-d { padding-top:18px; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chars .item h3:has(.alt-n) { display:flex!important; align-items:flex-end; justify-content:space-between; gap:10px; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chars .item h3 > span:not(.alt-n) { font:inherit!important; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chars .item h3 > .alt-n { flex:none; font:500 16px/1.1 'Sofia Sans'!important; color:var(--dim); -webkit-text-fill-color:currentColor; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chars .items.gridview .item h3 > .alt-n { color:var(--on-pic); opacity:.7; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chatList h3 > .alt-v { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-left:8px; font:500 15px/1.2 'Sofia Sans'!important; color:var(--dim); -webkit-text-fill-color:currentColor; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-edit { display: block; border: 0; background: none; color: var(--ink); font: 500 18px/44px 'Sofia Sans' !important; padding: 0 4px; height: 44px; cursor: pointer; }
   /* no fade over the picture: only the strip behind the clock is filled. The buttons are light with a dark edge, readable on any
      picture; once the text scrolls up to them (.past) the bar is filled and they get the text color */
@@ -2824,6 +2834,7 @@
     <div class="hero-wrap"><div class="hero" id="profHero"></div><button type="button" id="profEye" aria-label="Blur picture"></button></div>
     <h2 class="prof-name" id="profName"></h2>
     <div class="prof-as" id="profAs"></div>
+    <div class="alts" id="profAlts" aria-label="Versions" hidden></div>
     <div class="pr-d prof-body" id="profDesc" hidden></div>
     <div class="pr-b"><button type="button" class="sb-read" id="profChat">Chat</button><button type="button" class="pr-edit" id="profEdit2">Edit</button></div>
     <div id="profSecs"></div>
@@ -2880,6 +2891,7 @@
 
       <div data-for="char">
         <input id="edChatName" type="text" autocomplete="off" placeholder="Name in chats (optional)" aria-label="Name in chats: used in chats instead of the name above, and for {{char}}">
+        <div id="edAltBox" hidden><label class="f" for="edAltName">Version name</label><input id="edAltName" type="text" autocomplete="off"></div>
         <div class="line tight"><span>Show name on character page</span><input type="checkbox" class="tgl" id="edShowName"></div>
       </div>
 
@@ -7505,7 +7517,7 @@ document.addEventListener('click', e => {
 // Tapping a persona unfolds its description with a button to go ahead; No persona goes straight on
 function pickPersona(c, then = null) {
   const go = then || (pid => newChat(c.id, pid));
-  showSheet(`Chat with ${c.name} as…`, [], true);
+  showSheet(`Chat with ${nameAlt(c)} as…`, [], true);
   const box = $('sheetOpts');
   const fs = folders.filter(f => f.kind === 'persona' && personas.some(p => p.folder === f.id));
   const closeDescs = () => { box.querySelectorAll('.pdesc').forEach(x => x.remove()); box.querySelectorAll('button.opt.on').forEach(x => x.classList.remove('on')); };
@@ -7570,7 +7582,7 @@ $('personaPill').onclick = () => {
 };
 function pickChar(title, then, descs) {
   if (!chars.length) return toast('Make a character first');
-  showSheet(title, [...chars].sort((a, b) => a.name.localeCompare(b.name)).map(c => ({ label: c.name, av: c, ...(descs ? { desc: htmlToText(noCss(c.description || '')).trim() } : {}), onClick: () => then(c) })));
+  showSheet(title, [...chars].sort((a, b) => nameAlt(a).localeCompare(nameAlt(b))).map(c => ({ label: nameAlt(c), av: c, ...(descs ? { desc: htmlToText(noCss(c.description || '')).trim() } : {}), onClick: () => then(c) })));
 }
 // Start new chat: the Characters screen as a grid of pictures, to pick from; your own view of it stays as it was
 let picking = false;
@@ -7776,7 +7788,7 @@ function renderChats() {
     const head = document.createElement('button'); head.type = 'button'; head.className = 'item';
     const th = document.createElement('div'); th.className = 'thumb sm' + (isCompact('chat') ? ' sq' : ''); setThumb(th, c);
     const info = document.createElement('div'); info.className = 'info';
-    const h = document.createElement('h3'); h.textContent = c.name;
+    const h = document.createElement('h3'); h.textContent = c.name; altMark(h, c);
     const names = [...new Set(cs.map(ch => personaOf(ch)?.name || ch.personaName || 'no persona'))];
     const meta = document.createElement('p'); meta.textContent = `${cs.length} chat${cs.length > 1 ? 's' : ''} · as ${names.join(', ')}`;
     const chev = document.createElement('span'); chev.className = 'chev';
@@ -7800,6 +7812,8 @@ function renderChats() {
   }
 }
 
+// Which version of a character, in grey after the name
+function altMark(h, c) { const v = altExtra(c); if (v) { const s = document.createElement('span'); s.className = 'alt-v'; s.textContent = v; h.append(s); } }
 // A pinned chat at the top of Chats: the character's picture (or the group icon), its name and which chat it is
 function pinnedRow(ch) {
   const c = chars.find(x => x.id === (ch.group ? ch.group.members.find(m => chars.some(y => y.id === m)) : ch.charId));
@@ -7809,7 +7823,7 @@ function pinnedRow(ch) {
   if (ch.group) { pic = document.createElement('div'); pic.className = 'folder-icon'; pic.innerHTML = groupSvg; }
   else { pic = document.createElement('div'); pic.className = 'thumb sm' + (isCompact('chat') ? ' sq' : ''); setThumb(pic, c); }
   const info = document.createElement('div'); info.className = 'info';
-  const h = document.createElement('h3'); h.textContent = ch.group ? (ch.group.name || 'Group chat') : c.name;
+  const h = document.createElement('h3'); h.textContent = ch.group ? (ch.group.name || 'Group chat') : c.name; if (!ch.group) altMark(h, c);
   const pn = personaOf(ch)?.name || ch.personaName, label = chatLabel(ch);
   msgCount(ch);
   const meta = document.createElement('p'); meta.textContent = [pn && 'as ' + pn + (label ? ' · ' + label : '')].filter(Boolean).join(' · ');
@@ -7830,7 +7844,7 @@ function chatRow(ch, c, withChar = false) {
   const txt = document.createElement('div');
   const who = document.createElement('div'); who.className = 'who';
   const label = chatLabel(ch);
-  const nm = document.createElement('span'); nm.textContent = (withChar ? cn(c) + ' ' : '') + 'as ' + (p?.name || ch.personaName || 'no persona') + (label ? ' · ' + label : '');
+  const nm = document.createElement('span'); nm.textContent = (withChar ? cn(c) + altTail(c, cn(c)) + ' ' : '') + 'as ' + (p?.name || ch.personaName || 'no persona') + (label ? ' · ' + label : '');
   const n = msgCount(ch);
   const tm = document.createElement('time'); tm.textContent = `${n} message${n === 1 ? '' : 's'} · ${when(ch.updated)}`;
   who.append(nm, tm);
@@ -7865,7 +7879,7 @@ function moveChatToFolder(ch) {
 const chatLabel = ch => ch.title ?? (ch.branchOf ? 'branch' : '');
 function chatMenu(ch, c) {
   const pn = personaOf(ch)?.name || ch.personaName || 'User';
-  showSheet((ch.group ? `${ch.group.name || 'Group chat'} as ${pn}` : `Chat with ${cn(c)} as ${pn}` + (chatLabel(ch) ? ` · ${chatLabel(ch)}` : '')), [
+  showSheet((ch.group ? `${ch.group.name || 'Group chat'} as ${pn}` : `Chat with ${cn(c)}${altTail(c, cn(c))} as ${pn}` + (chatLabel(ch) ? ` · ${chatLabel(ch)}` : '')), [
     { label: ch.pinned ? 'Unpin chat' : 'Pin chat', onClick: () => { if (ch.pinned) delete ch.pinned; else ch.pinned = true; store.set('chats', chats); renderChats(); } },
     { label: 'Rename chat', onClick: () => renameChat(ch) },
     { label: 'Move to folder', onClick: () => moveChatToFolder(ch) },
@@ -7892,7 +7906,7 @@ function renameChat(ch) {
   store.set('chats', chats); renderChats(); if (cur?.chat.id === ch.id) renderChatHead();
 }
 function askDeleteChat(ch, c) {
-  if (!confirm(ch.group ? `Delete the group chat "${ch.group.name || 'Group chat'}"?` : `Delete this chat with ${c.name}?`)) return;
+  if (!confirm(ch.group ? `Delete the group chat "${ch.group.name || 'Group chat'}"?` : `Delete this chat with ${nameAlt(c)}?`)) return;
   deleteChat(ch.id); renderChats(); renderHome(); // an open chat closes with it
 }
 const EXPORTS = [['txt', 'Text (.txt)'], ['md', 'Markdown (.md)'], ['html', 'Web page (.html)'], ['rtf', 'Rich text (.rtf)'], ['json', 'JSON (.json)'], ['jsonl', 'JSON Lines (.jsonl)'], ['csv', 'Spreadsheet (.csv)']];
@@ -7958,6 +7972,8 @@ $('profMore').onclick = () => {
   showSheet(c.name, [
     { label: 'Edit', onClick: () => $('profEdit').click() },
     { label: 'Export card', onClick: () => $('profExport').click() },
+    { label: 'Add alt', onClick: () => setTimeout(() => addAltSheet(c), 50) },
+    ...(altName(c) ? [{ label: 'Make this a separate character', onClick: () => splitAlt(c) }] : []),
     { label: 'Delete', danger: true, onClick: () => $('profDelete').click() },
   ]);
 };
@@ -7968,6 +7984,7 @@ function renderProfile() {
   const cn2 = c.chatName?.trim() && c.chatName.trim() !== c.name ? c.chatName.trim() : '';
   $('profAs').textContent = cn2; $('profAs').hidden = !cn2;
   $('profile').classList.toggle('name-off', !!c.hideName);
+  renderAlts(c);
   const gs = greetingsOf(c);
   const first = c.aiFirst ? 'Written by the AI at the start of every chat.'
     : gs.length > 1 ? gs.map((g, i) => `**Option ${i + 1}**\n${g}`).join('\n\n---\n\n') : gs[0];
@@ -8037,7 +8054,11 @@ $('profEye').onclick = () => {
 };
 $('profChat').onclick = () => { const c = chars.find(x => x.id === profileId); if (c) pickPersona(c); };
 $('profEdit2').onclick = $('profEdit').onclick = () => openEditor('char', profileId);
-$('profDelete').onclick = () => { if (deleteItems('char', [profileId])) closeView('profile'); };
+$('profDelete').onclick = () => {
+  const next = altsOf(chars.find(x => x.id === profileId)).find(x => x.id !== profileId);
+  if (!deleteItems('char', [profileId])) return;
+  if (next) openProfile(next.id); else closeView('profile');
+};
 $('profExport').onclick = () => { const c = chars.find(x => x.id === profileId); if (c) exportCard(c); };
 $('chatWho').onclick = () => cur && openChatSettings();
 
@@ -8057,6 +8078,81 @@ $('chatMore').onclick = () => {
     { label: 'Delete chat', danger: true, onClick: () => askDeleteChat(ch, c) },
   ]);
 };
+
+// ---------- Alts: versions of one character ----------
+// Each alt is a complete character of its own in `chars`, with its own chats. What makes them one: the same `alt` (an id only
+// they share). `altAt` is their order (the first one stands in the list), `altName` the name on the tab.
+const altsOf = c => c?.alt ? chars.filter(x => x.alt === c.alt).sort((a, b) => (a.altAt || 0) - (b.altAt || 0)) : [];
+const altName = c => { const a = altsOf(c); return a.length > 1 ? c.altName || `Alt ${a.findIndex(x => x.id === c.id) + 1}` : ''; };
+// (left out when the name shown already says it: “Jason | Farm”, Farm)
+const altExtra = (c, shown = c.name) => { const v = altName(c); return shown.toLowerCase().includes(v.toLowerCase()) ? '' : v; };
+const altTail = (c, shown) => { const v = altExtra(c, shown); return v ? ' · ' + v : ''; };
+const nameAlt = c => c.name + altTail(c); // wherever characters are listed one by one
+// One for each character: the first of its versions that is in this list
+function oneEach(list) { const has = new Set(list); return list.filter(c => !c.alt || altsOf(c).find(x => has.has(x)) === c); }
+const withAlts = ids => [...new Set(ids.flatMap(id => { const a = altsOf(chars.find(c => c.id === id)); return a.length ? a.map(x => x.id) : [id]; }))];
+// "Jason | Mafia AU" next to "Jason" → "Mafia AU"
+function altGuess(main, name) {
+  const cut = t => String(t || '').split(/\s*[|:•·–—()[\]{}]+\s*|\s+-\s+/).map(x => x.trim()).filter(Boolean);
+  const known = new Set([...cut(main.name), main.name, main.chatName || ''].map(x => x.trim().toLowerCase()));
+  return cut(name).find(x => !known.has(x.toLowerCase())) || '';
+}
+// Puts characters (not saved yet) with main's versions, at the end
+function joinAlts(main, list) {
+  if (altsOf(main).length < 2) { main.alt = uid(); main.altAt = 0; main.altName ||= 'Original'; }
+  for (const c of list) {
+    const a = altsOf(main);
+    c.altName ||= altGuess(main, c.name) || `Alt ${a.length + 1}`;
+    c.altAt = a[a.length - 1].altAt + 1; c.alt = main.alt;
+    if (main.folder) c.folder = main.folder; else delete c.folder; // one character, one folder
+  }
+}
+function leaveAlts(c) { delete c.alt; delete c.altAt; delete c.altName; }
+// A version that is the only one left is an ordinary character again
+function tidyAlts() { for (const c of chars) if (c.alt && altsOf(c).length < 2) leaveAlts(c); }
+function addAltSheet(c) {
+  showSheet('Add alt', [
+    { label: 'Import a card', onClick: () => setTimeout(() => importCardSheet(c.id), 50) },
+    { label: 'Copy this one', onClick: async () => {
+      const img = c.img ? await picSrc(c.img) : null;
+      if (c.img && !img) return toast('The picture could not be read. Try again.');
+      if (chars.includes(c) && profileId === c.id && $('profile').classList.contains('open')) openEditor('char', null, { of: c.id, copy: c, img });
+    } },
+    { label: 'Pick one you already have', onClick: () => setTimeout(() => pickAlt(c), 50) },
+  ]);
+}
+function pickAlt(c) {
+  const mine = new Set(altsOf(c)), rest = oneEach(chars.filter(x => x !== c && !mine.has(x)));
+  if (!rest.length) return toast('You have no other characters yet');
+  showSheet(`Which one is also ${c.name}?`, rest.sort((a, b) => a.name.localeCompare(b.name)).map(x => ({ label: x.name, av: x, onClick: () => {
+    const more = altsOf(x); joinAlts(c, more.length ? more : [x]); saveChars();
+    renderList('char'); renderChats(); renderHome(); switchAlt(x.id);
+    toast(`Added as “${altName(x)}”. Edit changes the version name.`);
+  } })));
+}
+function splitAlt(c) {
+  const v = altName(c); leaveAlts(c); tidyAlts(); saveChars();
+  renderList('char'); renderChats(); renderHome(); renderProfile();
+  toast(`“${v}” is a separate character again`);
+}
+// Another version on the character page. Pictures differ in height: once scrolled, the tabs stay where your finger is
+async function switchAlt(id) {
+  const c = chars.find(x => x.id === id), from = profileId; if (!c || id === from) return;
+  if (c.img && !picRatio.has(c.img)) { const src = await picSrc(c.img); if (src) await loadImg(src).then(i => ratioOf(c.img, i)).catch(() => {}); }
+  if (profileId !== from || !chars.includes(c)) return; // tapped another one meanwhile
+  const body = $('profile').querySelector('.page-body'), y = () => $('profAlts').getBoundingClientRect().top, was = $('profAlts').hidden || body.scrollTop < 4 ? null : y();
+  profileId = id; renderProfile();
+  if (was !== null) body.scrollTop += y() - was;
+}
+function renderAlts(c) {
+  const a = altsOf(c), box = $('profAlts'); box.hidden = a.length < 2;
+  box.replaceChildren(...(box.hidden ? [] : a).map(x => {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = altName(x);
+    if (x === c) b.className = 'on'; b.setAttribute('aria-pressed', x === c);
+    b.onclick = () => switchAlt(x.id); return b;
+  }));
+  $('profDelete').textContent = box.hidden ? 'Delete this character' : 'Delete this version';
+}
 
 // ---------- Character & persona lists ----------
 const avatarCache = new Map();
@@ -8312,7 +8408,8 @@ function renderList(kind) {
   const all = showAll(kind); ab = $(kind === 'char' ? 'charAll' : 'personaAll'); ab.setAttribute('aria-pressed', all);
   ab.hidden = !folders.some(f => f.kind === kind); ab.textContent = all ? 'Folders' : 'Show all'; ab.setAttribute('aria-label', all ? 'Show folders' : 'Show all, without folders');
   const q = kind === 'char' ? charQuery() : ($('personaSearch')?.value || '').trim().toLowerCase();
-  const items = q ? itemsOf(kind).filter(it => [it.name, it.chatName, noCss(it.description || ''), it.personality, it.scenario].some(v => (v || '').toLowerCase().includes(q))) : itemsOf(kind);
+  let items = q ? itemsOf(kind).filter(it => [it.name, it.chatName, kind === 'char' ? altName(it) : '', noCss(it.description || ''), it.personality, it.scenario].some(v => (v || '').toLowerCase().includes(q))) : itemsOf(kind);
+  if (kind === 'char') items = oneEach(items);
   const fs = q || all ? [] : folders.filter(f => f.kind === kind);
   const list = $(kind === 'char' ? 'charList' : 'personaList');
   list.innerHTML = ''; list.classList.toggle('gridview', all || isGrid(kind)); list.classList.toggle('compact', !all && isCompact(kind));
@@ -8357,12 +8454,14 @@ function row(kind, it) {
   const mv = document.createElement('button'); mv.type = 'button'; mv.className = 'mv'; mv.textContent = 'Move';
   const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'rm'; rm.textContent = 'Delete';
   mv.onclick = () => { closeSwipe(); moveSheet(kind, [it.id]); };
-  rm.onclick = () => { closeSwipe(); deleteItems(kind, [it.id]); };
+  rm.onclick = () => { closeSwipe(); deleteItems(kind, kind === 'char' ? withAlts([it.id]) : [it.id]); };
   acts.append(mv, rm);
   const b = document.createElement('button'); b.type = 'button'; b.className = 'item' + (sel.ids.has(it.id) ? ' selected' : '');
   const th = document.createElement('div'); th.className = 'thumb' + (isCompact(kind) && !showAll(kind) ? ' sq' : ''); setThumb(th, it);
   const info = document.createElement('div'); info.className = 'info';
   const h = document.createElement('h3'); h.textContent = it.name;
+  const vs = kind === 'char' ? altsOf(it).length : 0;
+  if (vs > 1) { const nm = document.createElement('span'), k = document.createElement('span'); nm.textContent = it.name; k.className = 'alt-n'; k.textContent = vs; k.setAttribute('aria-label', `${vs} versions`); h.replaceChildren(nm, k); }
   const p = document.createElement('p'); p.textContent = kind === 'char' ? descPlain(it.description) : stripMd(it.personality);
   info.append(h, p); b.append(th, info);
   if (sel.kind === kind) { const c = document.createElement('span'); c.className = 'check'; c.textContent = sel.ids.has(it.id) ? '✓' : ''; b.append(c); }
@@ -8370,7 +8469,8 @@ function row(kind, it) {
   gestures(w, b, () => {
     if (sel.kind) return toggleSel(kind, it.id);
     // the same everywhere: list, compact and grid, wherever you tap it
-    if (kind === 'char') return picking ? pickPersona(it) : openProfile(it.id);
+    if (kind === 'char') return !picking ? openProfile(it.id) : vs < 2 ? pickPersona(it)
+      : showSheet(it.name, altsOf(it).map(x => ({ label: altName(x), av: x, onClick: () => setTimeout(() => pickPersona(x), 50) })));
     openEditor('persona', it.id);
   }, () => startSelect(kind, it.id), isGrid(kind) || showAll(kind) ? 0 : SW);
   return w;
@@ -8434,7 +8534,7 @@ for (const [bar, kind] of [['charSel', 'char'], ['personaSel', 'persona']]) $(ba
   const a = e.target.dataset?.act; if (!a) return;
   if (a === 'cancel') endSelect();
   if (a === 'move') moveSheet(kind, [...sel.ids]);
-  if (a === 'delete') deleteItems(kind, [...sel.ids]);
+  if (a === 'delete') deleteItems(kind, kind === 'char' ? withAlts([...sel.ids]) : [...sel.ids]);
 };
 
 function moveSheet(kind, ids) {
@@ -8453,6 +8553,7 @@ function moveSheet(kind, ids) {
   ]);
 }
 function moveTo(kind, list, folderId) {
+  if (kind === 'char') list = withAlts(list.map(i => i.id)).map(id => chars.find(c => c.id === id));
   for (const it of list) { if (folderId) it.folder = folderId; else delete it.folder; }
   saveKind(kind);
   sel.kind = null; sel.ids = new Set();
@@ -8475,8 +8576,11 @@ function folderMenu(f) {
 function deleteItems(kind, ids) {
   const items = itemsOf(kind), list = ids.map(id => items.find(i => i.id === id)).filter(Boolean);
   if (!list.length) return false;
-  const what = list.length === 1 ? list[0].name : `${list.length} ${kind === 'char' ? 'characters' : 'personas'}`;
-  const note = kind === 'char' ? ` All chats with ${list.length === 1 ? 'them' : 'these characters'} are deleted too.` : ' Chats with them are kept.';
+  const ones = kind === 'char' ? oneEach(list) : list, vs = altsOf(list[0]).length; // versions of one character count as one
+  const part = kind === 'char' && list.length === 1 && vs > 1; // one version, the others stay
+  const what = part ? nameAlt(list[0]) : ones.length > 1 ? `${ones.length} ${kind === 'char' ? 'characters' : 'personas'}${ones.length < list.length ? ', with all their versions' : ''}`
+    : list[0].name + (list.length > 1 ? list.length === 2 ? ', both versions' : `, all ${list.length} versions` : '');
+  const note = kind === 'char' ? part ? ' All chats with this version are deleted too. The other versions stay.' : ` All chats with ${ones.length === 1 ? 'them' : 'these characters'} are deleted too.` : ' Chats with them are kept.';
   if (!confirm(`Delete ${what}?${note}`)) return false;
   for (const it of list) {
     if (kind === 'char') {
@@ -8491,6 +8595,7 @@ function deleteItems(kind, ids) {
     items.splice(items.indexOf(it), 1);
     if (it.img) { idb.del(it.img).catch(() => {}); avatarCache.delete(it.img); }
   }
+  if (kind === 'char') tidyAlts();
   kind === 'char' ? saveChars() : savePersonas();
   sel.kind = null; sel.ids = new Set();
   renderList(kind); renderChats();
@@ -8501,11 +8606,12 @@ function deleteItems(kind, ids) {
 let edit = null; // { kind, id, img: undefined = unchanged, null = removed, dataURL = new; frame: undefined = unchanged, null = none, object = new }
 const edItems = () => edit.kind === 'char' ? chars : personas;
 
-function openEditor(kind, id) {
-  const it = (kind === 'char' ? chars : personas).find(x => x.id === id) || null;
-  edit = { kind, id: it?.id || null, img: undefined, frame: undefined, lore: new Set(it?.lorebooks || []), pendingLore: null };
+// alt: a new version of a character: { of: its id, copy: the character the fields start from, img: that one's picture }
+function openEditor(kind, id, alt = null) {
+  const own = (kind === 'char' ? chars : personas).find(x => x.id === id) || null, it = own || alt?.copy || null;
+  edit = { kind, id: own?.id || null, img: undefined, frame: undefined, alt: own ? null : alt, lore: new Set(it?.lorebooks || []), pendingLore: null };
   const noun = kind === 'char' ? 'character' : 'persona';
-  $('edTitle').textContent = (it ? 'Edit ' : 'New ') + noun;
+  $('edTitle').textContent = own ? 'Edit ' + noun : alt ? 'New version' : 'New ' + noun;
   for (const el of document.querySelectorAll('#editor [data-for]')) el.hidden = !el.dataset.for.split(' ').includes(kind);
   $('edName').value = it?.name || '';
   $('edName').placeholder = kind === 'char' ? 'Character name' : 'Your name';
@@ -8528,14 +8634,18 @@ function openEditor(kind, id) {
   autosizeAll($('editor'));
   setThumb($('edThumb'), it || { name: '+' }); if (!it) $('edThumb').textContent = '+';
   $('edNoImg').hidden = $('edFrame').hidden = !it?.img;
-  $('edDelete').hidden = !it || kind === 'char'; // characters are deleted from their profile
-  $('edImport').hidden = kind !== 'char' || !it; // a new one is imported from the + menu
+  $('edDelete').hidden = !own || kind === 'char'; // characters are deleted from their profile
+  $('edImport').hidden = kind !== 'char' || !own; // a new one is imported from the + menu
   $('edLoreHint').textContent = '';
   renderEdLore(); renderCounts();
   $('editor').querySelector('.page-body').scrollTop = 0;
+  if (alt?.copy) { edit.img = alt.img || undefined; edit.frame = alt.copy.frame ? JSON.parse(JSON.stringify(alt.copy.frame)) : undefined; }
+  // the name on the tab: only for a character with versions
+  const sibs = kind === 'char' ? altsOf(own || chars.find(x => x.id === alt?.of)).length : 0;
+  $('edAltBox').hidden = !(own ? sibs > 1 : alt); $('edAltName').value = own && sibs > 1 ? altName(own) : ''; $('edAltName').placeholder = `Alt ${Math.max(sibs, 1) + 1}`;
   edit.was = edState();
   openView('editor');
-  const late = it && lateMade.get(it.id);
+  const late = own && lateMade.get(it.id);
   if (late) { // made after you left this editor: filled in, not saved yet
     lateMade.delete(it.id);
     if (late.img) edShowImg(late.img);
@@ -8547,7 +8657,7 @@ function openEditor(kind, id) {
 function edState() {
   const v = id => $(id).value.trim();
   const gs = edit.greets.map((g, i) => (i === edit.gi ? $('edFirst').value : g).trim()).filter(Boolean);
-  return JSON.stringify([['edName', 'edChatName', 'edDesc', 'edPers', 'edScen', 'edEx', 'edNote', 'edNoteDepth', 'edSysPrompt', 'edPostHist'].map(v), $('edAiFirst').checked, $('edShowName').checked, gs, [...edit.lore].sort(), !!edit.pendingLore]);
+  return JSON.stringify([['edName', 'edChatName', 'edAltName', 'edDesc', 'edPers', 'edScen', 'edEx', 'edNote', 'edNoteDepth', 'edSysPrompt', 'edPostHist'].map(v), $('edAiFirst').checked, $('edShowName').checked, gs, [...edit.lore].sort(), !!edit.pendingLore]);
 }
 const edChanged = () => !!edit && $('editor').classList.contains('open') && (edit.img !== undefined || edit.frame !== undefined || edState() !== edit.was);
 function askEditor() {
@@ -8682,8 +8792,8 @@ async function saveEditor() {
   const name = $('edName').value.trim();
   if (!name) { toast('Give it a name'); $('edName').focus(); return; }
   const items = edItems();
-  let it = items.find(x => x.id === edit.id);
-  if (!it) { it = { id: uid(), created: Date.now() }; items.unshift(it); edit.id = it.id; } // saved again (while it slides away) = the same one
+  let it = items.find(x => x.id === edit.id), newAlt = null;
+  if (!it) { it = { id: uid(), created: Date.now() }; items.unshift(it); edit.id = it.id; newAlt = edit.alt; if (newAlt?.copy?.blur) it.blur = true; } // saved again (while it slides away) = the same one
   it.name = name;
   it.personality = $('edPers').value.trim();
   if (edit.kind === 'char') {
@@ -8695,6 +8805,9 @@ async function saveEditor() {
     edit.greets[edit.gi] = $('edFirst').value;
     it.firstMessages = edit.greets.map(g => g.trim()).filter(Boolean);
     delete it.firstMessage;
+    const ver = $('edAltBox').hidden ? '' : $('edAltName').value.trim(), main = newAlt && chars.find(x => x.id === newAlt.of);
+    if (ver) it.altName = ver; // (left empty: it keeps the name it had)
+    if (main) joinAlts(main, [it]); else if (!it.alt) delete it.altName;
     if (edit.pendingLore) { lorebooks.unshift(edit.pendingLore); saveLore(); edit.lore.add(edit.pendingLore.id); edit.pendingLore = null; }
   }
   it.lorebooks = [...edit.lore].filter(id => lorebooks.some(b => b.id === id));
@@ -8713,7 +8826,8 @@ async function saveEditor() {
   const saved = edit.kind === 'char' ? saveChars() : savePersonas();
   if (saved && oldImg && it.img !== oldImg) { idb.del(oldImg).catch(() => {}); avatarCache.delete(oldImg); }
   renderList(edit.kind); renderChats();
-  if (edit.kind === 'char' && profileId === it.id) renderProfile();
+  if (newAlt && it.alt && $('profile').classList.contains('open')) { await switchAlt(it.id); renderHome(); }
+  else if (edit.kind === 'char' && profileId === it.id) renderProfile();
   if (cur && (cur.c.id === it.id || cur.p?.id === it.id)) renderChatHead();
   closeView('editor', true);
 }
@@ -9331,7 +9445,8 @@ async function importLink(link) {
   } catch (e) { toast('Could not import from that link: ' + (e.message || e)); }
 }
 // Import from the + menu has no editor yet
-const editorForCard = () => { if (edit?.kind !== 'char' || !$('editor').classList.contains('open')) openEditor('char'); };
+let cardAlt = null; // the character this card becomes a version of (+ → Import a card: none)
+const editorForCard = () => { if (edit?.kind !== 'char' || !$('editor').classList.contains('open')) openEditor('char', null, cardAlt && chars.some(c => c.id === cardAlt) ? { of: cardAlt } : null); };
 async function importLinkPrompt() {
   let clip = '';
   try { clip = (await navigator.clipboard.readText()).trim(); } catch {}
@@ -9358,6 +9473,7 @@ async function importCardInto(f, e0 = edit) {
     $('edNote').value = c.note || ''; $('edSysPrompt').value = c.sysPrompt || ''; $('edPostHist').value = c.postHistory || '';
     document.querySelector('#editor [data-f=overrides]').open = !!(c.sysPrompt || c.postHistory); setNoteDepth(c.noteDepth);
     edit.greets = c.firstMessages.length ? c.firstMessages : ['']; edit.gi = 0; $('edFirst').value = edit.greets[0]; renderTabs();
+    if (edit.alt && !$('edAltName').value.trim()) $('edAltName').value = altGuess(chars.find(x => x.id === edit.alt.of) || {}, c.name);
     const book = loreFromJson(card, `${c.name || 'Character'} lore`);
     edit.pendingLore = book || null; renderEdLore(); // a card imported before this one doesn't leave its lorebook behind
     syncFirst(); autosizeAll($('editor')); renderCounts();
@@ -9418,7 +9534,8 @@ const newCharSheet = (title = 'New character', bottom = title !== 'New character
 ], bottom);
 $('charAdd').onclick = () => newCharSheet();
 // Import a card: once there is a file or a link, an empty editor opens and is filled in
-function importCardSheet() {
+function importCardSheet(altOf = null) {
+  cardAlt = altOf;
   showSheet('Import a card', [
     { label: 'Character card (file)', onClick: () => $('edCardFile').click() },
     { label: 'From a link', onClick: () => importLinkPrompt() },
@@ -10031,7 +10148,7 @@ const janShort = jc => (jc.chat_name || '').trim() || String(jc.name || '').spli
 // Where a JanitorAI character or persona goes: an existing one, a new one, or not imported
 function janToLabel(it, list, kind) {
   const target = list.find(x => x.id === it.to);
-  if (target) return [target.name, ''];
+  if (target) return [nameAlt(target), ''];
   if (it.to === 'new') return [kind === 'char' ? 'New character' : 'New persona', 'new'];
   return [kind === 'char' ? "Don't import" : 'No persona', 'skip'];
 }
@@ -10039,7 +10156,7 @@ function janPickTarget(name, list, kind, onPick) {
   showSheet(name, [
     { label: kind === 'char' ? 'Create a new character' : 'Create a new persona', onClick: () => onPick('new') },
     { label: kind === 'char' ? "Don't import these chats" : 'No persona', onClick: () => onPick('skip') },
-    ...[...list].sort((a, b) => a.name.localeCompare(b.name)).map(x => ({ label: x.name, av: x, onClick: () => onPick(x.id) })),
+    ...[...list].sort((a, b) => nameAlt(a).localeCompare(nameAlt(b))).map(x => ({ label: nameAlt(x), av: x, onClick: () => onPick(x.id) })),
   ]);
 }
 function janAv(el, name, pic) {
@@ -10486,7 +10603,7 @@ function renderLoreUse(b) {
   const hint = t => { const h = document.createElement('div'); h.className = 'hint'; h.textContent = t; box.append(h); };
   if (b.global) return hint('Every chat uses this lorebook.');
   const chatName = ch => `${ch.group?.name || chars.find(c => c.id === ch.charId)?.name || 'Chat'}${chatLabel(ch) ? ' · ' + chatLabel(ch) : ''}`;
-  const KINDS = [['Character', chars, c => c.name, () => saveChars()], ['Persona', personas, c => c.name, () => savePersonas()], ['Chat', chats, chatName, () => store.set('chats', chats)]];
+  const KINDS = [['Character', chars, nameAlt, () => saveChars()], ['Persona', personas, c => c.name, () => savePersonas()], ['Chat', chats, chatName, () => store.set('chats', chats)]];
   let n = 0;
   for (const [kind, list, name, save] of KINDS) for (const it of list) if (it.lorebooks?.includes(b.id)) {
     n++;
@@ -11128,7 +11245,7 @@ async function exportCard(c) {
     dv.setUint32(8 + text.length, crc32(chunk.subarray(4, 8 + text.length)));
     const out = new Uint8Array(png.length + chunk.length), iend = png.length - 12;
     out.set(png.subarray(0, iend)); out.set(chunk, iend); out.set(png.subarray(iend), iend + chunk.length);
-    await shareFile(`${(c.name || 'character').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'character'}.png`, new Blob([out], { type: 'image/png' }));
+    await shareFile(`${((c.name || 'character') + ' ' + altExtra(c)).replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'character'}.png`, new Blob([out], { type: 'image/png' }));
   } catch (e) {
     if (e?.name === 'AbortError' || /cancel/i.test(e?.message || '')) return;
     toast('Export failed: ' + (e?.message || e));
@@ -13708,7 +13825,7 @@ $('chatSearch').addEventListener('input', later(() => {
   if (!hits.length) { const e = document.createElement('div'); e.className = 'list-empty'; e.textContent = 'Nothing found.'; return list.append(e); }
   for (const { ch, c, m, i } of hits.slice(0, 150)) {
     const p = personaOf(ch);
-    list.append(msgRow(m, i, q, `${cn(c)} · ${speaker(m, c, p, ch)}`, () => { openChat(ch.id); setTimeout(() => gotoMsg(i), 60); }));
+    list.append(msgRow(m, i, q, `${cn(c)}${ch.group ? '' : altTail(c, cn(c))} · ${speaker(m, c, p, ch)}`, () => { openChat(ch.id); setTimeout(() => gotoMsg(i), 60); }));
   }
 }, 200));
 
@@ -15000,7 +15117,7 @@ function openStorySetup() {
 function storyChat() { const ch = chats.find(x => x.id === setup.chatId); return ch && { ch, c: chars.find(x => x.id === ch.charId), p: personaOf(ch) }; }
 function syncStorySetup() {
   const s = storyChat();
-  $('ssChat').firstElementChild.textContent = s?.c ? `${s.c.name} · as ${s.p?.name || s.ch.personaName || 'no persona'}` : 'Choose a chat';
+  $('ssChat').firstElementChild.textContent = s?.c ? `${nameAlt(s.c)} · as ${s.p?.name || s.ch.personaName || 'no persona'}` : 'Choose a chat';
   const n = s ? storyMessages(s).length : 0, size = s ? storyMessages(s).reduce((a, m) => a + m.text.length, 0) : 0;
   const parts = s ? storyParts(storyMessages(s), $('ssChapters').checked).length : 0;
   $('ssChatInfo').textContent = s ? `${n} message${n === 1 ? '' : 's'}, ${size < 1000 ? size : Math.round(size / 1000) + 'k'} characters → ${parts} part${parts === 1 ? '' : 's'}, ${parts} request${parts === 1 ? '' : 's'} to the proxy${parts > 1 && $('ssChapters').checked ? ', one chapter each' : ''}.` : '';
@@ -15022,11 +15139,11 @@ $('ssChat').onclick = () => {
   for (const ch of chats) if (ch.preview) { const c = chars.find(x => x.id === ch.charId); if (c) by.set(c, [...(by.get(c) || []), ch]); }
   if (!by.size) return toast('No chats to write a story from yet');
   const last = cs => Math.max(...cs.map(ch => ch.updated || 0));
-  showSheet('Which chat becomes a story?', [...by].sort((a, b) => last(b[1]) - last(a[1])).map(([c, cs]) => ({ label: `${c.name} · ${cs.length} chat${cs.length === 1 ? '' : 's'}`, av: c, onClick: () => storyChatOf(c, cs) })), true);
+  showSheet('Which chat becomes a story?', [...by].sort((a, b) => last(b[1]) - last(a[1])).map(([c, cs]) => ({ label: `${nameAlt(c)} · ${cs.length} chat${cs.length === 1 ? '' : 's'}`, av: c, onClick: () => storyChatOf(c, cs) })), true);
 };
 function storyChatOf(c, cs) {
   cs.sort((a, b) => b.updated - a.updated);
-  showSheet(`Which chat with ${c.name}?`, cs.map(ch => [ch, ch.count ?? msgGet(ch.id).length]).map(([ch, n]) => ({ label: `${ch.group ? (ch.group.name || 'Group chat') + ' (group) ' : ''}as ${personaOf(ch)?.name || ch.personaName || 'no persona'} · ${n} message${n === 1 ? '' : 's'} · ${when(ch.updated)}${chatLabel(ch) ? ' · ' + chatLabel(ch) : ''}`, fit: true, onClick: () => { setup.chatId = ch.id; syncStorySetup(); } })));
+  showSheet(`Which chat with ${nameAlt(c)}?`, cs.map(ch => [ch, ch.count ?? msgGet(ch.id).length]).map(([ch, n]) => ({ label: `${ch.group ? (ch.group.name || 'Group chat') + ' (group) ' : ''}as ${personaOf(ch)?.name || ch.personaName || 'no persona'} · ${n} message${n === 1 ? '' : 's'} · ${when(ch.updated)}${chatLabel(ch) ? ' · ' + chatLabel(ch) : ''}`, fit: true, onClick: () => { setup.chatId = ch.id; syncStorySetup(); } })));
 }
 
 // The chat as plain messages (the versions that show, no picture tags)
@@ -16363,11 +16480,11 @@ function openGroupNew() {
 function renderGroupNew() {
   $('gnCount').textContent = gnPicked.map((id, i) => `${i + 1} ${cn(chars.find(c => c.id === id))}`).join(' · ');
   const q = $('gnSearch').value.trim().toLowerCase();
-  const found = chars.filter(c => !q || (c.name + ' ' + (c.chatName || '')).toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
+  const found = chars.filter(c => !q || (nameAlt(c) + ' ' + (c.chatName || '')).toLowerCase().includes(q)).sort((a, b) => nameAlt(a).localeCompare(nameAlt(b)));
   $('gnList').replaceChildren(...found.map(c => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'gn-item' + (gnPicked.includes(c.id) ? ' on' : '');
     const a = document.createElement('span'); a.className = 'av'; setThumb(a, c);
-    const n = document.createElement('span'); n.textContent = c.name;
+    const n = document.createElement('span'); n.textContent = nameAlt(c);
     const k = document.createElement('span'); k.className = 'gn-n'; k.textContent = gnPicked.includes(c.id) ? gnPicked.indexOf(c.id) + 1 : '';
     // a tap anywhere on the row picks them; the small arrow unfolds the description (one at a time)
     b.append(a, n); b.setAttribute('aria-pressed', gnPicked.includes(c.id));
@@ -16394,7 +16511,7 @@ $('gnSearch').oninput = renderGroupNew;
 $('gnGo').onclick = () => {
   if (gnPicked.length < 2) return;
   const members = [...gnPicked], name = $('gnName').value.trim() || members.map(id => cn(chars.find(x => x.id === id))).join(', ');
-  pickPersona({ ...chars.find(x => x.id === members[0]), name }, pid => { closeView('groupNew'); newGroupChat(name, members, pid); });
+  pickPersona({ ...chars.find(x => x.id === members[0]), name, alt: '' }, pid => { closeView('groupNew'); newGroupChat(name, members, pid); });
 };
 async function newGroupChat(name, members, personaId) {
   const p = personas.find(x => x.id === personaId);
@@ -16426,7 +16543,7 @@ function renderGroupSettings() {
     const scen = (c.scenario || '').trim(), talk = g.talk?.[id] ?? .5, open = gmOpen === id;
     const r = document.createElement('button'); r.type = 'button'; r.className = 'gm-row gm-head' + (open ? ' open' : ''); r.setAttribute('aria-expanded', open);
     const a = document.createElement('span'); a.className = 'av'; setThumb(a, c);
-    const n = document.createElement('span'); n.className = 'gm-name'; n.textContent = c.name;
+    const n = document.createElement('span'); n.className = 'gm-name'; n.textContent = nameAlt(c);
     const sm = document.createElement('small'); n.append(sm);
     const label = () => {
       const t = g.talk?.[id] ?? .5;
@@ -16665,7 +16782,7 @@ function renderStart() {
 const homeRecent = () => [...chats].filter(x => chars.some(c => c.id === x.charId)).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 5);
 function renderHome() {
   const n = { chats: chats.length, stories: stories.length };
-  const all = { ...n, chars: chars.length, personas: personas.length, lorebooks: lorebooks.length, albums: albums.length }; // the Plain theme counts every section
+  const all = { ...n, chars: oneEach(chars).length, personas: personas.length, lorebooks: lorebooks.length, albums: albums.length }; // the Plain theme counts every section
   const last = store.get('home.last', 'chats');
   for (const b of document.querySelectorAll('#home .menu button')) {
     b.classList.toggle('on', b.dataset.sec === last);
@@ -16675,7 +16792,7 @@ function renderHome() {
   $('homeRecent').hidden = !recent.length;
   renderStart();
   const pics = !!store.get('home.pics', false); $('homePics').setAttribute('aria-checked', pics);
-  const key = (pics ? 'p|' : '') + recent.map(x => x.id + ':' + (x.updated || 0)).join('|');
+  const key = (pics ? 'p|' : '') + recent.map(x => x.id + ':' + (x.updated || 0) + (x.group ? '' : altTail(chars.find(c => c.id === x.charId)))).join('|');
   if ($('homeRow').dataset.key === key) return; // nothing new: leave it (and where you swiped it) alone
   $('homeRow').dataset.key = key;
   $('homeRow').replaceChildren(...recent.map(ch => {
@@ -16683,7 +16800,7 @@ function renderHome() {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'h-card';
     const t = document.createElement('span');
     const big = document.createElement('span'); big.className = 'h-big'; big.textContent = ch.group ? (ch.group.name || 'Group chat') : c.name;
-    const sub = document.createElement('span'); sub.className = 'h-sub'; [ch.group && 'Group', pn && 'as ' + pn, ch.updated && when(ch.updated)].filter(Boolean).forEach((x, i) => {
+    const sub = document.createElement('span'); sub.className = 'h-sub'; [ch.group ? 'Group' : altExtra(c), pn && 'as ' + pn, ch.updated && when(ch.updated)].filter(Boolean).forEach((x, i) => {
       if (i) { const dot = document.createElement('i'); dot.textContent = ' · '; sub.append(dot); }
       const p = document.createElement('span'); p.textContent = x; sub.append(p);
     });

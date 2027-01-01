@@ -22,6 +22,7 @@ Order in the file: a small script in `<head>` (account + theme, before anything 
 | Screens opening and closing, menus | `openView`, `closeView`, `showSheet` |
 | Characters, personas (list, grid, folders) | `renderList`, `row`, `gestures`, `setThumb` |
 | Editor, profile | `openEditor`, `saveEditor`, `renderProfile` |
+| Alts (versions of a character) | `altsOf`, `joinAlts`, `oneEach`, `nameAlt` |
 | Chats screen; an open chat | `renderChats`; `openChat`, `render`, `addBubble` |
 | Sending a message | `send` → `buildMessages` → `aiTurn` → `streamChat` |
 | Group chats | `groupRun`, `pickSpeakers` |
