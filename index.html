@@ -993,7 +993,9 @@
   .pdot.on { border-color: var(--accent-ink); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
   .pbody { padding: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
   .pbody input { width: 100%; }
-  #csNpcs .npc-n { align-self: stretch; display: flex; align-items: center; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+  #csNpcs .npc-n { align-self: stretch; display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+  #csNpcs .npc-n .thumb { width: 40px; height: 40px; flex: none; font-size: 18px; }
+  #csNpcs .npc-n > span:last-child { min-width: 0; }
   #csNpcs .off .npc-n { opacity: .55; }
   .ptest:empty { display: none; }
   .ptest-img { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 10px; margin-top: 8px; }
@@ -12909,14 +12911,16 @@ holdToOpen($('trkPin'), () => {
   if (cur && trkCtl?.scan) { const c = trkCtl; return showSheet('', [{ label: 'Stop scan', onClick: () => c.abort() }]); }
   if (!cur || busy || trkCtl) return; showSheet('', [{ label: 'Scan', onClick: () => trkScan(cur.chat) }]);
 });
-// Chat settings → Story → NPCs: the ones this chat uses, with a switch each. Tap a name to edit it (the same NPC everywhere);
+// Chat settings → Story → NPCs: the ones this chat uses, with a switch each. Tap a picture or name to edit it (the same NPC everywhere);
 // ✕ takes it out of this chat, it stays in the list
 function renderNpcs() {
   const ch = cur?.chat, box = $('csNpcs'); if (!ch) return;
   box.innerHTML = '';
   for (const { r, n } of npcsOf(ch)) {
     const d = document.createElement('div'); d.className = 'line trk-f' + (r.on === false ? ' off' : '');
-    const nm = document.createElement('button'); nm.type = 'button'; nm.className = 'npc-n'; nm.textContent = npcLabel(n); nm.onclick = () => openEditor('npc', n.id);
+    const nm = document.createElement('button'); nm.type = 'button'; nm.className = 'npc-n';
+    const th = document.createElement('span'), t = document.createElement('span'); th.className = 'thumb sq'; setThumb(th, n); t.textContent = npcLabel(n); nm.append(th, t);
+    nm.onclick = () => openEditor('npc', n.id);
     const x = document.createElement('button'); x.type = 'button'; x.className = 'trk-x'; x.textContent = '✕'; x.setAttribute('aria-label', `Take ${npcLabel(n)} out of this chat`);
     x.onclick = () => { ch.npcs = ch.npcs.filter(y => y !== r); store.set('chats', chats); renderNpcs(); toast(`${npcLabel(n)} is out of this chat, still in your NPCs`); };
     const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'tgl'; on.checked = r.on !== false; on.setAttribute('aria-label', 'Use ' + npcLabel(n));
