@@ -9494,7 +9494,7 @@ function openRefine() {
   showSheet('', [], true);
   const o = $('sheetOpts'); o.innerHTML = '';
   const wrap = document.createElement('div'); wrap.className = 'rf-wrap';
-  wrap.innerHTML = `<div class="ms"><div class="ms-h"></div></div><div class="rf-log"></div><div class="rf-field"><textarea rows="1" placeholder="Ask for changes…" aria-label="Ask for changes" enterkeyhint="send"></textarea><button type="button" class="rf-go off" aria-label="Send">${$('edRefineOpen').querySelector('.rf-go').innerHTML}</button></div>`;
+  wrap.innerHTML = `<div class="ms"><div class="ms-h"></div></div><div class="rf-log"></div><div class="rf-field"><textarea rows="1" placeholder="Ask for changes…" aria-label="Ask for changes" enterkeyhint="enter"></textarea><button type="button" class="rf-go off" aria-label="Send">${$('edRefineOpen').querySelector('.rf-go').innerHTML}</button></div>`;
   wrap.querySelector('.ms-h').textContent = rfEmpty(rfCard()) ? 'Create a character' : 'Refine ' + ($('edChatName').value.trim() || $('edName').value.trim() || 'the character');
   const log = wrap.querySelector('.rf-log'), ta = wrap.querySelector('textarea'), go = wrap.querySelector('.rf-go');
   const sync = () => { go.classList.toggle('off', !rfCtl && !ta.value.trim()); go.classList.toggle('stop', !!rfCtl); go.setAttribute('aria-label', rfCtl ? 'Stop' : 'Send'); };
