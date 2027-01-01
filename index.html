@@ -1751,7 +1751,7 @@
   :is(#edTabs, #ssFormats) button { padding: 8px 0 9px !important; border: 0 !important; border-bottom: 1px solid transparent !important; margin-bottom: -1px; border-radius: 0 !important; background: none !important;
     color: var(--ink-soft) !important; font: 400 15px 'Inter', system-ui, sans-serif !important; letter-spacing: 0 !important; text-transform: none !important; }
   :is(#edTabs, #ssFormats) button.on { color: var(--ink) !important; border-bottom-color: var(--accent-ink) !important; }
-  #edTabs button.rm { color: var(--accent-ink) !important; }
+  #edTabs button.rm { color: var(--red) !important; }
   #edTabs button[aria-label^="Add"] { color: var(--accent-ink) !important; }
   /* one chevron everywhere a fold opens: thin, grey, on the right; it points right when closed and down when open */
   details > summary:not(:where(.html *, .rte *))::after { width: 7px !important; height: 7px !important; border-style: solid !important; border-color: var(--ink-soft) !important; border-width: 0 1.5px 1.5px 0 !important;
@@ -2106,7 +2106,7 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick .thumb { font-size:90px!important; color:var(--dim-2)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick .btns button:not([hidden]) { height:41px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick .btns #edImport:not([hidden]) { margin-top:auto!important; color:var(--ink)!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick .btns #edNoImg { color:var(--red)!important; } /* the same red as every other Delete and Remove */
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick .btns #edNoImg, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #edTabs button.rm, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #helpBar #helpUndo { color:var(--red)!important; } /* the same red as every other Delete and Remove */
   /* checking a new lorebook */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .lfc-e { padding:0!important; margin:0 0 26px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .lfc-e .lfc-h { border-bottom:1px solid var(--line); min-height:52px; }
@@ -13605,7 +13605,7 @@ function renderSaved() {
       navigator.vibrate?.(12);
       showSheet('', [{ label: 'View full screen', onClick: view },
         ...(at >= 0 ? [{ label: 'Go to message', onClick: () => gotoMsg(at) }] : []),
-        { label: 'Remove from chat album', onClick: () => unsaveChatImage(n) }]);
+        { label: 'Remove from chat album', danger: true, onClick: () => unsaveChatImage(n) }]);
     });
     return b;
   }));
