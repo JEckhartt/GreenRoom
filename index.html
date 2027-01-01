@@ -8761,7 +8761,7 @@ function descLoad() {
     if (gm) { img.dataset.gr = gm[1]; img.removeAttribute('src'); idb.get('alb_' + gm[1]).then(src => { if (src) img.src = src; }).catch(() => {}); }
     else if (img.dataset.remote) { img.onclick = () => { if (!img.getAttribute('src')) loadRemote(img); }; loadRemote(img); }
   }
-  descDirty = false;
+  descDirty = false; picLinks(descEd);
 }
 // Folds are always open in the editor, or you couldn't reach what's in them: data-shut says which ones are closed on the
 // character's page. A tap (or a space) in a title only puts the cursor there
@@ -10525,7 +10525,7 @@ function mdToHtml(t, mixed = false) {
   const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); // quotes too: a link can't break out of its attribute
   const inl = x => esc(x)
     .replace(/gr:\/\/img\/([A-Za-z0-9_-]+)/g, '<img src="gr://img/$1" alt="">')
-    .replace(/!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g, '<img src="$2" alt="$1">')
+    .replace(/!\[([^\]]*)\]\(\s*(?:&lt;)?(https?:\/\/[^)\s]+?)(?:&gt;)?(?:\s[^)]*)?\)/g, '<img src="$2" alt="$1">') // (a title or size after the address is left out)
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2">$1</a>')
     .replace(/`([^`\n]+)`/g, '<code>$1</code>')
     .replace(/\*\*\*(\S[\s\S]*?\S|\S)\*\*\*/g, '<b><i>$1</i></b>').replace(/\*\*(\S[\s\S]*?\S|\S)\*\*/g, '<b>$1</b>')
@@ -10550,7 +10550,7 @@ function mdToHtml(t, mixed = false) {
 }
 // HTML with Markdown in it (common in shared cards): the Markdown is applied too. HTML tags and entities
 // are set aside while the Markdown is converted, then put back
-const MD_HINT = /\*\*|__|~~|`|(^|\n)\s*(#{1,6}\s|[-*+]\s|>\s?|\d+[.)]\s)|\[[^\]]+\]\(https?:|(^|[\s(>])\*[^*\s][^*\n]*\*|gr:\/\/img\//;
+const MD_HINT = /\*\*|__|~~|`|(^|\n)\s*(#{1,6}\s|[-*+]\s|>\s?|\d+[.)]\s)|\[[^\]]+\]\(https?:|!\[[^\]]*\]\(|(^|[\s(>])\*[^*\s][^*\n]*\*|gr:\/\/img\//;
 function mixMarkdown(html, styled = false) { // styled: it comes with a <style>, so that one says where the space goes
   const css = noCss(html || '') === html ? '' : (html.match(/<style\b[\s\S]*?(<\/style\s*>|$)/gi) || []).join(''); // (rules aren't Markdown)
   if (css) return css + mixMarkdown(noCss(html), true);
@@ -10579,6 +10579,7 @@ function holdRemote(html) {
 function releaseRemote(html) {
   if (!/data-remote/.test(html)) return html;
   const doc = new DOMParser().parseFromString(`<body>${html}</body>`, 'text/html');
+  for (const img of doc.querySelectorAll('img[data-link]:not([style])')) img.outerHTML = img.dataset.link; // (one you aligned has become a picture)
   for (const img of doc.querySelectorAll('img[data-remote]')) { img.setAttribute('src', img.dataset.remote); img.removeAttribute('data-remote'); img.setAttribute('alt', ''); }
   return doc.body.innerHTML;
 }
@@ -10587,12 +10588,48 @@ function loadRemote(img) {
   img.referrerPolicy = 'no-referrer'; img.decoding = 'async'; img.alt = img.alt.replace(/ could not be loaded.*/, '');
   img.onload = () => img.classList.add('in');
   img.onerror = () => { img.removeAttribute('src'); img.alt += ' could not be loaded, tap to try again'; };
-  img.src = location.protocol === 'http:' ? img.dataset.remote : img.dataset.remote.replace(/^http:/i, 'https:');
+  img.src = picAddr(img.dataset.remote);
+}
+// Where the picture of an address is. An Imgur share link (imgur.com/abc1234) is a page; its picture has the same name
+function picAddr(u) {
+  const m = /^https?:\/\/(?:(?:www|m|i)\.)?imgur\.com\/(?:(?:r|t)\/[\w-]+\/)?(?:[\w%-]+-)?([a-z\d]{5,8})(?:\.(?:gifv|mp4|webm))?\/?(?:[?#].*)?$/i.exec(u);
+  if (m && !/^(about|upload|search|signin|register|privacy|emerald)$/i.test(m[1])) return `https://i.imgur.com/${m[1]}.${/\.(gifv|mp4|webm)/i.test(u) ? 'gif' : 'jpg'}`;
+  return location.protocol === 'http:' ? u : u.replace(/^http:/i, 'https:');
+}
+// A link, or just an address in the text, that gives a picture shows that picture, whatever the website. An address doesn't
+// always say what it gives, so every one is tried as a picture (the website can see that, as with pictures); a page isn't
+// one, so that stays a link. A link with words of its own keeps them, with the picture under it
+const picTried = new Map(); // address → promise: is it a picture?
+function isPic(u) {
+  if (!picTried.has(u)) picTried.set(u, new Promise(done => {
+    const i = new Image(); i.referrerPolicy = 'no-referrer'; i.decoding = 'async';
+    i.onload = () => done(i.naturalWidth > 16 && !(/imgur/.test(u) && i.naturalWidth === 161 && i.naturalHeight === 81)); // (Imgur's "no longer available"; 1 dot: a counter)
+    i.onerror = () => { done(false); if (!navigator.onLine) picTried.delete(u); };
+    i.src = u;
+  }));
+  return picTried.get(u);
+}
+function picLinks(el) {
+  const ed = el === descEd, todo = [];
+  const pic = (u, link) => {
+    const i = document.createElement('img'); i.referrerPolicy = 'no-referrer'; i.decoding = 'async'; i.className = 'in'; i.alt = ''; i.dataset.remote = u; i.src = picAddr(u);
+    if (ed) i.dataset.link = link; else i.onclick = e => { e.stopPropagation(); openLightbox(i.src); }; // data-link: what the description says there, so saving it changes nothing
+    return i;
+  };
+  for (const a of el.querySelectorAll('a[href]')) if (/^https?:/i.test(a.getAttribute('href')) && !a.querySelector('img')) todo.push([a.getAttribute('href'), u => {
+    const t = a.textContent.trim(); if (!t || /^https?:\/\/\S*$/i.test(t)) a.replaceWith(pic(u, a.outerHTML)); else a.after(pic(u, ''));
+  }, a]);
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), L = []; for (let n; (n = w.nextNode());) if (/https?:/i.test(n.data) && !n.parentElement.closest('a, code, pre, style')) L.push(n);
+  for (const n of L) for (const m of [...n.data.matchAll(/https?:\/\/[^\s<>"'()]*[^\s<>"'().,;:!?*\]]/gi)].reverse()) { // each address becomes a piece of text of its own
+    const x = n.splitText(m.index), u = m[0]; if (x.length > u.length) x.splitText(u.length);
+    todo.push([u, () => x.data === u && x.replaceWith(pic(u, escHtml(u))), x]);
+  }
+  for (const [u, show, node] of todo.slice(0, 60)) isPic(picAddr(u)).then(ok => { if (ok && el.contains(node) && !(ed && (descDirty || document.activeElement === descEd))) show(u); }); // (never while you write)
 }
 const descPlain = t => isHtml(t) ? htmlToText(noCss(t).replace(/<img[^>]*>/gi, '')) : stripMd(t);
 // Shows a description: formatted HTML, or Markdown for older ones. Album pictures load from storage
 function renderDesc(el, t) {
-  const md = !isHtml(t); if (md && !/!\[[^\]]*\]\(https?:/i.test(t)) return rich(el, t);
+  const md = !isHtml(t); if (md && !/!\[[^\]]*\]\(\s*<?https?:/i.test(t)) { rich(el, t); return picLinks(el); }
   const html = md ? holdRemote(sanitizeHtml(mdToHtml(t))) : descHtml(t), box = document.createElement('div'), css = fxFill(box, html, ++fxCount);
   el.classList.add('html');
   if (css === false) el.replaceChildren(...box.childNodes);
@@ -10603,6 +10640,7 @@ function renderDesc(el, t) {
     else if (img.dataset.remote) { img.onclick = e => { e.stopPropagation(); if (img.classList.contains('in')) openLightbox(img.src); else if (!img.getAttribute('src')) loadRemote(img); }; loadRemote(img); }
     else img.onclick = () => openLightbox(img.src);
   }
+  picLinks(el);
 }
 
 // The text of a card or lorebook → ours. HTML (common in JanitorAI/Chub cards) becomes plain text, but only tags that lay
