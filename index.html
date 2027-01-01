@@ -16794,7 +16794,7 @@ function renderStart() {
 const homeRecent = () => [...chats].filter(x => chars.some(c => c.id === x.charId)).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 5);
 function renderHome() {
   const n = { chats: chats.length, stories: stories.length };
-  const all = { ...n, chars: oneEach(chars).length, personas: personas.length, lorebooks: lorebooks.length, albums: albums.length }; // the Plain theme counts every section
+  const all = { ...n, chars: chars.length, personas: personas.length, lorebooks: lorebooks.length, albums: albums.length }; // the Plain theme counts every section
   const last = store.get('home.last', 'chats');
   for (const b of document.querySelectorAll('#home .menu button')) {
     b.classList.toggle('on', b.dataset.sec === last);
