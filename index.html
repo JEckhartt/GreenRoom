@@ -326,6 +326,11 @@
   .rf-go.stop .i-stop { display: block; }
   .rf-wrap { display: flex; flex-direction: column; min-height: 0; }
   .rf-wrap .ms { padding-bottom: 0; }
+  .rf-h { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .rf-h .ms-h { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rf-pic { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 0 0 10px; font-size: 15px; color: var(--ink-soft); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .rf-pic[hidden] { display: none; }
+  .rf-nopic { font-size: 13px; color: var(--ink-soft); margin-bottom: 6px; overflow-wrap: anywhere; }
   .rf-log { display: flex; flex-direction: column; gap: 10px; padding: 4px 18px 0; overflow-y: auto; max-height: 58vh; }
   body.kb-open .rf-log { max-height: calc(100vh - var(--kb) - 190px); }
   .rf-log:empty { display: none; }
@@ -3842,7 +3847,7 @@ const BUILTIN_PROMPTS = [
   ]],
   ["Characters", "Character tools", [
     ["Create a character", "From an idea", [["characters.create-a-character.1", "'You design characters for a roleplay chat app."], ["characters.create-a-character.2", "`Create a character for a roleplay chat from this idea"], ["characters.create-a-character.3", "`Reply with only a JSON object (no markdown"]]],
-    ["Refine a character", "The editor's Ask for changes", [["characters.refine.1", "`You edit character cards for a roleplay chat app, together"], ["characters.refine.2", "`The card now (it may include"], ["characters.refine.3", "`\nThe card is still empty"]]],
+    ["Refine a character", "The editor's Ask for changes", [["characters.refine.1", "`You edit character cards for a roleplay chat app, together"], ["characters.refine.2", "`The card now (it may include"], ["characters.refine.3", "`\nThe card is still empty"], ["characters.refine.styling", "`Styling the description"], ["characters.refine.picture", "`The character's picture is attached"]]],
     ["Character template (default)", "Used when you have not written your own", [["characters.character-template-default", "\"Public description:"]]],
     ["Shorten a card", "When a card is over 2,000 tokens", [["characters.shorten-a-card.1", "'You edit character cards"], ["characters.shorten-a-card.2", "`These three parts of a character card"]]],
     ["Description", "Generate description in the editor", [["characters.description.1", "'You write short, inviting introductions"], ["characters.description.2", "`Write the description shown on the character list"]]],
@@ -3872,7 +3877,7 @@ const BP_NAMES = { 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'oth
   "fields.map(f => `- ${f.name}${[f.per && 'per person', f.list && 'full list'].filter(Boolean).map(x => ` (${x})`).join('')}${f.hint?.trim() ? `: ${f.hint.trim()}` : ''}`).join('\\n')": 'fields',
   "prev ? fields.map(f => `${f.name}: ${prev[f.name] || 'unknown'}`).join('\\n') : '(nothing yet: work it out from the messages)'": 'the scene as it was',
   'transcriptOf(hist.slice(Math.max(0, at + 1 - trkDepth(chat)), at + 1), s.c, s.p)': 'the newest messages',
-  idea: 'your idea', 'JSON.stringify(before, null, 1)': 'the card', convo: 'the conversation', ask: 'your request', 'genTemplate()': 'character template', GEN_KEYS: 'JSON keys', 'before.toLocaleString()': 'tokens', 'CARD_MAX.toLocaleString()': '2,000', '(CARD_MAX - 200).toLocaleString()': '1,800',
+  idea: 'your idea', 'JSON.stringify(before, null, 1)': 'the card', convo: 'the conversation', ask: 'your request', 'rfFonts()': 'fonts', 'genTemplate()': 'character template', GEN_KEYS: 'JSON keys', 'before.toLocaleString()': 'tokens', 'CARD_MAX.toLocaleString()': '2,000', '(CARD_MAX - 200).toLocaleString()': '1,800',
   "JSON.stringify({ personality: c.personality || '', scenario: c.scenario || '', examples: ex(c.examples) })": 'the card as JSON', "others.join(' or ')": 'the others', scenes: 'the chat',
   "names.join(', ')": 'characters', known: 'entries so far', 'k + 1': 'number', 'job.parts.length': 'number of parts', 'job.parts[k]': 'this part of the chat', 'want.trim()': 'your wish',
   "fill(c.personality || '', c, p)": 'personality', inScene: 'who is in it', 'b.title': 'title', 'b.author': 'author', lang: 'language', ctx: 'the text before the page', txt: 'the numbered lines', "fill(o.personality || '', o, p).trim() || '(nothing written)'": "other character's personality" };
@@ -9548,6 +9553,21 @@ function rfKeep(was, now, ask) {
   if (!lost.length) return now;
   return isHtml(was) ? (isHtml(now) ? now : mdToHtml(now)) + lost.join('') : [now, ...lost].join('\n\n');
 }
+// A request about the look gets the list of HTML and CSS that descriptions keep (RTE_TAGS, FX_PROP, FX_FN, fxOk): change one, change
+// the other. Not with every request, it's a long list
+const RF_LOOK = /css|html|\b(re)?(styl|design|lay-?out|theme|look|colou?r|font|letter|background|border|shadow|gradient|animat|glow|prett|beautiful|fanc|visual|format|spacing|align|box|template|picture|image|photo|stijl|ontwerp|opmaak|vormgeving|thema|uiterlijk|kleur|achtergrond|rand|schaduw|mooi|plaatje|foto|afbeelding)/i;
+const rfFonts = () => [...Object.values(FONTS).filter(x => x.g).map(x => x.css.split(',')[0].replace(/'/g, '')), ...customFonts().map(x => x.family), 'Georgia', 'Times New Roman', 'Palatino', 'Baskerville', 'Helvetica', 'Courier New'].join(', ');
+const rfHasPic = () => edit.img !== undefined ? !!edit.img : !!edItems().find(x => x.id === edit.id)?.img;
+// The character's picture to send along: the whole picture, large enough to see clothes and colors, small enough to cost little
+async function rfPic() {
+  const src = edit.img || await idb.get(edItems().find(x => x.id === edit.id).img);
+  try {
+    const img = await loadImg(src), k = Math.min(1, 768 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const out = c.toDataURL('image/jpeg', .85); c.width = c.height = 0; return out;
+  } catch (e) { if (/^https:/.test(src)) return src; throw new Error('it could not be read'); } // (another site's picture can't be made smaller: its address goes)
+}
 function rfCard() {
   edit.greets[edit.gi] = $('edFirst').value;
   return { name: $('edName').value, chatName: $('edChatName').value, description: rfPack($('edDesc').value || ''), personality: $('edPers').value,
@@ -9737,8 +9757,11 @@ function openRefine() {
   showSheet('', [], true);
   const o = $('sheetOpts'); o.innerHTML = '';
   const wrap = document.createElement('div'); wrap.className = 'rf-wrap';
-  wrap.innerHTML = `<div class="ms"><div class="ms-h"></div></div><div class="rf-log"></div><div class="rf-field"><textarea rows="1" placeholder="Ask for changes…" aria-label="Ask for changes" enterkeyhint="enter"></textarea><button type="button" class="rf-go off" aria-label="Send">${$('edRefineOpen').querySelector('.rf-go').innerHTML}</button></div>`;
+  wrap.innerHTML = `<div class="ms rf-h"><div class="ms-h"></div><label class="rf-pic" hidden>Send picture<input type="checkbox" class="tgl"></label></div><div class="rf-log"></div><div class="rf-field"><textarea rows="1" placeholder="Ask for changes…" aria-label="Ask for changes" enterkeyhint="enter"></textarea><button type="button" class="rf-go off" aria-label="Send">${$('edRefineOpen').querySelector('.rf-go').innerHTML}</button></div>`;
   wrap.querySelector('.ms-h').textContent = rfEmpty(rfCard()) ? 'Create a character' : 'Refine ' + ($('edChatName').value.trim() || $('edName').value.trim() || 'the character');
+  const picOn = wrap.querySelector('.rf-pic input'); picOn.parentElement.hidden = !rfHasPic(); picOn.checked = store.get('refine.pic', false);
+  picOn.onchange = () => store.set('refine.pic', picOn.checked);
+  picOn.parentElement.onmousedown = e => e.preventDefault(); // (the keyboard stays)
   const log = wrap.querySelector('.rf-log'), ta = wrap.querySelector('textarea'), go = wrap.querySelector('.rf-go');
   const sync = () => { go.classList.toggle('off', !rfCtl && !ta.value.trim()); go.classList.toggle('stop', !!rfCtl); go.setAttribute('aria-label', rfCtl ? 'Stop' : 'Send'); };
   const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; };
@@ -9757,17 +9780,30 @@ function openRefine() {
     for (const b of log.querySelectorAll('.ms-box.can')) b.contentEditable = 'false'; // the answer that's coming draws all of this again
     try {
       const convo = R.log.map(x => `${x.me ? 'Me' : 'You'}: ${x.text}`).join('\n');
-      const out = await streamChat([
+      const look = RF_LOOK.test(ask + '\n' + convo) || /<style|\sstyle=/i.test(before.description);
+      let pic = null, noPic = '', got = false; // noPic: why the picture wasn't used
+      if (picOn.checked && rfHasPic()) try { pic = await rfPic(); } catch (e) { noPic = e.message; }
+      const msgs = [
         { role: 'system', content: BPS('characters.refine.1', `You edit character cards for a roleplay chat app, together with the card's author. You always answer with a single valid JSON object and nothing else.
 
 Rules for changes:
 - Change only what the author asks for; leave every other field exactly as it is.
 - Keep the card's headings, labels and layout.
-- A description with HTML or pictures: keep its tags, styles and every picture as they are; change only what's asked.
+- A description with HTML or pictures: keep its tags, styles and every picture as they are; change only what's asked. When it's the styling or the layout they want changed, redo that as asked, and keep the words and the pictures.
 - First messages: third person limited, from {{char}}'s point of view; never {{user}}'s thoughts, feelings or actions.
 - Write what {{char}} does, not what {{char}} doesn't do.
 - Don't make the card longer than it needs to be.
-- Use {{char}} and {{user}} where the card does.`) },
+- Use {{char}} and {{user}} where the card does.`) + (look ? '\n\n' + BP('characters.refine.styling')`Styling the description, when the author asks for it. Only what's listed here works; the app removes everything else.
+- To change the look you may replace the description's old tags and CSS completely. Keep its words and pictures.
+- It's shown on a phone, about 366px wide, on a dark or a light page. The app's own colors: var(--bg) for the page, var(--ink) for text, var(--ink-soft), var(--line), var(--accent).
+- HTML: text tags, h1 to h6, lists, tables, div, section and the like, details and summary, img, a, hr. No svg, button, form, video or script. Attributes: style, class, href, src, alt; no id.
+- CSS goes in style attributes or in one <style> with tags, classes, :nth-child() and the like, ::before and ::after (content: a short text in double quotes), @media and @keyframes. No #id or [attribute] selectors.
+- Properties: color, background (also gradients, and url() with an https picture), border, border-radius, box-shadow, text-shadow, padding, margin, width, height, display, flex, grid, gap, font-family, font-size, font-weight, line-height, letter-spacing, text-align, text-transform, white-space, overflow, object-fit, opacity, transform, filter, animation, background-clip: text, and your own --variables.
+- Never: position, z-index, float, columns, clip-path, mask, blend modes, backdrop-filter, transition, calc(), min(), max(), aspect-ratio, negative margins. To put things on top of each other: display: grid on the parent and grid-area: 1 / 1 on each child.
+- font-size 10px to 48px. Width and height at most 500px or 100%. Padding, margin, gap, border and shadow at most 100px.
+- Write background-color and background-image apart when you use var() in them.
+- Fonts: ${rfFonts()}.
+- In your JSON, put HTML attributes in single quotes, and write line breaks as \\n.` : '') },
         { role: 'user', content: BP('characters.refine.2')`The card now (it may include the author's own edits):
 ${JSON.stringify(before, null, 1)}
 ${convo ? BP('characters.refine.2/2')`\nOur conversation so far:\n${convo}\n` : ''}
@@ -9781,12 +9817,24 @@ END OF TEMPLATE
 ` : ''}
 If the request is too vague to act on well, ask one short question back instead of changing anything: reply {"question": "..."}.
 Otherwise reply {"note": "one short sentence on what you changed", "changes": {only the changed fields, with their complete new text}}. Field keys: name, chatName, description, personality, scenario, firstMessages (an array with every first message, changed or not), examples, charNote (the character's note, sent near the end of the chat), sysPrompt (the character prompt: instructions for this character, sent with every reply), postHistory (sent after the chat, for this character).` },
-      ], r => { wait.text = rfDoing(r, empty); const w = log.querySelector('.rf-ai.wait'); if (w) w.textContent = wait.text; }, { free: true, signal: rfCtl.signal });
+      ];
+      const doing = t => { wait.text = t; const w = log.querySelector('.rf-ai.wait'); if (w) w.textContent = t; };
+      const run = m => streamChat(m, r => { got = true; doing(rfDoing(r, empty)); }, { free: true, signal: rfCtl.signal });
+      let out;
+      if (pic) try {
+        out = await run([msgs[0], { role: 'user', content: [{ type: 'image_url', image_url: { url: pic } }, { type: 'text', text: BPS('characters.refine.picture', `The character's picture is attached. Use it for what the author asks about looks, colors or styling. It can't be put in the card itself. Add "picture": true to your JSON if you can see it, or "picture": false if you can't.`) + '\n\n' + msgs[1].content }] }]);
+      } catch (e) {
+        // refused (or the model can't see pictures): once more without it. Not when it's about your key, credits or too many requests
+        if (isAbort(e) || rfCtl.signal.aborted || got || /^\W*(401|402|429)\b/.test(e.message)) throw e;
+        noPic = e.message; doing('Trying without the picture…');
+      }
+      out ??= await run(msgs);
       if (rfCtl.signal.aborted) throw new DOMException('Stopped', 'AbortError');
       let j; try { j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)); } catch { throw new Error('The AI did not answer in the expected form. Try again, or another model.'); }
+      if (pic && !noPic && String(j.picture) === 'false') noPic = "the AI says it can't see it";
       R.log.push({ me: true, text: ask });
       const i = R.items.indexOf(wait);
-      if (j.question && !j.changes) { R.items[i] = { ai: String(j.question) }; R.log.push({ text: String(j.question) }); }
+      if (j.question && !j.changes) { R.items[i] = { ai: String(j.question), noPic }; R.log.push({ text: String(j.question) }); }
       else {
         const ch = j.changes && typeof j.changes === 'object' ? j.changes : {}, fields = [];
         for (const [k] of RF_FIELDS) {
@@ -9797,7 +9845,7 @@ Otherwise reply {"note": "one short sentence on what you changed", "changes": {o
           fields.push({ k, was, now });
         }
         const note = String(j.note || (fields.length ? 'Here is the change.' : 'Nothing needed changing.'));
-        const item = { ai: note, fields }; R.items[i] = item;
+        const item = { ai: note, fields, noPic }; R.items[i] = item;
         R.log.push({ text: note + (fields.length ? ' (proposed: ' + fields.map(f => f.k).join(', ') + '; not applied yet)' : ''), item });
       }
     } catch (e) {
@@ -9822,6 +9870,7 @@ function rfItem(it, redraw) {
   if (it.me) { d.className = 'rf-me'; d.textContent = it.me; return d; }
   d.className = 'rf-ai' + (it.wait ? ' wait' : '') + (it.err ? ' err' : '');
   d.textContent = it.wait ? (it.text || 'Writing…') : it.ai;
+  if (it.noPic) { const n = document.createElement('div'); n.className = 'rf-nopic'; n.textContent = `Picture not used, only the text: ${it.noPic.length > 200 ? it.noPic.slice(0, 200) + '…' : it.noPic}`; d.prepend(n); }
   const label = new Map(RF_FIELDS);
   for (const f of it.fields || []) {
     if (f.k === 'firstMessages') f.show ??= f.now.map((t, n) => n).filter(n => (f.was[n] ?? '') !== f.now[n]); // (stays, also when you edit it back to what it was)
