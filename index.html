@@ -289,7 +289,7 @@
   .ms-url { overflow-wrap: anywhere; max-height: 30vh; cursor: default; }
   .ms-b a.btn { text-decoration: none; }
   .ms:has(> .ms-url) { padding-bottom: 14px; } /* the sheet itself already keeps clear of the home bar */
-  .lk { padding-bottom: 14px; }
+  .lk { padding-bottom: 14px; overflow-wrap: anywhere; }
   .lk label { display: block; margin-top: 12px; font-size: 13px; color: var(--ink-soft); }
   .lk input { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; }
   .lk .ms-b { margin-top: 16px; }
@@ -504,6 +504,13 @@
   .rte-bar.dock { flex: none; flex-wrap: nowrap; margin: 0; padding: 7px 12px; overflow-x: auto; scrollbar-width: none; background: var(--bg); border-top: 1px solid var(--line); }
   .rte-bar.dock::-webkit-scrollbar { display: none; }
   .rte-bar.dock > * { flex: none; }
+  body.kb-open:has(.rte-bar.dock.code) #toast { bottom: calc(var(--kb) + 64px); } /* what the template buttons say: above the keyboard, not behind it */
+  /* in the </> view the buttons for the formatted text make way for the templates */
+  .rte-bar:not(.code) .tpl, .rte-bar.code > :not(.tpl, #rteSrc) { display: none; }
+  .rte-bar.code { flex-wrap: nowrap; }
+  .rte-bar.code #tplPick { flex: 1 1 0; min-width: 0; text-overflow: ellipsis; }
+  .rte-bar.code button { flex: none; }
+  .rte-bar button.tpl { font-size: 15px; padding: 0 10px; }
   .rte-bar button.on { border-color: var(--accent); color: var(--accent-ink); }
   .rte-col input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
   .rte { min-height: 130px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--field); outline: none; font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
@@ -2329,6 +2336,7 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body #sheet .lk input { min-height:48px; padding:11px 14px!important; font-size:17px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body:not(.kb-open) .rf-log { max-height:calc(70vh - 185px); }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rf-f { font-size:15px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar #tplDel { color:var(--red)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar :disabled, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar .rte-col:has(:disabled) { opacity:.35!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .btn:not(.primary):not(.go):disabled { opacity:.45!important; }
   /* settings and chat settings */
@@ -2889,6 +2897,10 @@
           <button type="button" data-cmd="insertHorizontalRule" aria-label="Divider"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/></svg></button>
           <button type="button" id="rteImg" aria-label="Image from album"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg></button>
           <button type="button" id="rteLink" aria-label="Link or web image"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+          <select id="tplPick" class="tpl" aria-label="Templates"></select>
+          <button type="button" id="tplSave" class="tpl" aria-label="Save template">Save</button>
+          <button type="button" id="tplNew" class="tpl" aria-label="New template">New</button>
+          <button type="button" id="tplDel" class="tpl" aria-label="Remove template">Remove</button>
           <button type="button" id="rteSrc" aria-label="Show HTML"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/></svg></button>
         </div>
         <div class="rte md" id="descEd" contenteditable="true" data-placeholder="Shown on the character list. Not sent to the AI."></div>
@@ -9170,7 +9182,7 @@ function descMoveTo(host, placeholder) {
 }
 function descShowEditor() { // back to the formatted view (e.g. when the editor opens)
   $('edDesc').hidden = true; descEd.hidden = false; $('edDesc').classList.remove('src'); $('rteSrc').classList.remove('on');
-  for (const el of $('descBar').querySelectorAll('button, select, input')) el.disabled = false;
+  $('descBar').classList.remove('code'); tplId = ''; tplDraw(); // (a template picked for the last description isn't the one to save this one over)
 }
 $('rteSrc').onclick = () => {
   const src = !$('edDesc').hidden; // currently showing HTML → back to the editor
@@ -9178,8 +9190,66 @@ $('rteSrc').onclick = () => {
   else { $('edDesc').value = isHtml($('edDesc').value) || !$('edDesc').value.trim() ? $('edDesc').value : mdToHtml($('edDesc').value); }
   $('edDesc').hidden = src; descEd.hidden = !src; $('edDesc').classList.toggle('src', !src);
   $('rteSrc').classList.toggle('on', !src);
-  for (const el of $('descBar').querySelectorAll('button:not(#rteSrc), select, input')) el.disabled = !src;
+  $('descBar').classList.toggle('code', !src); $('descBar').scrollLeft = 0;
   if (!src) autosize($('edDesc'));
+};
+
+// Templates: the code of a description kept under a name, to use again. They're in the </> view only
+let descTpls = store.get('descTpls', []), tplId = ''; // { id, name, code }; tplId: the one that's picked
+const tplCur = () => descTpls.find(t => t.id === tplId);
+function tplDraw() {
+  const pick = $('tplPick'), opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; }, none = opt('', 'Templates');
+  none.hidden = true; pick.replaceChildren(none, ...descTpls.map(t => opt(t.id, t.name)));
+  pick.value = tplCur() ? tplId : ''; pick.disabled = !descTpls.length;
+  $('tplSave').disabled = $('tplDel').disabled = !tplCur();
+}
+// Saves the list; what didn't fit in the storage isn't kept on screen either
+function tplStore(list, id, msg) {
+  if (!store.set('descTpls', list)) return toast('Storage is full: the template was not changed');
+  descTpls = list; tplId = id; tplDraw(); toast(msg);
+}
+function tplAsk(title, text, label, danger, go) {
+  showSheet('', [], true);
+  const wrap = document.createElement('div'); wrap.className = 'ms lk';
+  wrap.innerHTML = '<div class="ms-h"></div><div class="ms-s"></div><div class="ms-b"><button class="btn" type="button">Cancel</button><button class="btn" type="button"></button></div>';
+  const [h, s] = wrap.children, [cancel, ok] = wrap.querySelectorAll('button');
+  h.textContent = title; s.textContent = text; s.hidden = !text; ok.textContent = label; ok.classList.add(danger ? 'danger' : 'primary');
+  cancel.onclick = hideSheet; ok.onclick = () => { hideSheet(); go(); };
+  $('sheetOpts').replaceChildren(wrap);
+}
+$('tplPick').onchange = () => {
+  const t = descTpls.find(x => x.id === $('tplPick').value), box = $('edDesc'); tplDraw(); if (!t) return; // (the list shows the old one until you said yes)
+  const use = () => { tplId = t.id; tplDraw(); if (box.value === t.code) return; box.value = t.code; box.setSelectionRange(0, 0); box.dispatchEvent(new Event('input', { bubbles: true })); autosize(box); };
+  if (!box.value.trim() || box.value === t.code) return use();
+  tplAsk('Replace this description?', '', 'Replace', false, use);
+};
+$('tplSave').onclick = () => {
+  const t = tplCur(), code = $('edDesc').value; if (!t) return;
+  if (!code.trim()) return toast('The description is empty');
+  tplAsk(`Replace the template "${t.name}"?`, 'It gets the code of this description.', 'Replace', false, () => tplStore(descTpls.map(x => x.id === t.id ? { ...x, code } : x), t.id, 'Template saved'));
+};
+$('tplDel').onclick = () => {
+  const t = tplCur(); if (!t) return;
+  tplAsk(`Remove the template "${t.name}"?`, 'Descriptions made with it stay as they are.', 'Remove', true, () => tplStore(descTpls.filter(x => x.id !== t.id), '', 'Template removed'));
+};
+// The name is asked above the keyboard, which stays: the focus goes from the code to the sheet and back (like Add link)
+$('tplNew').onclick = () => {
+  const box = $('edDesc'), code = box.value, writing = document.activeElement === box; if (!code.trim()) return toast('The description is empty');
+  showSheet('', [], true);
+  const wrap = document.createElement('div'); wrap.className = 'ms lk';
+  wrap.innerHTML = '<div class="ms-h">New template</div><label>Name<input type="text" enterkeyhint="done" autocomplete="off"></label><div class="ms-s" role="status" style="margin:8px 0 0" hidden>There is already a template with that name.</div><div class="ms-b"><button class="btn" type="button">Cancel</button><button class="btn primary" type="button">Save</button></div>';
+  const name = wrap.querySelector('input'), dup = wrap.querySelector('.ms-s'), [cancel, go] = wrap.querySelectorAll('button');
+  name.oninput = () => { dup.hidden = true; go.disabled = !name.value.trim(); }; name.oninput();
+  name.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); go.click(); } };
+  cancel.onclick = hideSheet;
+  go.onclick = () => {
+    const n = name.value.trim(), id = uid(); if (!n) return;
+    if (descTpls.some(t => t.name.toLowerCase() === n.toLowerCase())) { dup.hidden = false; return; }
+    hideSheet(); tplStore([...descTpls, { id, name: n, code }], id, 'Template saved');
+  };
+  $('sheetOpts').replaceChildren(wrap);
+  if (writing) onSheetHide = () => box.focus({ preventScroll: true });
+  name.focus({ preventScroll: true });
 };
 
 // Generate image: a portrait from the personality and description
