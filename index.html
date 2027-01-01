@@ -8814,7 +8814,7 @@ function openEditor(kind, id, alt = null) {
   syncFirst();
   autosizeAll($('editor'));
   setThumb($('edThumb'), it || { name: '+' }); if (!it) $('edThumb').textContent = '+';
-  $('edNoImg').hidden = $('edFrame').hidden = !it?.img;
+  edHasImg(!!it?.img);
   $('edDelete').hidden = !own || kind === 'char'; // characters are deleted from their profile
   $('edImport').hidden = kind !== 'char' || !own; // a new one is imported from the + menu
   $('edLoreHint').textContent = '';
@@ -8941,11 +8941,22 @@ function readImage(file, max = 1024) {
 function useEdImg(src) {
   edit.img = src; edit.frame = null;
   const th = $('edThumb'); th.style.backgroundImage = `url("${src}")`; th.textContent = '';
-  $('edNoImg').hidden = $('edFrame').hidden = false;
+  edHasImg(true);
   openFramer(src, null, fr => { edit.frame = fr; }, edit.kind);
 }
-$('edUpload').onclick = () => $('edThumb').click();
-$('edThumb').onclick = () => {
+// What goes with having a picture: Frame, Remove image, and what a tap on the picture does
+function edHasImg(has) {
+  $('edNoImg').hidden = $('edFrame').hidden = !has;
+  $('edThumb').setAttribute('aria-label', has ? 'Open image' : 'Upload image');
+}
+// A tap opens the picture full screen; without one, it's the same as Upload
+$('edThumb').onclick = async () => {
+  if ($('edNoImg').hidden) return $('edUpload').click();
+  const e0 = edit, src = edit.img || await idb.get(edItems().find(x => x.id === edit.id)?.img).catch(() => null);
+  if (edit !== e0 || !$('editor').classList.contains('open')) return;
+  if (src) openLightbox(src); else toast('Could not load the image');
+};
+$('edUpload').onclick = () => {
   if (!albums.some(a => a.images.length)) return $('edFile').click(); // no albums yet: straight to your phone
   showSheet('Picture', [
     { label: 'From phone', keep: true, onClick: () => $('edFile').click() },
@@ -8966,7 +8977,7 @@ $('edFrame').onclick = async () => {
 };
 $('edNoImg').onclick = () => {
   edit.img = null; edit.frame = null; const th = $('edThumb'); th.style.background = ''; th.classList.remove('pic'); th.textContent = ($('edName').value.trim() || '+').charAt(0).toUpperCase();
-  $('edNoImg').hidden = $('edFrame').hidden = true;
+  edHasImg(false);
 };
 
 async function saveEditor() {
@@ -9038,7 +9049,7 @@ function edChangedItem(e0, it) {
 }
 function edShowImg(src) {
   edit.img = src; edit.frame = null;
-  const th = $('edThumb'); th.style.backgroundImage = `url("${src}")`; th.textContent = ''; $('edNoImg').hidden = $('edFrame').hidden = false;
+  const th = $('edThumb'); th.style.backgroundImage = `url("${src}")`; th.textContent = ''; edHasImg(true);
 }
 async function lateImage(e0, src) {
   const it = edStored(e0); if (!it) return toast(`That ${edNoun(e0)} wasn't saved, so the picture wasn't kept.`);
@@ -9661,12 +9672,12 @@ async function importCardInto(f, e0 = edit) {
     syncFirst(); autosizeAll($('editor')); renderCounts();
     if (isPng) {
       edit.img = edit.cardImg = await readImage(f);
-      const th = $('edThumb'); th.style.backgroundImage = `url("${edit.img}")`; th.textContent = ''; $('edNoImg').hidden = $('edFrame').hidden = false; edit.frame = null;
+      const th = $('edThumb'); th.style.backgroundImage = `url("${edit.img}")`; th.textContent = ''; edHasImg(true); edit.frame = null;
     } else if (edit.cardImg && edit.img === edit.cardImg) { // nor its picture: the character's own comes back (none for a new one)
       const it = (edit.kind === 'char' ? chars : personas).find(x => x.id === edit.id);
       edit.img = edit.frame = edit.cardImg = undefined;
       setThumb($('edThumb'), it || { name: '+' }); if (!it) $('edThumb').textContent = '+';
-      $('edNoImg').hidden = $('edFrame').hidden = !it?.img;
+      edHasImg(!!it?.img);
     }
     toast(`Imported ${c.name || 'character'}${book ? ` with a lorebook (${book.entries.length} entr${book.entries.length === 1 ? 'y' : 'ies'})` : ''}. Check the fields, then Save.`);
   } catch (e) { toast('Could not read that card: ' + (e.message || e)); }
@@ -9777,7 +9788,7 @@ function fillGenerated(c, img = null) {
   const gs = (Array.isArray(c.firstMessages) ? c.firstMessages : [c.firstMessages || c.firstMessage]).filter(x => typeof x === 'string' && x.trim());
   edit.greets = gs.length ? gs : ['']; edit.gi = 0; $('edFirst').value = edit.greets[0]; renderTabs();
   syncFirst(); autosizeAll($('editor')); renderCounts();
-  if (img) { edit.img = img; const th = $('edThumb'); th.style.backgroundImage = `url("${img}")`; th.textContent = ''; $('edNoImg').hidden = $('edFrame').hidden = false; edit.frame = null; }
+  if (img) { edit.img = img; const th = $('edThumb'); th.style.backgroundImage = `url("${img}")`; th.textContent = ''; edHasImg(true); edit.frame = null; }
 }
 // The JSON keys both ask for
 const GEN_KEYS = `Reply with only a JSON object (no markdown fences) with these keys, each holding the filled-in text of that part of the template (without the field heading itself), with line breaks as \\n:
