@@ -1052,6 +1052,8 @@
   .md .h { font-weight: 700; margin: .2em 0 .45em; }
   .md .h1 { font-size: 1.3em; } .md .h2 { font-size: 1.15em; } .md .h3 { font-size: 1.05em; }
   .md a { color: var(--accent-ink); }
+  .typed { overflow-wrap: anywhere; }
+  #rdFlow a { color: inherit; }
   .md img { display: block; max-width: min(100%, 420px); border-radius: 12px; margin: 8px 0; cursor: zoom-in; }
 
   /* ---------- Editor: first message options ---------- */
@@ -5750,6 +5752,18 @@ function autoName(root = document.body) {
 let autoNameQ = 0;
 new MutationObserver(() => { if (!autoNameQ) autoNameQ = requestAnimationFrame(() => { autoNameQ = 0; autoName(); }); }).observe(document.documentElement, { childList: true, subtree: true });
 // ---------- Markdown (safe: builds DOM nodes, never injects HTML) + coloured "quotes" ----------
+// An address that's just typed in the text (https://… or www.…) can be tapped like a real link. Round brackets only count in
+// pairs, and a full stop, comma or quote right after it isn't part of it. Only on screen: the saved text stays as it was
+const URL_TYPED = /(?:https?:\/\/|(?<![\w@/.-])www\.(?=[^\s.]+\.[^\s.]))(?:[^\s<>"“”()。，、）」』】]|\([^\s<>"“”()]*\))*(?:[^\s<>"“”()。，、）」』】.,;:!?*\]}'’‘…|`~]|\([^\s<>"“”()]*\))/i;
+function typedLink(u) {
+  const a = document.createElement('a'); a.className = 'typed'; a.textContent = u; a.target = '_blank'; a.rel = 'noopener';
+  a.href = /^www/i.test(u) ? 'https://' + u : u; return a;
+}
+function typedLinks(el) {
+  if (!/https?:\/\/|www\./i.test(el.textContent)) return;
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), L = []; while (w.nextNode()) if (!w.currentNode.parentElement.closest('a, style')) L.push(w.currentNode);
+  for (let n of L) for (let m; (m = URL_TYPED.exec(n.data));) { const x = n.splitText(m.index), rest = x.splitText(m[0].length); x.replaceWith(typedLink(m[0])); n = rest; }
+}
 const MD_INLINE = [
   ['code', /`([^`\n]+)`/],
   ['img', /gr:\/\/img\/([A-Za-z0-9_-]+)/],
@@ -5760,11 +5774,12 @@ const MD_INLINE = [
   ['i', /(?<![\w])_(?=\S)([^_]*?\S)_(?![\w])/],
   ['s', /~~(?=\S)([\s\S]*?\S)~~/],
   ['a', /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/],
+  ['url', URL_TYPED], // whole, so a _ or * in an address is no formatting
 ];
 function mdInline(text, parent) {
   while (text) {
     let best = null;
-    for (const [k, re] of MD_INLINE) { const m = re.exec(text); if (m && (!best || m.index < best.m.index)) best = { k, m }; }
+    for (const [k, re] of MD_INLINE) { const m = k === 'url' && parent.closest('a') ? null : re.exec(text); if (m && (!best || m.index < best.m.index)) best = { k, m }; }
     if (!best) { parent.append(text); return; }
     const { k, m } = best;
     if (m.index) parent.append(text.slice(0, m.index));
@@ -5775,6 +5790,7 @@ function mdInline(text, parent) {
       idb.get('alb_' + m[1]).then(src => { if (src) { el.src = src; el.onclick = () => openLightbox(src); } else el.replaceWith('[missing image]'); }).catch(() => {});
     }
     else if (k === 'a') { el = document.createElement('a'); el.href = m[2]; el.target = '_blank'; el.rel = 'noopener'; mdInline(m[1], el); }
+    else if (k === 'url') el = typedLink(m[0]);
     else {
       el = document.createElement(k === 'i' ? 'em' : k === 's' ? 's' : 'strong');
       if (k === 'bi') { const e = document.createElement('em'); mdInline(m[1], e); el.append(e); } else mdInline(m[1], el);
@@ -5840,6 +5856,7 @@ function colorQuotes(root) {
 function rich(el, text) {
   el.textContent = ''; el.classList.add('md');
   mdBlocks(el, text || '');
+  typedLinks(el); // (the ones in code)
   colorQuotes(el);
 }
 // Plain text for previews (lists, chat snippets)
@@ -6797,10 +6814,10 @@ function showMsgMenu(el, anchor = el, onImage = false, at = null) {
       timer = setTimeout(() => { pic.dataset.long = '1'; showMsgMenu(el, pic, true, { x: x0, y: y0 }); }, 480);
       return;
     }
-    if (e.target.closest('button, a, img, .alts, .mav')) return;
+    if (e.target.closest('button, a:not(.typed), img, .alts, .mav')) return; // (a message can be one typed address: a long press still opens its menu)
     const el = e.target.closest('.msg.me, .msg.ai, .msg.narr'); if (!el || el.dataset.i === undefined || el.classList.contains('editing')) return;
     x0 = e.clientX; y0 = e.clientY;
-    timer = setTimeout(() => showMsgMenu(el, el, false, { x: x0, y: y0 }), 480);
+    timer = setTimeout(() => { if (e.target.closest('a')) eatTap(); showMsgMenu(el, el, false, { x: x0, y: y0 }); }, 480);
   });
   log.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) { clearTimeout(timer); timer = null; } });
   for (const ev of ['pointerup', 'pointercancel']) log.addEventListener(ev, () => { clearTimeout(timer); timer = null; });
@@ -7459,7 +7476,7 @@ function askLink(href) {
 }
 document.addEventListener('click', e => {
   const a = e.target.closest?.('a[target="_blank"][href]');
-  if (!a || a.isContentEditable || a.closest('#sheet, .jlink') || !/^(https?|mailto):/i.test(a.href)) return; // (.jlink: a list that shows each address already)
+  if (!a || eating || a.isContentEditable || a.closest('#sheet, .jlink') || !/^(https?|mailto):/i.test(a.href)) return; // (.jlink: a list that shows each address already)
   e.preventDefault(); e.stopPropagation(); askLink(a.href); // before the picture's own tap, which would show it full screen
 }, true);
 
@@ -10647,7 +10664,7 @@ function picLinks(el) {
     if (ed) i.dataset.link = link; else i.onclick = e => { e.stopPropagation(); openLightbox(i.src); }; // data-link: what the description says there, so saving it changes nothing
     return i;
   };
-  for (const a of el.querySelectorAll('a[href]')) if (/^https?:/i.test(a.getAttribute('href')) && !a.querySelector('img')) todo.push([a.getAttribute('href'), u => {
+  for (const a of el.querySelectorAll('a[href]')) if (/^https?:/i.test(a.getAttribute('href')) && !a.querySelector('img') && !a.matches(':is(code, pre) .typed')) todo.push([a.getAttribute('href'), u => {
     const t = a.textContent.trim(); if (!t || /^https?:\/\/\S*$/i.test(t)) a.replaceWith(pic(u, a.outerHTML)); else a.after(pic(u, ''));
   }, a]);
   const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), L = []; for (let n; (n = w.nextNode());) if (/https?:/i.test(n.data) && !n.parentElement.closest('a, code, pre, style')) L.push(n);
@@ -10671,7 +10688,7 @@ function renderDesc(el, t) {
     else if (img.dataset.remote) { img.onclick = e => { e.stopPropagation(); if (img.classList.contains('in')) openLightbox(img.src); else if (!img.getAttribute('src')) loadRemote(img); }; loadRemote(img); }
     else img.onclick = () => openLightbox(img.src);
   }
-  picLinks(el);
+  typedLinks(el); picLinks(el);
 }
 
 // The text of a card or lorebook → ours. HTML (common in JanitorAI/Chub cards) becomes plain text, but only tags that lay
@@ -10949,8 +10966,10 @@ function albDragTo(x, y) {
 }
 // The finger that lifts after a long press can count as a tap on whatever is under it by then (the menu's backdrop, a row
 // that was drawn again). That one tap is dropped; if it never comes, the next touch clears this
+let eating = false; // (askLink hears the tap before this does)
 function eatTap() {
-  const off = () => { document.removeEventListener('click', eat, true); document.removeEventListener('pointerdown', off, true); };
+  eating = true;
+  const off = () => { eating = false; document.removeEventListener('click', eat, true); document.removeEventListener('pointerdown', off, true); };
   const eat = e => { off(); e.stopPropagation(); e.preventDefault(); };
   document.addEventListener('click', eat, true); document.addEventListener('pointerdown', off, true);
 }
@@ -15701,7 +15720,7 @@ async function openReader(id) {
     const h = document.createElement('h2');
     if (c.title) h.innerHTML = `<span class="rd-num">Chapter ${i + 1}</span>${escHtml(c.title)}`; else h.innerHTML = '&#8203;';
     flow.append(h); rd.chapters.push({ el: h, title: c.title || (body.chapters.length > 1 ? `Part ${i + 1}` : st.title) });
-    for (const p of paras(c.text)) { const e = document.createElement('p'); e.innerHTML = inlineMd(p); flow.append(e); }
+    for (const p of paras(c.text)) { const e = document.createElement('p'); e.innerHTML = inlineMd(p); typedLinks(e); flow.append(e); }
   });
   $('reader').classList.remove('chromeless'); $('rdPanel').hidden = true;
   openView('reader'); applyReader(store.get('storyPos', {})[id] || 0);
@@ -15762,6 +15781,7 @@ function rdWhere() {
     if (rdPrefs.mode === 'pages' && Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) return rdGo(rd.page + (dx < 0 ? 1 : -1));
     if (Math.hypot(dx, dy) > 10 || Date.now() - t0 > 500) return;
     const pic = e.target.closest?.('.rd-cover img'); if (pic) return openLightbox(pic.src); // the cover, full screen
+    if (e.target.closest?.('a')) return; // a link opens, the page stays
     const w = stage.clientWidth, x = e.clientX - stage.getBoundingClientRect().left;
     if (rdPrefs.mode === 'pages' && x < w * .28) return rdGo(rd.page - 1);
     if (rdPrefs.mode === 'pages' && x > w * .72) return rdGo(rd.page + 1);
