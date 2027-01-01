@@ -993,7 +993,8 @@
   .pdot.on { border-color: var(--accent-ink); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
   .pbody { padding: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
   .pbody input { width: 100%; }
-  #csNpcs .pitem.off .pname { opacity: .55; }
+  #csNpcs .npc-n { align-self: stretch; display: flex; align-items: center; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+  #csNpcs .off .npc-n { opacity: .55; }
   .ptest:empty { display: none; }
   .ptest-img { display: block; width: 96px; height: 96px; object-fit: cover; border-radius: 10px; margin-top: 8px; }
   .srow2 { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--line); }
@@ -1097,7 +1098,7 @@
   .sh-form .chips button { border-radius: 4px; }
   .sh-form input[type=text] { width: 100%; padding: 11px 12px; border: 0; border-bottom: 1px solid var(--line); border-radius: 6px 6px 0 0; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); font: inherit; font-size: 16px; outline: none; }
   .sh-form input[type=text]:focus { border-color: var(--accent-ink); }
-  #chars.picking :is(.all-btn, #charView) { display: none; }
+  #chars.picking :is(.all-btn, #charView, #charTabs), #chars.npcs :is(.all-btn, #charView) { display: none; }
   details.edf > summary .mp-who { display: inline !important; flex: 1; text-align: right; margin-right: 10px; font-size: 13px; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
   .inl { border: 0; padding: 0; background: none; font: inherit; color: var(--accent-ink); cursor: pointer; }
   .trk-ex > div { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14.5px; } .trk-ex span { flex: none; width: 84px; color: var(--ink-soft); } .trk-ex b { font-weight: 400; }
@@ -2434,6 +2435,7 @@
   <div class="page-body"><div class="page-inner" style="padding-top:12px">
     <h2 class="ed-title">Characters</h2>
     <input type="search" class="search" id="charSearch" placeholder="Search characters" autocomplete="off">
+    <div class="ed-tabs" id="charTabs"><button type="button" data-t="char" class="on">Characters</button><button type="button" data-t="npc">NPCs</button></div>
     <div class="items" id="charList"></div>
   </div></div>
   <div class="selbar" id="charSel" hidden><span></span><button class="btn" type="button" data-act="move">Move</button><button class="btn danger" type="button" data-act="delete">Delete</button><button class="btn" type="button" data-act="cancel">Cancel</button></div>
@@ -2933,6 +2935,7 @@
       <details class="edf" data-f="pers" open>
         <summary>Personality <span id="edPersNote"></span></summary>
         <textarea id="edPers"></textarea>
+        <div class="hint" data-for="npc" id="edNpcUse"></div>
       </details>
 
       <details class="edf" data-for="char" data-f="scen" open>
@@ -3708,10 +3711,10 @@ const idb = (() => {
 })();
 
 // ---------- Opening: the big lists ----------
-// Characters, personas, the chat list and lorebooks were in localStorage, which is full at about 5 MB: from then on a change
+// Characters, personas, the chat list and lorebooks (later NPCs too) were in localStorage, which is full at about 5 MB: from then on a change
 // to them was lost. They are in the database now, as list.<name>: { s: the list as JSON, moved: mark of the copy that came
 // from localStorage }. The app's code expects them at once, so it starts (the script below this one) after they are read.
-const LISTS = { KEYS: ['chars', 'personas', 'chats', 'lorebooks'], on: false, cur: {}, moved: {}, why: null }; // on: they're in the database
+const LISTS = { KEYS: ['chars', 'personas', 'chats', 'lorebooks', 'npcs'], on: false, cur: {}, moved: {}, why: null }; // on: they're in the database
 const LIST_MARK = 'gr.lists.' + GR_ACC; // set once the lists have moved
 const listRec = k => ({ s: LISTS.cur[k], moved: LISTS.moved[k] });
 const listFp = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return s.length + ':' + (h >>> 0); };
@@ -4328,6 +4331,39 @@ function newFolder(kind) {
 }
 const saveAlbums = () => store.set('albums', albums);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+// NPCs: side characters the AI plays, one list for every chat (Characters → NPCs). `personality` is their description.
+// A chat says which ones it uses: chat.npcs = [{ id, on }].
+let npcs = store.get('npcs', []); // { id, created, name, personality, img, frame }
+const saveNpcs = () => store.set('npcs', npcs);
+const npcLabel = n => n.name?.trim() || 'No name';
+const npcsOf = chat => (chat?.npcs || []).map(r => ({ r, n: npcs.find(x => x.id === r.id) })).filter(x => x.n); // r: this chat's switch, n: the NPC
+const npcChats = id => chats.filter(ch => ch.npcs?.some(r => r.id === id));
+// At first each chat kept its NPCs itself: { id, name, desc, on }. They go into the list, and the text leaves the chat only
+// once the list is really stored. Only exactly the same name and text become one; anything else stays apart.
+(function npcsToList() {
+  const moved = [];
+  for (const ch of chats) {
+    const used = new Set((ch.npcs || []).filter(r => !('name' in r || 'desc' in r)).map(r => r.id));
+    for (const r of ch.npcs || []) {
+      if (!('name' in r || 'desc' in r)) continue;
+      const name = (r.name || '').trim(), text = (r.desc || '').trim();
+      if (name || text) {
+        let n = npcs.find(x => !used.has(x.id) && (x.name || '') === name && (x.personality || '') === text);
+        if (!n) npcs.push(n = { id: !r.id || npcs.some(x => x.id === r.id) ? uid() : r.id, created: Date.now(), name, personality: text });
+        r.id = n.id; used.add(n.id);
+      }
+      moved.push([ch, r]);
+    }
+  }
+  if (!moved.length) return;
+  saveNpcs();
+  store.saved('npcs').then(ok => {
+    if (!ok) return; // (the next start tries again)
+    for (const [ch, r] of moved) { if (!(r.name || '').trim() && !(r.desc || '').trim()) ch.npcs = ch.npcs.filter(x => x !== r); delete r.name; delete r.desc; }
+    store.set('chats', chats);
+  });
+})();
 
 // ---------- Backup: Export / Import ----------
 // Old records a restore replaces are kept under this name until the restore is done, so it can be undone
@@ -5225,11 +5261,11 @@ function blockIsOn(b, chat, L) {
   const o = chat && L ? chat.blockOn?.[L.id] : null;
   return o && b.id in o ? o[b.id] : b.on !== false;
 }
-// NPCs (Chat settings → Story → NPCs): chat.npcs = [{ id, name, desc, on }], side characters the AI plays in this chat.
+// The NPCs this chat uses (Chat settings → Story → NPCs).
 // They're put after the character's personality when a request is made, so the AI reads them as part of the card; the
 // character itself never changes. In a group whoever is talking gets them.
 function npcText(chat) {
-  const npcs = (chat?.npcs || []).filter(n => n.on !== false).map(n => [(n.name || '').trim(), (n.desc || '').trim()].filter(Boolean).join(': ')).filter(Boolean).join('\n');
+  const npcs = npcsOf(chat).filter(x => x.r.on !== false).map(({ n }) => [(n.name || '').trim(), (n.personality || '').trim()].filter(Boolean).join(': ')).filter(Boolean).join('\n');
   return npcs ? BP('chat-replies.npcs')`NPC(s):\n\n${npcs}` : '';
 }
 const persWithNpcs = (c, chat) => [(c?.personality || '').trim(), npcText(chat)].filter(Boolean).join('\n\n');
@@ -7435,7 +7471,7 @@ function closeView(id, sure = false) {
   matchNative();
   if (!document.querySelector('.view.open')) { renderHome(); setTimeout(() => { if (!document.querySelector('.view.open')) foldSettings(); }, 340); } // (once the screen has slid away)
   if (id === 'chats') { $('chatSearch').value = ''; expanded.clear(); afterSlide('chats', renderChats); } // leaving: everything folds again
-  if (id === 'chars') { afterSlide('chars', () => { picking = false; syncPicking(); }); }
+  if (id === 'chars') { afterSlide('chars', () => { picking = false; if (charTab === 'npc') { charTab = 'char'; $('charSearch').value = ''; } syncPicking(); }); }
   if (id === 'personas') { afterSlide('personas', () => renderList('persona')); }
   if (id === 'chat') { leaveChat(true); clearCompose();
     afterSlide('chat', () => { $('chat').classList.remove('has-bg', 'black-bg'); if (!cur) applyLook(); }); }
@@ -8360,8 +8396,10 @@ async function openFramer(src, frame, done, kind = 'char') {
   frState = { img, W, H, main, spots, on: 'all', done };
   $('frImg').src = src;
   $('frWhole').style.background = `var(--accent-soft) url("${src}") center / contain no-repeat`;
-  const persona = kind === 'persona';
+  const persona = kind !== 'char', npc = kind === 'npc'; // an NPC has one spot: the small square in the lists
   for (const pv of document.querySelectorAll('#framer [data-pv="header"], #framer [data-pv="chats"]')) pv.parentElement.hidden = persona;
+  for (const pv of document.querySelectorAll('#framer [data-pv="list"], #framer [data-pv="msg"]:not(.fr-sq)')) pv.parentElement.hidden = npc;
+  document.querySelector('#framer .fr-sq + small').textContent = npc ? 'NPC list' : 'Message (square)';
   $('frWholeBox').hidden = persona;
   $('frListName').textContent = persona ? 'Personas list' : 'Characters list';
   $('framer').hidden = false; frSelect('all');
@@ -8482,10 +8520,11 @@ async function setThumb(el, it, home = false) {
 const folderSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
 const openFolders = new Set(store.get('openFolders', []));
 const sel = { kind: null, ids: new Set() };
-const itemsOf = kind => kind === 'char' ? chars : kind === 'lore' ? lorebooks : personas;
+const itemsOf = kind => kind === 'char' ? chars : kind === 'lore' ? lorebooks : kind === 'npc' ? npcs : personas;
 // Folders work the same for characters, personas and lorebooks
-const saveKind = kind => kind === 'char' ? saveChars() : kind === 'lore' ? saveLore() : savePersonas();
-const renderKind = kind => kind === 'lore' ? renderLoreList() : renderList(kind);
+const saveKind = kind => kind === 'char' ? saveChars() : kind === 'lore' ? saveLore() : kind === 'npc' ? saveNpcs() : savePersonas();
+const LIST_OF = { char: 'chars', persona: 'personas', lore: 'lorebooks', npc: 'npcs' }; // the name each is stored under
+const renderKind = kind => kind === 'lore' ? renderLoreList() : renderList(kind === 'npc' ? 'char' : kind); // (NPCs are a tab of Characters)
 const SW = 168; // width of the swipe actions
 let openSwipe = null;
 
@@ -8509,7 +8548,40 @@ for (const [k, id] of [['char', 'charView'], ['persona', 'personaView'], ['album
 // All: every character or persona in one grid, folders left out
 const showAll = kind => kind === 'char' && picking || !folders.some(f => f.kind === kind) ? false : !!store.get('all.' + kind, false);
 for (const [k, id] of [['char', 'charAll'], ['persona', 'personaAll']]) $(id).onclick = () => { store.set('all.' + k, !showAll(k)); renderList(k); };
+// Characters has two tabs; choosing who to chat with (picking) only shows characters
+let charTab = 'char';
+function setCharTab(t) { endSelect(); closeSwipe(); charTab = t; $('charSearch').value = ''; renderList('char'); }
+$('charTabs').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t && t !== charTab) setCharTab(t); };
+function renderNpcList() {
+  const list = $('charList'), q = charQuery(), items = npcs.filter(n => !q || [n.name, n.personality].some(v => (v || '').toLowerCase().includes(q)));
+  list.innerHTML = ''; list.classList.remove('gridview'); list.classList.add('compact'); openSwipe = null; $('charSel').hidden = true;
+  if (!items.length) { const e = document.createElement('div'); e.className = 'list-empty'; e.textContent = q ? 'No NPCs match your search.' : 'No NPCs yet. Tap + to make one: a side character the AI plays, for any chat.'; list.append(e); }
+  for (const n of items) {
+    const w = document.createElement('div'), acts = document.createElement('div'), rm = document.createElement('button'), b = document.createElement('button');
+    w.className = 'swipe'; acts.className = 'swipe-acts'; rm.type = b.type = 'button'; rm.className = 'rm'; rm.textContent = 'Delete'; b.className = 'item';
+    rm.onclick = () => { closeSwipe(); deleteNpc(n.id); }; acts.append(rm);
+    const th = document.createElement('div'), info = document.createElement('div'), h = document.createElement('h3'), p = document.createElement('p');
+    th.className = 'thumb sq'; setThumb(th, n); info.className = 'info'; h.textContent = npcLabel(n); p.textContent = stripMd(n.personality || ''); info.append(h, p); b.append(th, info);
+    w.append(acts, b); gestures(w, b, () => openEditor('npc', n.id), null, SW / 2); list.append(w);
+  }
+}
+// Gone from the list = gone from every chat that uses it, so the question says how many
+function deleteNpc(id) {
+  const n = npcs.find(x => x.id === id), use = npcChats(id); if (!n) return false;
+  if (!confirm(`Delete ${npcLabel(n)}?${use.length ? ` ${use.length === 1 ? 'One chat uses' : use.length + ' chats use'} this NPC and will lose it too. To take it out of one chat only, use Chat settings → NPCs there.` : ''}`)) return false;
+  npcs = npcs.filter(x => x !== n); saveNpcs();
+  if (use.length) { for (const ch of use) ch.npcs = ch.npcs.filter(r => r.id !== id); store.set('chats', chats); }
+  if (n.img) { avatarCache.delete(n.img); store.saved('npcs').then(ok => { if (ok) idb.del(n.img).catch(() => {}); }); }
+  renderList('char'); if (cur) { renderNpcs(); syncCsRows(); }
+  return true;
+}
 function renderList(kind) {
+  if (kind === 'char') {
+    const npc = charTab === 'npc' && !picking; $('chars').classList.toggle('npcs', npc);
+    for (const b of $('charTabs').children) b.classList.toggle('on', (b.dataset.t === 'npc') === npc);
+    $('charSearch').placeholder = npc ? 'Search NPCs' : 'Search characters'; $('charAdd').setAttribute('aria-label', npc ? 'New NPC' : 'New character');
+    if (npc) return renderNpcList();
+  }
   const all = showAll(kind); ab = $(kind === 'char' ? 'charAll' : 'personaAll'); ab.setAttribute('aria-pressed', all);
   ab.hidden = !folders.some(f => f.kind === kind); ab.textContent = all ? 'Folders' : 'Show all'; ab.setAttribute('aria-label', all ? 'Show folders' : 'Show all, without folders');
   const q = kind === 'char' ? charQuery() : ($('personaSearch')?.value || '').trim().toLowerCase();
@@ -8707,22 +8779,26 @@ function deleteItems(kind, ids) {
   return true;
 }
 
-// ---------- Editor (shared by characters and personas) ----------
+// ---------- Editor (shared by characters, personas and NPCs) ----------
 let edit = null; // { kind, id, img: undefined = unchanged, null = removed, dataURL = new; frame: undefined = unchanged, null = none, object = new }
-const edItems = () => edit.kind === 'char' ? chars : personas;
+const edItems = () => itemsOf(edit.kind);
+const KIND_NOUN = { char: 'character', persona: 'persona', npc: 'NPC' };
 
 // alt: a new version of a character: { of: its id, copy: the character the fields start from, img: that one's picture }
 function openEditor(kind, id, alt = null) {
-  const own = (kind === 'char' ? chars : personas).find(x => x.id === id) || null, it = own || alt?.copy || null;
+  const own = itemsOf(kind).find(x => x.id === id) || null, it = own || alt?.copy || null;
   edit = { kind, id: own?.id || null, img: undefined, frame: undefined, alt: own ? null : alt, lore: new Set(it?.lorebooks || []), pendingLore: null };
-  const noun = kind === 'char' ? 'character' : 'persona';
+  const noun = KIND_NOUN[kind];
   $('edTitle').textContent = own ? 'Edit ' + noun : alt ? 'New version' : 'New ' + noun;
   for (const el of document.querySelectorAll('#editor [data-for]')) el.hidden = !el.dataset.for.split(' ').includes(kind);
   $('edName').value = it?.name || '';
-  $('edName').placeholder = kind === 'char' ? 'Character name' : 'Your name';
-  $('edPersNote').textContent = kind === 'char' ? 'what the AI plays from' : 'what the AI knows about you';
+  $('edName').placeholder = kind === 'char' ? 'Character name' : kind === 'npc' ? 'NPC name' : 'Your name';
+  document.querySelector('#editor [data-f=pers] > summary').firstChild.data = kind === 'npc' ? 'Description ' : 'Personality ';
+  $('edPersNote').textContent = kind === 'char' ? 'what the AI plays from' : kind === 'npc' ? 'what the AI plays them from' : 'what the AI knows about you';
+  const use = kind === 'npc' && own ? npcChats(own.id).length : 0;
+  $('edNpcUse').textContent = use > 1 ? `Used in ${use} chats. What you change here changes in all of them.` : use ? 'Used in one chat.' : '';
   document.querySelector('#editor [data-f=desc]').open = false;
-  $('edPers').placeholder = kind === 'char' ? 'Who is this character? Looks, traits, how they talk.' : 'Who are you in the story? The character will know this.';
+  $('edPers').placeholder = kind === 'char' ? 'Who is this character? Looks, traits, how they talk.' : kind === 'npc' ? 'Personality, looks, how they know the others.' : 'Who are you in the story? The character will know this.';
   descMoveTo('descHost', 'Shown on the character list. Not sent to the AI.');
   $('edDesc').value = it?.description || ''; descShowEditor(); descLoad();
   $('edPers').value = it?.personality || '';
@@ -8767,7 +8843,7 @@ function edState() {
 const edChanged = () => !!edit && $('editor').classList.contains('open') && (edit.img !== undefined || edit.frame !== undefined || edState() !== edit.was);
 function askEditor() {
   document.activeElement?.blur();
-  const noun = edit.kind === 'char' ? 'this character' : 'this persona';
+  const noun = 'this ' + KIND_NOUN[edit.kind];
   showSheet(`Save ${$('edName').value.trim() || noun}?`, [
     { label: 'Save', onClick: () => $('edSave').click() },
     { label: 'Discard what I typed', danger: true, onClick: () => closeView('editor', true) },
@@ -8804,7 +8880,7 @@ function renderCounts() {
       ? row('Sent with every message<br><small style="color:var(--ink-soft)">personality, scenario, example dialogue, note, own prompts</small>', always)
         + (first ? row(`First message${edit.greets.length > 1 ? ` (option ${edit.gi + 1})` : ''}`, first) : '')
         + row('Description <small style="color:var(--ink-soft)">(not sent)</small>', desc, false)
-      : row('Sent with every message<br><small style="color:var(--ink-soft)">personality</small>', always))
+      : row(edit?.kind === 'npc' ? 'Sent with every message in chats that use this NPC' : 'Sent with every message<br><small style="color:var(--ink-soft)">personality</small>', always))
       + `<div class="hint">${tk ? '' : 'Estimated (about 4 characters per token).'}</div>`;
   }, 250);
 }
@@ -8915,7 +8991,7 @@ async function saveEditor() {
     if (main) joinAlts(main, [it]); else if (!it.alt) delete it.altName;
     if (edit.pendingLore) { lorebooks.unshift(edit.pendingLore); saveLore(); edit.lore.add(edit.pendingLore.id); edit.pendingLore = null; }
   }
-  it.lorebooks = [...edit.lore].filter(id => lorebooks.some(b => b.id === id));
+  if (edit.kind !== 'npc') it.lorebooks = [...edit.lore].filter(id => lorebooks.some(b => b.id === id));
   const oldImg = it.img, oldFrame = it.frame;
   if (edit.frame !== undefined) { if (edit.frame) it.frame = edit.frame; else delete it.frame; }
   else if (edit.img !== undefined) delete it.frame; // a new picture starts unframed
@@ -8928,9 +9004,10 @@ async function saveEditor() {
       catch { if (oldFrame) it.frame = oldFrame; else delete it.frame; toast(oldImg ? 'Could not store the new picture, so the old one stays' : 'Could not store the image'); }
     }
   }
-  edit.kind === 'char' ? saveChars() : savePersonas();
-  if (oldImg && it.img !== oldImg) store.saved(edit.kind === 'char' ? 'chars' : 'personas').then(ok => { if (ok) { idb.del(oldImg).catch(() => {}); avatarCache.delete(oldImg); } });
-  renderList(edit.kind); renderChats();
+  saveKind(edit.kind);
+  if (edit.forChat && !edit.forChat.npcs?.some(r => r.id === it.id)) { (edit.forChat.npcs ||= []).push({ id: it.id, on: true }); store.set('chats', chats); } // made from a chat: that chat uses it
+  if (oldImg && it.img !== oldImg) store.saved(LIST_OF[edit.kind]).then(ok => { if (ok) { idb.del(oldImg).catch(() => {}); avatarCache.delete(oldImg); } });
+  renderKind(edit.kind); renderChats(); if (edit.kind === 'npc' && cur) { renderNpcs(); syncCsRows(); }
   if (newAlt && it.alt && $('profile').classList.contains('open')) { await switchAlt(it.id); renderHome(); }
   else if (edit.kind === 'char' && profileId === it.id) renderProfile();
   if (cur && (cur.c.id === it.id || cur.p?.id === it.id)) renderChatHead();
@@ -8938,7 +9015,7 @@ async function saveEditor() {
 }
 $('edSave').onclick = oneAtATime(saveEditor);
 
-$('edDelete').onclick = () => { if (edit.kind === 'persona' && deleteItems('persona', [edit.id])) closeView('editor', true); };
+$('edDelete').onclick = () => { if (edit.kind === 'npc') { if (deleteNpc(edit.id)) closeView('editor', true); return; } if (edit.kind === 'persona' && deleteItems('persona', [edit.id])) closeView('editor', true); };
 
 $('edImport').onclick = () => showSheet('Reimport card', [
   { label: 'Character card (file)', onClick: () => $('edCardFile').click() },
@@ -8952,10 +9029,10 @@ const lateNote = (name, what) => toast(`The ${what} for ${name || 'your characte
 function lateKeep(id, made) { lateMade.set(id, { ...lateMade.get(id), ...made }); }
 // Is an editor open for the one this was made for? (it may have been closed and opened again meanwhile)
 const edOpenFor = e0 => $('editor').classList.contains('open') && (edit === e0 || !!e0.id && edit.kind === e0.kind && edit.id === e0.id);
-const edStored = e0 => e0.id ? (e0.kind === 'char' ? chars : personas).find(x => x.id === e0.id) : null; // (a new one has its id once it's saved)
-const edNoun = e0 => e0.kind === 'char' ? 'character' : 'persona';
+const edStored = e0 => e0.id ? itemsOf(e0.kind).find(x => x.id === e0.id) : null; // (a new one has its id once it's saved)
+const edNoun = e0 => KIND_NOUN[e0.kind];
 function edChangedItem(e0, it) {
-  e0.kind === 'char' ? saveChars() : savePersonas(); renderList(e0.kind);
+  saveKind(e0.kind); renderKind(e0.kind);
   if (e0.kind === 'char' && profileId === it.id) renderProfile();
   if (cur && (cur.c.id === it.id || cur.p?.id === it.id)) renderChatHead();
 }
@@ -9483,7 +9560,7 @@ $('tplNew').onclick = () => {
 // Generate image: a portrait from the personality and description
 $('edGenImg').onclick = async () => {
   const pers = $('edPers').value.trim(), desc = edit.kind === 'char' ? descPlain($('edDesc').value) : '';
-  if (!pers && !desc) return toast('Fill in the personality first');
+  if (!pers && !desc) return toast(`Fill in the ${edit.kind === 'npc' ? 'description' : 'personality'} first`);
   if (!imageProxyOk()) return toast('No image proxy is set up (Settings → Images)');
   if (busy) return toast('Wait until the reply is finished.');
   if (!ready()) return;
@@ -9637,7 +9714,7 @@ const newCharSheet = (title = 'New character', bottom = title !== 'New character
   { label: 'Import a card', onClick: () => setTimeout(importCardSheet, 50) },
   ...(bottom ? [] : [{ label: 'New folder', onClick: () => newFolder('char') }]),
 ], bottom);
-$('charAdd').onclick = () => newCharSheet();
+$('charAdd').onclick = () => $('chars').classList.contains('npcs') ? openEditor('npc') : newCharSheet();
 // Import a card: once there is a file or a link, an empty editor opens and is filled in
 function importCardSheet(altOf = null) {
   cardAlt = altOf;
@@ -12821,37 +12898,27 @@ holdToOpen($('trkPin'), () => {
   if (cur && trkCtl?.scan) { const c = trkCtl; return showSheet('', [{ label: 'Stop scan', onClick: () => c.abort() }]); }
   if (!cur || busy || trkCtl) return; showSheet('', [{ label: 'Scan', onClick: () => trkScan(cur.chat) }]);
 });
-// Chat settings → Story → NPCs: a name, a description and a switch each; they save while you type
-const npcFilled = n => !!(n.name?.trim() || n.desc?.trim()), npcLabel = n => n.name?.trim() || 'No name';
-function renderNpcs(open) {
+// Chat settings → Story → NPCs: the ones this chat uses, with a switch each. Tap a name to edit it (the same NPC everywhere);
+// ✕ takes it out of this chat, it stays in the list
+function renderNpcs() {
   const ch = cur?.chat, box = $('csNpcs'); if (!ch) return;
-  if (ch.npcs?.some(n => n !== open && !npcFilled(n))) { ch.npcs = ch.npcs.filter(n => n === open || npcFilled(n)); store.set('chats', chats); } // added, but nothing filled in
   box.innerHTML = '';
-  for (const n of ch.npcs || []) {
-    const d = document.createElement('details'); d.className = 'pitem' + (n.on === false ? ' off' : ''); d.open = n === open;
-    d.addEventListener('toggle', () => { if (d.open) requestAnimationFrame(() => d.querySelectorAll('textarea').forEach(autosize)); });
-    const sm = document.createElement('summary'), nm = document.createElement('span'); nm.className = 'pname';
-    const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'tgl'; on.checked = n.on !== false;
-    const label = () => { nm.textContent = npcLabel(n); on.setAttribute('aria-label', 'Use ' + npcLabel(n)); }; label();
-    on.onclick = e => e.stopPropagation();
-    on.onchange = () => { n.on = on.checked; d.classList.toggle('off', !n.on); store.set('chats', chats); };
-    sm.append(nm, on);
-    const body = document.createElement('div'); body.className = 'pbody';
-    const lab = (t, el) => { const l = document.createElement('label'); l.className = 'f'; l.textContent = t; l.htmlFor = el.id; body.append(l, el); };
-    const ni = document.createElement('input'); ni.type = 'text'; ni.id = 'npcN_' + n.id; ni.value = n.name || ''; ni.placeholder = 'Name';
-    ni.oninput = () => { n.name = ni.value; label(); saveChatsSoon(); };
-    const ta = document.createElement('textarea'); ta.id = 'npcD_' + n.id; ta.value = n.desc || ''; ta.placeholder = 'Personality, looks, how they know the others';
-    ta.oninput = () => { n.desc = ta.value; saveChatsSoon(); };
-    lab('Name', ni); lab('Description', ta);
-    const del = document.createElement('button'); del.type = 'button'; del.className = 'btn danger'; del.textContent = 'Delete this NPC';
-    del.onclick = () => { if (npcFilled(n) && !confirm(`Delete "${npcLabel(n)}"?`)) return; ch.npcs = ch.npcs.filter(x => x !== n); store.set('chats', chats); renderNpcs(); };
-    const a = document.createElement('div'); a.className = 'actions'; a.append(del); body.append(a);
-    d.append(sm, body); box.append(d);
+  for (const { r, n } of npcsOf(ch)) {
+    const d = document.createElement('div'); d.className = 'line trk-f' + (r.on === false ? ' off' : '');
+    const nm = document.createElement('button'); nm.type = 'button'; nm.className = 'npc-n'; nm.textContent = npcLabel(n); nm.onclick = () => openEditor('npc', n.id);
+    const x = document.createElement('button'); x.type = 'button'; x.className = 'trk-x'; x.textContent = '✕'; x.setAttribute('aria-label', `Take ${npcLabel(n)} out of this chat`);
+    x.onclick = () => { ch.npcs = ch.npcs.filter(y => y !== r); store.set('chats', chats); renderNpcs(); toast(`${npcLabel(n)} is out of this chat, still in your NPCs`); };
+    const on = document.createElement('input'); on.type = 'checkbox'; on.className = 'tgl'; on.checked = r.on !== false; on.setAttribute('aria-label', 'Use ' + npcLabel(n));
+    on.onchange = () => { r.on = on.checked; d.classList.toggle('off', !r.on); store.set('chats', chats); };
+    d.append(nm, x, on); box.append(d);
   }
 }
 $('csNpcAdd').onclick = () => {
-  if (!cur) return; const n = { id: uid(), name: '', desc: '', on: true };
-  (cur.chat.npcs ||= []).push(n); store.set('chats', chats); renderNpcs(n); $('npcN_' + n.id).focus();
+  if (!cur) return; const ch = cur.chat, have = new Set((ch.npcs || []).map(r => r.id)), rest = npcs.filter(n => !have.has(n.id));
+  const make = () => { openEditor('npc'); edit.forChat = ch; };
+  if (!rest.length) return make();
+  showSheet('Add NPC', [{ label: 'New NPC', icon: '+', onClick: make },
+    ...rest.sort((a, b) => npcLabel(a).localeCompare(npcLabel(b))).map(n => ({ label: npcLabel(n), av: n, desc: n.personality || '', onClick: () => { (ch.npcs ||= []).push({ id: n.id, on: true }); store.set('chats', chats); if (cur?.chat === ch) renderNpcs(); } }))]);
 };
 // Chat settings → Story → Tracker
 function syncTrkPage() {
@@ -13125,8 +13192,8 @@ function syncCsRows() {
   set('crTrk', trkOn(ch) ? 'on' : 'off', 'trk' in ch && ch.trk !== !!cfg.trkOn);
   const books = (ch.lorebooks || []).map(id => lorebooks.find(b => b.id === id)?.name).filter(Boolean);
   set('crLore', books.length ? books.join(', ') : 'none', false);
-  const npcs = (ch.npcs || []).filter(npcFilled), npcOn = npcs.filter(n => n.on !== false);
-  set('crNpc', npcOn.length ? npcOn.map(npcLabel).join(', ') : npcs.length ? 'off' : 'none', false);
+  const npcAll = npcsOf(ch), npcOn = npcAll.filter(x => x.r.on !== false);
+  set('crNpc', npcOn.length ? npcOn.map(x => npcLabel(x.n)).join(', ') : npcAll.length ? 'off' : 'none', false);
   const after = $('csReachAfter').querySelector(`option[value="${ch.reachAfter || 180}"]`)?.textContent || '';
   set('crReach', ch.reachOut ? (ch.reachRandom ? 'within ' : 'after ') + after : 'off', false);
   set('crVec', vecOnFor(ch) ? 'on' : 'off', 'vec' in ch && ch.vec !== !!cfg.vecOn);
@@ -13498,7 +13565,7 @@ async function debugReport() {
     'Memory (if known): ' + (navigator.deviceMemory ? navigator.deviceMemory + ' GB' : 'unknown'), 'Native app: ' + !!window.Capacitor?.isNativePlatform?.(), '',
     '== Storage', 'Small storage (localStorage, ~5 MB max): ' + mb(ls), '  largest: ' + big(Object.keys(localStorage).map(k => [k, (k.length + localStorage.getItem(k).length) * 2])),
     `Lists (${LISTS.on ? 'in the database' : 'in the small storage'}): ` + big(LISTS.KEYS.map(k => [k, (LISTS.cur[k] || '').length * 2])), 'Largest characters: ' + big(chars.map(c => [c.name, JSON.stringify(c).length * 2])), est ? `Database: ${mb(est.usage || 0)} used of ${mb(est.quota || 0)}` : 'Database: unknown', `Images stored: ${imgs}`, '',
-    '== Content', `Characters: ${chars.length}, personas: ${personas.length}, chats: ${chats.length}, lorebooks: ${lorebooks.length}, albums: ${albums.length}`,
+    '== Content', `Characters: ${chars.length}, personas: ${personas.length}, chats: ${chats.length}, lorebooks: ${lorebooks.length}, NPCs: ${npcs.length}, albums: ${albums.length}`,
     `Messages in total: ${sizes.reduce((a, x) => a + x.n, 0)}`, 'Largest chats:',
     ...sizes.slice(0, 8).map(x => `  ${x.n} messages, ${kb(x.bytes)} text, ${x.img} images (chat ${x.ch.id.slice(0, 6)}, ${chars.find(c => c.id === x.ch.charId)?.name || '?'})`), '',
     '== Open chat', cur ? `${history.length} messages, ${history.length - shownFrom} drawn` : 'none', '',
