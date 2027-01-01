@@ -7082,7 +7082,7 @@ const lastText = h => (h.at(-1)?.content || '').slice(0, 200);
 function saveMsgs(chat, hist, quiet = false) {
   if (!chats.some(x => x.id === chat.id)) return; // deleted while a memory, tracker or picture was still running
   msgSet(chat.id, hist);
-  if (!quiet) chat.updated = Date.now();
+  if (!quiet) { chat.updated = Date.now(); keepHomePics(); } // now first on Home, also when the app is closed from this chat
   chat.preview = lastText(hist); chat.count = hist.length;
   saveChats();
 }
@@ -8167,13 +8167,37 @@ function frDraw() {
     done(out); close();
   };
 }
-async function setThumb(el, it) {
+const picSrc = key => { if (!avatarCache.has(key)) avatarCache.set(key, loadAvatar(key)); return avatarCache.get(key); };
+// Home's own pictures are there at the first draw: tiny ready-made copies in localStorage, which can be read at once.
+// Making them from the full-size pictures at every start left letters in their place for most of a second. The key holds
+// the picture and its framing, so a changed one is made again; only what Home shows now is kept (nothing with pictures off)
+const homeAvs = store.get('home.av', null) || {};
+const homeAvKey = (it, aspect) => JSON.stringify([it.img, aspect, frameFor(it.frame, 'msg'), mainFrame(it.frame)]);
+let homeAvTimer = 0;
+function keepHomePics() { clearTimeout(homeAvTimer); homeAvTimer = setTimeout(makeHomePics, 1500); }
+async function makeHomePics() {
+  const want = new Map(), add = (it, aspect) => { if (it?.img) want.set(homeAvKey(it, aspect), [it, aspect]); };
+  if (store.get('home.pics', false)) for (const ch of homeRecent()) ch.group ? groupMembers(ch.group).slice(0, 8).forEach(c => add(c, 1)) : add(chars.find(c => c.id === ch.charId), 3 / 4);
+  let changed = false;
+  for (const k of Object.keys(homeAvs)) if (!want.has(k)) { delete homeAvs[k]; changed = true; }
+  for (const [k, [it, aspect]] of want) if (!homeAvs[k]) try {
+    const src = await picSrc(it.img); if (!src) continue;
+    const { url, y } = await framedSrc(it.img, src, frameFor(it.frame, 'msg'), aspect, mainFrame(it.frame));
+    const img = await loadImg(url), c = document.createElement('canvas'); c.width = aspect < 1 ? 150 : 96; c.height = Math.round(c.width / aspect); // sharp at the size Home shows them
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    homeAvs[k] = { url: c.toDataURL('image/jpeg', .88), y }; changed = true; c.width = c.height = 0;
+  } catch {} // (a picture kept as a web link can't be copied: it loads as before)
+  if (changed && !restoring) try { localStorage.setItem(GR_PREFIX + 'home.av', JSON.stringify(homeAvs)); } catch { store.del('home.av'); } // storage full: chats need the room more
+}
+// home: a picture on Home, which uses its ready-made copy
+async function setThumb(el, it, home = false) {
   if (el.id === 'profHero') { const r = picRatio.get(it.img); r ? el.parentElement.style.setProperty('--r', r) : el.parentElement.style.removeProperty('--r'); }
   el.style.background = ''; el.classList.remove('pic', 'blurred'); el.textContent = (it.name || '?').trim().charAt(0).toUpperCase();
   if (!it.img) return;
-  const key = it.img;
-  if (!avatarCache.has(key)) avatarCache.set(key, loadAvatar(key));
-  const src = await avatarCache.get(key);
+  const key = it.img, show = (url, y) => { el.style.background = `var(--accent-soft) url("${url}") 50% ${y}% / cover no-repeat`; el.textContent = ''; el.classList.add('pic'); el.classList.toggle('blurred', !!it.blur); };
+  const kept = home && homeAvs[homeAvKey(it, el.classList.contains('h-av') ? 3 / 4 : 1)];
+  if (kept) return show(kept.url, kept.y);
+  const src = await picSrc(key);
   if (!src || it.img !== key) return;
   if (el.id === 'profHero') loadImg(src).then(i => { ratioOf(key, i); if (it.img === key) el.parentElement.style.setProperty('--r', picRatio.get(key)); }).catch(() => {});
   // every picture fills its box. Small ones get a small copy of the part chosen in Frame picture (or the usual part);
@@ -8181,7 +8205,7 @@ async function setThumb(el, it) {
   const { url, y } = el.matches('#profHero, #edThumb') ? { url: src, y: 0 }
     : await framedSrc(key, src, frameFor(it.frame, spotOf(el)), !el.classList.contains('sq') && (el.classList.contains('thumb') || el.classList.contains('h-av')) ? 3 / 4 : 1, mainFrame(it.frame)).catch(() => ({ url: src, y: 0 }));
   if (it.img !== key) return;
-  el.style.background = `var(--accent-soft) url("${url}") 50% ${y}% / cover no-repeat`; el.textContent = ''; el.classList.add('pic'); el.classList.toggle('blurred', !!it.blur);
+  show(url, y);
 }
 
 const folderSvg = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
@@ -15816,13 +15840,13 @@ function renderGroupBar(talking = null) {
 }
 const groupMembers = g => g.members.map(id => chars.find(x => x.id === id)).filter(Boolean);
 // tiny pictures of everyone, arranged in a circle inside one round picture
-function groupRing(el, g) {
+function groupRing(el, g, home = false) {
   const cs = groupMembers(g).slice(0, 8), n = cs.length;
   el.style.background = ''; el.classList.remove('pic', 'blurred'); el.classList.add('gring'); el.textContent = '';
   const size = n <= 2 ? 0.58 : n <= 4 ? 0.5 : n <= 6 ? 0.42 : 0.36, r = n <= 1 ? 0 : (0.5 - size / 2) * (n === 2 ? 0.9 : 1);
   el.style.setProperty('--s', (size * 100) + '%');
   cs.forEach((c, k) => {
-    const a = document.createElement('span'); a.className = 'av'; setThumb(a, c);
+    const a = document.createElement('span'); a.className = 'av'; setThumb(a, c, home);
     const ang = (n === 2 ? -3 * Math.PI / 4 : -Math.PI / 2) + k * 2 * Math.PI / n;
     a.style.left = (50 + r * 100 * Math.cos(ang)) + '%'; a.style.top = (50 + r * 100 * Math.sin(ang)) + '%';
     el.append(a);
@@ -16151,6 +16175,8 @@ function renderStart() {
     n.textContent = done ? '✓' : i + 1; h.textContent = t; sm.textContent = d; s.append(h, sm); b.append(n, s); box.append(b);
   });
 }
+// The chats under Continue chat
+const homeRecent = () => [...chats].filter(x => chars.some(c => c.id === x.charId)).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 5);
 function renderHome() {
   const n = { chats: chats.length, stories: stories.length };
   const all = { ...n, chars: chars.length, personas: personas.length, lorebooks: lorebooks.length, albums: albums.length }; // the Plain theme counts every section
@@ -16159,7 +16185,7 @@ function renderHome() {
     b.classList.toggle('on', b.dataset.sec === last);
     b.querySelector('sup').textContent = n[b.dataset.sec] ? `(${n[b.dataset.sec]})` : ''; b.querySelector('sup').dataset.n = all[b.dataset.sec] || '';
   }
-  const recent = [...chats].filter(x => chars.some(c => c.id === x.charId)).sort((a, b) => (b.updated || 0) - (a.updated || 0)).slice(0, 5);
+  const recent = homeRecent(); keepHomePics();
   $('homeRecent').hidden = !recent.length;
   renderStart();
   const pics = !!store.get('home.pics', false); $('homePics').setAttribute('aria-checked', pics);
@@ -16177,7 +16203,7 @@ function renderHome() {
     });
     t.append(big, sub);
     // a group: everyone's picture in one round picture, as in the Chats list
-    if (pics) { const av = document.createElement('span'); av.className = 'av h-av'; ch.group ? groupRing(av, ch.group) : setThumb(av, c); b.classList.add('with-pic'); b.append(av); }
+    if (pics) { const av = document.createElement('span'); av.className = 'av h-av'; ch.group ? groupRing(av, ch.group, true) : setThumb(av, c, true); b.classList.add('with-pic'); b.append(av); }
     b.append(t);
     b.onclick = () => openChat(ch.id);
     return b;
@@ -16196,13 +16222,13 @@ for (const b of document.querySelectorAll('#home .menu button')) b.addEventListe
 $('homePics').onclick = () => { store.set('home.pics', !store.get('home.pics', false)); renderHome(); };
 renderHome();
 
-// The title screen shows as soon as its fonts are in (they're in the app, so almost at once; at most 0.4 s), so it doesn't jump
+// The title screen shows as soon as its fonts and ready-made pictures are in (they're in the app, so almost at once; at most 0.4 s), so it doesn't jump
 (() => {
   const show = () => {
     $('home').classList.remove('booting');
     $('boot').classList.add('gone'); setTimeout(() => $('boot').remove(), 200);
   };
-  const fonts = document.fonts ? Promise.all(["300 40px 'Fraunces'", "400 17px 'Fraunces'", "400 16px 'Inter'", "400 17px 'Sofia Sans'", "500 28px 'Sofia Sans Extra Condensed'"].map(f => document.fonts.load(f).catch(() => {}))) : Promise.resolve();
+  const fonts = document.fonts ? Promise.all(["300 40px 'Fraunces'", "400 17px 'Fraunces'", "400 16px 'Inter'", "400 17px 'Sofia Sans'", "500 28px 'Sofia Sans Extra Condensed'"].map(f => document.fonts.load(f).catch(() => {})).concat(Object.values(homeAvs).map(a => loadImg(a.url).catch(() => {})))) : Promise.resolve();
   Promise.race([fonts, new Promise(r => setTimeout(r, 400))]).then(() => requestAnimationFrame(show));
 })();
 // A space between messages set with the old spacing dot stays until a spacing is picked in Look
