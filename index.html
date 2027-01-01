@@ -2209,7 +2209,8 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chars .item h3 > span:not(.alt-n) { font:inherit!important; min-width:0; overflow:hidden; text-overflow:ellipsis; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chars .item h3 > .alt-n { flex:none; font:500 16px/1.1 'Sofia Sans'!important; color:var(--dim); -webkit-text-fill-color:currentColor; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chars .items.gridview .item h3 > .alt-n { color:var(--on-pic); opacity:.7; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chatList h3 > .alt-v { flex:0 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-left:8px; font:500 15px/1.2 'Sofia Sans'!important; color:var(--dim); -webkit-text-fill-color:currentColor; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chatList h3 > .alt-h { font:inherit!important; min-width:0; overflow-wrap:anywhere; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #chatList h3 .alt-v { margin-left:6px; font:500 15px/1.2 'Sofia Sans'!important; color:var(--dim); -webkit-text-fill-color:currentColor; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #profile .pr-edit { display: block; border: 0; background: none; color: var(--ink); font: 500 18px/44px 'Sofia Sans' !important; padding: 0 4px; height: 44px; cursor: pointer; }
   /* no fade over the picture: only the strip behind the clock is filled. The buttons are light with a dark edge, readable on any
      picture; once the text scrolls up to them (.past) the bar is filled and they get the text color */
@@ -7812,8 +7813,12 @@ function renderChats() {
   }
 }
 
-// Which version of a character, in grey after the name
-function altMark(h, c) { const v = altExtra(c); if (v) { const s = document.createElement('span'); s.className = 'alt-v'; s.textContent = v; h.append(s); } }
+// Which version of a character, in grey right after the name (in one piece with it, so a long name can't push it away)
+function altMark(h, c) {
+  const v = altName(c); if (!v) return;
+  const n = document.createElement('span'), s = document.createElement('span'); n.className = 'alt-h'; s.className = 'alt-v'; s.textContent = v;
+  n.append(c.name + ' ', s); h.replaceChildren(n);
+}
 // A pinned chat at the top of Chats: the character's picture (or the group icon), its name and which chat it is
 function pinnedRow(ch) {
   const c = chars.find(x => x.id === (ch.group ? ch.group.members.find(m => chars.some(y => y.id === m)) : ch.charId));
@@ -7844,7 +7849,7 @@ function chatRow(ch, c, withChar = false) {
   const txt = document.createElement('div');
   const who = document.createElement('div'); who.className = 'who';
   const label = chatLabel(ch);
-  const nm = document.createElement('span'); nm.textContent = (withChar ? cn(c) + altTail(c, cn(c)) + ' ' : '') + 'as ' + (p?.name || ch.personaName || 'no persona') + (label ? ' · ' + label : '');
+  const nm = document.createElement('span'); nm.textContent = (withChar ? cn(c) + altTail(c) + ' ' : '') + 'as ' + (p?.name || ch.personaName || 'no persona') + (label ? ' · ' + label : '');
   const n = msgCount(ch);
   const tm = document.createElement('time'); tm.textContent = `${n} message${n === 1 ? '' : 's'} · ${when(ch.updated)}`;
   who.append(nm, tm);
@@ -7879,7 +7884,7 @@ function moveChatToFolder(ch) {
 const chatLabel = ch => ch.title ?? (ch.branchOf ? 'branch' : '');
 function chatMenu(ch, c) {
   const pn = personaOf(ch)?.name || ch.personaName || 'User';
-  showSheet((ch.group ? `${ch.group.name || 'Group chat'} as ${pn}` : `Chat with ${cn(c)}${altTail(c, cn(c))} as ${pn}` + (chatLabel(ch) ? ` · ${chatLabel(ch)}` : '')), [
+  showSheet((ch.group ? `${ch.group.name || 'Group chat'} as ${pn}` : `Chat with ${cn(c)}${altTail(c)} as ${pn}` + (chatLabel(ch) ? ` · ${chatLabel(ch)}` : '')), [
     { label: ch.pinned ? 'Unpin chat' : 'Pin chat', onClick: () => { if (ch.pinned) delete ch.pinned; else ch.pinned = true; store.set('chats', chats); renderChats(); } },
     { label: 'Rename chat', onClick: () => renameChat(ch) },
     { label: 'Move to folder', onClick: () => moveChatToFolder(ch) },
@@ -8084,9 +8089,7 @@ $('chatMore').onclick = () => {
 // they share). `altAt` is their order (the first one stands in the list), `altName` the name on the tab.
 const altsOf = c => c?.alt ? chars.filter(x => x.alt === c.alt).sort((a, b) => (a.altAt || 0) - (b.altAt || 0)) : [];
 const altName = c => { const a = altsOf(c); return a.length > 1 ? c.altName || `Alt ${a.findIndex(x => x.id === c.id) + 1}` : ''; };
-// (left out when the name shown already says it: “Jason | Farm”, Farm)
-const altExtra = (c, shown = c.name) => { const v = altName(c); return shown.toLowerCase().includes(v.toLowerCase()) ? '' : v; };
-const altTail = (c, shown) => { const v = altExtra(c, shown); return v ? ' · ' + v : ''; };
+const altTail = c => { const v = altName(c); return v ? ' · ' + v : ''; };
 const nameAlt = c => c.name + altTail(c); // wherever characters are listed one by one
 // One for each character: the first of its versions that is in this list
 function oneEach(list) { const has = new Set(list); return list.filter(c => !c.alt || altsOf(c).find(x => has.has(x)) === c); }
@@ -8095,15 +8098,21 @@ const withAlts = ids => [...new Set(ids.flatMap(id => { const a = altsOf(chars.f
 function altGuess(main, name) {
   const cut = t => String(t || '').split(/\s*[|:•·–—()[\]{}]+\s*|\s+-\s+/).map(x => x.trim()).filter(Boolean);
   const known = new Set([...cut(main.name), main.name, main.chatName || ''].map(x => x.trim().toLowerCase()));
-  return cut(name).find(x => !known.has(x.toLowerCase())) || '';
+  const parts = cut(name); // only when they share a part: “Ghost: Mafia” says nothing next to “Simon Riley”
+  return parts.some(x => known.has(x.toLowerCase())) && parts.find(x => !known.has(x.toLowerCase())) || '';
 }
 // Puts characters (not saved yet) with main's versions, at the end
 function joinAlts(main, list) {
-  if (altsOf(main).length < 2) { main.alt = uid(); main.altAt = 0; main.altName ||= 'Original'; }
+  if (altsOf(main).length < 2) {
+    main.alt = uid(); main.altAt = 0;
+    // You can start from either card: the one whose own name says which version it is isn't the original
+    main.altName ||= list.map(c => altGuess(c, main.name)).find(Boolean) || 'Original';
+  }
   for (const c of list) {
     const a = altsOf(main);
-    c.altName ||= altGuess(main, c.name) || `Alt ${a.length + 1}`;
-    c.altAt = a[a.length - 1].altAt + 1; c.alt = main.alt;
+    const own = c.altName || altGuess(main, c.name), first = !own && !a.some(x => x.altName === 'Original') && altGuess(c, main.name);
+    c.altName = own || (first ? 'Original' : `Alt ${a.length + 1}`);
+    c.altAt = first ? a[0].altAt - 1 : a[a.length - 1].altAt + 1; c.alt = main.alt; // the original comes first
     if (main.folder) c.folder = main.folder; else delete c.folder; // one character, one folder
   }
 }
@@ -8358,19 +8367,20 @@ async function makeHomePics() {
 // home: a picture on Home, which uses its ready-made copy
 async function setThumb(el, it, home = false) {
   if (el.id === 'profHero') { const r = picRatio.get(it.img); r ? el.parentElement.style.setProperty('--r', r) : el.parentElement.style.removeProperty('--r'); }
+  const turn = el._turn = {}; // the same element can get another character's picture while this one loads
   el.style.background = ''; el.classList.remove('pic', 'blurred'); el.textContent = (it.name || '?').trim().charAt(0).toUpperCase();
   if (!it.img) return;
   const key = it.img, show = (url, y) => { el.style.background = `var(--accent-soft) url("${url}") 50% ${y}% / cover no-repeat`; el.textContent = ''; el.classList.add('pic'); el.classList.toggle('blurred', !!it.blur); };
   const kept = home && homeAvs[homeAvKey(it, el.classList.contains('h-av') ? 3 / 4 : 1)];
   if (kept) return show(kept.url, kept.y);
   const src = await picSrc(key);
-  if (!src || it.img !== key) return;
-  if (el.id === 'profHero') loadImg(src).then(i => { ratioOf(key, i); if (it.img === key) el.parentElement.style.setProperty('--r', picRatio.get(key)); }).catch(() => {});
+  if (!src || it.img !== key || el._turn !== turn) return;
+  if (el.id === 'profHero') loadImg(src).then(i => { ratioOf(key, i); if (it.img === key && el._turn === turn) el.parentElement.style.setProperty('--r', picRatio.get(key)); }).catch(() => {});
   // every picture fills its box. Small ones get a small copy of the part chosen in Frame picture (or the usual part);
   // only the profile and the editor use the picture itself
   const { url, y } = el.matches('#profHero, #edThumb') ? { url: src, y: 0 }
     : await framedSrc(key, src, frameFor(it.frame, spotOf(el)), !el.classList.contains('sq') && (el.classList.contains('thumb') || el.classList.contains('h-av')) ? 3 / 4 : 1, mainFrame(it.frame)).catch(() => ({ url: src, y: 0 }));
-  if (it.img !== key) return;
+  if (it.img !== key || el._turn !== turn) return;
   show(url, y);
 }
 
@@ -11245,7 +11255,7 @@ async function exportCard(c) {
     dv.setUint32(8 + text.length, crc32(chunk.subarray(4, 8 + text.length)));
     const out = new Uint8Array(png.length + chunk.length), iend = png.length - 12;
     out.set(png.subarray(0, iend)); out.set(chunk, iend); out.set(png.subarray(iend), iend + chunk.length);
-    await shareFile(`${((c.name || 'character') + ' ' + altExtra(c)).replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'character'}.png`, new Blob([out], { type: 'image/png' }));
+    await shareFile(`${((c.name || 'character') + ' ' + (c.name.includes(altName(c)) ? '' : altName(c))).replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'character'}.png`, new Blob([out], { type: 'image/png' }));
   } catch (e) {
     if (e?.name === 'AbortError' || /cancel/i.test(e?.message || '')) return;
     toast('Export failed: ' + (e?.message || e));
@@ -13825,7 +13835,7 @@ $('chatSearch').addEventListener('input', later(() => {
   if (!hits.length) { const e = document.createElement('div'); e.className = 'list-empty'; e.textContent = 'Nothing found.'; return list.append(e); }
   for (const { ch, c, m, i } of hits.slice(0, 150)) {
     const p = personaOf(ch);
-    list.append(msgRow(m, i, q, `${cn(c)}${ch.group ? '' : altTail(c, cn(c))} · ${speaker(m, c, p, ch)}`, () => { openChat(ch.id); setTimeout(() => gotoMsg(i), 60); }));
+    list.append(msgRow(m, i, q, `${cn(c)}${ch.group ? '' : altTail(c)} · ${speaker(m, c, p, ch)}`, () => { openChat(ch.id); setTimeout(() => gotoMsg(i), 60); }));
   }
 }, 200));
 
@@ -16800,7 +16810,7 @@ function renderHome() {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'h-card';
     const t = document.createElement('span');
     const big = document.createElement('span'); big.className = 'h-big'; big.textContent = ch.group ? (ch.group.name || 'Group chat') : c.name;
-    const sub = document.createElement('span'); sub.className = 'h-sub'; [ch.group ? 'Group' : altExtra(c), pn && 'as ' + pn, ch.updated && when(ch.updated)].filter(Boolean).forEach((x, i) => {
+    const sub = document.createElement('span'); sub.className = 'h-sub'; [ch.group ? 'Group' : altName(c), pn && 'as ' + pn, ch.updated && when(ch.updated)].filter(Boolean).forEach((x, i) => {
       if (i) { const dot = document.createElement('i'); dot.textContent = ' · '; sub.append(dot); }
       const p = document.createElement('span'); p.textContent = x; sub.append(p);
     });
