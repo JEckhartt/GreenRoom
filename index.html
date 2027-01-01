@@ -286,6 +286,9 @@
   .ms-h { font-size: 17px; font-weight: 600; color: var(--ink); }
   .ms-s { font-size: 13px; color: var(--ink-soft); margin: 2px 0 8px; }
   .ms-box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 8px 14px 10px; margin: 10px 0 8px; font-size: 14px; line-height: 1.5; color: var(--ink); max-height: 46vh; overflow-y: auto; cursor: text; white-space: pre-wrap; }
+  .ms-url { overflow-wrap: anywhere; max-height: 30vh; cursor: default; }
+  .ms-b a.btn { text-decoration: none; }
+  .ms:has(> .ms-url) { padding-bottom: 14px; } /* the sheet itself already keeps clear of the home bar */
   .ms-box h4 { margin: 8px 0 2px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
   .ms-box ins { text-decoration: none; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-ink); }
   .ms-box s { color: #c0675c; }
@@ -7435,6 +7438,25 @@ new ResizeObserver(() => { if ($('sheet').classList.contains('open') && !$('shee
 function hideSheet() { $('sheet').classList.remove('open'); const f = onSheetHide; onSheetHide = null; f?.(); }
 $('sheetCancel').onclick = hideSheet;
 $('sheet').onclick = e => { if (e.target === $('sheet') && !sheetLock) hideSheet(); };
+
+// A link in a description, message or story (also one around a picture) first shows where it goes. Not while writing a
+// description: a tap there is for the cursor. Visit website is a link itself, so iOS opens it in the browser as before
+function askLink(href) {
+  const mail = /^mailto:/i.test(href);
+  showSheet('', [], true);
+  const wrap = document.createElement('div'); wrap.className = 'ms';
+  wrap.innerHTML = '<div class="ms-h">Open this link?</div><div class="ms-box ms-url"></div><div class="ms-b"><button class="btn" type="button">Cancel</button><a class="btn primary" target="_blank" rel="noopener"></a></div>';
+  wrap.querySelector('.ms-url').textContent = mail ? href.slice(7) : href;
+  const [cancel, go] = wrap.querySelector('.ms-b').children;
+  go.href = href; go.textContent = mail ? 'Write email' : 'Visit website';
+  cancel.onclick = hideSheet; go.onclick = () => hideSheet();
+  $('sheetOpts').replaceChildren(wrap);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest?.('a[target="_blank"][href]');
+  if (!a || a.isContentEditable || a.closest('#sheet, .jlink') || !/^(https?|mailto):/i.test(a.href)) return; // (.jlink: a list that shows each address already)
+  e.preventDefault(); e.stopPropagation(); askLink(a.href); // before the picture's own tap, which would show it full screen
+}, true);
 
 // Tapping a persona unfolds its description with a button to go ahead; No persona goes straight on
 function pickPersona(c, then = null) {
