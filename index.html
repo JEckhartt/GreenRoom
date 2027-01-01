@@ -1218,7 +1218,7 @@
   #editor .pick:has(#edNoImg[hidden]) .thumb { width: 128px; } /* no picture yet: the fields come into view sooner */
   #editor .pick .btns { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
   #editor .pick .btns button { border: 0; background: none; padding: 4px 0; color: var(--accent-ink); font: 700 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; }
-  #editor .pick .btns button.danger { color: var(--ink-soft); }
+  #editor .pick .btns button.danger { color: var(--red); }
   #editor .pick .btns button[hidden] { display: none; }
   #editor .card #edName { font-family: 'Inter', system-ui, sans-serif; font-size: 30px; font-weight: 500; letter-spacing: -.03em; text-align: center; border: 0; background: none; padding: 16px 2px 2px; }
   #editor .card #edChatName { text-align: center; font-size: 14px; color: var(--ink-soft); border: 0; background: none; padding: 2px 2px 6px; }
@@ -2099,6 +2099,7 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick .thumb { font-size:90px!important; color:var(--dim-2)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick .btns button:not([hidden]) { height:41px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick .btns #edImport:not([hidden]) { margin-top:auto!important; color:var(--ink)!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #editor .pick .btns #edNoImg { color:var(--red)!important; } /* the same red as every other Delete and Remove */
   /* checking a new lorebook */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .lfc-e { padding:0!important; margin:0 0 26px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .lfc-e .lfc-h { border-bottom:1px solid var(--line); min-height:52px; }
@@ -2854,7 +2855,7 @@
           <button type="button" id="edUpload">Upload</button>
           <button type="button" id="edGenImg">Generate</button>
           <button type="button" id="edFrame">Frame</button>
-          <button type="button" class="danger" id="edNoImg">Remove picture</button>
+          <button type="button" class="danger" id="edNoImg">Remove image</button>
           <button type="button" id="edImport">Reimport card</button>
         </div>
       </div>
