@@ -333,6 +333,9 @@
   .rf-ai.wait, .rf-ai.err { color: var(--ink-soft); }
   .rf-f { font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin: 10px 0 2px; }
   .rf-log .ms-box { margin: 6px 0 0; max-height: none; cursor: default; }
+  .rf-log .ms-box.can { cursor: text; }
+  .rf-log .ms-box.rte { min-height: 0; white-space: normal; }
+  .rf-log textarea.ms-box { overflow: hidden; }
   .rf-b { display: flex; gap: 10px; margin-top: 8px; }
   .rf-b .btn { padding: 7px 16px; font-size: 14px; }
   .rf-wrap > .rf-field { margin: 12px 14px calc(12px + env(safe-area-inset-bottom)); width: auto; }
@@ -2326,6 +2329,7 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body #sheet .lk input { min-height:48px; padding:11px 14px!important; font-size:17px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body:not(.kb-open) .rf-log { max-height:calc(70vh - 185px); }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rf-f { font-size:15px!important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j) body .rf-log .ms-box.rte { border:0!important; border-bottom:1px solid var(--accent-ink)!important; background:var(--box)!important; } /* (like the other text boxes) */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar :disabled, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar .rte-col:has(:disabled) { opacity:.35!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .btn:not(.primary):not(.go):disabled { opacity:.45!important; }
   /* settings and chat settings */
@@ -8774,30 +8778,34 @@ ${first}` : ''}` },
 let descDirty = false, descRange = null, descCss = ''; // descCss: the rules of its <style>, which isn't in the editor itself
 const descEd = $('descEd'), descFx = document.head.appendChild(document.createElement('style'));
 function descLoad() {
-  const v = $('edDesc').value;
-  descCss = fxFill(descEd, isHtml(v) ? descHtml(v) : holdRemote(sanitizeHtml(mdToHtml(v))), 'ed') || ''; // always cleaned: a card's text must never run code in the editor
-  descFx.textContent = cssScope(descCss, 'ed');
-  descUnfold();
-  for (const img of descEd.querySelectorAll('img')) {
+  descCss = descFill(descEd, $('edDesc').value, 'ed', descFx);
+  descDirty = false; picLinks(descEd);
+}
+// Puts a description in an editor (Refine has one too), as description n with its rules in `sheet`. Gives back its rules
+function descFill(ed, v, n, sheet) {
+  const css = fxFill(ed, isHtml(v) ? descHtml(v) : holdRemote(sanitizeHtml(mdToHtml(v))), n) || ''; // always cleaned: a card's text must never run code in the editor
+  sheet.textContent = cssScope(css, n);
+  descUnfold(ed);
+  for (const img of ed.querySelectorAll('img')) {
     const gm = /^gr:\/\/img\/([A-Za-z0-9_-]+)/.exec(img.getAttribute('src'));
     if (gm) { img.dataset.gr = gm[1]; img.removeAttribute('src'); idb.get('alb_' + gm[1]).then(src => { if (src) img.src = src; }).catch(() => {}); }
     else if (img.dataset.remote) { img.onclick = () => { if (!img.getAttribute('src')) loadRemote(img); }; loadRemote(img); }
   }
-  descDirty = false; picLinks(descEd);
+  return css;
 }
 // Folds are always open in the editor, or you couldn't reach what's in them: data-shut says which ones are closed on the
 // character's page. A tap (or a space) in a title only puts the cursor there
-function descUnfold() { for (const d of descEd.querySelectorAll('details:not([open])')) { d.dataset.shut = ''; d.open = true; } }
+function descUnfold(ed = descEd) { for (const d of ed.querySelectorAll('details:not([open])')) { d.dataset.shut = ''; d.open = true; } }
 descEd.addEventListener('click', e => { if (e.target.closest('summary')) e.preventDefault(); });
 descEd.addEventListener('beforeinput', e => { if (e.inputType === 'insertParagraph' && elOf(getSelection().anchorNode || descEd).closest('#descEd summary')) { e.preventDefault(); document.execCommand('insertLineBreak'); } }); // (a second title would be just text)
 const INERT = document.implementation.createHTMLDocument(''); // a copy in here doesn't load its images again (this runs on every key)
-function descSerialize() {
-  const c = INERT.importNode(descEd, true);
+function descSerialize(ed = descEd, css = descCss, n = 'ed') {
+  const c = INERT.importNode(ed, true);
   for (const img of c.querySelectorAll('img[data-gr]')) { img.setAttribute('src', 'gr://img/' + img.dataset.gr); img.removeAttribute('data-gr'); }
   for (const e of c.querySelectorAll('[class], [data-cls]')) e.dataset.cls ? e.className = e.dataset.cls : e.removeAttribute('class');
-  for (const e of c.querySelectorAll('[style*="fxed-"]')) e.setAttribute('style', e.getAttribute('style').replaceAll('fxed-', ''));
+  for (const e of c.querySelectorAll(`[style*="fx${n}-"]`)) e.setAttribute('style', e.getAttribute('style').replaceAll(`fx${n}-`, ''));
   for (const d of c.querySelectorAll('details[data-shut]')) d.removeAttribute('open');
-  const html = sanitizeHtml((descCss && `<style>\n${descCss}\n</style>`) + releaseRemote(c.innerHTML), !descEd.dataset.fx);
+  const html = sanitizeHtml((css && `<style>\n${css}\n</style>`) + releaseRemote(c.innerHTML), !ed.dataset.fx);
   return c.textContent.trim() || c.querySelector('img, hr') ? asHtml(html) : '';
 }
 // What you paste brings colors, fonts and bold along as before, but not the boxes and classes of the website it's from. Text
@@ -9488,6 +9496,58 @@ function rfRaw(k) {
 // nothing written yet (a name alone still counts as empty): the first request writes the whole card from your template
 const rfEmpty = c => ![c.description, c.personality, c.scenario, c.examples, ...c.firstMessages].some(x => String(x || '').trim());
 let rfCtl = null;
+// The boxes in the AI's answer can be edited: a tap turns one into a text box with the new text, and when you're done it shows
+// the changes again. What you type is kept in the answer at once, so Apply uses it. Once applied, it goes into the card too,
+// as long as the card still has that text
+let rfDone = null; // finishes the box that's being edited
+const rfFx = document.head.appendChild(document.createElement('style'));
+// What comes before the tapped spot in a box, without what's crossed out and without spaces
+function rfBefore(box, x, y) {
+  box.style.userSelect = box.style.webkitUserSelect = 'text'; // (iOS finds no place in text that can't be selected)
+  const at = document.caretRangeFromPoint?.(x, y); if (!at || !box.contains(at.startContainer)) return null;
+  const r = document.createRange(); r.setStart(box, 0); r.setEnd(at.startContainer, at.startOffset);
+  const c = r.cloneContents(); for (const e of c.querySelectorAll('s')) e.remove();
+  return c.textContent.replace(/\s+/g, '') + (!at.startOffset || /\s$/.test(c.textContent) ? ' ' : ''); // (a space at the end: at the start of a word)
+}
+// The same spot in the text itself (Markdown signs the box doesn't show are skipped)
+function rfSpot(text, before) { let i = 0; for (const c of before) { if (c === ' ') { while (/\s/.test(text[i] || '')) i++; break; } const j = text.indexOf(c, i); if (j >= 0) i = j + c.length; } return i; }
+// o: text, rich (a description with formatting), line (a single line), name, set(text), live(): put it in the card, done()
+function rfEdit(box, o, x, y) {
+  const log = box.closest('.rf-log'), y0 = box.getBoundingClientRect().top, before = y == null ? null : rfBefore(box, x, y);
+  rfDone?.(); log.scrollTop += box.getBoundingClientRect().top - y0; // the one above it may have changed height
+  const ed = document.createElement(o.rich ? 'div' : 'textarea'); let css = '', dirty = false, over = false;
+  ed.className = 'ms-box' + (o.rich ? ' rte md' : ''); ed.setAttribute('aria-label', o.name);
+  if (o.rich) { ed.contentEditable = 'true'; ed.setAttribute('role', 'textbox'); css = descFill(ed, rfUnpack(o.text), 'rf', rfFx); }
+  else { ed.rows = 1; ed.value = o.text; }
+  const grow = () => { if (!o.rich) autosize(ed); };
+  ed.addEventListener('input', () => {
+    if (o.line && /[\r\n]/.test(ed.value)) { const at = ed.selectionStart; ed.value = ed.value.replace(/[\r\n]/g, ' '); ed.setSelectionRange(at, at); }
+    dirty = true; o.set(o.rich ? descSerialize(ed, css, 'rf') : ed.value); grow(); reveal(ed);
+  });
+  if (o.rich) {
+    ed.addEventListener('click', e => { if (e.target.closest('summary')) e.preventDefault(); });
+    ed.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData?.getData('text/plain') || ''); });
+  }
+  const end = () => {
+    if (over) return; over = true; if (rfDone === end) rfDone = null;
+    window.removeEventListener('scroll', editUnshift, { passive: true });
+    if (dirty) o.live();
+    if (!ed.isConnected) return;
+    const st = log.scrollTop; o.done(ed); log.scrollTop = st;
+  };
+  rfDone = end;
+  box.replaceWith(ed); grow(); window.addEventListener('scroll', editUnshift, { passive: true });
+  ed.focus({ preventScroll: true });
+  if (!o.rich) { const at = before == null ? ed.value.length : rfSpot(ed.value, before); ed.setSelectionRange(at, at); }
+  else {
+    const w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT), s = getSelection(); let n, left = before == null ? null : rfSpot(ed.textContent, before);
+    s.selectAllChildren(ed); s.collapseToEnd();
+    if (left != null) while ((n = w.nextNode())) { if (left <= n.length) { s.collapse(n, left); break; } left -= n.length; }
+  }
+  reveal(ed);
+  // not at once: the boxes below would move away from under the finger that's tapping one of them
+  ed.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== ed) end(); }, 300));
+}
 function openRefine() {
   if (edit?.kind !== 'char') return;
   const R = edit.refine ??= { log: [], items: [] };
@@ -9507,7 +9567,7 @@ function openRefine() {
     if (rfCtl) { rfCtl.abort(); return; }
     const ask = ta.value.trim(); if (!ask) return ta.focus();
     if (!ready()) return;
-    ta.value = ''; grow();
+    rfDone?.(); ta.value = ''; grow();
     const before = rfCard(), empty = rfEmpty(before);
     R.items.push({ me: ask }); const wait = { wait: true, text: 'Reading the card…' }; R.items.push(wait); draw();
     rfCtl = new AbortController(); sync();
@@ -9561,8 +9621,8 @@ Otherwise reply {"note": "one short sentence on what you changed", "changes": {o
       R.items[i] = { ai: isAbort(e) ? 'Stopped.' : 'Something went wrong: ' + e.message, err: true };
     } finally { rfCtl = null; draw(); }
   };
-  o.append(wrap); draw();
-  setTimeout(() => ta.focus(), 300);
+  o.append(wrap); draw(); onSheetHide = () => rfDone?.();
+  setTimeout(() => { if (!rfDone) ta.focus(); }, 300);
 }
 // what the AI is doing, from the part of its answer so far
 const RF_DOING = { question: 'Asking you something…', note: 'Summing up…', name: 'Naming them…', chatName: 'Naming them…', description: 'Writing the description…',
@@ -9580,15 +9640,31 @@ function rfItem(it, redraw) {
   d.textContent = it.wait ? (it.text || 'Writing…') : it.ai;
   const label = new Map(RF_FIELDS);
   for (const f of it.fields || []) {
+    if (f.k === 'firstMessages') f.show ??= f.now.map((t, n) => n).filter(n => (f.was[n] ?? '') !== f.now[n]); // (stays, also when you edit it back to what it was)
+    const same = () => JSON.stringify(rfRaw(f.k)) === JSON.stringify(f.set), open = !it.state || it.state === 'applied' && same();
     const pairs = f.k === 'firstMessages'
-      ? f.now.map((t, n) => [f.was[n] ?? '', t, f.now.length > 1 ? `First message, option ${n + 1}` : 'First message']).filter(([a, b]) => a !== b)
+      ? f.show.map(n => [f.was[n] ?? '', f.now[n], f.now.length > 1 ? `First message, option ${n + 1}` : 'First message', n])
         .concat(f.was.slice(f.now.length).map((t, n) => [t, '', `First message, option ${f.now.length + n + 1} (removed)`]))
-      : [[f.was, f.now, label.get(f.k)]];
-    for (const [a, b, name] of pairs) {
+      : [[f.was, f.now, label.get(f.k), 0]];
+    for (const [a, b, name, n] of pairs) {
       const h = document.createElement('div'); h.className = 'rf-f'; h.textContent = name;
-      const box = document.createElement('div'); box.className = 'ms-box';
-      box.innerHTML = (f.k === 'description' ? memDiff(descPlain(a), descPlain(b)) : memDiff(a, b)).html || '<div>(empty)</div>';
-      d.append(h, box);
+      const many = f.k === 'firstMessages', text = () => many ? f.now[n] : f.now;
+      const show = b => {
+        const box = document.createElement('div'); box.className = 'ms-box';
+        box.innerHTML = (f.k === 'description' ? memDiff(descPlain(a), descPlain(b)) : memDiff(a, b)).html || '<div>(empty)</div>';
+        if (!open || n === undefined) return box; // turned down, or a first message that's gone: nothing to edit
+        box.classList.add('can'); box.tabIndex = 0; box.setAttribute('role', 'button'); box.setAttribute('aria-label', 'Edit ' + name);
+        const edit = (x, y) => {
+          if (rfCtl) return; // the answer that's coming draws all of this again
+          rfEdit(box, { text: text(), rich: f.k === 'description' && isHtml(text()), line: f.k === 'name' || f.k === 'chatName', name,
+            set: v => { if (many) f.now[n] = v; else f.now = v; },
+            live: () => { if (it.state !== 'applied' || !same()) return; rfSet(f.k, f.now); f.set = rfRaw(f.k); autosizeAll($('editor')); renderCounts(); },
+            done: ed => ed.replaceWith(show(text())) }, x, y);
+        };
+        box.onclick = e => edit(e.clientX, e.clientY); box.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); edit(); } };
+        return box;
+      };
+      d.append(h, show(b));
     }
   }
   // a proposal: nothing changes in the card until Apply; Undo discards it (or, once applied, puts the old text back)
@@ -9600,11 +9676,12 @@ function rfItem(it, redraw) {
     undo.textContent = st === 'undone' ? 'Undone' : 'Undo'; undo.disabled = st === 'undone' || !!rfCtl;
     apply.textContent = st === 'applied' ? 'Applied' : 'Apply'; apply.disabled = st !== 'new' || !!rfCtl;
     undo.onclick = () => {
+      rfDone?.();
       if (st === 'applied') { for (const f of it.fields) rfSet(f.k, f.raw ?? f.was); note('(I undid that change.)'); }
       else note('(I turned that proposal down.)');
       it.state = 'undone'; done();
     };
-    apply.onclick = () => { for (const f of it.fields) { f.raw = rfRaw(f.k); rfSet(f.k, f.now); } it.state = 'applied'; note('(I applied that.)'); done(); };
+    apply.onclick = () => { rfDone?.(); for (const f of it.fields) { f.raw = rfRaw(f.k); rfSet(f.k, f.now); f.set = rfRaw(f.k); } it.state = 'applied'; note('(I applied that.)'); done(); };
     row.append(undo, apply); d.append(row);
   }
   return d;
@@ -13416,7 +13493,7 @@ $('chatSearch').addEventListener('input', later(() => {
 function autosize(t) {
   if (!t.offsetParent) return; // hidden; sized when shown
   // measuring shrinks the box for a moment, which would pull the page up: keep the page where it is
-  const box = t.closest('.page-body'), st = box?.scrollTop;
+  const box = t.closest('.page-body, .rf-log'), st = box?.scrollTop;
   t.style.height = 'auto';
   t.style.height = (t.scrollHeight + 2) + 'px';
   if (box && box.scrollTop !== st) box.scrollTop = st;
@@ -13474,7 +13551,7 @@ function caretTo(el, x, y) {
 // Scrolls the page so the cursor (not the top of a long text box) is in sight
 function reveal(el) {
   if (!el?.matches?.('input, textarea, [contenteditable]')) return;
-  const box = el.closest('.page-body, main, #sheet .panel'); if (!box) return;
+  const box = el.closest('.page-body, main, .rf-log, #sheet .panel'); if (!box) return;
   const r = el.getBoundingClientRect(), b = box.getBoundingClientRect(), pad = 16;
   let top = r.top, bottom = r.bottom;
   if (el.tagName === 'TEXTAREA' && r.height > 60) { const c = caretOffset(el); top = r.top + c.y - el.scrollTop; bottom = top + c.h; }
