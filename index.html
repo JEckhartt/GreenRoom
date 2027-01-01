@@ -7897,7 +7897,7 @@ function renderProfile() {
   setThumb($('profHero'), c); syncEye(c);
   $('profName').textContent = c.name;
   const cn2 = c.chatName?.trim() && c.chatName.trim() !== c.name ? c.chatName.trim() : '';
-  $('profAs').textContent = cn2 ? `Called ${cn2} in chats` : ''; $('profAs').hidden = !cn2;
+  $('profAs').textContent = cn2; $('profAs').hidden = !cn2;
   const gs = greetingsOf(c);
   const first = c.aiFirst ? 'Written by the AI at the start of every chat.'
     : gs.length > 1 ? gs.map((g, i) => `**Option ${i + 1}**\n${g}`).join('\n\n---\n\n') : gs[0];
