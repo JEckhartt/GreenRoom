@@ -11185,7 +11185,9 @@ function setNoteDepth(v) {
 }
 async function cardToFields(card) {
   const d = card?.data || card || {}, g = d.extensions?.greenroom, txt = v => typeof v === 'string' ? legacyToMacro(v) : ''; // (a personality starting with <BOT> isn't HTML)
-  const pers = txt(d.personality), persIsIntro = hasHtml(pers), T = t => cardText(t, !!g);
+  // `personality` can hold the text for the reader instead: recognised by its HTML, and always so in cards from jannyai.com
+  // (its tool Janitor-S puts JanitorAI's bio there, with or without HTML, and the real personality in `description`)
+  const pers = txt(d.personality), persIsIntro = hasHtml(pers) || card?.metadata?.tool?.name === 'Janitor-S', T = t => cardText(t, !!g);
   const noteParts = [txt(d.creator_notes), persIsIntro ? pers : ''].map(x => x.trim()).filter(Boolean);
   // the description keeps its formatting: HTML stays HTML (cleaned), plain parts are joined in
   const notes = noteParts.some(isHtml) ? sanitizeHtml(noteParts.map(x => isHtml(x) ? mixMarkdown(x) : mdToHtml(x)).join('')) : noteParts.join('\n\n');
