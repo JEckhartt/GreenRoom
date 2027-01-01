@@ -296,6 +296,7 @@
   .ms-box h4 { margin: 8px 0 2px; font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); }
   .ms-box ins { text-decoration: none; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-ink); }
   .ms-box s { color: #c0675c; }
+  .ms-box ins.me { background: color-mix(in srgb, #4cae5c 20%, transparent); color: color-mix(in srgb, #4cae5c 78%, var(--ink)); } /* typed by you */
   textarea.ms-box { display: block; width: 100%; box-sizing: border-box; font: inherit; font-size: 14px; resize: none; border-color: var(--accent); white-space: pre-wrap; }
   .ms-b { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
   .auto-n { display: flex; align-items: center; gap: 8px; color: var(--ink-soft); }
@@ -333,9 +334,7 @@
   .rf-ai.wait, .rf-ai.err { color: var(--ink-soft); }
   .rf-f { font-size: 10px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--accent-ink); margin: 10px 0 2px; }
   .rf-log .ms-box { margin: 6px 0 0; max-height: none; cursor: default; }
-  .rf-log .ms-box.can { cursor: text; }
-  .rf-log .ms-box.rte { min-height: 0; white-space: normal; }
-  .rf-log textarea.ms-box { overflow: hidden; }
+  .rf-log .ms-box.can { cursor: text; outline: none; }
   .rf-b { display: flex; gap: 10px; margin-top: 8px; }
   .rf-b .btn { padding: 7px 16px; font-size: 14px; }
   .rf-wrap > .rf-field { margin: 12px 14px calc(12px + env(safe-area-inset-bottom)); width: auto; }
@@ -2329,7 +2328,6 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body #sheet .lk input { min-height:48px; padding:11px 14px!important; font-size:17px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body:not(.kb-open) .rf-log { max-height:calc(70vh - 185px); }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rf-f { font-size:15px!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j) body .rf-log .ms-box.rte { border:0!important; border-bottom:1px solid var(--accent-ink)!important; background:var(--box)!important; } /* (like the other text boxes) */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar :disabled, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar .rte-col:has(:disabled) { opacity:.35!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .btn:not(.primary):not(.go):disabled { opacity:.45!important; }
   /* settings and chat settings */
@@ -8781,10 +8779,10 @@ function descLoad() {
   descCss = descFill(descEd, $('edDesc').value, 'ed', descFx);
   descDirty = false; picLinks(descEd);
 }
-// Puts a description in an editor (Refine has one too), as description n with its rules in `sheet`. Gives back its rules
+// Puts a description in an editor (Refine changes one out of sight, without a sheet), as description n with its rules in `sheet`. Gives back its rules
 function descFill(ed, v, n, sheet) {
   const css = fxFill(ed, isHtml(v) ? descHtml(v) : holdRemote(sanitizeHtml(mdToHtml(v))), n) || ''; // always cleaned: a card's text must never run code in the editor
-  sheet.textContent = cssScope(css, n);
+  if (sheet) sheet.textContent = cssScope(css, n);
   descUnfold(ed);
   for (const img of ed.querySelectorAll('img')) {
     const gm = /^gr:\/\/img\/([A-Za-z0-9_-]+)/.exec(img.getAttribute('src'));
@@ -9496,57 +9494,166 @@ function rfRaw(k) {
 // nothing written yet (a name alone still counts as empty): the first request writes the whole card from your template
 const rfEmpty = c => ![c.description, c.personality, c.scenario, c.examples, ...c.firstMessages].some(x => String(x || '').trim());
 let rfCtl = null;
-// The boxes in the AI's answer can be edited: a tap turns one into a text box with the new text, and when you're done it shows
-// the changes again. What you type is kept in the answer at once, so Apply uses it. Once applied, it goes into the card too,
-// as long as the card still has that text
+// The boxes in the AI's answer can be edited right in the marked text: what's new stays gold, what's gone stays red and crossed
+// out, and isn't part of the text; what you type is green. When you're done, the marking is worked out again with your words in it. Apply uses your
+// text; once applied, it goes into the card too, as long as the card still has that text
 let rfDone = null; // finishes the box that's being edited
-const rfFx = document.head.appendChild(document.createElement('style'));
-// What comes before the tapped spot in a box, without what's crossed out and without spaces
-function rfBefore(box, x, y) {
-  box.style.userSelect = box.style.webkitUserSelect = 'text'; // (iOS finds no place in text that can't be selected)
-  const at = document.caretRangeFromPoint?.(x, y); if (!at || !box.contains(at.startContainer)) return null;
-  const r = document.createRange(); r.setStart(box, 0); r.setEnd(at.startContainer, at.startOffset);
-  const c = r.cloneContents(); for (const e of c.querySelectorAll('s')) e.remove();
-  return c.textContent.replace(/\s+/g, '') + (!at.startOffset || /\s$/.test(c.textContent) ? ' ' : ''); // (a space at the end: at the start of a word)
+// The new text in a box, without what's crossed out, and whose each letter is (see ownDiff)
+function rfRead(box) {
+  let out = '', own = '';
+  const mark = (t, k) => { out += t; own += k.repeat(t.replace(/[\s\u200b]/g, '').length); };
+  const walk = el => { for (const n of el.childNodes) {
+    if (n.nodeType === 3) { const i = n.parentElement?.closest('ins'); mark(n.data, !i ? 'o' : i.matches('.me') ? 'm' : 'a'); } else if (n.nodeType !== 1 || n.tagName === 'S') continue;
+    else if (n.matches('div, h4')) { if (n.dataset.pre !== undefined) mark(n.dataset.pre, 'o'); else if (out && n.textContent.trim() && !n.querySelector('s')) out += '\n'; walk(n); }
+    else walk(n);
+  } };
+  walk(box); return { text: out.replace(/\u200b/g, ''), own };
 }
-// The same spot in the text itself (Markdown signs the box doesn't show are skipped)
-function rfSpot(text, before) { let i = 0; for (const c of before) { if (c === ' ') { while (/\s/.test(text[i] || '')) i++; break; } const j = text.indexOf(c, i); if (j >= 0) i = j + c.length; } return i; }
-// o: text, rich (a description with formatting), line (a single line), name, set(text), live(): put it in the card, done()
-function rfEdit(box, o, x, y) {
-  const log = box.closest('.rf-log'), y0 = box.getBoundingClientRect().top, before = y == null ? null : rfBefore(box, x, y);
-  rfDone?.(); log.scrollTop += box.getBoundingClientRect().top - y0; // the one above it may have changed height
-  const ed = document.createElement(o.rich ? 'div' : 'textarea'); let css = '', dirty = false, over = false;
-  ed.className = 'ms-box' + (o.rich ? ' rte md' : ''); ed.setAttribute('aria-label', o.name);
-  if (o.rich) { ed.contentEditable = 'true'; ed.setAttribute('role', 'textbox'); css = descFill(ed, rfUnpack(o.text), 'rf', rfFx); }
-  else { ed.rows = 1; ed.value = o.text; }
-  const grow = () => { if (!o.rich) autosize(ed); };
-  ed.addEventListener('input', () => {
-    if (o.line && /[\r\n]/.test(ed.value)) { const at = ed.selectionStart; ed.value = ed.value.replace(/[\r\n]/g, ' '); ed.setSelectionRange(at, at); }
-    dirty = true; o.set(o.rich ? descSerialize(ed, css, 'rf') : ed.value); grow(); reveal(ed);
-  });
-  if (o.rich) {
-    ed.addEventListener('click', e => { if (e.target.closest('summary')) e.preventDefault(); });
-    ed.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData?.getData('text/plain') || ''); });
+// The letters' owners when the text came out a little different (a bullet was added)
+function rfOwn(own, from, to) {
+  const A = from.replace(/\s/g, ''), B = to.replace(/\s/g, ''); if (A === B) return own;
+  let i = 0; return [...Array(B.length)].map((_, j) => { const k = A.indexOf(B[j], i); return k >= 0 && k < i + 4 ? own[(i = k + 1) - 1] : 'o'; }).join('');
+}
+// What was just typed (len letters before the cursor) becomes yours: green. What you type after it goes on in the same piece
+function rfMine(box, len) {
+  const s = getSelection(), n = s.anchorNode, k = s.anchorOffset; if (!s.isCollapsed || n?.nodeType !== 3 || !box.contains(n) || n.parentElement.closest('s')) return;
+  const mine = n.parentElement.closest('.me');
+  if (mine) { // (after deleting, a browser can give what you type a style of its own)
+    if (n.parentElement === mine) return;
+    const r = document.createRange(); r.setStart(mine, 0); r.setEnd(n, k); const at = r.toString().length;
+    mine.textContent = mine.textContent; return s.collapse(mine.firstChild, at);
   }
+  const t = n.data.slice(0, k), from = Math.max(0, k - (len ?? /\S*\s*$/.exec(t)[0].length)); if (from === k) return;
+  const me = document.createElement('ins'), line = n.parentElement.closest('.ms-box > *'), up = n.parentElement; me.className = 'me'; me.textContent = n.data.slice(from, k);
+  const rest = n.splitText(from); rest.deleteData(0, k - from);
+  if (up === line || up === box) rest.before(me);
+  else { // not inside the AI's gold (or a style the browser made up): that's split in two
+    let top = up; while (top.parentElement !== line && top.parentElement !== box) top = top.parentElement;
+    const r = document.createRange(); r.setStartBefore(rest); r.setEndAfter(top); top.after(me, r.extractContents());
+    if (!top.textContent) top.remove(); if (me.nextSibling && !me.nextSibling.textContent) me.nextSibling.remove();
+  }
+  s.collapse(me.firstChild, me.firstChild.length);
+}
+// A cursor in or right behind crossed-out words goes in front of them, so what you type isn't crossed out and Backspace
+// takes the word before them
+function rfCaret(box) {
+  const s = getSelection(); if (!s.isCollapsed || !s.anchorNode || !box.contains(s.anchorNode)) return;
+  let n = s.anchorNode, k = s.anchorOffset, gone = elOf(n).closest('s');
+  if (!gone) {
+    if (n.nodeType === 3) { if (k) return; } else if (n.childNodes[k - 1]) { n = n.childNodes[k - 1]; if (n.nodeName !== 'S') return; gone = n; } else if (k || n === box) return;
+    while (!gone && !n.previousSibling && !n.matches?.('div, h4') && n.parentNode !== box) n = n.parentNode;
+    gone ||= n.previousSibling; if (gone?.nodeName !== 'S') return;
+  }
+  let to = gone.previousSibling; while (to && (to.nodeName === 'S' || !to.textContent)) to = to.previousSibling;
+  const line = gone.parentElement.closest('div, h4'), text = (el, end) => { // the first or last text of el that isn't crossed out
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, t => t.parentElement.closest('s') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT); let t = null, x; while ((x = w.nextNode())) { t = x; if (!end) break; } return t;
+  };
+  if (!to && line?.dataset.pre === undefined) { // a line that's gone altogether: the end of the one before it, or else the start of the next
+    for (let l = line?.previousElementSibling; l; l = l.previousElementSibling) if (l.dataset.pre !== undefined) { const t = text(l, true); return t ? s.collapse(t, t.length) : s.collapse(l, 0); }
+    for (let l = line?.nextElementSibling; l; l = l.nextElementSibling) if (l.dataset.pre !== undefined) { const t = text(l); return s.collapse(t || l, 0); }
+    return;
+  }
+  const t = to && (to.nodeType === 3 ? to : text(to, true)); if (t) return s.collapse(t, t.length);
+  const spot = document.createTextNode('\u200b'); line.prepend(spot); s.collapse(spot, 1); // the line starts with crossed-out words
+}
+function rfEnter() { // a new line at the cursor
+  const s = getSelection(); if (!s.isCollapsed) document.execCommand('delete'); if (!s.rangeCount) return;
+  const line = elOf(s.anchorNode).closest('.ms-box > *'); if (!line) return;
+  const r = s.getRangeAt(0).cloneRange(); r.setEnd(line, line.childNodes.length);
+  const d = document.createElement('div'); d.dataset.pre = '\n'; d.append(r.extractContents()); line.after(d);
+  for (const e of [line, d]) if (!e.textContent) e.replaceChildren(document.createElement('br'));
+  const t = document.createTreeWalker(d, NodeFilter.SHOW_TEXT).nextNode(); s.collapse(t && !t.parentElement.closest('s') ? t : d, 0); reveal(line.closest('.ms-box'));
+}
+// box: shows the changes; o: line (a single line), now(): the text, save(text), done(): a fresh box
+function rfEdit(box, o) {
+  const was = o.now(), tail = /\s*$/.exec(was)[0], hard = was.includes('\u00a0'); let dirty = false, over = false;
+  box.contentEditable = 'true'; box.setAttribute('role', 'textbox');
+  for (const x of box.querySelectorAll('s')) x.contentEditable = 'false';
+  const caret = () => { if (document.activeElement === box) rfCaret(box); };
   const end = () => {
     if (over) return; over = true; if (rfDone === end) rfDone = null;
-    window.removeEventListener('scroll', editUnshift, { passive: true });
-    if (dirty) o.live();
-    if (!ed.isConnected) return;
-    const st = log.scrollTop; o.done(ed); log.scrollTop = st;
+    document.removeEventListener('selectionchange', caret); window.removeEventListener('scroll', editUnshift, { passive: true });
+    if (dirty) { const { text, own } = rfRead(box); let t = text.replace(/\s+$/, ''); if (!hard) t = t.replace(/\u00a0/g, ' '); if (o.line) t = t.replace(/\s*\n\s*/g, ' '); o.save(t && t + tail, own); }
+    const log = box.closest('.rf-log'); if (!log) return;
+    const a = document.activeElement, on = a !== box && log.contains(a) ? a : null, y = on?.getBoundingClientRect().top, st = log.scrollTop;
+    box.replaceWith(o.done()); log.scrollTop = st; if (on) log.scrollTop += on.getBoundingClientRect().top - y; // the box you went to stays under your finger
   };
-  rfDone = end;
-  box.replaceWith(ed); grow(); window.addEventListener('scroll', editUnshift, { passive: true });
-  ed.focus({ preventScroll: true });
-  if (!o.rich) { const at = before == null ? ed.value.length : rfSpot(ed.value, before); ed.setSelectionRange(at, at); }
-  else {
-    const w = document.createTreeWalker(ed, NodeFilter.SHOW_TEXT), s = getSelection(); let n, left = before == null ? null : rfSpot(ed.textContent, before);
-    s.selectAllChildren(ed); s.collapseToEnd();
-    if (left != null) while ((n = w.nextNode())) { if (left <= n.length) { s.collapse(n, left); break; } left -= n.length; }
-  }
-  reveal(ed);
+  box.addEventListener('focus', () => {
+    if (rfDone === end) return; rfDone?.(); rfDone = end;
+    if (!box.querySelector('[data-pre]')) { const d = document.createElement('div'); d.dataset.pre = ''; d.append(document.createElement('br')); if (!box.querySelector('s')) box.replaceChildren(d); else box.prepend(d); getSelection().collapse(d, 0); } // everything is gone: a line to type on
+    document.addEventListener('selectionchange', caret); window.addEventListener('scroll', editUnshift, { passive: true }); setTimeout(caret);
+  });
+  box.addEventListener('click', e => { // crossed-out words can't be typed in, so a tap on them wouldn't open the keyboard
+    const x = e.target.closest('s'); if (!x || box.contentEditable !== 'true') return;
+    const line = !!box.querySelector('[data-pre]'); box.focus({ preventScroll: true }); if (!line) return;
+    getSelection().collapse(x.parentNode, [...x.parentNode.childNodes].indexOf(x) + 1); rfCaret(box);
+  });
+  box.addEventListener('beforeinput', e => {
+    if (/^insert(Paragraph|LineBreak)$/.test(e.inputType)) { e.preventDefault(); if (!o.line) { rfEnter(); dirty = true; } }
+    else if (/^format/.test(e.inputType)) e.preventDefault();
+  });
+  box.addEventListener('input', e => { dirty = true; if (/^insert/.test(e.inputType) && !e.isComposing) rfMine(box, e.data?.length); });
+  box.addEventListener('compositionend', e => { if (e.data) rfMine(box, e.data.length); });
+  const plain = t => (o.line ? [t.replace(/\s*[\r\n]+\s*/g, ' ')] : t.replace(/\r\n?/g, '\n').split('\n')).forEach((x, i) => { if (i) rfEnter(); if (x) document.execCommand('insertText', false, x); dirty = true; });
+  box.addEventListener('paste', e => { e.preventDefault(); plain(e.clipboardData?.getData('text/plain') || ''); });
+  box.addEventListener('drop', e => e.preventDefault());
+  for (const ev of ['copy', 'cut']) box.addEventListener(ev, e => { // without the crossed-out words
+    const s = getSelection(); if (s.isCollapsed) return; const d = document.createElement('div'); d.append(s.getRangeAt(0).cloneContents());
+    e.preventDefault(); e.clipboardData.setData('text/plain', rfRead(d).text.replace(/^\n+/, '')); if (ev === 'cut') document.execCommand('delete');
+  });
   // not at once: the boxes below would move away from under the finger that's tapping one of them
-  ed.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== ed) end(); }, 300));
+  box.addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== box) end(); }, 300));
+}
+// A description with formatting shows as plain text in its box. What you changed there is changed in the formatted text, word
+// by word, so the formatting and pictures around it stay
+function rfRich(html, to) {
+  const ed = INERT.createElement('div'), css = descFill(ed, rfUnpack(html), 'rf'), from = descPlain(html), sp = c => /\s/.test(c || ' ');
+  const R = [], w = INERT.createTreeWalker(ed, NodeFilter.SHOW_TEXT); for (let n; (n = w.nextNode());) for (let i = 0; i < n.length; i++) R.push({ n, i, c: n.data[i] });
+  // where each letter of the plain text is in the formatted one
+  const at = new Array(from.length), like = (i, j) => { for (let k = 0; k < 4; k++) { while (i < from.length && sp(from[i])) i++; while (j < R.length && sp(R[j].c)) j++; if (i >= from.length || j >= R.length) return k > 0; if (from[i++] !== R[j++].c) return false; } return true; };
+  for (let i = 0, j = 0; i < from.length && j < R.length;) {
+    if (sp(from[i])) { if (from[i] !== '\n' && sp(R[j].c)) at[i] = R[j++]; i++; continue; }
+    while (j < R.length && sp(R[j].c)) j++; if (j >= R.length) break;
+    if (from[i] === R[j].c) { at[i++] = R[j++]; continue; }
+    let k = 1; while (k < 80 && !like(i + k, j) && !like(i, j + k)) k++;
+    if (k === 80) { i++; j++; } else if (like(i + k, j)) i += k; else j += k;
+  }
+  const edits = []; let pos = 0, last = null;
+  for (const [k, t] of wordDiff(from, to, (x, y) => x === y)) {
+    if (k === '=') { pos += t.length; last = null; continue; }
+    if (!last) edits.push(last = { s: pos, e: pos, ins: '' });
+    if (k === '-') { last.e += t.length; pos += t.length; } else last.ins += t;
+  }
+  const BLOCK = `${D_LEAF}, ${D_BOX}`, block = n => { const b = n.parentElement?.closest(BLOCK); return b && b !== ed && ed.contains(b) ? b : null; }, seen = new Set();
+  const put = (p, text) => { // text at p; gives back the place behind it. A new line starts a new paragraph
+    text.split(/\n+/).forEach((x, i) => {
+      if (i) {
+        const b = block(p.n), tailOf = INERT.createRange(); tailOf.setStart(p.n, p.i);
+        if (b) { tailOf.setEnd(b, b.childNodes.length); const nb = b.cloneNode(false); nb.append(tailOf.extractContents()); b.after(nb); const t = INERT.createTextNode(''); nb.prepend(t); p = { n: t, i: 0 }; seen.add(nb); seen.add(b); }
+        else { const rest = p.n.splitText(p.i), br = INERT.createElement('br'); rest.before(br); p = { n: rest, i: 0 }; }
+      }
+      p.n.insertData(p.i, x); p = { n: p.n, i: p.i + x.length };
+    });
+  };
+  if (!R.length) for (const l of to.split(/\n+/)) { const e = INERT.createElement('p'); e.textContent = l; if (l) ed.append(e); }
+  else for (let { s, e, ins } of edits.reverse()) {
+    while (s < e && ins && from[s] === ins[0]) { s++; ins = ins.slice(1); }
+    while (s < e && ins && from[e - 1] === ins.at(-1)) { e--; ins = ins.slice(0, -1); }
+    while (s === e && s && ins.length > 1 && ins.endsWith('\n') && from[s - 1] === '\n') { s--; e--; ins = '\n' + ins.slice(0, -1); } // a new line belongs to what it was typed after
+    let q = s - 1; while (q >= 0 && !at[q] && from[q] !== '\n') q--; const prev = q >= 0 ? at[q] : null;
+    let z = e; while (z < from.length && !at[z]) z++; const next = at[z];
+    const gone = from.slice(s, e), cut = () => { for (let i = e - 1; i >= s; i--) if (at[i]) { seen.add(block(at[i].n)); at[i].n.deleteData(at[i].i, 1); } };
+    if (prev) { cut(); if (ins) put({ n: prev.n, i: prev.i + 1 }, ins); }
+    else if (next) { if (ins) put({ n: next.n, i: next.i }, ins); cut(); }
+    else { cut(); if (ins) put({ n: R.at(-1).n, i: R.at(-1).n.length }, ins); }
+    if (prev && next && gone.includes('\n') && !/\n/.test(ins) && from[e] !== '\n') { // the lines are one now
+      const A = block(prev.n), B = block(next.n), mid = INERT.createRange(); mid.setStartAfter(prev.n); mid.setEndBefore(next.n);
+      if (A === B) { for (const br of ed.querySelectorAll('br')) if (mid.intersectsNode(br)) br.remove(); }
+      else if (A && B && !B.contains(A) && !A.contains(B) && !B.matches(D_CELL)) { A.append(...B.childNodes); seen.add(B); }
+    }
+  }
+  for (let b of seen) while (b && b !== ed && b.parentElement && !b.textContent.trim() && !b.querySelector('img, hr')) { const up = b.parentElement; b.remove(); b = up; }
+  return descSerialize(ed, css, 'rf');
 }
 function openRefine() {
   if (edit?.kind !== 'char') return;
@@ -9571,6 +9678,7 @@ function openRefine() {
     const before = rfCard(), empty = rfEmpty(before);
     R.items.push({ me: ask }); const wait = { wait: true, text: 'Reading the card…' }; R.items.push(wait); draw();
     rfCtl = new AbortController(); sync();
+    for (const b of log.querySelectorAll('.ms-box.can')) b.contentEditable = 'false'; // the answer that's coming draws all of this again
     try {
       const convo = R.log.map(x => `${x.me ? 'Me' : 'You'}: ${x.text}`).join('\n');
       const out = await streamChat([
@@ -9622,7 +9730,7 @@ Otherwise reply {"note": "one short sentence on what you changed", "changes": {o
     } finally { rfCtl = null; draw(); }
   };
   o.append(wrap); draw(); onSheetHide = () => rfDone?.();
-  setTimeout(() => { if (!rfDone) ta.focus(); }, 300);
+  setTimeout(() => { if (!rfDone) ta.focus(); }, 300); // (not when you're in one of the boxes already)
 }
 // what the AI is doing, from the part of its answer so far
 const RF_DOING = { question: 'Asking you something…', note: 'Summing up…', name: 'Naming them…', chatName: 'Naming them…', description: 'Writing the description…',
@@ -9650,18 +9758,19 @@ function rfItem(it, redraw) {
       const h = document.createElement('div'); h.className = 'rf-f'; h.textContent = name;
       const many = f.k === 'firstMessages', text = () => many ? f.now[n] : f.now;
       const show = b => {
-        const box = document.createElement('div'); box.className = 'ms-box';
-        box.innerHTML = (f.k === 'description' ? memDiff(descPlain(a), descPlain(b)) : memDiff(a, b)).html || '<div>(empty)</div>';
-        if (!open || n === undefined) return box; // turned down, or a first message that's gone: nothing to edit
-        box.classList.add('can'); box.tabIndex = 0; box.setAttribute('role', 'button'); box.setAttribute('aria-label', 'Edit ' + name);
-        const edit = (x, y) => {
-          if (rfCtl) return; // the answer that's coming draws all of this again
-          rfEdit(box, { text: text(), rich: f.k === 'description' && isHtml(text()), line: f.k === 'name' || f.k === 'chatName', name,
-            set: v => { if (many) f.now[n] = v; else f.now = v; },
-            live: () => { if (it.state !== 'applied' || !same()) return; rfSet(f.k, f.now); f.set = rfRaw(f.k); autosizeAll($('editor')); renderCounts(); },
-            done: ed => ed.replaceWith(show(text())) }, x, y);
-        };
-        box.onclick = e => edit(e.clientX, e.clientY); box.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); edit(); } };
+        const box = document.createElement('div'), desc = f.k === 'description', can = open && n !== undefined; box.className = 'ms-box';
+        box.innerHTML = (desc ? memDiff(descPlain(a), descPlain(b), can, f.own?.[n]) : memDiff(a, b, can, f.own?.[n])).html || '<div>(empty)</div>';
+        if (!can) return box; // turned down, or a first message that's gone: nothing to edit
+        box.classList.add('can'); box.setAttribute('aria-label', name);
+        rfEdit(box, { line: f.k === 'name' || f.k === 'chatName', now: () => desc ? descPlain(text()) : text(), done: () => show(text()),
+          save: (v, own) => {
+            const typed = v;
+            const live = it.state === 'applied' && same();
+            if (desc && descPlain(text()) !== text()) v = rfRich(text(), v); // (without formatting it's just text)
+            if (many) f.now[n] = v; else f.now = v;
+            (f.own ??= {})[n] = rfOwn(own, typed, desc ? descPlain(v) : v);
+            if (live) { rfSet(f.k, f.now); f.set = rfRaw(f.k); autosizeAll($('editor')); renderCounts(); }
+          } });
         return box;
       };
       d.append(h, show(b));
@@ -12482,9 +12591,8 @@ function addMemLine(L) {
   d.append(sp); $('log').append(d); return d;
 }
 // Word by word: what's new and what's gone, between the memory before and now
-function memDiff(a, b) {
+function wordDiff(a, b, eq) { // → [['=' | '+' | '-', word with the space after it]…]
   const A = (a || '').match(/\S+\s*/g) || [], B = (b || '').match(/\S+\s*/g) || [];
-  const eq = (x, y) => x.trim() === y.trim();
   let pre = 0; while (pre < A.length && pre < B.length && eq(A[pre], B[pre])) pre++;
   let suf = 0; while (suf < A.length - pre && suf < B.length - pre && eq(A[A.length - 1 - suf], B[B.length - 1 - suf])) suf++;
   const a2 = A.slice(pre, A.length - suf), b2 = B.slice(pre, B.length - suf), n = a2.length, m = b2.length;
@@ -12502,23 +12610,56 @@ function memDiff(a, b) {
     }
   }
   B.slice(B.length - suf).forEach(t => out.push(['=', t]));
+  return out;
+}
+// The same for a text you edited: own has a letter for each one in b that isn't a space: o from the text before, a from the AI,
+// m yours. Crossed out is what's in the text before and not in b any more
+function ownDiff(a, b, own) {
+  let i = 0, n = 0; const kept = b.replace(/\S/g, c => own[i++] === 'o' ? c : ''), gone = [], out = []; // gone: [after how many letters of kept, word]
+  let less = [], more = '';
+  const group = () => { // (a word you typed something in is still there: what's left of it comes in pieces)
+    let p = 0; for (const t of less) { const w = t.trim(), q = more.indexOf(w, p); if (q >= 0) p = q + w.length; else gone.push([n + p, t]); }
+    n += more.length; less = []; more = '';
+  };
+  for (const [k, t] of wordDiff(a, kept, (x, y) => x.trim() === y.trim())) if (k === '-') less.push(t); else if (k === '+') more += t.trim(); else { group(); n += t.trim().length; }
+  group();
+  i = n = 0;
+  const KIND = { o: '=', a: '+', m: 'm' }, add = (k, t) => { if (out.at(-1)?.[0] === k) out.at(-1)[1] += t; else out.push([k, t]); };
+  for (const w of b.match(/\s+|\S+/g) || []) {
+    if (!/\S/.test(w)) { if (out.length && out.at(-1)[0] !== '-') out.at(-1)[1] += w; else add('=', w); continue; }
+    if (own.slice(i, i + w.length).includes('o')) while (gone.length && gone[0][0] <= n) add('-', gone.shift()[1]);
+    for (const c of w) for (const u of c.split('')) { const k = own[i++] || 'o'; if (k === 'o') n++; add(KIND[k], u); }
+  }
+  for (const g of gone) add('-', g[1]);
+  return out;
+}
+// ed: for a box that's edited (rfRead): each line says what the new text has in front of it that the box doesn't show as such
+// (new lines, the # of a heading). own: whose each letter of b is, for a text you edited (rfRead)
+function memDiff(a, b, ed = false, own = '') {
+  const out = own ? ownDiff(a, b, own) : wordDiff(a, b, (x, y) => x.trim() === y.trim());
   // the last word of a text has no space after it; when something still follows here, it needs one
-  out.forEach((x, i) => { if (i < out.length - 1 && !/\s$/.test(x[1])) x[1] += ' '; });
+  out.forEach((x, i) => { if (i < out.length - 1 && !/\s$/.test(x[1]) && (!own || x[0] === '-' || out[i + 1][0] === '-')) x[1] += ' '; });
   let added = 0, removed = 0, last = '';
   for (const [k] of out) { if (k !== last) { if (k === '+') added++; if (k === '-') removed++; } last = k; }
   // as lines; "## Heading" lines become small headings
-  const lines = [[]];
+  const lines = [[]]; let pend = /^\s*/.exec(b || '')[0];
   for (const [k, t] of out) {
     const parts = t.split('\n');
-    parts.forEach((x, i) => { if (i) lines.push([]); if (x) lines.at(-1).push([k, x]); });
+    parts.forEach((x, i) => {
+      if (i) { lines.push([]); if (k !== '-') pend += '\n'; }
+      if (!x) return;
+      const l = lines.at(-1); l.push([k, x]);
+      if (k !== '-' && l.pre === undefined) { l.pre = pend; pend = ''; }
+    });
   }
   const html = lines.map(segs => {
     if (!segs.length) return '';
     const plain = segs.map(x => x[1]).join('');
-    const head = /^\s*#{1,6}\s/.test(plain);
+    const head = /^\s*#{1,6}\s/.test(plain), sign = head && segs[0][0] !== '-' ? /^\s*#{1,6}\s*/.exec(segs[0][1])?.[0] || '' : '';
+    const at = ed && segs.pre !== undefined ? ` data-pre="${escHtml(segs.pre + sign)}"` : '';
     if (head) segs = [[segs[0][0], segs[0][1].replace(/^\s*#{1,6}\s*/, '')], ...segs.slice(1)];
-    const inner = segs.map(([k, x]) => k === '+' ? `<ins>${escHtml(x)}</ins>` : k === '-' ? `<s>${escHtml(x)}</s>` : escHtml(x)).join('');
-    return head ? `<h4>${inner}</h4>` : `<div>${inner}</div>`;
+    const inner = segs.map(([k, x]) => k === '+' ? `<ins>${escHtml(x)}</ins>` : k === 'm' ? `<ins class="me">${escHtml(x)}</ins>` : k === '-' ? `<s>${escHtml(x)}</s>` : escHtml(x)).join('');
+    return head ? `<h4${at}>${inner}</h4>` : `<div${at}>${inner}</div>`;
   }).join('');
   return { html, added, removed };
 }
@@ -13493,7 +13634,7 @@ $('chatSearch').addEventListener('input', later(() => {
 function autosize(t) {
   if (!t.offsetParent) return; // hidden; sized when shown
   // measuring shrinks the box for a moment, which would pull the page up: keep the page where it is
-  const box = t.closest('.page-body, .rf-log'), st = box?.scrollTop;
+  const box = t.closest('.page-body'), st = box?.scrollTop;
   t.style.height = 'auto';
   t.style.height = (t.scrollHeight + 2) + 'px';
   if (box && box.scrollTop !== st) box.scrollTop = st;
