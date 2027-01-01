@@ -46,10 +46,12 @@ Other files: `fonts/` and `lib/` (bundled, so nothing loads from the internet), 
 
 ## Stored data: people's chats depend on this
 
-- `localStorage`, through `store.get/set/del` (adds the account's prefix): `cfg`, `chars`, `personas`, `chats`, `folders`, `albums`, `lorebooks`, `stories` and small view state. It only holds a few MB.
+- `localStorage`, through `store.get/set/del` (adds the account's prefix): `cfg`, `folders`, `albums`, `stories` and small view state. It holds 5 MB at 2 bytes a character; when it's full, saves fail.
+- `chars`, `personas`, `chats` and `lorebooks` go through the same `store.get/set`, but are stored in IndexedDB as `list.<name>` (`LISTS`, `openLists`). `store.set` returns before they are stored: `await store.saved('chars')` says whether it worked, `store.flush()` waits for all (do that before `location.reload()`). In a backup they are still under `storage`.
+- So the app's code is in `<script type="text/plain" id="appCode">` and runs once those lists are read.
 - IndexedDB, through `idb`: messages (`m.<chatId>`, use `msgGet`/`msgSet`), pictures (`av_`, `img_`, `alb_`), files, story text, vector indexes. Anything large goes here.
 - Renaming or restructuring a stored field needs a one-time migration at start-up that keeps old data working; see the `Boot` section for examples. Never drop data you don't recognise.
-- The backup copies all of `localStorage` under the prefix and all of `idb`, so new data is included by itself. Its file format has never changed: old backups must keep importing.
+- The backup copies all of `localStorage` under the prefix, the lists and all of `idb`, so new data is included by itself. Its file format has never changed: old backups must keep importing.
 - New records in `idb` that belong to a chat or character are also removed in `deleteChat` / `deleteItems`.
 - Never change the app ID `app.greenroom.chat`: iOS would install a second, empty app.
 

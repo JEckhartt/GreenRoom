@@ -420,6 +420,8 @@
   /* while the fonts load (a moment): a plain screen in the theme's background colour, then straight to the title screen */
   #boot { position: fixed; inset: 0; z-index: 200; background: var(--bg); transition: opacity .15s ease; }
   #boot.gone { opacity: 0; pointer-events: none; }
+  .boot-err { padding: calc(var(--sat) + 96px) 24px 24px; color: var(--ink); font: 17px/1.5 'Sofia Sans', system-ui, sans-serif; }
+  .boot-err p { margin: 0 0 20px; }
   /* Home: editorial — small spaced capitals at the top, the sections as big words near your thumb, thin lines */
   #home { transition: opacity .25s ease; flex: 1; display: flex; flex-direction: column; min-height: 0;
     padding: max(20px, env(safe-area-inset-top)) 0 max(14px, env(safe-area-inset-bottom)); }
@@ -3676,6 +3678,94 @@
 
 
 <script>
+// ---------- The database (IndexedDB): messages, pictures and the big lists; localStorage is too small for them ----------
+const idb = (() => {
+  let dbp;
+  // a connection iOS closed (or one that failed to open) is opened again on the next use
+  const open = () => dbp ??= new Promise((res, rej) => {
+    const r = indexedDB.open(GR_ACC === 'dummy' ? 'greenroom-dummy' : 'greenroom', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('images');
+    r.onsuccess = () => { const db = r.result; db.onclose = () => { dbp = null; }; res(db); };
+    r.onerror = () => { dbp = null; rej(r.error); };
+  });
+  const tx = async (mode, fn, safe = false, again = true) => {
+    const db = await open();
+    let t;
+    try { t = safe ? db.transaction('images', mode, { durability: 'strict' }) : db.transaction('images', mode); } catch (e) { dbp = null; if (again) return tx(mode, fn, safe, false); throw e; }
+    return new Promise((res, rej) => {
+      const req = fn(t.objectStore('images'));
+      t.oncomplete = () => res(req?.result);
+      t.onerror = e => rej(e.target?.error || t.error || new Error('Database error'));
+      // a full disk aborts the write without an error event: without this the save would never finish nor fail
+      t.onabort = () => rej(t.error || new Error('The database write was cancelled'));
+    });
+  };
+  return {
+    get: k => tx('readonly', s => s.get(k)), keys: () => tx('readonly', s => s.getAllKeys()), clear: () => tx('readwrite', s => s.clear()),
+    put: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)),
+    putAll: o => tx('readwrite', s => { for (const k in o) s.put(o[k], k); }, true), // all of them or none, really on the disk when it's done
+  };
+})();
+
+// ---------- Opening: the big lists ----------
+// Characters, personas, the chat list and lorebooks were in localStorage, which is full at about 5 MB: from then on a change
+// to them was lost. They are in the database now, as list.<name>: { s: the list as JSON, moved: mark of the copy that came
+// from localStorage }. The app's code expects them at once, so it starts (the script below this one) after they are read.
+const LISTS = { KEYS: ['chars', 'personas', 'chats', 'lorebooks'], on: false, cur: {}, moved: {}, why: null }; // on: they're in the database
+const LIST_MARK = 'gr.lists.' + GR_ACC; // set once the lists have moved
+const listRec = k => ({ s: LISTS.cur[k], moved: LISTS.moved[k] });
+const listFp = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return s.length + ':' + (h >>> 0); };
+// Both places have the list: an older version of the app was used after the move (it starts empty). Nothing of either is dropped
+function listMerge(ls, db) {
+  const read = s => { try { const v = JSON.parse(s); return Array.isArray(v) ? v : null; } catch { return null; } }, a = read(ls), b = read(db);
+  if (!a || !b) return a ? ls : db;
+  const has = new Set(a.map(x => x?.id));
+  return JSON.stringify([...a, ...b.filter(x => !has.has(x?.id))]);
+}
+async function openLists() {
+  const ls = k => localStorage.getItem(GR_PREFIX + k), { KEYS, cur, moved } = LISTS;
+  let recs;
+  try {
+    const read = k => idb.get('list.' + k);
+    recs = await Promise.race([Promise.all(KEYS.map(k => read(k).catch(() => read(k)))), new Promise((_, no) => setTimeout(() => no(new Error('the database does not answer')), 15000))]);
+  } catch (e) {
+    // moved before (or perhaps): starting without them would show an empty app
+    if (localStorage.getItem(LIST_MARK) || (ls('chars') === null && ls('cfg') !== null)) throw e;
+    for (const k of KEYS) cur[k] = ls(k);
+    LISTS.why = e; return; // not moved yet: this time as before, from localStorage
+  }
+  const todo = {};
+  KEYS.forEach((k, i) => {
+    const v = ls(k), r = recs[i];
+    cur[k] = r ? r.s : null; moved[k] = r?.moved;
+    if (v === null || moved[k] === listFp(v)) return; // (the same mark: the copy that was moved, not removed yet)
+    cur[k] = r ? listMerge(v, r.s) : v; moved[k] = listFp(v);
+    todo['list.' + k] = listRec(k);
+  });
+  // the old copies go only once the new ones are stored and read back. Cut off halfway, the next start goes on from here
+  if (Object.keys(todo).length) try {
+    await idb.putAll(todo);
+    for (const k in todo) if ((await idb.get(k))?.s !== todo[k].s) throw new Error(k + ' was not stored correctly');
+  } catch (e) { LISTS.why = e; return; }
+  for (const k of KEYS) localStorage.removeItem(GR_PREFIX + k);
+  try { localStorage.setItem(LIST_MARK, '1'); } catch {}
+  LISTS.on = true;
+}
+const pageRead = new Promise(ok => addEventListener('DOMContentLoaded', ok)); // (the app's code comes after this script)
+openLists().then(() => pageRead).then(() => {
+  const s = document.createElement('script');
+  s.textContent = '\n'.repeat(Math.max(0, BOOT_LINE)) + document.getElementById('appCode').textContent; // (errors keep the line numbers of this file)
+  document.body.append(s); s.remove();
+}, e => {
+  const b = document.getElementById('boot'), d = document.createElement('div'), p = document.createElement('p'), x = document.createElement('button');
+  b.removeAttribute('aria-hidden'); d.className = 'boot-err';
+  p.textContent = `Your characters and chats could not be opened (${e?.message || e}). Nothing was deleted. Try again, or close the app and open it again.`;
+  x.type = 'button'; x.className = 'btn'; x.textContent = 'Try again'; x.onclick = () => location.reload();
+  d.append(p, x); b.replaceChildren(d);
+});
+const BOOT_LINE = +(/:(\d+):\d+\)?\s*$/.exec((new Error().stack || '').trim().split('\n').pop()) || [])[1] + 1 || 0; // keep this the last line
+</script>
+<script type="text/plain" id="appCode">
 // ---------- Fonts ----------
 const FONTS = {
   'Sofia Sans':         { css: "'Sofia Sans', system-ui, sans-serif",      g: 'Sofia+Sans:wght@300..700' },
@@ -3741,17 +3831,45 @@ if (localStorage.getItem('greenroom.alive') === '1') dbg('crash', 'The previous 
 try { localStorage.setItem('greenroom.alive', '1'); } catch {}
 document.addEventListener('visibilitychange', () => { try { localStorage.setItem('greenroom.alive', document.hidden ? '0' : '1'); } catch {} });
 window.addEventListener('pagehide', () => { try { localStorage.setItem('greenroom.alive', '0'); } catch {} });
-let storeWarned = false;
 let restoring = false; // a backup is being put in place: the app's own saves wait (they'd overwrite it)
+const warnedAt = {};
+// Each save that fails says so (not on every key you type: once a minute for the same thing)
+function saveFailed(k, e) {
+  dbg('error', `Saving "${k}" failed: ${e?.message || e}`);
+  if (Date.now() - (warnedAt[k] || 0) < 60000) return; warnedAt[k] = Date.now();
+  const full = e?.name === 'QuotaExceededError' || /quota/i.test(e?.message || '');
+  setTimeout(() => toast(!full ? 'Some changes could not be saved. See Settings → App → Debug report.' : LISTS.on && LISTS.KEYS.includes(k) ? 'Your iPhone is out of storage: some changes could not be saved. Free up some space.' : 'Storage is full: some changes could not be saved. See Settings → App → Debug report.'), 0);
+}
+// The big lists (LISTS) go to the database; one write at a time for each, always of its newest state
+const listDirty = new Set(), listWriting = {};
+function listSave(k) {
+  listDirty.add(k);
+  return listWriting[k] ??= (async () => {
+    let ok = true;
+    while (ok && listDirty.has(k)) {
+      listDirty.delete(k);
+      const put = () => idb.putAll({ ['list.' + k]: listRec(k) });
+      try { await put().catch(put); } catch (e) { ok = false; listDirty.add(k); saveFailed(k, e); } // (stays dirty: tried again with the next save, or when you leave the app)
+    }
+    delete listWriting[k]; return ok;
+  })();
+}
+const isList = k => LISTS.KEYS.includes(k);
 const store = {
-  get(k, d) { try { const v = localStorage.getItem(GR_PREFIX + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  get(k, d) { try { const v = isList(k) ? LISTS.cur[k] : localStorage.getItem(GR_PREFIX + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  // true = really saved; for a list in the database that's known later: saved(k)
   set(k, v) {
     if (restoring) return;
-    try { localStorage.setItem(GR_PREFIX + k, JSON.stringify(v)); return true; } // (true = really saved)
-    catch (e) { dbg('error', `Saving "${k}" failed: ${e.message}`); if (!storeWarned) { storeWarned = true; setTimeout(() => toast('Storage is full: some changes could not be saved. See Settings → App → Debug report.'), 0); } }
+    const s = JSON.stringify(v);
+    if (isList(k)) { LISTS.cur[k] = s; if (LISTS.on) { listSave(k); return; } }
+    try { localStorage.setItem(GR_PREFIX + k, s); listDirty.delete(k); return true; }
+    catch (e) { if (isList(k)) listDirty.add(k); saveFailed(k, e); }
   },
+  saved: async k => listWriting[k] ? listWriting[k] : !listDirty.has(k), // is the newest state of this list stored?
+  flush: () => LISTS.on ? Promise.all(LISTS.KEYS.map(k => listWriting[k] || (listDirty.has(k) ? listSave(k) : true))) : Promise.resolve([]),
   del(k) { try { localStorage.removeItem(GR_PREFIX + k); } catch {} }
 };
+if (LISTS.why) dbg('error', `The lists could not move to the database, so they are still in the small storage: ${LISTS.why.message || LISTS.why}`);
 // Discover was removed: its saved settings and the Botbooru login go too
 store.del('discover'); store.del('bbAuth');
 const LOOK_DEFAULTS = {
@@ -4114,7 +4232,7 @@ function later(fn, ms) {
 // (the whole chat list is written each time; it's written out at once when the app goes to the background)
 const saveChatsSoon = later(() => store.set('chats', chats), 500);
 addEventListener('pagehide', () => saveChatsSoon.flush());
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveChatsSoon.flush(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { saveChatsSoon.flush(); store.flush(); } });
 const msgsKey = id => 'msgs.' + id;
 // Messages live in IndexedDB (lots of room) with a copy in memory; localStorage only has a few MB.
 const MSG = new Map();
@@ -4211,34 +4329,6 @@ function newFolder(kind) {
 const saveAlbums = () => store.set('albums', albums);
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-// ---------- Image storage (IndexedDB; localStorage is too small for images) ----------
-const idb = (() => {
-  let dbp;
-  // a connection iOS closed (or one that failed to open) is opened again on the next use
-  const open = () => dbp ??= new Promise((res, rej) => {
-    const r = indexedDB.open(GR_ACC === 'dummy' ? 'greenroom-dummy' : 'greenroom', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('images');
-    r.onsuccess = () => { const db = r.result; db.onclose = () => { dbp = null; }; res(db); };
-    r.onerror = () => { dbp = null; rej(r.error); };
-  });
-  const tx = async (mode, fn, again = true) => {
-    const db = await open();
-    let t;
-    try { t = db.transaction('images', mode); } catch (e) { dbp = null; if (again) return tx(mode, fn, false); throw e; }
-    return new Promise((res, rej) => {
-      const req = fn(t.objectStore('images'));
-      t.oncomplete = () => res(req?.result);
-      t.onerror = e => rej(e.target?.error || t.error || new Error('Database error'));
-      // a full disk aborts the write without an error event: without this the save would never finish nor fail
-      t.onabort = () => rej(t.error || new Error('The database write was cancelled'));
-    });
-  };
-  return {
-    get: k => tx('readonly', s => s.get(k)), keys: () => tx('readonly', s => s.getAllKeys()), clear: () => tx('readwrite', s => s.clear()),
-    put: (k, v) => tx('readwrite', s => s.put(v, k)), del: k => tx('readwrite', s => s.delete(k)),
-  };
-})();
-
 // ---------- Backup: Export / Import ----------
 // Old records a restore replaces are kept under this name until the restore is done, so it can be undone
 const RESTORE_OLD = 'restore.old.';
@@ -4256,12 +4346,12 @@ async function undoCutRestore() {
       for (const k of keys) if (String(k).startsWith(RESTORE_OLD)) await idb.del(k);
     } else {
       if (phase === '3' && st?.ls) { // the settings were being written: the old ones come back exactly
-        for (const k of Object.keys(lsDump())) localStorage.removeItem(PREFIX + k);
-        for (const [k, v] of Object.entries(st.ls)) localStorage.setItem(PREFIX + k, v);
+        for (const k of Object.keys(lsDump())) if (!isList(k) || !(k in st.ls)) await lsDel(k); // (a list is replaced in one go)
+        for (const [k, v] of Object.entries(st.ls)) await lsPut(k, v);
       }
       // set-aside records come back, records the backup added go
       for (const k of keys) if (String(k).startsWith(RESTORE_OLD)) { const v = await idb.get(k); if (v !== undefined) await idb.put(String(k).slice(RESTORE_OLD.length), v); await idb.del(k); }
-      if (st?.before) { const before = new Set(st.before); for (const k of keys) if (!String(k).startsWith(RESTORE_OLD) && k !== RESTORE_STATE && !before.has(k)) await idb.del(k); }
+      if (st?.before) { const before = new Set(st.before); for (const k of keys) if (!String(k).startsWith(RESTORE_OLD) && k !== RESTORE_STATE && !isListRec(k) && !before.has(k)) await idb.del(k); }
     }
     await idb.del(RESTORE_STATE);
     localStorage.removeItem(RESTORE_FLAG);
@@ -4280,8 +4370,13 @@ var PREFIX = GR_PREFIX;
 function lsDump() {
   const o = {};
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PREFIX)) o[k.slice(PREFIX.length)] = localStorage.getItem(k); }
+  if (PREFIX === GR_PREFIX) for (const k of LISTS.KEYS) if (LISTS.cur[k] != null) o[k] = LISTS.cur[k]; // as they are now, also when saving failed
   return o;
 }
+// One setting of a backup (text) put in its place, or removed: the big lists are in the database
+async function lsPut(k, v) { if (LISTS.on && isList(k)) await idb.putAll({ ['list.' + k]: { s: v, moved: LISTS.moved[k] } }); else localStorage.setItem(PREFIX + k, v); }
+async function lsDel(k) { if (LISTS.on && isList(k)) await idb.del('list.' + k); else localStorage.removeItem(PREFIX + k); }
+const isListRec = k => String(k).startsWith('list.'); // in the backup they are among the settings, as they always were
 
 // The backup file, written piece by piece: put(text) gets ~2 MB at a time. (Building the whole backup as one
 // text needs several times its size in memory, enough for iOS to close the app.) Same format as before.
@@ -4293,7 +4388,7 @@ async function writeBackup(put) {
   let first = true;
   for (const k of await idb.keys()) {
     if (String(k).startsWith('th_')) continue; // small copies of album pictures are made again when needed
-    if (String(k).startsWith(RESTORE_OLD) || k === RESTORE_STATE) continue; // left over from a restore that was cut off
+    if (String(k).startsWith(RESTORE_OLD) || k === RESTORE_STATE || isListRec(k)) continue; // left over from a restore that was cut off
     // a record that can't be read fails the whole export: restoring a file without it would delete it
     const v = await idbRead(k).catch(e => { dbg('error', `Export: reading ${String(k)} failed: ${e?.message || e}`); throw new Error('part of your data could not be read. Close the app, open it and try again'); });
     if (!v) continue;
@@ -4455,7 +4550,7 @@ async function importBackup(file) {
     const all = await idb.keys();
     // left over from a restore that was cut off: what it saved is replaced by what's in the app now
     for (const k of all) if (String(k).startsWith(RESTORE_OLD)) await idb.del(k);
-    before = new Set(all.filter(k => !String(k).startsWith(RESTORE_OLD) && k !== RESTORE_STATE));
+    before = new Set(all.filter(k => !String(k).startsWith(RESTORE_OLD) && k !== RESTORE_STATE && !isListRec(k)));
     await idb.put(RESTORE_STATE, { before: [...before] }); localStorage.setItem(RESTORE_FLAG, '2');
   } catch (e) { return stop(`the database could not be read (${errText(e)}).`, []); }
   // 2. the backup's images and chats, next to what's there; a record it replaces is set aside first
@@ -4494,16 +4589,16 @@ async function importBackup(file) {
   // When it's full, what isn't in the backup makes room (it's kept in memory until the end).
   try { await idb.put(RESTORE_STATE, { before: [...before], ls: lsDump() }); localStorage.setItem(RESTORE_FLAG, '3'); }
   catch (e) { return stop(`there was no room to keep a copy of your settings (${errText(e)}).`, await undoImages()); }
-  restoring = true;
+  restoring = true; await store.flush(); // (a save still on its way would land on top of the backup)
   const old = lsDump(), newKeys = new Set(keep.map(([k]) => k));
   let freed = false, lsErr = null;
   for (const [k, v] of keep) {
-    try { localStorage.setItem(PREFIX + k, v); }
+    try { await lsPut(k, v); }
     catch (e) {
       if (!freed) {
         freed = true;
-        for (const ok of Object.keys(old)) if (!newKeys.has(ok)) try { localStorage.removeItem(PREFIX + ok); } catch {}
-        try { localStorage.setItem(PREFIX + k, v); continue; } catch (e2) { e = e2; }
+        for (const ok of Object.keys(old)) if (!newKeys.has(ok)) try { await lsDel(ok); } catch {}
+        try { await lsPut(k, v); continue; } catch (e2) { e = e2; }
       }
       lsErr = `"${k}" could not be saved (${errText(e)})`; break;
     }
@@ -4511,14 +4606,14 @@ async function importBackup(file) {
   if (lsErr) {
     // put the old settings back exactly: remove everything, then write the old values (they fitted before)
     const bad = [];
-    for (const k of Object.keys(lsDump())) try { localStorage.removeItem(PREFIX + k); } catch {}
-    for (const [k, v] of Object.entries(old)) try { localStorage.setItem(PREFIX + k, v); } catch (e) { bad.push(`${k}: ${errText(e)}`); }
+    for (const k of Object.keys(lsDump())) if (!isList(k) || !(k in old)) try { await lsDel(k); } catch {}
+    for (const [k, v] of Object.entries(old)) try { await lsPut(k, v); } catch (e) { bad.push(`${k}: ${errText(e)}`); }
     return stop(lsErr + '.', [...bad, ...await undoImages()]);
   }
   // 4. everything is written: remove what isn't in the backup
   try { localStorage.setItem(RESTORE_FLAG, '4'); } catch {}
   const left = [];
-  for (const k of Object.keys(old)) if (!newKeys.has(k)) try { localStorage.removeItem(PREFIX + k); } catch (e) { left.push(k); }
+  for (const k of Object.keys(old)) if (!newKeys.has(k)) try { await lsDel(k); } catch (e) { left.push(k); }
   for (const k of before) if (!inBackup.has(k)) await idb.del(k).catch(() => left.push(k));
   for (const k of setAside) await idb.del(RESTORE_OLD + k).catch(() => left.push(RESTORE_OLD + k));
   if (left.length) dbg('error', `Restore: ${left.length} old records could not be removed: ${left.slice(0, 20).join(', ')}`);
@@ -7282,7 +7377,7 @@ $('bgFile').onchange = async () => {
     const data = await readImage(f, 1600), ch = cur.chat;
     const old = ch.bg, key = 'bg_' + uid();
     await idb.put(key, data); // not stored (storage full): the old background stays
-    ch.bg = key; if (store.set('chats', chats) && old) idb.del(old).catch(() => {});
+    ch.bg = key; store.set('chats', chats); if (old) store.saved('chats').then(ok => { if (ok) idb.del(old).catch(() => {}); });
     syncBgControls(); applyChatBg();
   } catch (e) { toast('Could not use that picture: ' + errText(e)); }
 };
@@ -8833,8 +8928,8 @@ async function saveEditor() {
       catch { if (oldFrame) it.frame = oldFrame; else delete it.frame; toast(oldImg ? 'Could not store the new picture, so the old one stays' : 'Could not store the image'); }
     }
   }
-  const saved = edit.kind === 'char' ? saveChars() : savePersonas();
-  if (saved && oldImg && it.img !== oldImg) { idb.del(oldImg).catch(() => {}); avatarCache.delete(oldImg); }
+  edit.kind === 'char' ? saveChars() : savePersonas();
+  if (oldImg && it.img !== oldImg) store.saved(edit.kind === 'char' ? 'chars' : 'personas').then(ok => { if (ok) { idb.del(oldImg).catch(() => {}); avatarCache.delete(oldImg); } });
   renderList(edit.kind); renderChats();
   if (newAlt && it.alt && $('profile').classList.contains('open')) { await switchAlt(it.id); renderHome(); }
   else if (edit.kind === 'char' && profileId === it.id) renderProfile();
@@ -13388,6 +13483,7 @@ async function debugReport() {
   let ls = 0; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); ls += (k.length + (localStorage.getItem(k) || '').length) * 2; }
   let imgs = 0; try { imgs = (await idb.keys()).filter(k => !String(k).startsWith('m.')).length; } catch {}
   const kb = n => (n / 1024).toFixed(0) + ' KB', mb = n => (n / 1048576).toFixed(1) + ' MB';
+  const big = a => a.sort((x, y) => y[1] - x[1]).slice(0, 6).map(([k, n]) => `${k} ${kb(n)}`).join(', ');
   const sizes = chats.map(ch => { const m = msgGet(ch.id); return { ch, n: m.length, bytes: JSON.stringify(m).length, img: m.filter(x => x.img).length }; }).sort((a, b) => b.bytes - a.bytes);
   // the settings without anything personal: numbers, switches and a few plain choices (model, address, theme, ids)
   // stay; every other text (prompts, presets, notes, variables, edited built-in prompts) only shows its length
@@ -13400,7 +13496,8 @@ async function debugReport() {
     'Green Room debug report', 'Made: ' + new Date().toISOString(), '',
     '== Device', 'User agent: ' + navigator.userAgent, `Screen: ${screen.width}x${screen.height} @${devicePixelRatio}x, window ${innerWidth}x${innerHeight}`,
     'Memory (if known): ' + (navigator.deviceMemory ? navigator.deviceMemory + ' GB' : 'unknown'), 'Native app: ' + !!window.Capacitor?.isNativePlatform?.(), '',
-    '== Storage', 'Small storage (localStorage, ~5 MB max): ' + mb(ls), est ? `Database: ${mb(est.usage || 0)} used of ${mb(est.quota || 0)}` : 'Database: unknown', `Images stored: ${imgs}`, '',
+    '== Storage', 'Small storage (localStorage, ~5 MB max): ' + mb(ls), '  largest: ' + big(Object.keys(localStorage).map(k => [k, (k.length + localStorage.getItem(k).length) * 2])),
+    `Lists (${LISTS.on ? 'in the database' : 'in the small storage'}): ` + big(LISTS.KEYS.map(k => [k, (LISTS.cur[k] || '').length * 2])), 'Largest characters: ' + big(chars.map(c => [c.name, JSON.stringify(c).length * 2])), est ? `Database: ${mb(est.usage || 0)} used of ${mb(est.quota || 0)}` : 'Database: unknown', `Images stored: ${imgs}`, '',
     '== Content', `Characters: ${chars.length}, personas: ${personas.length}, chats: ${chats.length}, lorebooks: ${lorebooks.length}, albums: ${albums.length}`,
     `Messages in total: ${sizes.reduce((a, x) => a + x.n, 0)}`, 'Largest chats:',
     ...sizes.slice(0, 8).map(x => `  ${x.n} messages, ${kb(x.bytes)} text, ${x.img} images (chat ${x.ch.id.slice(0, 6)}, ${chars.find(c => c.id === x.ch.charId)?.name || '?'})`), '',
@@ -16733,7 +16830,7 @@ function loadDummyContent() {
 // Makes the dummy account: your settings (not albums, characters, personas, chats or folders), plus its own characters and personas
 async function createDummy() {
   const d = await loadDummyContent();
-  const real = k => localStorage.getItem('greenroom.' + k);
+  const real = k => isList(k) && !IS_DUMMY ? LISTS.cur[k] ?? null : localStorage.getItem('greenroom.' + k);
   const put = (k, v) => localStorage.setItem('grdummy.' + k, typeof v === 'string' ? v : JSON.stringify(v));
   for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k?.startsWith('grdummy.')) localStorage.removeItem(k); }
   for (const k of ['cfg', 'lorebooks', 'view', 'janOpts']) if (real(k) !== null) put(k, real(k));
@@ -16741,11 +16838,12 @@ async function createDummy() {
   put('chars', d.chars.map((c, i) => ({ id: id(), created: now - (i + 1) * 86400000 * 3, name: c.name, chatName: c.chatName || '', description: c.description, personality: c.personality,
     scenario: c.scenario || '', firstMessages: c.firstMessages || [], examples: c.examples || '', aiFirst: false, lorebooks: [] })));
   put('personas', d.personas.map((p, i) => ({ id: id(), created: now - (i + 1) * 86400000 * 5, name: p.name, personality: p.personality })));
-  put('chats', []); put('albums', []); put('folders', []);
+  put('chats', []); put('albums', []); put('folders', []); localStorage.removeItem('gr.lists.dummy'); // (its lists move to its database at its first start)
   await new Promise(res => { const r = indexedDB.deleteDatabase('greenroom-dummy'); r.onsuccess = r.onerror = r.onblocked = () => res(); });
   localStorage.setItem('gr.dummyMade', '1');
 }
-function switchAccount() {
+async function switchAccount() {
+  saveChatsSoon.flush(); await store.flush();
   try { sessionStorage.setItem('gr.account', IS_DUMMY ? 'real' : 'dummy'); } catch {}
   location.reload();
 }
