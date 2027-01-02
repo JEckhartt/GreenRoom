@@ -2000,7 +2000,7 @@
   html[data-theme]:not(#a#b#c#d) #sheet .panel:has(.rf-wrap) { background:var(--bg)!important; border:0!important; border-top:1px solid var(--edge-2)!important; }
   html[data-theme]:not(#a#b#c#d) .rf-wrap .ms-h { font:600 18px/1.2 'Sofia Sans'!important; padding:10px 0 0!important; text-align:left!important; }
   html[data-theme]:not(#a#b#c#d) .rf-field { align-items:center!important; min-height:50px; background:var(--box)!important; border:0!important; border-bottom:1px solid var(--edge-2)!important; padding:4px 6px 4px 14px!important; }
-  html[data-theme]:not(#a#b#c#d) .rf-wrap>.rf-field { margin:12px 16px calc(var(--sab,34px) + 12px)!important; }
+  html[data-theme]:not(#a#b#c#d) .rf-wrap>.rf-field { margin:12px 16px 0!important; }
   html[data-theme]:not(#a#b#c#d) .rf-field textarea { border:0!important; background:none!important; padding:8px 0!important; }
   html[data-theme]:not(#a#b#c#d) .rf-field>span { font-size:17px!important; color:var(--ink-soft)!important; text-align:left; }
   /* easier to read */
@@ -2356,7 +2356,7 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i#j#k#l) #editor#editor [aria-label^="Add first"] { min-width:44px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body #sheet .rf-field textarea { border:0!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body #sheet .lk input { min-height:48px; padding:11px 14px!important; font-size:17px!important; }
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body:not(.kb-open) .rf-log { max-height:calc(70vh - 185px); }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) body:not(.kb-open) .rf-log { max-height:calc(70vh - 219px); }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rf-f { font-size:15px!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar #tplDel { color:var(--red)!important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar :disabled, html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .rte-bar .rte-col:has(:disabled) { opacity:.35!important; }
@@ -2408,6 +2408,21 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) .cp-end input[type=text] { flex:1; min-width:0; width:auto; height:44px; padding:0 12px!important; }
   .cp-end .btn { flex:none; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #sheet .opt.now { color:var(--accent-ink)!important; }
+  /* which model writes (Refine: under its text field, right above the keyboard; Generate: a row under Template) */
+  .rf-foot { flex:none; display:flex; height:46px; padding:0 16px; margin-bottom:var(--sab,34px); }
+  body.kb-open .rf-foot { margin-bottom:0; }
+  .rf-model { min-width:0; max-width:100%; display:flex; align-items:center; gap:7px; padding:0 12px 0 2px; border:0; background:none; color:var(--ink-soft); font:400 15px 'Sofia Sans'; cursor:pointer; }
+  .rf-model span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rf-model svg { flex:none; }
+  #rfModels, .rfm-off { position:fixed; inset:0; z-index:2; }
+  .rfm-off { z-index:0; width:100%; border:0; padding:0; background:none; }
+  .rfm { position:fixed; z-index:1; left:16px; width:max-content; min-width:200px; max-width:calc(100vw - 32px); overflow-y:auto; overscroll-behavior:contain; background:var(--menu-bg); border:1px solid var(--menu-edge); }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) #sheet .opt.ai-o { display:block!important; height:auto!important; padding-top:10px!important; padding-bottom:10px!important; }
+  .ai-n { display:block; margin:2px 0 0!important; font-size:13px; line-height:1.3; color:var(--ink-soft); }
+  .gen-model { width:100%; display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:52px; padding:0; border:0; background:none; color:var(--ink); font:400 17px 'Sofia Sans'; text-align:left; cursor:pointer; }
+  .gen-model b { font-weight:600; flex:1 0 auto; }
+  .gen-model svg { flex:none; margin:0 -1px 0 -8px; color:var(--ink-soft); }
+  .gen-model span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink-soft); font-size:15px; }
 </style>
 </head>
 <body data-color="theme">
@@ -2871,6 +2886,7 @@
       <textarea id="genTpl" class="big" style="margin-top:8px"></textarea>
       <div class="actions"><button class="btn" type="button" id="genTplReset">Reset to default</button></div>
     </details>
+    <button class="gen-model" type="button" id="genModel" aria-haspopup="true"><b>Model</b><span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
     <div class="save-bar"><button class="btn primary" type="button" id="genGo">Generate</button></div>
     <div class="hint under" id="genHint">You can change everything before it is saved.</div>
     <div class="hint" id="genStatus" style="text-align:center;margin-top:12px"></div>
@@ -9063,14 +9079,14 @@ async function lateImage(e0, src) {
   }
   lateKeep(it.id, { img: src }); lateNote(it.name, 'picture');
 }
-// Generate description: a short intro for the character list, from what is filled in
+// Generate description: a short intro for the character list, from what is filled in. With the model picked in Refine
 $('edGenDesc').onclick = async () => {
   const pers = $('edPers').value.trim(), scen = $('edScen').value.trim();
   edit.greets[edit.gi] = $('edFirst').value;
   const first = $('edAiFirst').checked ? '' : (edit.greets.find(g => g.trim()) || '').trim();
   if (!pers && !scen && !first) return toast('Fill in the personality first');
   if (busy) return toast('Wait until the reply is finished.');
-  if (!ready()) return;
+  const proxy = aiPick('refine.proxy'); if (!proxy && !ready()) return;
   const btn = $('edGenDesc'), before = $('edDesc').value;
   const e0 = edit, mine = () => edOpenFor(e0); // the editor was closed or opened for someone else meanwhile: their fields stay as they are
   let shown = ''; // what the box got so far: leaving with Save keeps half a description
@@ -9089,7 +9105,7 @@ ${scen}` : ''}${first ? BP('characters.description.2/5')`
 
 First message:
 ${first}` : ''}` },
-    ], r => { if (!mine()) return; $('edDesc').value = shown = r.trim(); descLoad(); }, { free: true });
+    ], r => { if (!mine()) return; $('edDesc').value = shown = r.trim(); descLoad(); }, { free: true, proxy });
     const it = edStored(e0), done = out.trim();
     if (mine()) { $('edDesc').value = done; descLoad(); renderCounts(); }
     else if (!it) toast(`That ${edNoun(e0)} wasn't saved, so the description wasn't kept.`);
@@ -9743,10 +9759,26 @@ $('genTpl').value = genTemplate();
 $('genTpl').oninput = () => { cfg.genTemplate = $('genTpl').value; saveCfg(); };
 $('genTplReset').onclick = () => { if (!confirm('Put the default template back?')) return; delete cfg.genTemplate; saveCfg(); $('genTpl').value = BPS('characters.character-template-default', GEN_TEMPLATE); autosizeAll($('gen')); };
 function openGenerator() {
-  $('genStatus').textContent = '';
+  $('genStatus').textContent = ''; syncGenModel();
   $('genImg').checked = imageProxyOk(); $('genImg').disabled = !imageProxyOk();
   openView('gen'); setTimeout(() => $('genIdea').focus(), 350);
 }
+// Refine and Generate can use another of your proxies than the chats do. Listed by model; the choice is remembered for each
+// of the two (key) and changes nothing for chats. null = nothing picked, or that proxy is gone: the one chats use
+const withModel = () => cfg.proxies.filter(x => x.url?.trim() && x.model?.trim());
+const aiPick = key => withModel().find(x => x.id === store.get(key, '')) || null;
+const aiNow = key => aiPick(key) || proxyFor('chat');
+const aiLabel = key => aiNow(key).model?.trim() || 'Choose a model';
+// a row in the list: the model, and under it the name you gave that proxy
+function aiRow(b, p) { b.classList.add('ai-o'); const n = document.createElement('small'); n.className = 'ai-n'; n.textContent = p.name || 'Unnamed'; b.append(n); }
+const syncGenModel = () => { $('genModel').children[1].textContent = aiLabel('gen.proxy'); };
+$('genModel').onclick = () => {
+  const list = withModel(), now = aiNow('gen.proxy').id; if (!list.length) return ready();
+  document.activeElement?.blur();
+  showSheet('', list.map(p => ({ label: p.model.trim(), now: p.id === now, onClick: () => { store.set('gen.proxy', p.id); syncGenModel(); } })));
+  [...$('sheetOpts').children].forEach((b, i) => aiRow(b, list[i])); $('sheet').classList.add('wide'); placeSheet(sheetAt);
+  $('sheetOpts').querySelector('.now')?.scrollIntoView({ block: 'nearest' });
+};
 // Character generator: the AI writes a whole card (and optionally a picture) from a few words
 // Profile pictures: tall 2:3, sent as the aspect-ratio setting and in the prompt
 const PROFILE_ASPECT = '2:3';
@@ -9761,7 +9793,7 @@ function askImageStyle() {
 // The 2,000-token ceiling for personality + scenario + example dialogue, checked after writing: if the AI went
 // over, it gets one request to shorten those three parts (structure and facts kept)
 const CARD_MAX = 2000;
-async function fitCardLength(c, chat, onState) {
+async function fitCardLength(c, chat, onState, proxy = null) {
   const tk = await loadTokenizer().catch(() => null), count = t => tk ? tk.encode(t).length : Math.ceil(t.length / 4);
   const ex = x => Array.isArray(x) ? x.join('\n') : (x || '');
   const total = () => count([c.personality || '', c.scenario || '', ex(c.examples)].join('\n\n'));
@@ -9774,7 +9806,7 @@ Reply with only a JSON object with the keys "personality", "scenario" and "examp
 ${JSON.stringify({ personality: c.personality || '', scenario: c.scenario || '', examples: ex(c.examples) })}`;
   try {
     const out = await streamChat([{ role: 'system', content: BPS('characters.shorten-a-card.1', 'You edit character cards for a roleplay chat app. You always answer with a single valid JSON object and nothing else.') }, { role: 'user', content: ask }],
-      () => {}, { ...(chat ? { chat } : {}), free: true, signal: abortCtl?.signal });
+      () => {}, { ...(chat ? { chat } : {}), proxy, free: true, signal: abortCtl?.signal });
     const j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
     if (j.personality) { c.personality = j.personality; c.scenario = j.scenario ?? c.scenario; c.examples = j.examples ?? c.examples; }
   } catch (e) { if (isAbort(e)) throw e; } // shortening failed: the longer card is kept
@@ -9806,7 +9838,7 @@ $('genGo').onclick = async () => {
   const idea = $('genIdea').value.trim();
   if (!idea) return toast('Describe the character first');
   if (busy) return toast('Wait until the reply is finished.');
-  if (!ready()) return;
+  const proxy = aiPick('gen.proxy'); if (!proxy && !ready()) return;
   let style = '';
   if ($('genImg').checked && imageProxyOk()) { style = askImageStyle(); if (style === null) return; }
   const status = $('genStatus'), go = $('genGo');
@@ -9829,11 +9861,11 @@ ${BPS('characters.create-a-character.3', GEN_KEYS)}`;
     const out = await streamChat([
       { role: 'system', content: BPS('characters.create-a-character.1', 'You design characters for a roleplay chat app. You always answer with a single valid JSON object and nothing else.') },
       { role: 'user', content: ask },
-    ], r => { status.textContent = `Writing the character… (${r.length.toLocaleString()} characters)`; }, { free: true });
+    ], r => { status.textContent = `Writing the character… (${r.length.toLocaleString()} characters)`; }, { free: true, proxy });
     const json = out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1);
     let c;
     try { c = JSON.parse(json); } catch { throw new Error('The AI did not return a usable character. Try again, or try another model.'); }
-    await fitCardLength(c, null, t => { status.textContent = t; });
+    await fitCardLength(c, null, t => { status.textContent = t; }, proxy);
     let img = null;
     if ($('genImg').checked && imageProxyOk() && (c.appearance || c.personality)) {
       status.textContent = 'Making the picture…';
@@ -10069,11 +10101,14 @@ function openRefine() {
   showSheet('', [], true);
   const o = $('sheetOpts'); o.innerHTML = '';
   const wrap = document.createElement('div'); wrap.className = 'rf-wrap';
-  wrap.innerHTML = `<div class="ms rf-h"><div class="ms-h"></div><label class="rf-pic" hidden>Send picture<input type="checkbox" class="tgl"></label></div><div class="rf-log"></div><div class="rf-field"><textarea rows="1" placeholder="Ask for changes…" aria-label="Ask for changes" enterkeyhint="enter"></textarea><button type="button" class="rf-go off" aria-label="Send">${$('edRefineOpen').querySelector('.rf-go').innerHTML}</button></div>`;
+  wrap.innerHTML = `<div class="ms rf-h"><div class="ms-h"></div><label class="rf-pic" hidden>Send picture<input type="checkbox" class="tgl"></label></div><div class="rf-log"></div><div class="rf-field"><textarea rows="1" placeholder="Ask for changes…" aria-label="Ask for changes" enterkeyhint="enter"></textarea><button type="button" class="rf-go off" aria-label="Send">${$('edRefineOpen').querySelector('.rf-go').innerHTML}</button></div><div class="rf-foot"><button type="button" class="rf-model" aria-haspopup="true"><span></span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></div>`;
   wrap.querySelector('.ms-h').textContent = rfEmpty(rfCard()) ? 'Create a character' : 'Refine ' + ($('edChatName').value.trim() || $('edName').value.trim() || 'the character');
   const picOn = wrap.querySelector('.rf-pic input'); picOn.parentElement.hidden = !rfHasPic(); picOn.checked = store.get('refine.pic', false);
   picOn.onchange = () => store.set('refine.pic', picOn.checked);
   picOn.parentElement.onmousedown = e => e.preventDefault(); // (the keyboard stays)
+  const mdl = wrap.querySelector('.rf-model'), named = () => { mdl.firstChild.textContent = aiLabel('refine.proxy'); mdl.setAttribute('aria-label', 'Model: ' + aiLabel('refine.proxy')); };
+  named(); mdl.onmousedown = e => e.preventDefault(); // (the keyboard stays)
+  mdl.onclick = () => rfModels(mdl, named);
   const log = wrap.querySelector('.rf-log'), ta = wrap.querySelector('textarea'), go = wrap.querySelector('.rf-go');
   const sync = () => { go.classList.toggle('off', !rfCtl && !ta.value.trim()); go.classList.toggle('stop', !!rfCtl); go.setAttribute('aria-label', rfCtl ? 'Stop' : 'Send'); };
   const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.min(140, ta.scrollHeight) + 'px'; };
@@ -10084,7 +10119,7 @@ function openRefine() {
   go.onclick = async () => {
     if (rfCtl) { rfCtl.abort(); return; }
     const ask = ta.value.trim(); if (!ask) return ta.focus();
-    if (!ready()) return;
+    const proxy = aiPick('refine.proxy'); if (!proxy && !ready()) return;
     rfDone?.(); ta.value = ''; grow();
     const before = rfCard(), empty = rfEmpty(before);
     R.items.push({ me: ask }); const wait = { wait: true, text: 'Reading the card…' }; R.items.push(wait); draw();
@@ -10131,7 +10166,7 @@ If the request is too vague to act on well, ask one short question back instead 
 Otherwise reply {"note": "one short sentence on what you changed", "changes": {only the changed fields, with their complete new text}}. Field keys: name, chatName, description, personality, scenario, firstMessages (an array with every first message, changed or not), examples, charNote (the character's note, sent near the end of the chat), sysPrompt (the character prompt: instructions for this character, sent with every reply), postHistory (sent after the chat, for this character).` },
       ];
       const doing = t => { wait.text = t; const w = log.querySelector('.rf-ai.wait'); if (w) w.textContent = t; };
-      const run = m => streamChat(m, r => { got = true; doing(rfDoing(r, empty)); }, { free: true, signal: rfCtl.signal });
+      const run = m => streamChat(m, r => { got = true; doing(rfDoing(r, empty)); }, { free: true, proxy, signal: rfCtl.signal });
       let out;
       if (pic) try {
         out = await run([msgs[0], { role: 'user', content: [{ type: 'image_url', image_url: { url: pic } }, { type: 'text', text: BPS('characters.refine.picture', `The character's picture is attached. Use it for what the author asks about looks, colors or styling. It can't be put in the card itself. Add "picture": true to your JSON if you can see it, or "picture": false if you can't.`) + '\n\n' + msgs[1].content }] }]);
@@ -10165,8 +10200,26 @@ Otherwise reply {"note": "one short sentence on what you changed", "changes": {o
       R.items[i] = { ai: isAbort(e) ? 'Stopped.' : 'Something went wrong: ' + e.message, err: true };
     } finally { rfCtl = null; draw(); }
   };
-  o.append(wrap); draw(); onSheetHide = () => rfDone?.();
+  o.append(wrap); draw(); onSheetHide = () => { rfDone?.(); $('rfModels')?.remove(); };
   setTimeout(() => { if (!rfDone) ta.focus(); }, 300); // (not when you're in one of the boxes already)
+}
+// The models to pick from, in a menu right above the button. Not showSheet: Refine is in that sheet itself. Everything in
+// it is a button and keeps the focus where it is, so the keyboard stays
+function rfModels(at, done) {
+  const list = withModel(), now = aiNow('refine.proxy').id; if (!list.length) return ready();
+  const box = document.createElement('div'), off = document.createElement('button'), menu = document.createElement('div'), r = at.getBoundingClientRect();
+  box.id = 'rfModels'; box.onmousedown = e => e.preventDefault();
+  off.type = 'button'; off.className = 'rfm-off'; off.setAttribute('aria-label', 'Close'); off.onclick = () => box.remove();
+  menu.className = 'rfm'; menu.style.bottom = innerHeight - r.top + 'px';
+  menu.style.maxHeight = r.top - 12 - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0) + 'px';
+  for (const p of list) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'opt'; b.append(p.model.trim()); aiRow(b, p);
+    if (p.id === now) { b.classList.add('now'); b.setAttribute('aria-current', 'true'); }
+    b.onclick = () => { store.set('refine.proxy', p.id); box.remove(); done(); };
+    menu.append(b);
+  }
+  box.append(off, menu); $('sheet').append(box);
+  menu.querySelector('.now')?.scrollIntoView({ block: 'nearest' });
 }
 // what the AI is doing, from the part of its answer so far
 const RF_DOING = { question: 'Asking you something…', note: 'Summing up…', name: 'Naming them…', chatName: 'Naming them…', description: 'Writing the description…',
