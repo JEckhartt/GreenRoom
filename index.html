@@ -993,6 +993,7 @@
   .pdot.on { border-color: var(--accent-ink); background: radial-gradient(circle, var(--accent) 45%, transparent 50%); }
   .pbody { padding: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
   .pbody input { width: 100%; }
+  #edNpcUse:not(:empty) { padding-bottom: 12px; }
   #csNpcs .npc-n { align-self: stretch; display: flex; align-items: center; gap: 12px; border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
   #csNpcs .npc-n .thumb { width: 40px; height: 40px; flex: none; font-size: 18px; }
   #csNpcs .npc-n > span:last-child { min-width: 0; }
@@ -2970,7 +2971,7 @@
         <div class="hint" id="edFirstHint">{{char}} and {{user}} become the names.</div>
       </details>
 
-      <details class="edf" data-for="char persona" data-f="lore" open>
+      <details class="edf" data-for="char persona npc" data-f="lore" open>
         <summary>Lorebooks <span>optional</span></summary>
         <div class="chips" id="edLore" style="margin-top:4px"></div>
         <div class="hint" id="edLoreHint"></div>
@@ -2999,6 +3000,9 @@
       </details>
     </div>
     <div class="card" id="edCounts" style="margin-top:12px;font-size:14px"></div>
+    <button class="gen-model" data-for="npc" type="button" id="edModel" aria-haspopup="true"><b>Model</b><span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+    <div class="actions" data-for="npc" id="edFullRow"><button class="btn" type="button" id="edFull">Create full character</button></div>
+    <div class="hint" data-for="npc" id="edFullState" role="status"></div>
     <div class="actions del-row">
       <button class="btn danger" type="button" id="edDelete">Delete</button>
     </div>
@@ -3999,6 +4003,7 @@ const BUILTIN_PROMPTS = [
     ["Description", "Generate description", [["stories.description.1", "'You write the text on the back of novels."], ["stories.description.2", "`Write the back-cover description"]]],
   ]],
   ["Characters", "Character tools", [
+    ["Create a full character from an NPC", "What goes in as the idea, in Create a character above", [["characters.npc-to-character.1", "`${name || 'A character without a name yet"], ["characters.npc-to-character.2", "' In the notes, {{char}} is the main"], ["characters.npc-to-character.picture", "`The character's picture is attached. Describe their looks"]]],
     ["Create a character", "From an idea", [["characters.create-a-character.1", "'You design characters for a roleplay chat app."], ["characters.create-a-character.2", "`Create a character for a roleplay chat from this idea"], ["characters.create-a-character.3", "`Reply with only a JSON object (no markdown"]]],
     ["Refine a character", "The editor's Ask for changes", [["characters.refine.1", "`You edit character cards for a roleplay chat app, together"], ["characters.refine.2", "`The card now (it may include"], ["characters.refine.3", "`\nThe card is still empty"], ["characters.refine.styling", "`Styling the description"], ["characters.refine.picture", "`The character's picture is attached"]]],
     ["Character template (default)", "Used when you have not written your own", [["characters.character-template-default", "\"Public description:"]]],
@@ -4014,7 +4019,7 @@ const BUILTIN_PROMPTS = [
 ];
 // What the filled-in parts are called on the page
 const BP_NAMES = { 'cn(c)': 'char', 'cn(s.c)': 'char', cc: 'char', 'cn(o)': 'other character', 'userName(p)': 'user', 'userName(s.p)': 'user', 'userName(job.p)': 'user', uu: 'user', u: 'user', 'p.name': 'user',
-  'f(c.personality)': 'personality', 'f(c.scenario)': 'scenario', 'f(p.personality)': "persona's description", lore: 'lorebook entries', npcs: 'the NPCs', 'f(memory)': 'memory', 'f(c.examples)': 'example dialogue',
+  'f(c.personality)': 'personality', 'f(c.scenario)': 'scenario', 'f(p.personality)': "persona's description", lore: 'lorebook entries', npcs: 'the NPCs', saysChar: 'about char', "name || 'A character without a name yet: think of one'": 'name', "desc || 'none, only the picture'": 'description', 'f(memory)': 'memory', 'f(c.examples)': 'example dialogue',
   'clockText()': 'date and time', 'clockText(m.t)': 'date and time', 'gapText(ms)': 'time passed', was: 'previous message time', gap: 'how much time passed: one of the lines below', days: 'number', "pers || '(none)'": 'personality', note: "author's note", recalled: 'recalled moments',
   "banned.join('; ')": 'forbidden words', 'Math.max(15, Math.round(maxT * 0.6))': 'word limit', 'fill(c.note.trim(), c, p)': "character's note", 'fill(c.personality, c, p).trim()': 'personality',
   'g.name': 'group name', "[cn(c), ...others.map(cn)].join(', ')": 'characters', "[...others, userName(p)].join(', ')": 'the others', 'ff(o.personality)': "other character's personality", 'ff(o.examples)': "other character's example dialogue",
@@ -5002,9 +5007,9 @@ function fillNow(s, c, p, depth = 0, sc = macroScratch || { l: {}, g: {} }) {
 // First message options (older characters have a single firstMessage)
 const greetingsOf = c => (c?.firstMessages?.length ? c.firstMessages : [c?.firstMessage]).filter(x => x?.trim());
 
-// Lorebooks in use: global ones + the character's + the persona's + this chat's
+// Lorebooks in use: global ones + the character's + the persona's + this chat's + those of its NPCs that are on
 function activeBooks(c, chat) {
-  const ids = new Set([...(c?.lorebooks || []), ...((chat && personaOf(chat)?.lorebooks) || []), ...(chat?.lorebooks || [])]);
+  const ids = new Set([...(c?.lorebooks || []), ...((chat && personaOf(chat)?.lorebooks) || []), ...(chat?.lorebooks || []), ...npcsOf(chat).filter(x => x.r.on !== false).flatMap(x => x.n.lorebooks || [])]);
   return lorebooks.filter(b => b.global || ids.has(b.id));
 }
 // Lorebooks page → Budget per reply: the most tokens of lorebook entries per request, across all lorebooks
@@ -8807,7 +8812,7 @@ const KIND_NOUN = { char: 'character', persona: 'persona', npc: 'NPC' };
 function openEditor(kind, id, alt = null) {
   const own = itemsOf(kind).find(x => x.id === id) || null, it = own || alt?.copy || null;
   edit = { kind, id: own?.id || null, img: undefined, frame: undefined, alt: own ? null : alt, lore: new Set(it?.lorebooks || []), pendingLore: null };
-  const noun = KIND_NOUN[kind];
+  const noun = KIND_NOUN[kind]; if (kind === 'npc') { syncGenModel(); if (!npcGen) $('edFullState').textContent = ''; }
   $('edTitle').textContent = own ? 'Edit ' + noun : alt ? 'New version' : 'New ' + noun;
   for (const el of document.querySelectorAll('#editor [data-for]')) el.hidden = !el.dataset.for.split(' ').includes(kind);
   $('edName').value = it?.name || '';
@@ -8999,7 +9004,8 @@ $('edNoImg').onclick = () => {
   edHasImg(false);
 };
 
-async function saveEditor() {
+// stay: the editor stays open
+async function saveEditor(stay) {
   const name = $('edName').value.trim();
   if (!name) { toast('Give it a name'); $('edName').focus(); return; }
   const items = edItems();
@@ -9021,7 +9027,7 @@ async function saveEditor() {
     if (main) joinAlts(main, [it]); else if (!it.alt) delete it.altName;
     if (edit.pendingLore) { lorebooks.unshift(edit.pendingLore); saveLore(); edit.lore.add(edit.pendingLore.id); edit.pendingLore = null; }
   }
-  if (edit.kind !== 'npc') it.lorebooks = [...edit.lore].filter(id => lorebooks.some(b => b.id === id));
+  it.lorebooks = [...edit.lore].filter(id => lorebooks.some(b => b.id === id));
   const oldImg = it.img, oldFrame = it.frame;
   if (edit.frame !== undefined) { if (edit.frame) it.frame = edit.frame; else delete it.frame; }
   else if (edit.img !== undefined) delete it.frame; // a new picture starts unframed
@@ -9037,13 +9043,14 @@ async function saveEditor() {
   saveKind(edit.kind);
   if (edit.forChat && !edit.forChat.npcs?.some(r => r.id === it.id)) { (edit.forChat.npcs ||= []).push({ id: it.id, on: true }); store.set('chats', chats); } // made from a chat: that chat uses it
   if (oldImg && it.img !== oldImg) store.saved(LIST_OF[edit.kind]).then(ok => { if (ok) { idb.del(oldImg).catch(() => {}); avatarCache.delete(oldImg); } });
+  if (edit.fromNpc) { charTab = 'char'; toast(`${it.name} is in your characters`); } // (the list behind it was on NPCs)
   renderKind(edit.kind); renderChats(); if (edit.kind === 'npc' && cur) { renderNpcs(); syncCsRows(); }
   if (newAlt && it.alt && $('profile').classList.contains('open')) { await switchAlt(it.id); renderHome(); }
   else if (edit.kind === 'char' && profileId === it.id) renderProfile();
   if (cur && (cur.c.id === it.id || cur.p?.id === it.id)) renderChatHead();
-  closeView('editor', true);
+  if (stay !== true) closeView('editor', true);
 }
-$('edSave').onclick = oneAtATime(saveEditor);
+$('edSave').onclick = oneAtATime(() => saveEditor());
 
 $('edDelete').onclick = () => { if (edit.kind === 'npc') { if (deleteNpc(edit.id)) closeView('editor', true); return; } if (edit.kind === 'persona' && deleteItems('persona', [edit.id])) closeView('editor', true); };
 
@@ -9735,6 +9742,7 @@ let genReady = null; // a generated character that hasn't been opened yet (kept 
 function openGenerated() {
   const r = genReady; if (!r) return; genReady = null;
   fillGenerated(r.c, r.img);
+  if (r.npc) { edit.fromNpc = true; edit.frame = r.npc.frame; edit.lore = new Set(r.npc.lore); renderEdLore(); }
   toast(`Here is ${r.c.name || 'your character'}. Change anything you like, then Save.`);
 }
 const newCharSheet = (title = 'New character', bottom = title !== 'New character') => showSheet(title, [
@@ -9772,8 +9780,9 @@ const aiNow = key => aiPick(key) || proxyFor('chat');
 const aiLabel = key => aiNow(key).model?.trim() || 'Choose a model';
 // a row in the list: the model, and under it the name you gave that proxy
 function aiRow(b, p) { b.classList.add('ai-o'); const n = document.createElement('small'); n.className = 'ai-n'; n.textContent = p.name || 'Unnamed'; b.append(n); }
-const syncGenModel = () => { $('genModel').children[1].textContent = aiLabel('gen.proxy'); };
-$('genModel').onclick = () => {
+// (Generate a character and an NPC's Create full character share the choice)
+const syncGenModel = () => { for (const id of ['genModel', 'edModel']) $(id).children[1].textContent = aiLabel('gen.proxy'); };
+$('genModel').onclick = $('edModel').onclick = () => {
   const list = withModel(), now = aiNow('gen.proxy').id; if (!list.length) return ready();
   document.activeElement?.blur();
   showSheet('', list.map(p => ({ label: p.model.trim(), now: p.id === now, onClick: () => { store.set('gen.proxy', p.id); syncGenModel(); } })));
@@ -9835,18 +9844,10 @@ const GEN_KEYS = `Reply with only a JSON object (no markdown fences) with these 
 "firstMessages": an array with the first message field part (add a second, different opening only if the template asks for more than one),
 "examples": the example dialogue field part,
 "appearance": one paragraph in English describing only how the character looks and the art style, for an image generator.`;
-$('genGo').onclick = async () => {
-  const idea = $('genIdea').value.trim();
-  if (!idea) return toast('Describe the character first');
-  if (busy) return toast('Wait until the reply is finished.');
-  const proxy = aiPick('gen.proxy'); if (!proxy && !ready()) return;
-  let style = '';
-  if ($('genImg').checked && imageProxyOk()) { style = askImageStyle(); if (style === null) return; }
-  const status = $('genStatus'), go = $('genGo');
-  go.disabled = true; setBusy(true);
-  try {
-    status.textContent = 'Writing the character…';
-    const ask = BP('characters.create-a-character.2')`Create a character for a roleplay chat from this idea: "${idea}".
+// Writes a whole card from an idea; pic: a picture of the character that goes along (without it when the model refuses pictures)
+async function writeCard(idea, proxy, onState, pic = null) {
+  onState('Writing the character…');
+  const ask = BP('characters.create-a-character.2')`Create a character for a roleplay chat from this idea: "${idea}".
 
 Write it by filling in this template. Follow its structure exactly: keep its headings, labels and bullet-point layout, replace every [bracketed instruction] with the real content it asks for, and leave out sections or lines the template says to delete when they don't apply. Use {{char}} for the character and {{user}} for the user where natural.
 
@@ -9859,14 +9860,31 @@ Opening messages: write every first message in third person limited, from {{char
 Write what {{char}} does, not what {{char}} doesn't do: no "never", "doesn't" or "won't" lines; say what they do instead.
 
 ${BPS('characters.create-a-character.3', GEN_KEYS)}`;
-    const out = await streamChat([
-      { role: 'system', content: BPS('characters.create-a-character.1', 'You design characters for a roleplay chat app. You always answer with a single valid JSON object and nothing else.') },
-      { role: 'user', content: ask },
-    ], r => { status.textContent = `Writing the character… (${r.length.toLocaleString()} characters)`; }, { free: true, proxy });
-    const json = out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1);
-    let c;
-    try { c = JSON.parse(json); } catch { throw new Error('The AI did not return a usable character. Try again, or try another model.'); }
-    await fitCardLength(c, null, t => { status.textContent = t; }, proxy);
+  const run = content => streamChat([
+    { role: 'system', content: BPS('characters.create-a-character.1', 'You design characters for a roleplay chat app. You always answer with a single valid JSON object and nothing else.') },
+    { role: 'user', content },
+  ], r => { got = true; onState(`Writing the character… (${r.length.toLocaleString()} characters)`); }, { free: true, proxy });
+  let out, got = false;
+  if (pic) try {
+    out = await run([{ type: 'image_url', image_url: { url: pic } }, { type: 'text', text: BPS('characters.npc-to-character.picture', `The character's picture is attached. Describe their looks from it, where the idea doesn't say otherwise.`) + '\n\n' + ask }]);
+  } catch (e) { if (isAbort(e) || got || /^\W*(401|402|429)\b/.test(e.message)) throw e; } // (your key, credits or too many requests: not about the picture)
+  out ??= await run(ask);
+  let c;
+  try { c = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)); } catch { throw new Error('The AI did not return a usable character. Try again, or try another model.'); }
+  await fitCardLength(c, null, onState, proxy);
+  return c;
+}
+$('genGo').onclick = async () => {
+  const idea = $('genIdea').value.trim();
+  if (!idea) return toast('Describe the character first');
+  if (busy) return toast('Wait until the reply is finished.');
+  const proxy = aiPick('gen.proxy'); if (!proxy && !ready()) return;
+  let style = '';
+  if ($('genImg').checked && imageProxyOk()) { style = askImageStyle(); if (style === null) return; }
+  const status = $('genStatus'), go = $('genGo');
+  go.disabled = true; setBusy(true);
+  try {
+    const c = await writeCard(idea, proxy, t => { status.textContent = t; });
     let img = null;
     if ($('genImg').checked && imageProxyOk() && (c.appearance || c.personality)) {
       status.textContent = 'Making the picture…';
@@ -9882,6 +9900,46 @@ ${BPS('characters.create-a-character.3', GEN_KEYS)}`;
     status.textContent = isAbort(e) ? 'Stopped.' : 'Something went wrong: ' + e.message;
   } finally { go.disabled = false; setBusy(false); }
 };
+// An NPC's editor → Create full character: the AI writes a card from its name, description and picture. It opens in the
+// character editor, so nothing is saved until you do; the NPC stays as it is. Uses the model chosen for Generate a character
+let npcGen = false;
+$('edFull').onclick = async () => {
+  if (npcGen) return abortCtl?.abort();
+  const desc = $('edPers').value.trim(), name = $('edName').value.trim();
+  if (!desc && !rfHasPic()) return toast('Fill in the description first');
+  if (busy) return toast('Wait until the reply is finished.');
+  const proxy = aiPick('gen.proxy'); if (!proxy && !ready()) return;
+  if (!edChanged()) return npcToChar(name, desc, proxy);
+  document.activeElement?.blur();
+  if (!name) return toast('Give it a name');
+  showSheet(`Save ${name} first?`, [
+    { label: 'Save and create', onClick: async () => {
+      const top = $('editor').querySelector('.page-body').scrollTop;
+      await saveEditor(true);
+      openEditor('npc', edit.id); $('editor').querySelector('.page-body').scrollTop = top; npcToChar(name, desc, proxy);
+    } },
+    { label: 'Keep editing', onClick: () => {} },
+  ], true);
+};
+async function npcToChar(name, desc, proxy) {
+  const e0 = edit, n = npcs.find(x => x.id === edit.id), b = $('edFull'); if (!n) return;
+  npcGen = true; b.textContent = 'Stop'; setBusy(true);
+  const state = t => { $('edFullState').textContent = t; }; state('Writing the character…');
+  try {
+    const src = n.img ? await idb.get(n.img).catch(() => null) : null, pic = src ? await rfPic().catch(() => null) : null;
+    const extra = { frame: n.frame ? JSON.parse(JSON.stringify(n.frame)) : null, lore: [...(n.lorebooks || [])] };
+    const saysChar = /\{\{\s*char\s*\}\}/i.test(desc);
+    const idea = BP('characters.npc-to-character.1')`${name || 'A character without a name yet: think of one'}. Until now this was a side character in someone else's story; now they become a main character of their own. Keep the name and every fact in the notes, and fill in what's missing so it fits them.${saysChar ? BPS('characters.npc-to-character.2', ' In the notes, {{char}} is the main character of that other story, not this character: write "a friend", "their boss" or whatever fits instead.') : ''}
+Notes: ${desc || 'none, only the picture'}`;
+    const c = await writeCard(idea, proxy, state, pic);
+    genReady = { c, img: src, npc: extra };
+    // still looking at this NPC, with nothing typed meanwhile: the character opens here. Otherwise it waits under +
+    if (edit === e0 && viewStack.at(-1) === 'editor' && !edChanged()) openGenerated();
+    else toast(`${c.name || 'Your character'} is ready: tap + on Characters to open it`);
+    state('');
+  } catch (e) { state(isAbort(e) ? '' : 'Something went wrong: ' + e.message); }
+  finally { npcGen = false; b.textContent = 'Create full character'; setBusy(false); }
+}
 // ---------- Refine a character: ask for changes, the AI rewrites only the fields involved ----------
 const RF_FIELDS = [['name', 'Name'], ['chatName', 'Name in chat'], ['description', 'Description'], ['personality', 'Personality'], ['scenario', 'Scenario'], ['firstMessages', 'First message'], ['examples', 'Example dialogue'],
   ['charNote', "Character's note"], ['sysPrompt', 'Character prompt'], ['postHistory', 'After the chat, for this character']];
@@ -10778,7 +10836,7 @@ $('loreBudget').onchange = () => { const n = parseInt($('loreBudget').value, 10)
 let loreId = null;
 const newEntry = () => ({ id: uid(), title: '', keys: '', content: '', always: false, on: true });
 function loreUsers(b) {
-  const cs = [...chars, ...personas].filter(c => c.lorebooks?.includes(b.id)).map(c => c.name);
+  const cs = [...chars, ...personas, ...npcs].filter(c => c.lorebooks?.includes(b.id)).map(c => c.name || 'No name');
   const n = chats.filter(ch => ch.lorebooks?.includes(b.id)).length;
   return b.global ? 'Used in every chat' : [cs.length ? 'Linked to ' + cs.join(', ') : '', n ? `${n} chat${n === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') || 'Not linked yet';
 }
@@ -10835,6 +10893,7 @@ function deleteLore(b) {
   lorebooks = lorebooks.filter(x => x.id !== b.id); saveLore();
   for (const c of chars) if (c.lorebooks?.includes(b.id)) c.lorebooks = c.lorebooks.filter(x => x !== b.id);
   for (const pe of personas) if (pe.lorebooks?.includes(b.id)) { pe.lorebooks = pe.lorebooks.filter(x => x !== b.id); savePersonas(); }
+  for (const n of npcs) if (n.lorebooks?.includes(b.id)) { n.lorebooks = n.lorebooks.filter(x => x !== b.id); saveNpcs(); }
   for (const ch of chats) if (ch.lorebooks?.includes(b.id)) ch.lorebooks = ch.lorebooks.filter(x => x !== b.id);
   saveChars(); store.set('chats', chats); renderLoreList(); return true;
 }
@@ -10852,25 +10911,26 @@ function renderLoreUse(b) {
   const hint = t => { const h = document.createElement('div'); h.className = 'hint'; h.textContent = t; box.append(h); };
   if (b.global) return hint('Every chat uses this lorebook.');
   const chatName = ch => `${ch.group?.name || chars.find(c => c.id === ch.charId)?.name || 'Chat'}${chatLabel(ch) ? ' · ' + chatLabel(ch) : ''}`;
-  const KINDS = [['Character', chars, nameAlt, () => saveChars()], ['Persona', personas, c => c.name, () => savePersonas()], ['Chat', chats, chatName, () => store.set('chats', chats)]];
+  const KINDS = [['Character', chars, nameAlt, () => saveChars()], ['Persona', personas, c => c.name, () => savePersonas()], ['NPC', npcs, npcLabel, () => saveNpcs()], ['Chat', chats, chatName, () => store.set('chats', chats)]];
+  const low = k => k === 'NPC' ? k : k.toLowerCase();
   let n = 0;
   for (const [kind, list, name, save] of KINDS) for (const it of list) if (it.lorebooks?.includes(b.id)) {
     n++;
     const r = document.createElement('div'), s = document.createElement('span'), sm = document.createElement('small'), x = document.createElement('button');
-    r.className = 'line lb-use'; s.textContent = name(it) + ' '; sm.textContent = kind.toLowerCase(); s.append(sm);
+    r.className = 'line lb-use'; s.textContent = name(it) + ' '; sm.textContent = low(kind); s.append(sm);
     x.type = 'button'; x.className = 'trk-x'; x.textContent = '✕'; x.setAttribute('aria-label', `Stop using it for ${name(it)}`);
     x.onclick = () => { it.lorebooks = it.lorebooks.filter(y => y !== b.id); save(); renderLoreUse(b); };
     r.append(s, x); box.append(r);
   }
-  if (!n) hint('Nobody yet. A lorebook does nothing until a character, a persona or a chat uses it.');
+  if (!n) hint('Nobody yet. A lorebook does nothing until a character, a persona, an NPC or a chat uses it.');
   const acts = document.createElement('div'); acts.className = 'lb-use-add';
   for (const [kind, list, name, save] of KINDS) {
     const a = document.createElement('button'); a.type = 'button'; a.textContent = '+ ' + kind;
     a.onclick = () => {
       const free = list.filter(it => !it.lorebooks?.includes(b.id));
-      if (!free.length) return toast(list.length ? `Every ${kind.toLowerCase()} already uses it` : `No ${kind.toLowerCase()}s yet`);
+      if (!free.length) return toast(list.length ? `Every ${low(kind)} already uses it` : `No ${low(kind)}s yet`);
       const o = kind === 'Chat' ? [...free].sort((x, y) => (y.updated || 0) - (x.updated || 0)) : [...free].sort((x, y) => name(x).localeCompare(name(y)));
-      showSheet(`Which ${kind.toLowerCase()} uses it?`, o.map(it => ({ label: name(it) + (kind === 'Chat' ? ` · ${shortWhen(it.updated)}` : ''), av: kind === 'Chat' ? chars.find(c => c.id === it.charId) : it, onClick: () => { it.lorebooks = [...(it.lorebooks || []), b.id]; save(); renderLoreUse(b); } })), true);
+      showSheet(`Which ${low(kind)} uses it?`, o.map(it => ({ label: name(it) + (kind === 'Chat' ? ` · ${shortWhen(it.updated)}` : ''), av: kind === 'Chat' ? chars.find(c => c.id === it.charId) : it, onClick: () => { it.lorebooks = [...(it.lorebooks || []), b.id]; save(); renderLoreUse(b); } })), true);
     };
     acts.append(a);
   }
@@ -13216,9 +13276,9 @@ function renderCsLore() {
     cur.chat.lorebooks = [...sel]; if (!sel.size) delete cur.chat.lorebooks;
     store.set('chats', chats); renderCsLore();
   });
-  // what the character or the persona brings along: linked here too, or only through them
+  // what the character, the persona or an NPC brings along: linked here too, or only through them
   const lines = [];
-  for (const [who, links] of [[cn(cur.c), cur.c.lorebooks], ...(cur.p ? [[cur.p.name, cur.p.lorebooks]] : [])]) {
+  for (const [who, links] of [[cn(cur.c), cur.c.lorebooks], ...(cur.p ? [[cur.p.name, cur.p.lorebooks]] : []), ...npcsOf(cur.chat).filter(x => x.r.on !== false).map(x => [npcLabel(x.n), x.n.lorebooks])]) {
     const via = lorebooks.filter(b => links?.includes(b.id) && !b.global), names = l => l.map(b => b.name || 'Untitled').join(', ');
     const both = via.filter(b => sel.has(b.id)), only = via.filter(b => !sel.has(b.id));
     if (both.length) lines.push(`${names(both)} ${both.length === 1 ? 'is' : 'are'} also linked to ${who}, so ${both.length === 1 ? 'it stays' : 'they stay'} on if you remove ${both.length === 1 ? 'it' : 'them'} here.`);
@@ -13243,6 +13303,7 @@ function setCsTab(t) {
   if (!sub) syncCsRows();
   if (t === 10) onMemPage();
   if (t === 14) syncTrkPage();
+  if (t === 11) renderCsLore(); // (an NPC switched on or off brings its lorebooks)
   if (t === 15) renderNpcs();
   $('csBody').scrollTop = 0;
   requestAnimationFrame(() => autosizeAll(document.querySelector(`#csBody .cs-pane[data-t="${csTab}"]`)));
