@@ -10101,12 +10101,12 @@ function openRefine() {
 Rules for changes:
 - Change only what the author asks for; leave every other field exactly as it is.
 - Keep the card's headings, labels and layout.
-- A description with HTML or pictures: keep its tags, styles and every picture as they are; change only what's asked. When it's the styling or the layout they want changed, redo that as asked, and keep the words and the pictures.
+- A description with HTML or pictures: keep its tags, styles and every picture as they are; change only what's asked. When it's the styling or the layout they want changed, redo that as asked and keep the pictures. Keep the words too, unless the author asks for other words or says they may be rewritten.
 - First messages: third person limited, from {{char}}'s point of view; never {{user}}'s thoughts, feelings or actions.
 - Write what {{char}} does, not what {{char}} doesn't do.
 - Don't make the card longer than it needs to be.
 - Use {{char}} and {{user}} where the card does.`) + (look ? '\n\n' + BP('characters.refine.styling')`Styling the description, when the author asks for it. Only what's listed here works; the app removes everything else.
-- To change the look you may replace the description's old tags and CSS completely. Keep its words and pictures.
+- To change the look you may replace the description's old tags and CSS completely. Keep its pictures. Keep its words too, unless the author asks for other words or says they may be rewritten; then rewrite them as asked.
 - It's shown on a phone, about 366px wide, on a dark or a light page. The app's own colors: var(--bg) for the page, var(--ink) for text, var(--ink-soft), var(--line), var(--accent).
 - HTML: text tags, h1 to h6, lists, tables, div, section and the like, details and summary, img, a, hr. No svg, button, form, video or script. Attributes: style, class, href, src, alt; no id.
 - CSS goes in style attributes or in one <style> with tags, classes, :nth-child() and the like, ::before and ::after (content: a short text in double quotes), @media and @keyframes. No #id or [attribute] selectors.
