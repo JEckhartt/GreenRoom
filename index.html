@@ -222,7 +222,7 @@
   #chat.tools-float #log { padding-bottom: calc(20px + var(--tools-h, 0px)); }
   #chat.tools-float .tb-wrap #toBottom { bottom: calc(9px + var(--tools-h, 0px)); }
   /* only the Tracker pin in that row (on the right): the arrow sits level with it */
-  #chat.tools-float:has(#grpBar[hidden]):not(:has(#chipsRow > :not([hidden]))) .tb-wrap #toBottom { bottom: 8px; }
+  #chat.tools-float.tools-pin .tb-wrap #toBottom { bottom: 8px; }
   #chipsRow { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
   #attachPv { position: relative; width: 56px; height: 56px; border-radius: 12px; background: var(--accent-soft) center / cover no-repeat; border: 1px solid var(--line); }
   #attachPv button, .fchip button { width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(30,30,30,.85); color: #fff; font-size: 11px; cursor: pointer; flex: none; }
@@ -1233,7 +1233,7 @@
   #editor .card { background: none; border: 0; border-radius: 0; padding: 0; }
   #editor .pick { flex-direction: column; align-items: center; gap: 14px; margin-top: 4px; }
   #editor .pick .thumb { width: 58%; border-radius: 6px; box-shadow: 0 10px 26px rgba(0,0,0,.3); cursor: pointer; }
-  #editor .pick:has(#edNoImg[hidden]) .thumb { width: 128px; } /* no picture yet: the fields come into view sooner */
+  #editor .pick.nopic:not(#a) .thumb { width: 128px; } /* no picture yet: the fields come into view sooner */
   #editor .pick .btns { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
   #editor .pick .btns button { border: 0; background: none; padding: 4px 0; color: var(--accent-ink); font: 700 10.5px 'Inter', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; cursor: pointer; }
   #editor .pick .btns button.danger { color: var(--red); }
@@ -2151,7 +2151,10 @@
   /* the space above a bar is about 14px, seen from the last thing above it. A row, a text button and a text box have some of
      their own underneath, so they get less; a block that starts with a bar adds nothing to it */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(.card, .gsec):has(> :is(.group-title, .f.bar):first-child) { margin-top: 0 !important; padding-top: 0 !important; }
-  html[data-theme] :is(.csrow, .doc-it, .bp-item, .logs-tot, .jan-list, #ciPins, #lbUsedBy, #bgFold[open], .ss-chat, .line, .gsec:has(> .inuse:not([hidden])), :is(.card, .gsec):has(> :is(.csrow, .btn:not(.primary), .actions, .line, .line + .hint, .jan-f):last-child)) + :is(.group-title, .jan-h, .lb-add, .sub.bar), html[data-theme] :is(.csrow, .doc-it, .bp-item, .logs-tot, .jan-list, #ciPins, #lbUsedBy, #bgFold[open], .ss-chat, .line, .gsec:has(> .inuse:not([hidden])), :is(.card, .gsec):has(> :is(.csrow, .btn:not(.primary), .actions, .line, .line + .hint, .jan-f):last-child)) + :is(.card, .gsec, .bp-group, details, #csTrkMore) > :is(.group-title, .bar, span, summary):first-child { --bar-gap: 0px; }
+  /* :has() with care: on some forms WebKit (the iPhone) looks at every element in the app again after each small change, the whole
+     chat included, and Chat settings took seconds to open. Costly: one :has() that mixes > with +, and [hidden] further down
+     than a direct child. Those are classes set in the code (.same, .trk-on, .nopic, .tools-pin) or split in two here */
+  html[data-theme] :is(.csrow, .doc-it, .bp-item, .logs-tot, .jan-list, #ciPins, #lbUsedBy, #bgFold[open], .ss-chat, .line, .gsec.same, :is(.card, .gsec):has(> :is(.csrow, .btn:not(.primary), .actions, .line, .jan-f):last-child), :is(.card, .gsec):has(> .line + .hint:last-child)) + :is(.group-title, .jan-h, .lb-add, .sub.bar), html[data-theme] :is(.csrow, .doc-it, .bp-item, .logs-tot, .jan-list, #ciPins, #lbUsedBy, #bgFold[open], .ss-chat, .line, .gsec.same, :is(.card, .gsec):has(> :is(.csrow, .btn:not(.primary), .actions, .line, .jan-f):last-child), :is(.card, .gsec):has(> .line + .hint:last-child)) + :is(.card, .gsec, .bp-group, details, #csTrkMore) > :is(.group-title, .bar, span, summary):first-child { --bar-gap: 0px; }
   html[data-theme] :is(.card:has(> textarea:last-child), .card:has(> #ssStyleBox)) + :is(.group-title, .jan-h, .lb-add, .sub.bar), html[data-theme] :is(.card:has(> textarea:last-child), .card:has(> #ssStyleBox)) + :is(.card, .gsec, .bp-group, details, #csTrkMore) > :is(.group-title, .bar, span, summary):first-child { --bar-gap: 5px; }
   /* closed sections stack like a list, with a thin line of the background between them. In the editors the space comes from the
      open section above it */
@@ -2196,7 +2199,7 @@
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#albums div.info>p, #builtins div.bp-group>small, #builtins div.bp-text>div.bp-cap, #builtins div.bp-text>pre, #builtins pre>span.bp-ph, #builtins span>small.bp-when, #chars button.item>span.check, #chars div.info>p, #chars div.swipe-acts>button.mv, #chars div.swipe-acts>button.rm, #chat #chipsRow>#steerChip, #chat button.memline>span, #chat div.alts>button.cont, #chat div.alts>span, #chat div.alts>span.ts, #chat div.gb-heads>button.auto, #chat div.msg.me>span.ts, #chat span.who-txt>#chatAs, #chatimgs div.who>span, #chats div.info>div.lastline, #chats div.info>p, #chats div.who>time, #chats div>div.snip, #chats h3>time.rtime, #chatset #tokBar>span, #chatset div.alts>span.ts, #chatset div.msg.me>span.ts, #chatset div.page-head>span.saved-tag, #chatset span.gm-name>small, #chatset summary>span.mp-who, #editor div.crow2>b, #editor div.crow2>span, #editor span>small, #editor summary>#edPersNote, #editor summary>span, #groupNew div.gn-desc>div, #groupNew span.gn-pick>span.gn-n, #janChat div.jmsg.me>small, #janChat div.jmsg>small, #janImp span.jtxt>small, #janItem div.jto-line>button.jto, #janItem div.jtxt>p, #janItem div.jtxt>small, #lorebook span>small, #lorebook summary.sub>span.tag, #lorebooks div.info>p, #lorebooks div.swipe-acts>button.mv, #lorebooks div.swipe-acts>button.rm, #profile #profTok>b, #profile #profTok>div, #profile div.page-inner>#profAs, #reader #rdBottom>#rdWhere, #reader #rdFonts>button, #reader #rdModes>button, #reader #rdThemes>button, #reader div.rd-row>span, #reader span>button, #sentView details.card.sent-msg>pre, #sentView details.vec-hit>pre, #sentView div.card.sent-info>div, #sentView div>b, #sentView div>span, #sentView summary>small, #sentView summary>span, #settings button.two>span.psub, #settings button.two.prov-never>span.psub, #settings div.alts>span.ts, #settings div.doc-it>span, #settings div.lay-n>small, #settings div.logs-r2>span, #settings div.msg.me>span.ts, #settings div.page-head>span.saved-tag, #settings div.rule-t>small, #settings summary>#sumContext, #settings summary>#sumThinking, #settings summary>em, #sheet div.ms-box>div, #sheet div.ms.trk>div.ms-s.ms-n, #sheet div.ms>div.ms-s, #sheet div.trk-hd>div.ms-s, #sheet div.trk-row>b, #sheet div>ins, #stories button.st-card>small, #stories button.st-rhead>span.st-cap, #stories small.st-wd>span, #stories span.st-rt>span.st-cap, #storyBook button.sb-row.link>span.st-cap, #storyBook div.page-inner>#sbBy, #storyBook div.sb-row>span.st-cap, #storyEdit span.se-t>span.st-cap, #plusMenu button>small, div.anbox #nvChips>button, div.anbox div.anrow>#giClose, div.anbox div.anrow>#narrX, div.anbox div.anrow>#nvClose, div.anbox div.anrow>b, div.anbox span.an-acts>#anClear, div.anbox span.an-acts>#anClose, div.anbox span.an-acts>#steerDone, div.anbox span.an-acts>#steerRm, div.bar.top>#lbCount) { font-size: 15px !important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#album div.create.alb-add>#albumAdd, #sheet div.ms>div.ms-s.ms-n, div.anbox #nvChips>button.nv-add) { font-size: 17px !important; }
   /* a line only separates two things: never doubled, never against a title bar, never last on the page */
-  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#chars #charList>div.group:has(+ div.swipe), #chars #charList>div.swipe:last-child, #chatimgs #ciPins>button.srow:last-child, #chats #chatList>div.group:last-child, #chats #chatList>div.group.open:last-child, #chats div.flat>div.crow:last-child, #chatset div.card>#csReachHint:last-child, #chatset div.card>div.line:has(+ #csMemProxyRow), #chatset div.card>div.line:has(+ #csTrkProxyRow), #chatset div.card>div.line:has(+ #csVecHint), #chatset div.card>div.line:has(+ div.hint), #chatset div.page-inner.cs-pane>button.csrow:has(+ #csDotNote), #chatset div.page-inner.cs-pane>button.csrow:has(+ details.csmore), #editor #edCounts>div.crow2:has(+ div.hint), #janItem #janItBody>div.card:has(+ div.jan-h), #janItem div.card>div.jan-f.row:last-child, #lorebook #lbEntries>details.card.fold.entry:last-child, #lorebook div.card>div.line:last-child, #lorebooks #loreList>div.swipe:last-child, #lorebooks div.page-inner>div.card.lb-budget:has(+ #loreList), #sentView #sentBox>details.card.sent-msg:last-child, #settings details.card.fold>div.line:has(+ p.group-title), #settings div.card>div.line:has(+ #gMemProxyRow), #settings div.card>div.line:last-child, #settings div.page-inner.st-pane.doc>button.csrow:last-child, #settings div.page-inner.st-pane.doc>div.doc-it:has(+ p.group-title), #settings div.page-inner.st-pane.doc>div.doc-it:last-child, #settings div.page-inner.st-pane>button.csrow:has(+ p.group-title), #settings div.page-inner.st-pane>button.csrow:last-child, #storyBook #sbInfo>div.sb-row:last-child, #storySetup div.card.ss-chat>#ssChat:has(+ #ssChatInfo), #storySetup div.card>div.line:has(+ div.hint), #storySetup div.card:has(+ .jan-h)>div.line:last-child, #bpSwitches>.line:last-child, #bgFold .line:last-child, #lookBlock .line:has(+ .bar), #chatset .card:has(+ #csTrkMore:not([hidden])):has(> #csTrkIntro[hidden])>.line) { border-bottom-color: transparent !important; }
+  html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#chars #charList>div.group:has(+ div.swipe), #chars #charList>div.swipe:last-child, #chatimgs #ciPins>button.srow:last-child, #chats #chatList>div.group:last-child, #chats #chatList>div.group.open:last-child, #chats div.flat>div.crow:last-child, #chatset div.card>#csReachHint:last-child, #chatset div.card>div.line:has(+ #csMemProxyRow), #chatset div.card>div.line:has(+ #csTrkProxyRow), #chatset div.card>div.line:has(+ #csVecHint), #chatset div.card>div.line:has(+ div.hint), #chatset div.page-inner.cs-pane>button.csrow:has(+ #csDotNote), #chatset div.page-inner.cs-pane>button.csrow:has(+ details.csmore), #editor #edCounts>div.crow2:has(+ div.hint), #janItem #janItBody>div.card:has(+ div.jan-h), #janItem div.card>div.jan-f.row:last-child, #lorebook #lbEntries>details.card.fold.entry:last-child, #lorebook div.card>div.line:last-child, #lorebooks #loreList>div.swipe:last-child, #lorebooks div.page-inner>div.card.lb-budget:has(+ #loreList), #sentView #sentBox>details.card.sent-msg:last-child, #settings details.card.fold>div.line:has(+ p.group-title), #settings div.card>div.line:has(+ #gMemProxyRow), #settings div.card>div.line:last-child, #settings div.page-inner.st-pane.doc>button.csrow:last-child, #settings div.page-inner.st-pane.doc>div.doc-it:has(+ p.group-title), #settings div.page-inner.st-pane.doc>div.doc-it:last-child, #settings div.page-inner.st-pane>button.csrow:has(+ p.group-title), #settings div.page-inner.st-pane>button.csrow:last-child, #storyBook #sbInfo>div.sb-row:last-child, #storySetup div.card.ss-chat>#ssChat:has(+ #ssChatInfo), #storySetup div.card>div.line:has(+ div.hint), #storySetup div.card:has(+ .jan-h)>div.line:last-child, #bpSwitches>.line:last-child, #bgFold .line:last-child, #lookBlock .line:has(+ .bar), #chatset .card.trk-on:not(#a#b[hidden])>.line) { border-bottom-color: transparent !important; }
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(#chats div.sublist>div.crow:first-child, #chatset #csImgOn>div.gsec.cs-gap, #lorebook details.card.fold.entry>details.lb-more, #lorebooks div.page-inner>div.card.lb-budget, #settings div.card>#gSumFold, #storySetup div.card.ss-chat>#ssChat) { border-top-color: transparent !important; }
   /* rows */
   html[data-theme]:not(#a#b#c#d#e#f#g#h#i) :is(.line, .cs-tglrow, .mdrow):has(> input.tgl):active { background: var(--press) !important; box-shadow: -12px 0 0 var(--press), 12px 0 0 var(--press) !important; }
@@ -8971,7 +8974,7 @@ function useEdImg(src) {
 }
 // What goes with having a picture: Frame, Remove image, and what a tap on the picture does
 function edHasImg(has) {
-  $('edNoImg').hidden = $('edFrame').hidden = !has;
+  $('edNoImg').hidden = $('edFrame').hidden = !has; $('edNoImg').closest('.pick').classList.toggle('nopic', !has);
   $('edThumb').setAttribute('aria-label', has ? 'Open image' : 'Upload image');
 }
 // A tap opens the picture full screen; without one, it's the same as Upload
@@ -11820,9 +11823,7 @@ function openChatSettings() {
   $('sumPrompt').value = cfg.summaryPrompt || '';
   if (cfg.summaryPrompt?.trim()) $('sumFold').open = false;
   syncSummary();
-  renderProxyBoxes(); syncChatGen();
   $('csAutoPics').checked = cur.chat.autoPics !== false;
-  syncGenImg();
   $('csRealTime').checked = !!cur.chat.realTime;
   $('csGroupTab').hidden = !cur.chat.group; if (cur.chat.group) renderGroupSettings();
   $('csVec').checked = vecOnFor(cur.chat); syncVecState();
@@ -11830,7 +11831,7 @@ function openChatSettings() {
   $('csReach').checked = !!cur.chat.reachOut; $('csReachAfter').value = String(cur.chat.reachAfter || 180); syncReachRows();
   syncBgControls();
   renderCsLore();
-  refreshChatSettings(); renderStyles();
+  refreshChatSettings(); renderStyles(); // (the proxy, generation and picture boxes too)
   setCsTab(0);
   setLookCtx('chat');
   $('chatset').querySelector('.page-body').scrollTop = 0;
@@ -11863,7 +11864,7 @@ function inUse(g) {
 function showInUse(row, list) {
   let box = row.nextElementSibling;
   if (!box?.matches('.inuse')) { box = document.createElement('div'); box.className = 'inuse'; row.after(box); }
-  box.hidden = !list;
+  box.hidden = !list; row.parentElement.classList.toggle('same', !!list); // (.same: for the space above the next title bar)
   box.replaceChildren(...(list || []).map(([a, b]) => { const d = document.createElement('div'), n = document.createElement('span'), v = document.createElement('b'); d.className = 'iu'; n.textContent = a; v.textContent = b; d.append(n, v); return d; }));
 }
 // System prompts: "Default" plus your own saved ones (shared). In a chat, Default is the chat's own copy:
@@ -13075,7 +13076,7 @@ $('csNpcAdd').onclick = () => {
 // Chat settings → Story → Tracker
 function syncTrkPage() {
   const ch = cur?.chat; if (!ch) return;
-  const on = trkOn(ch); $('csTrkOn').checked = on; $('csTrkMore').hidden = !on; $('csTrkIntro').hidden = on;
+  const on = trkOn(ch); $('csTrkOn').checked = on; $('csTrkMore').hidden = !on; $('csTrkIntro').hidden = on; $('csTrkIntro').parentElement.classList.toggle('trk-on', on);
   const box = $('csTrkFields'); box.innerHTML = '';
   trkFields(ch).forEach((f, k) => {
     const r = document.createElement('div'); r.className = 'line trk-f';
@@ -15264,8 +15265,9 @@ $('scroller').addEventListener('scroll', syncToBottom, { passive: true });
   const row = $('toolsRow'), chat = $('chat');
   const sync = () => {
     // it floats only on its own: with the author's note, a picture to send or the writing-help bar open, it sits below them as before
-    const on = (!$('grpBar').hidden || !$('trkPin').hidden || [...$('chipsRow').children].some(x => !x.hidden)) && $('anPanel').hidden && $('giPanel').hidden && $('helpBar').hidden && $('nvPanel').hidden && $('steerPanel').hidden && $('narrBar').hidden, h = on ? row.offsetHeight : 0, atEnd = nearBottom();
-    row.classList.toggle('float', on); chat.classList.toggle('tools-float', on);
+    const chips = [...$('chipsRow').children].some(x => !x.hidden);
+    const on = (!$('grpBar').hidden || !$('trkPin').hidden || chips) && $('anPanel').hidden && $('giPanel').hidden && $('helpBar').hidden && $('nvPanel').hidden && $('steerPanel').hidden && $('narrBar').hidden, h = on ? row.offsetHeight : 0, atEnd = nearBottom();
+    row.classList.toggle('float', on); chat.classList.toggle('tools-float', on); chat.classList.toggle('tools-pin', $('grpBar').hidden && !chips); // only the scene pin
     chat.style.setProperty('--tools-h', h + 'px'); row.style.setProperty('--tools-h', h + 'px');
     if (atEnd) scrollDown();
   };
