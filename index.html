@@ -1897,6 +1897,7 @@
   html[data-theme] #profile .prof-name.long { font-size:44px!important; margin-top:-48px!important; }
   html[data-theme] #profile .prof-as { text-align:center; }
   #profile.name-off :is(.prof-name, .prof-as) { opacity:0; pointer-events:none; -webkit-user-select:none; user-select:none; } /* "Show name on character page" off: only unseen, so nothing moves and VoiceOver still reads it */
+  #profile.name-off .prof-name { white-space:nowrap; overflow:hidden; } /* unseen, a long name keeps the room of one line: two or more left a big gap above the description */
   html[data-theme] #profile .pr-d { text-align:center; padding:20px 14px 4px; font-size:17px; line-height:1.45; }
   html[data-theme] #profile .pr-b { display:flex; justify-content:center; gap:26px; align-items:center; height:64px; }
   html[data-theme] #profile .pr-b .sb-read { margin:0!important; }
