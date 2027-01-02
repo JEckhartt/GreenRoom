@@ -5345,19 +5345,17 @@ function renderLayoutBox(box, scope) {
   const chip = (label, on, fn, onLong) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; if (on) b.className = 'on'; if (onLong) pressable(b, fn, onLong); else b.onclick = fn; chips.append(b); };
   const pick = id => { if (chat) { if (id === null) delete chat.layoutId; else chat.layoutId = id; } else cfg.layoutId = id || ''; save(); rerender(); };
   const menu = l => showSheet(l.name || 'Layout', [
-    { label: 'Duplicate', onClick: () => { const n = { ...JSON.parse(JSON.stringify(l)), id: uid(), name: `${l.forChat ? l.from || 'Layout' : l.name} copy` }; delete n.forChat; delete n.from; list.push(n); save(); pick(n.id); } },
+    { label: 'Duplicate', onClick: () => { const n = { ...JSON.parse(JSON.stringify(l)), id: uid(), name: `${l.name || 'Layout'} copy` }; list.push(n); save(); pick(n.id); } },
     { label: 'Rename', onClick: () => { const t = prompt('Name', l.name); if (t?.trim()) { l.name = t.trim(); save(); rerender(); } } },
     { label: 'Export', onClick: () => exportLayout(l, chat) },
     { label: 'Delete', danger: true, onClick: () => { if (!confirm(`Delete "${l.name}"? Chats that use it go back to System.`)) return; list.splice(list.indexOf(l), 1); if (cfg.layoutId === l.id) cfg.layoutId = ''; for (const ch of chats) { if (ch.layoutId === l.id) ch.layoutId = 'builtin'; if (ch.layoutIdStash === l.id) ch.layoutIdStash = 'builtin'; if (ch.blockOn) delete ch.blockOn[l.id]; } save(); rerender(); } },
   ]);
   // the chip that's on is the layout in use (a chat that never picked one uses Settings')
   chip('System', !L, () => pick(chat ? 'builtin' : ''));
-  for (const l of ownFirst(list, chat)) chip(l.name || 'Layout', L === l, () => pick(l.id), () => { navigator.vibrate?.(12); menu(l); });
+  for (const l of list) chip(l.name || 'Layout', L === l, () => pick(l.id), () => { navigator.vibrate?.(12); menu(l); });
   const makeCopy = () => {
-    if (chat && !list.some(x => x.forChat === chat.id)) return pick(ownCopy(list, { name: L?.name || 'System', blocks: OWN_BLOCKS(L?.blocks || DEFAULT_BLOCKS()) }, chat));
-    const n = { id: uid(), name: `Layout ${list.filter(x => !x.forChat).length + 1}`, blocks: OWN_BLOCKS(L?.blocks || DEFAULT_BLOCKS()) }; list.push(n); save(); pick(n.id);
+    const n = { id: uid(), name: `Layout ${list.length + 1}`, blocks: OWN_BLOCKS(L?.blocks || DEFAULT_BLOCKS()) }; list.push(n); save(); pick(n.id);
   };
-  if (chat && L && !L.forChat && !list.some(x => x.forChat === chat.id)) chip(OWN_NAME, false, makeCopy);
   chip('+ New', false, makeCopy); chips.lastChild.classList.add('add');
   box.append(chips); syncModes();
   if (!L) { // System can't be changed: said first, with the way to a layout that can
@@ -11958,7 +11956,8 @@ function renderPromptBox(box, scope) {
   box.append(a); syncModes();
   requestAnimationFrame(() => autosizeAll(box));
 }
-// "Its own" is really its own: a preset, prompt or layout made for one chat (forChat) is a copy only that chat has.
+// "Its own" is really its own: a preset or prompt made for one chat (forChat) is a copy only that chat has.
+// Layouts don't have this (it was too confusing): every layout is in the one list, for every chat.
 // Other chats and Settings don't list it, and it goes when the chat goes.
 const OWN_NAME = 'This chat only';
 const ownVisible = (x, chat) => !x.forChat || x.forChat === chat?.id;
@@ -11968,13 +11967,12 @@ function ownCopy(list, src, chat) {
   const x = { ...JSON.parse(JSON.stringify(src)), id: uid(), name: OWN_NAME, forChat: chat.id, from: src.name || '' };
   list.push(x); saveCfg(); return x.id;
 }
-const OWN_LISTS = () => [['presetId', cfg.presets], ['promptSel', promptLib()], ['layoutId', layoutList()]];
+const OWN_LISTS = () => [['presetId', cfg.presets], ['promptSel', promptLib()]];
 // a branch gets copies of its own too
 function ownForBranch(copy, src) {
   for (const [k, list] of OWN_LISTS()) for (const f of [k, k + 'Stash']) {
     const x = list.find(y => y.id === copy[f] && y.forChat === src.id); if (!x) continue;
     const id = ownCopy(list, x, copy), y = list.find(z => z.id === id); y.from = x.from; copy[f] = id;
-    if (k === 'layoutId' && copy.blockOn?.[x.id]) { copy.blockOn[id] = copy.blockOn[x.id]; delete copy.blockOn[x.id]; }
   }
 }
 function dropOwn(chatId) {
@@ -12018,10 +12016,10 @@ for (const d of document.querySelectorAll('#chatset .gsec')) {
       for (const x of extra) if ((x + 'Stash') in ch) { ch[x] = ch[x + 'Stash']; delete ch[x + 'Stash']; }
       if (k === 'prompt' && !('layoutId' in ch)) ch.layoutId = cfg.layoutId || 'builtin'; // starts with the layout Settings uses
       if (k === 'prompt' && !('promptMode' in ch)) ch.promptMode = promptMode(null); // and its mode
-      // what it starts with is a copy, so changing it here changes nothing anywhere else
+      // the preset or prompt it starts with is a copy, so changing it here changes nothing anywhere else
       const copyOf = (f, list) => { const x = list.find(y => y.id === ch[f]); if (x && !x.forChat) ch[f] = ownCopy(list, x, ch); };
       if (fresh && k === 'presetId') copyOf('presetId', cfg.presets);
-      if (fresh && k === 'prompt') { copyOf('promptSel', promptLib()); copyOf('layoutId', layoutList()); }
+      if (fresh && k === 'prompt') copyOf('promptSel', promptLib());
     }
     store.set('chats', chats); if (k === 'proxyId' || k === 'imgProxyId') clearErrs(); refreshChatSettings();
   };
@@ -15387,6 +15385,32 @@ document.addEventListener('click', e => { const h = e.target.closest('.page-head
   if (cc) saveCfg();
   if (hc) store.set('chats', chats);
 }
+// "This chat only" is gone for layouts. A copy nobody changed goes back to the layout it was made from; any other
+// becomes a layout like the rest, named after its chat, so what each chat sends stays the same
+{
+  const list = layoutList(), own = list.filter(l => l.forChat);
+  for (const l of own) {
+    const ch = chats.find(x => x.id === l.forChat), same = list.find(o => !o.forChat && o.name === l.from && JSON.stringify(o.blocks) === JSON.stringify(l.blocks));
+    if (same) {
+      for (const c of chats) {
+        for (const [k, o] of [['layoutId', c.blockOn], ['layoutIdStash', c.blockOnStash]]) {
+          const used = c[k] === l.id; if (used) c[k] = same.id;
+          if (o && used) { delete o[same.id]; if (o[l.id]) o[same.id] = o[l.id]; } // the switches of the one in use count
+          if (o) delete o[l.id];
+        }
+      }
+      list.splice(list.indexOf(l), 1);
+    } else {
+      if (l.name === 'This chat only') {
+        const who = ch?.group?.name || chars.find(c => c.id === ch?.charId)?.name, base = [l.from || 'Layout', who].filter(Boolean).join(' · ');
+        let n = base; for (let i = 2; list.some(o => o !== l && o.name === n); i++) n = `${base} ${i}`;
+        l.name = n;
+      }
+      delete l.forChat; delete l.from;
+    }
+  }
+  if (own.length) { store.set('chats', chats); saveCfg(); }
+}
 // Chats and Settings now remember their saved style. Before, one was in use when every setting matched: note those once
 if (!cfg.stylesLinked) {
   const find = look => savedStyles().find(st => matchesStyle(look, st))?.id;
@@ -16292,7 +16316,7 @@ function versionWith(i, bubble) {
     const chat = cur.chat, name = list.find(x => x.id === proxyId)?.name || 'Unnamed';
     const curPrompt = chat && 'prompt' in chat ? chat.promptSel : cfg.promptSel, curLayout = layoutFor(chat)?.id ?? null;
     const prompts = [['=', promptNameFor(chat)], ...promptLib().filter(x => x.id !== curPrompt && ownVisible(x, chat)).map(x => [x.id, x.name || 'Unnamed prompt'])];
-    const layouts = [['=', layoutFor(chat)?.name || 'System'], ...(curLayout ? [[null, 'System']] : []), ...layoutList().filter(l => l.id !== curLayout && ownVisible(l, chat)).map(l => [l.id, l.name || 'Layout'])];
+    const layouts = [['=', layoutFor(chat)?.name || 'System'], ...(curLayout ? [[null, 'System']] : []), ...layoutList().filter(l => l.id !== curLayout).map(l => [l.id, l.name || 'Layout'])];
     const pick = { prompt: '=', layout: '=' };
     showSheet('', [], true); // a bottom sheet, like the persona picker
     const head = document.createElement('div'); head.className = 'dp-head';
