@@ -6498,7 +6498,7 @@ async function streamChat(messages, onText, opts = {}) {
   catch (e) { err = e; throw e; }
   finally { try { logRequest(rec, opts, err); } catch {} }
 }
-// opts: { onThink(text, done), free: true = no max length (summaries, generators), kind: what it is, for the log }
+// opts: { onThink(text, done), free: true = no max length (summaries, generators), enough(text): true = stop here (the thinking isn't in it), kind: what it is, for the log }
 async function streamChatRaw(messages, onText, opts = {}) {
   // the chat it's for: opts.turn (a reply: { chat, c, p }) or opts.chat (background work), else the open one. A reply keeps
   // its own chat's proxy and settings when you switch chats while it's on its way (a group's next speaker, Different proxy…)
@@ -6646,6 +6646,7 @@ async function streamChatRaw(messages, onText, opts = {}) {
             if (stops.length) { const at = Math.min(...stops.map(x => { const i = reply.indexOf(x); return i < 0 ? Infinity : i; })); if (isFinite(at)) { reply = reply.slice(0, at).trimEnd(); stopped = true; } }
             // past the reply's own limit (the request's is higher, for the thinking): stop here
             if (replyCap && reply.length / 4 > replyCap) { cutOff = true; stopped = true; }
+            if (opts.enough?.(reply)) stopped = true;
             onText(prefill + reply);
             if (stopped) return true;
           }
@@ -9816,7 +9817,7 @@ Reply with only a JSON object with the keys "personality", "scenario" and "examp
 ${JSON.stringify({ personality: c.personality || '', scenario: c.scenario || '', examples: ex(c.examples) })}`;
   try {
     const out = await streamChat([{ role: 'system', content: BPS('characters.shorten-a-card.1', 'You edit character cards for a roleplay chat app. You always answer with a single valid JSON object and nothing else.') }, { role: 'user', content: ask }],
-      () => {}, { ...(chat ? { chat } : {}), proxy, free: true, signal: abortCtl?.signal });
+      () => {}, { ...(chat ? { chat } : {}), proxy, free: true, enough: t => t.length > ask.length * 1.5, signal: abortCtl?.signal }); // (shorter was asked: longer than this is a model that doesn't stop)
     const j = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
     if (j.personality) { c.personality = j.personality; c.scenario = j.scenario ?? c.scenario; c.examples = j.examples ?? c.examples; }
   } catch (e) { if (isAbort(e)) throw e; } // shortening failed: the longer card is kept
@@ -9844,6 +9845,22 @@ const GEN_KEYS = `Reply with only a JSON object (no markdown fences) with these 
 "firstMessages": an array with the first message field part (add a second, different opening only if the template asks for more than one),
 "examples": the example dialogue field part,
 "appearance": one paragraph in English describing only how the character looks and the art style, for an image generator.`;
+// Is there a whole JSON object in a text that's still being written? Returns a function for the text so far: the object as
+// text, or ''. It goes on where it was, so a long text isn't read again for every new word
+function jsonWatch() {
+  let at = -1, pos = 0, depth = 0, str = false, esc = false, found = '';
+  return t => {
+    if (found || at === -2) return found;
+    if (at < 0) { at = t.indexOf('{'); if (at < 0) return ''; pos = at; }
+    for (; pos < t.length; pos++) {
+      const c = t[pos];
+      if (str) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') str = false; }
+      else if (c === '"') str = true; else if (c === '{') depth++;
+      else if (c === '}' && !--depth) { const o = t.slice(at, pos + 1); try { JSON.parse(o); return found = o; } catch { at = -2; return ''; } } // (not JSON after all: the end decides)
+    }
+    return '';
+  };
+}
 // Writes a whole card from an idea; pic: a picture of the character that goes along (without it when the model refuses pictures)
 async function writeCard(idea, proxy, onState, pic = null) {
   onState('Writing the character…');
@@ -9860,17 +9877,22 @@ Opening messages: write every first message in third person limited, from {{char
 Write what {{char}} does, not what {{char}} doesn't do: no "never", "doesn't" or "won't" lines; say what they do instead.
 
 ${BPS('characters.create-a-character.3', GEN_KEYS)}`;
-  const run = content => streamChat([
+  // No max length goes with the request (a model's thinking would count in it), so a model that never stops is stopped here.
+  // A long card is about 15,000 characters; a long template or idea makes room for more
+  const max = 30000 + 2 * (genTemplate().length + idea.length); let whole = '', over = false;
+  const run = content => { const watch = jsonWatch(); return streamChat([
     { role: 'system', content: BPS('characters.create-a-character.1', 'You design characters for a roleplay chat app. You always answer with a single valid JSON object and nothing else.') },
     { role: 'user', content },
-  ], r => { got = true; onState(`Writing the character… (${r.length.toLocaleString()} characters)`); }, { free: true, proxy });
-  let out, got = false;
+  ], r => { got = true; onState(`Writing the character… (${r.length.toLocaleString()} characters)`); }, { free: true, proxy, enough: t => !!(whole = watch(t)) || (over = t.length > max) }); };
+  let out, got = false; const sig = abortCtl?.signal;
   if (pic) try {
     out = await run([{ type: 'image_url', image_url: { url: pic } }, { type: 'text', text: BPS('characters.npc-to-character.picture', `The character's picture is attached. Describe their looks from it, where the idea doesn't say otherwise.`) + '\n\n' + ask }]);
   } catch (e) { if (isAbort(e) || got || /^\W*(401|402|429)\b/.test(e.message)) throw e; } // (your key, credits or too many requests: not about the picture)
   out ??= await run(ask);
+  if (sig?.aborted) throw new DOMException('Stopped', 'AbortError'); // (Stop halfway gives back what there was, not an error)
+  if (over) throw new Error(`the AI didn't stop writing, so the app stopped it at ${max.toLocaleString()} characters. Try again, or pick another model.`);
   let c;
-  try { c = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)); } catch { throw new Error('The AI did not return a usable character. Try again, or try another model.'); }
+  try { c = JSON.parse(whole || out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1)); } catch { throw new Error('The AI did not return a usable character. Try again, or try another model.'); }
   await fitCardLength(c, null, onState, proxy);
   return c;
 }
@@ -9898,6 +9920,7 @@ $('genGo').onclick = async () => {
     else toast(`${c.name || 'Your character'} is ready: tap + on Characters to open it`);
   } catch (e) {
     status.textContent = isAbort(e) ? 'Stopped.' : 'Something went wrong: ' + e.message;
+    if (!isAbort(e) && viewStack.at(-1) !== 'gen') toast('No character: ' + e.message);
   } finally { go.disabled = false; setBusy(false); }
 };
 // An NPC's editor → Create full character: the AI writes a card from its name, description and picture. It opens in the
@@ -9937,7 +9960,7 @@ Notes: ${desc || 'none, only the picture'}`;
     if (edit === e0 && viewStack.at(-1) === 'editor' && !edChanged()) openGenerated();
     else toast(`${c.name || 'Your character'} is ready: tap + on Characters to open it`);
     state('');
-  } catch (e) { state(isAbort(e) ? '' : 'Something went wrong: ' + e.message); }
+  } catch (e) { state(isAbort(e) ? '' : 'Something went wrong: ' + e.message); if (!isAbort(e) && (edit !== e0 || viewStack.at(-1) !== 'editor')) toast('No character: ' + e.message); }
   finally { npcGen = false; b.textContent = 'Create full character'; setBusy(false); }
 }
 // ---------- Refine a character: ask for changes, the AI rewrites only the fields involved ----------
